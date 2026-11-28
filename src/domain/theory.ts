@@ -426,6 +426,8 @@ export interface AnalysisChord {
 export function chordDegreeMap(midis: readonly number[], rootPc: PitchClass, pcs: readonly number[]): Map<number, string> {
   const has = (value: number): boolean => pcs.includes(value);
   const third = has(3) || has(4);
+  // Above a 3rd or a 7th, the 2nd and 4th are the 9th and 11th (the 11 chord has a 7th but no 3rd); otherwise sus.
+  const extended = third || has(10) || has(11);
   const label = (relative: number): string => {
     switch (relative) {
       case 0: return 'R';
@@ -438,8 +440,8 @@ export function chordDegreeMap(midis: readonly number[], rootPc: PitchClass, pcs
       case 11: return '7';
       case 9: return has(3) && has(6) && !has(10) && !has(11) ? '7' : (has(10) || has(11)) ? '13' : '6';
       case 1: return '♭9';
-      case 2: return third ? '9' : '2';
-      case 5: return third ? '11' : '4';
+      case 2: return extended ? '9' : '2';
+      case 5: return extended ? '11' : '4';
       default: return '';
     }
   };

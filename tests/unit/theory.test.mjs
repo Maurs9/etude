@@ -96,3 +96,13 @@ describe('pure theory helpers', () => {
     expect(analysisFunction({ root: 0, minor: true }, 8, 'VI')).toBe('T');
   });
 });
+
+describe('chord degree labels', () => {
+  it('labels the 11 chord extensions 9 and 11, and sus chords 2 and 4', () => {
+    const labels = (pcs) => [...chordDegreeMap(pcs.map((p) => 60 + p), 0, pcs.map((p) => p % 12)).values()];
+    expect(labels([0, 7, 10, 14, 17])).toEqual(['R', '5', '7', '9', '11']);
+    expect(labels([0, 2, 7])).toEqual(['R', '2', '5']);
+    expect(labels([0, 5, 7])).toEqual(['R', '4', '5']);
+    expect(labels([0, 4, 7, 10, 14])).toEqual(['R', '3', '5', '7', '9']);
+  });
+});
