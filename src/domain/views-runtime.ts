@@ -1018,6 +1018,12 @@ function renderModeNav() {
     byId('modeNav').setAttribute('aria-label', t(group ? 'nav_' + group : 'nav_sections'));
     byId('modeNav').innerHTML = views.map((v: string) => `<button type="button" data-view="${v}" aria-current="${v === view0() ? 'page' : 'false'}">${t(v === 'practice' ? 'nav_drills' : 'nav_' + v)}</button>`).join('');
 }
+// Shows one view. CSS keys off body[data-view], not :has(.view.active): a :has() on an ancestor makes every text
+// change restyle the whole document, which stalls playback on a large engraved score.
+function markActiveView(v: string) {
+    document.querySelectorAll('.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + v));
+    document.body.dataset.view = v;
+}
 // The tab title names the screen, in the interface language, so the browser's tab list and a screen reader say where
 // you are. The static title in etude.html stays for crawlers and the first paint.
 function syncDocTitle() {
@@ -1572,7 +1578,7 @@ function showImpl(
             _view = 'analysis';
             viewState.view = 'analysis';
             stageSync();
-            document.querySelectorAll('.view').forEach((s) => s.classList.toggle('active', s.id === 'view-analysis'));
+            markActiveView('analysis');
             syncDocTitle();
             const targetGroup = navGroup('analysis');
             queryAllHtml(document, '#nav button, #bottomNav button').forEach((b) => b.setAttribute('aria-current', navGroup(b.dataset.view ?? '') === targetGroup ? 'page' : 'false'));
@@ -1600,7 +1606,7 @@ function showImpl(
                     history.replaceState(history.state, '', '#' + prevView);
                 }
                 catch (_) { }
-                document.querySelectorAll('.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + prevView));
+                markActiveView(prevView);
                 syncDocTitle();
                 const prevGroup = navGroup(prevView);
                 queryAllHtml(document, '#nav button, #bottomNav button').forEach((b) => b.setAttribute('aria-current', navGroup(b.dataset.view ?? '') === prevGroup ? 'page' : 'false'));
@@ -1669,7 +1675,7 @@ function showImpl(
     teardownView(prev, v);
     _view = v;
     stageSync();
-    (document).querySelectorAll('.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + v));
+    markActiveView(v);
     syncDocTitle();
     const group = navGroup(v);
     queryAllHtml(document, '#nav button, #bottomNav button').forEach((b) => b.setAttribute('aria-current', navGroup(b.dataset.view ?? '') === group ? 'page' : 'false'));

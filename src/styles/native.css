@@ -24,5 +24,5 @@
 .set-help p{margin:0 0 8px}
 
 /* Scores: the empty state has its own Open file button and example list, so the source bar hides its copies. */
-#an-panel:has(#an-roll.is-empty:not([hidden])) .an-src .an-src-actions{display:none}
-#an-panel:has(#an-roll.is-empty:not([hidden])) .an-src:has(#an-name:empty):has(#an-msg:empty){display:none}
+#an-panel[data-score-empty] .an-src .an-src-actions{display:none}
+#an-panel[data-score-empty] .an-src:has(#an-name:empty):has(#an-msg:empty){display:none}
