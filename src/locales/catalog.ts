@@ -145,7 +145,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Rhythmus & Taktart"
     },
     "it": {
-      "t": "Ritmo e tempo"
+      "t": "Ritmo e metro"
     },
     "pt-BR": {
       "t": "Ritmo e compasso"
