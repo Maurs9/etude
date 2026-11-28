@@ -1914,6 +1914,16 @@ applyI18n();
 // Opening straight into Pieces loads the Score Player (it localises itself on mount) and its score modules before the first show.
 if (viewFromHash(location.hash) === 'analysis') await ensureFeature('analysis').then(() => scorePlayer?.ensureModules()).catch(() => {});
 await show(viewFromHash(location.hash), false);
+// The manifest's launch_handler focuses a running installed app: a shortcut (#read, #analysis, #practice) then arrives only
+// through launchQueue and the window keeps its old hash, so route to the shortcut's view here. A cold launch is a no-op.
+type LaunchQueue = { setConsumer(consumer: (params: { readonly targetURL?: string }) => void): void };
+(window as Window & { launchQueue?: LaunchQueue }).launchQueue?.setConsumer((params) => {
+    if (!params.targetURL) return;
+    const hash = new URL(params.targetURL).hash;
+    const v = viewFromHash(hash);
+    if (!hash || v === _view) return;
+    void show(v, true, false, v === 'analysis' ? (parseAnalysisHash(hash) ?? { kind: 'catalog' }) : undefined);
+});
 const bootHistoryState: unknown = history.state;
 if (isRecord(bootHistoryState) && bootHistoryState.modal)
     window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));

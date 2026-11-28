@@ -3541,3 +3541,15 @@ test('loading another score forgets the last practice results', async ({ app }) 
   });
   expect(after).toEqual({ res: 0, stats: null });
 });
+
+test('a shortcut opened while the installed app runs switches to its view', async ({ app }) => {
+  await app.page.addInitScript(() => {
+    window.launchQueue = { setConsumer(fn) { window.__launchConsumer = fn; } };
+  });
+  const page = await app.open();
+  await expect(page.locator('#view-today')).toHaveClass(/active/);
+  await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#read', location.href).href }));
+  await expect(page.locator('#view-read')).toHaveClass(/active/);
+  await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#practice', location.href).href }));
+  await expect(page.locator('#view-practice')).toHaveClass(/active/);
+});
