@@ -8,47 +8,47 @@ const payload: LearnPayload = {
     },
     "how": {
       "t": "Wie man effektiv lernt",
-      "b": "\n<p>Theorie prägt sich ein, wenn sie durch deine <b>Ohren und Hände</b>wandert, nicht allein durch die Augen. Das gesamte Design von Étude folgt einigen Grundregeln, die du überall nutzen kannst:</p>\n<ul>\n<li><b>Abrufen statt nur durchlesen.</b> Versuche stets, die Antwort aktiv hervorzubringen – spiele sie, singe sie, benenne sie –, bevor du nachschaust.</li>\n<li><b>Klänge mit Liedern verankern.</b> Jedes Intervall verbirgt sich am Anfang einer Melodie, die du bereits kennst.</li>\n<li><b>Alles singen.</b> Wenn du eine Terz singen kannst, beherrschst du sie wirklich. Mitsummen zählt genauso.</li>\n<li><b>Alle Tonarten, kleine Einheiten.</b> Musikalische Ideen, nicht nur Griffmuster: Ein Akkord, den du nur in C kennst, ist nur ein Viertel eines Akkords.</li>\n<li><b>Täglich schlägt wöchentlich.</b> Fünf Minuten am Tag bringen mehr als eine Stunde am Sonntag – das ist der Effekt verteilter Wiederholung.</li>\n</ul>\n<p class=\"learn-note\">Die wissenschaftlichen Hintergründe findest du unter <a href=\"#\" data-go=\"method\">Methode</a>. Wenn du bereit bist: <a href=\"#\" data-go=\"today\">Heutige Übung starten →</a></p>"
+      "b": "\n<p>Theorie prägt sich ein, wenn sie durch deine <b>Ohren und Hände</b> wandert, nicht allein durch die Augen. Das gesamte Design von Étude folgt einigen Grundregeln, die du überall nutzen kannst:</p>\n<ul>\n<li><b>Abrufen statt nur durchlesen.</b> Versuche stets, die Antwort aktiv hervorzubringen – spiele sie, singe sie, benenne sie –, bevor du nachschaust.</li>\n<li><b>Klänge mit Liedern verankern.</b> Jedes Intervall verbirgt sich am Anfang einer Melodie, die du bereits kennst.</li>\n<li><b>Alles singen.</b> Wenn du eine Terz singen kannst, beherrschst du sie wirklich. Mitsummen zählt genauso.</li>\n<li><b>Alle Tonarten, kleine Einheiten.</b> Musikalische Ideen, nicht nur Griffmuster: Ein Akkord, den du nur in C kennst, ist nur ein Viertel eines Akkords.</li>\n<li><b>Täglich schlägt wöchentlich.</b> Fünf Minuten am Tag bringen mehr als eine Stunde am Sonntag – das ist der Effekt verteilter Wiederholung.</li>\n<li><b>Erst analysieren, dann spielen.</b> Erfasse zuerst Generalvorzeichen, Taktart, Form, wiederkehrende Motive und Kadenzen abseits der Tasten. Spiele dann im Tempo durch und halte wegen kleiner Fehler nicht an.</li>\n<li><b>Training des inneren Gehörs (6 Schritte).</b> Takt ansehen → innerlich hören → singen → die stummen Tasten berühren → laut spielen → nach Gehör prüfen.</li>\n</ul>\n<p class=\"learn-note\">Die wissenschaftlichen Hintergründe findest du unter <a href=\"#\" data-go=\"method\">Methode</a>. Wenn du bereit bist: <a href=\"#\" data-go=\"today\">Heutige Einheit starten →</a></p>"
     },
     "notation": {
       "t": "Notenlesen lernen",
-      "b": "\n<p>Geschriebene Musik ist ein Koordinatensystem: <b>die Zeit fließt von links nach rechts, die Tonhöhe verläuft von unten nach oben</b>. Noten sitzen auf einem Raster aus fünf Linien – dem <b>Notensystem</b>. Jede Linie und jeder Zwischenraum entspricht einem Stammtonnamen; rückt man eine Position nach oben, rückt der Name um einen Buchstaben weiter.</p>\n<h4>Zwei Schlüssel, eine Klaviatur</h4>\n<p>Der <b>Violinschlüssel</b> (𝄞) bezeichnet das System für höhere Töne – meist die rechte Hand. Sein Kringel umschließt die <b>G4-</b> Linie. Der <b>Bassschlüssel</b> (𝄢) ist für tiefere Töne bestimmt – die linke Hand – und seine zwei Punkte fassen die <b>F3-</b> Linie ein. <b>Das mittlere C liegt genau zwischen den beiden Notensystemen</b>, auf einer eigenen kleinen Hilfslinie.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:67\">G4 — die Violinschlüssel-Linie</button><button class=\"demo\" data-demo=\"n:53\">F3 — die Bassschlüssel-Linie</button><button class=\"demo\" data-demo=\"n:60\">Mittleres C — genau dazwischen</button></div>\n<div data-staff=\"n_clefs\"></div>\n<h4>Lies Muster, nicht einzelne Buchstaben</h4>\n<p>Erfahrene Notenleser buchstabieren nicht jeden Ton einzeln – sie erfassen <b>Intervalle im Notenbild</b>: Von einer Linie zur nächsten Linie (oder von Zwischenraum zu Zwischenraum) ist es eine Terz; von der Linie zum benachbarten Zwischenraum ist es eine Sekunde. Präge dir einige feste Anker-Noten ein und orientiere dich von dort aus schrittweise.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:60.62.64.65.67\">Schritte: C D E F G</button><button class=\"demo\" data-demo=\"run:60.64.67.72\">Sprünge: C E G C</button></div>\n<div data-staff=\"n_steps\"></div>\n<h4>Hilfslinien, Versetzungszeichen &amp; Generalvorzeichen</h4>\n<p>Noten über oder unter dem System sitzen auf kurzen <b>Hilfslinien</b>. Ein <b>♯ oder ♭ direkt vor einer Note</b> gilt bis zum Ende des aktuellen Takts. Die Vorzeichengruppe ganz zu Beginn – die <b>Generalvorzeichen</b> — gilt für das gesamte Stück und legt seine Grundtonart fest.</p>\n<div data-staff=\"n_acc\"></div>\n<p class=\"learn-note\">Wende dein Wissen direkt an in <a href=\"#\" data-go=\"read\">Lesen &amp; spielen</a> — der Schritt-für-Schritt-Modus wartet auf die richtige Taste, danach bewertet die Prüfung dein Spiel im Takt.</p>"
+      "b": "\n<p>Geschriebene Musik ist ein Koordinatensystem: <b>die Zeit fließt von links nach rechts, die Tonhöhe verläuft von unten nach oben</b>. Noten sitzen auf einem Raster aus fünf Linien – dem <b>Notensystem</b>. Jede Linie und jeder Zwischenraum entspricht einem Stammtonnamen; rückt man eine Position nach oben, rückt der Name um einen Buchstaben weiter.</p>\n<h4>Zwei Schlüssel, eine Klaviatur</h4>\n<p>Der <b>Violinschlüssel</b> (𝄞) bezeichnet das System für höhere Töne – meist die rechte Hand. Sein Kringel umschließt die <b>G4</b>-Linie. Der <b>Bassschlüssel</b> (𝄢) ist für tiefere Töne bestimmt – die linke Hand – und seine zwei Punkte fassen die <b>F3</b>-Linie ein. <b>Das mittlere C liegt genau zwischen den beiden Notensystemen</b>, auf einer eigenen kleinen Hilfslinie – beide Fünfliniensysteme gehen auf ein einziges historisches <b>Elf-Linien-System</b> zurück, dessen mittlere Linie (Linie 6) das mittlere C ist.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:67\">G4 — die Violinschlüssel-Linie</button><button class=\"demo\" data-demo=\"n:53\">F3 — die Bassschlüssel-Linie</button><button class=\"demo\" data-demo=\"n:60\">Mittleres C — genau dazwischen</button></div>\n<div data-staff=\"n_clefs\"></div>\n<h4>Lies Muster, nicht einzelne Buchstaben</h4>\n<p>Erfahrene Notenleser buchstabieren nicht jeden Ton einzeln – sie erfassen <b>Intervalle im Notenbild</b>: Ungerade Intervalle (Terz, Quinte, Septime) gehen von <b>Linie zu Linie</b> oder von <b>Zwischenraum zu Zwischenraum</b>; gerade Intervalle (Sekunde, Quarte, Sexte, Oktave) wechseln von <b>Linie zu Zwischenraum</b>. Präge dir einige feste Anker-Noten ein und orientiere dich von dort aus schrittweise.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:60.62.64.65.67\">Schritte: C D E F G</button><button class=\"demo\" data-demo=\"run:60.64.67.72\">Sprünge: C E G C</button></div>\n<div data-staff=\"n_steps\"></div>\n<h4>Hilfslinien, Versetzungszeichen &amp; Generalvorzeichen</h4>\n<p>Noten über oder unter dem System sitzen auf kurzen <b>Hilfslinien</b>. Ein <b>♯ oder ♭ direkt vor einer Note</b> gilt bis zum Ende des aktuellen Takts. Die Vorzeichengruppe ganz zu Beginn – die <b>Generalvorzeichen</b> – gilt für das gesamte Stück und legt seine Grundtonart fest.</p>\n<div data-staff=\"n_acc\"></div>\n<p class=\"learn-note\">Wende dein Wissen direkt an in <a href=\"#\" data-go=\"read\">Lesen &amp; spielen</a> — der Schritt-für-Schritt-Modus wartet auf die richtige Taste, danach prüft der Modus „Bewertung“ dein Spiel im Takt.</p>"
     },
     "symbols": {
       "t": "Wegweiser: Wiederholungen, Codas, Pedal & Verzierungen",
-      "b": "\n<p>Komponisten sparen Notenpapier mit <b>Navigationszeichen</b> — sie weisen den Weg, statt Musik doppelt auszuschreiben. Lies sie vor dem Spielen wie eine Landkarte.</p>\n<div data-staff=\"sym1\"></div>\n<h4>Wiederholungen &amp; Sprünge</h4>\n<ul>\n<li><span class=\"fm\">𝄆 … 𝄇</span> <b>Wiederholungszeichen</b> — spiele den Abschnitt zwischen den Doppelstrichen zweimal. Fehlt das Anfangszeichen, wiederhole von ganz vorne. <b>1. / 2. Endung</b> (Klammern über Takten) verändern nur den oder die letzten Takte der Wiederholung.</li>\n<li><b>D.C.</b> (<i>da capo</i>, „vom Kopf an“) — springe ganz zum Anfang des Stücks zurück. <b>D.S.</b> (<i>dal segno</i>) — springe zum Zeichen <span class=\"fm\">𝄋</span>zurück.</li>\n<li><b>al Fine</b> — spiele dann bis zum Wort <i>Fine</i> („Ende“) und halte dort an. <b>al Coda</b> — spiele bis zur Anweisung „To Coda“ und springe dann zur Coda <span class=\"fm\">𝄌</span>, dem feierlichen Schlussteil.</li>\n</ul>\n<h4>Pedal, Fingersatz &amp; Verzierungen</h4>\n<ul>\n<li><b>Ped. … ✱</b> oder eine Klammerlinie — halte das rechte Haltepedal (Sustain) gedrückt und hebe es am Stern an. Wechsle das Pedal bei jedem Harmoniewechsel, damit Klänge nicht verschwimmen.</li>\n<li><b>Fingersatz-Zahlen</b> — 1 ist der Daumen, 5 der kleine Finger in beiden Händen. Kleine Zahlen über oder unter den Noten sind Empfehlungen, damit dir die Finger nicht ausgehen.</li>\n<li><b>Verzierungen</b> schmücken eine Note melodisch aus: <b>tr</b> Triller (rascher Wechsel mit der oberen Nebennote), <b>Mordent</b> (ein kurzer Praller zur Nebennote und zurück), <b>Doppelschlag</b> (𝆗 — oben, Hauptnote, unten, Hauptnote), <b>Vorschlagsnote</b> (eine winzige Note, kurz vor dem Schlag hineingequetscht).</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:72.74.72.74.72.74.72.74.72\">Triller auf C</button><button class=\"demo\" data-demo=\"run:72.74.72\">Mordent</button><button class=\"demo\" data-demo=\"run:74.72.71.72\">Doppelschlag</button></div>\n<p class=\"learn-note\">Fahre vor dem Spielen eines neuen Stücks den Ablauf mit dem Finger ab: Wo liegen Wiederholungen, wohin schickt dich das D.C., wo steht <i>Fine</i>? Die meisten „falschen Töne“ beim ersten Durchspielen sind schlicht falsche Abzweigungen.</p>"
+      "b": "\n<p>Komponisten sparen Notenpapier mit <b>Navigationszeichen</b> — sie weisen den Weg, statt Musik doppelt auszuschreiben. Lies sie vor dem Spielen wie eine Landkarte.</p>\n<div data-staff=\"sym1\"></div>\n<h4>Wiederholungen &amp; Sprünge</h4>\n<ul>\n<li><span class=\"fm\">𝄆 … 𝄇</span> <b>Wiederholungszeichen</b> — spiele den Abschnitt zwischen den Doppelstrichen zweimal. Fehlt das Anfangszeichen, wiederhole von ganz vorne. <b>1. / 2. Voltenklammer</b> (Klammern über den Takten) ändert nur den letzten Takt oder die letzten Takte der Wiederholung.</li>\n<li><b>D.C.</b> (<i>da capo</i>, „vom Kopf an“) — springe ganz zum Anfang des Stücks zurück. <b>D.S.</b> (<i>dal segno</i>) — springe zum Zeichen <span class=\"fm\">𝄋</span> zurück.</li>\n<li><b>al Fine</b> — spiele dann bis zum Wort <i>Fine</i> („Ende“) und halte dort an. <b>al Coda</b> — spiele bis zur Anweisung „To Coda“ und springe dann zur Coda <span class=\"fm\">𝄌</span>, dem abschließenden Schlussteil.</li>\n</ul>\n<h4>Pedal, Fingersatz &amp; Verzierungen</h4>\n<ul>\n<li><b>Ped. … ✱</b> oder eine Klammerlinie — halte das rechte Haltepedal (Sustain) gedrückt und hebe es am Stern an. Wechsle das Pedal bei jedem Harmoniewechsel, damit Klänge nicht verschwimmen.</li>\n<li><b>Fingersatz-Zahlen</b> — 1 ist der Daumen, 5 der kleine Finger in beiden Händen. Kleine Zahlen über oder unter den Noten sind Empfehlungen, damit dir die Finger nicht ausgehen.</li>\n<li><b>Verzierungen</b> schmücken eine Note melodisch aus: <b>tr</b> Triller (rascher Wechsel mit der oberen Nebennote), <b>Mordent</b> (ein kurzer Praller zur Nebennote und zurück), <b>Doppelschlag</b> (𝆗 — oben, Hauptnote, unten, Hauptnote), <b>Vorschlagsnote</b> (eine winzige Note, kurz vor dem Schlag hineingequetscht).</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:72.74.72.74.72.74.72.74.72\">Triller auf C</button><button class=\"demo\" data-demo=\"run:72.74.72\">Mordent</button><button class=\"demo\" data-demo=\"run:74.72.71.72\">Doppelschlag</button></div>\n<p class=\"learn-note\">Fahre vor dem Spielen eines neuen Stücks den Ablauf mit dem Finger ab: Wo liegen Wiederholungen, wohin schickt dich das D.C., wo steht <i>Fine</i>? Die meisten „falschen Töne“ beim ersten Durchspielen sind schlicht falsche Abzweigungen.</p>"
     },
     "dyn": {
       "t": "Dynamik & Artikulation",
-      "b": "\n<p>Die Noten verraten dir, <b>was</b> du spielen sollst; die Zeichen darum herum sagen dir, <b>wie</b>. Sie verwandeln mechanische Töne in echte Musik.</p>\n<h4>Dynamik — wie laut</h4>\n<ul>\n<li><span class=\"fm\">pp</span> pianissimo — sehr leise · <span class=\"fm\">p</span> piano — leise · <span class=\"fm\">mp</span> mezzopiano — mittelleise</li>\n<li><span class=\"fm\">mf</span> mezzoforte — mittellaut · <span class=\"fm\">f</span> forte — laut · <span class=\"fm\">ff</span> fortissimo — sehr laut</li>\n<li><b>crescendo</b> (Gabel &lt;) — allmählich lauter · <b>diminuendo</b> (&gt;) — allmählich leiser</li>\n</ul>\n<div data-staff=\"dyn1\"></div>\n<h4>Artikulation — wie Noten verbunden werden</h4>\n<ul>\n<li><b>Legato</b> (ein Bogen über den Noten) — gebunden und fließend; ein Finger löst, sobald der nächste anschlägt.</li>\n<li><b>Staccato</b> (ein Punkt) — kurz und abgesetzt; federnd von der Taste abheben.</li>\n<li><b>Akzent</b> (&gt;) — kräftiger Anschlag auf den Ton. <b>Tenuto</b> (–) — in voller Länge gehalten und leicht gewichtet.</li>\n<li>Ein <b>Haltebogen</b> verbindet zwei Noten gleicher Tonhöhe zu einer längeren Note; eine <b>Fermate</b> (𝄐) hält einen Ton über den Grundschlag hinaus aus.</li>\n</ul>\n<div data-staff=\"dyn2\"></div>\n<p class=\"learn-note\">Auf dem Klavier entsteht Dynamik durch die Anschlagsgeschwindigkeit der Tasten. Der Synthesizer von Étude reagiert auf MIDI-Anschlagsstärke – probiere denselben Akkord leise und danach kraftvoll im Bereich <a href=\"#\" data-go=\"explore\">Entdecken</a> aus und achte darauf, wie sich die Klangfarbe wandelt, nicht nur die Lautstärke.</p>"
+      "b": "\n<p>Die Noten verraten dir, <b>was</b> du spielen sollst; die Zeichen darum herum sagen dir, <b>wie</b>. Sie machen aus bloßem Tastenanschlagen echte Musik.</p>\n<h4>Dynamik — wie laut</h4>\n<ul>\n<li><span class=\"fm\">pp</span> pianissimo — sehr leise · <span class=\"fm\">p</span> piano — leise · <span class=\"fm\">mp</span> mezzopiano — mittelleise</li>\n<li><span class=\"fm\">mf</span> mezzoforte — mittellaut · <span class=\"fm\">f</span> forte — laut · <span class=\"fm\">ff</span> fortissimo — sehr laut</li>\n<li><b>crescendo</b> (Gabel &lt;) — allmählich lauter · <b>diminuendo</b> (&gt;) — allmählich leiser</li>\n</ul>\n<div data-staff=\"dyn1\"></div>\n<h4>Artikulation — wie die Töne gespielt werden</h4>\n<ul>\n<li><b>Legato</b> (ein Bogen über den Noten) — gebunden und fließend; ein Finger löst, sobald der nächste anschlägt.</li>\n<li><b>Staccato</b> (ein Punkt) — kurz und abgesetzt; federnd von der Taste abheben.</li>\n<li><b>Akzent</b> (&gt;) — kräftiger Anschlag auf den Ton. <b>Tenuto</b> (–) — in voller Länge gehalten und leicht gewichtet.</li>\n<li>Ein <b>Haltebogen</b> verbindet zwei Noten gleicher Tonhöhe zu einer längeren Note; eine <b>Fermate</b> (𝄐) hält einen Ton über den Grundschlag hinaus aus.</li>\n</ul>\n<div data-staff=\"dyn2\"></div>\n<p class=\"learn-note\">Auf dem Klavier entsteht Dynamik durch die Anschlagsgeschwindigkeit der Tasten. Der Synthesizer von Étude reagiert auf MIDI-Anschlagsstärke – probiere denselben Akkord leise und danach kraftvoll im Bereich <a href=\"#\" data-go=\"explore\">Entdecken</a> aus und achte darauf, wie sich die Klangfarbe wandelt, nicht nur die Lautstärke.</p>"
     },
     "rh": {
       "t": "Rhythmus & Taktart",
-      "b": "\n<p>Rhythmus besteht aus zwei Schichten: einem gleichmäßigen <b>Grundschlag</b> (zu dem man den Fuß bewegt) und dem Geflecht aus längeren und kürzeren Noten darüber. Schläge gruppieren sich zu <b>Takten</b>; die Gruppierung nennt man <b>Taktart</b>, notiert als Bruch zu Beginn.</p>\n<ul>\n<li><span class=\"fm\">4/4</span> vier Schläge pro Takt — Pop, Rock und das meiste andere. <b>EINS</b> zwei drei vier …</li>\n<li><span class=\"fm\">3/4</span> drei Schläge pro Takt — der Walzer. <b>EINS</b> zwei drei …</li>\n<li><span class=\"fm\">6/8</span> sechs rasche Achtel, empfunden als zwei große Dreierschläge — ein wiegendes Spielgefühl.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:4\">4/4 spüren</button><button class=\"demo\" data-demo=\"beat:3\">3/4 spüren</button><button class=\"demo\" data-demo=\"beat:68\">6/8 spüren</button></div>\n<div data-staff=\"rh1\"></div>\n<h4>Notenwerte</h4>\n<p>Jeder Notenwert dauert halb so lang wie der vorangehende: <b>Ganze</b> (4 Schläge) → <b>Halbe</b> (2) → <b>Viertel</b> (1) → <b>Achtel</b> (½) → <b>Sechzehntel</b> (¼). Ein <b>Punkt</b> verlängert die Note um die Hälfte ihres eigenen Wertes – eine punktierte Halbe = 3 Schläge.</p>\n<p><b>Tempo</b> bezeichnet die Geschwindigkeit des Grundschlags in Schlägen pro Minute (BPM): 60 = ein Schlag pro Sekunde; 120 = doppelt so schnell.</p>\n<div data-widget=\"metro\"></div>\n<p class=\"learn-note\">Die Übungen im <a href=\"#\" data-go=\"sing\">Blattsingen</a> beginnen mit langen Tönen und führen Stufe für Stufe zu rascheren Notenwerten.</p>"
+      "b": "\n<p>Rhythmus besteht aus zwei Schichten: einem gleichmäßigen <b>Grundschlag</b> (zu dem man mit dem Fuß wippt) und dem Geflecht aus längeren und kürzeren Noten darüber. Schläge gruppieren sich zu <b>Takten</b>; die Gruppierung nennt man <b>Taktart</b>, notiert als Bruch zu Beginn.</p>\n<ul>\n<li><span class=\"fm\">4/4</span> vier Schläge pro Takt — Pop, Rock und fast alles andere. <b>EINS</b> zwei drei vier …</li>\n<li><span class=\"fm\">3/4</span> drei Schläge pro Takt — der Walzer. <b>EINS</b> zwei drei …</li>\n<li><span class=\"fm\">6/8</span> sechs rasche Achtel, empfunden als zwei große Dreierschläge — ein wiegendes Spielgefühl.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:4\">4/4 spüren</button><button class=\"demo\" data-demo=\"beat:3\">3/4 spüren</button><button class=\"demo\" data-demo=\"beat:68\">6/8 spüren</button></div>\n<div data-staff=\"rh1\"></div>\n<h4>Notenwerte</h4>\n<p>Jeder Notenwert dauert halb so lang wie der vorangehende: <b>Ganze</b> (4 Schläge) → <b>Halbe</b> (2) → <b>Viertel</b> (1) → <b>Achtel</b> (½) → <b>Sechzehntel</b> (¼). Ein <b>Punkt</b> verlängert die Note um die Hälfte ihres eigenen Wertes – eine punktierte Halbe = 3 Schläge.</p>\n<p><b>Tempo</b> bezeichnet die Geschwindigkeit des Grundschlags in Schlägen pro Minute (BPM): 60 = ein Schlag pro Sekunde; 120 = doppelt so schnell.</p>\n<div data-widget=\"metro\"></div>\n<p class=\"learn-note\">Die Übungen im <a href=\"#\" data-go=\"sing\">Blattsingen</a> beginnen mit langen Tönen und führen Stufe für Stufe zu rascheren Notenwerten.</p>"
     },
     "rh2": {
       "t": "Pausen, Haltebögen, Triolen & Synkopen",
-      "b": "\n<p>Stille ist ein gleichberechtigter Teil des Rhythmus. Jeder Notenwert besitzt eine exakt passende <b>Pause</b> derselben Dauer — zähle Pausen mit derselben Festigkeit wie klingende Noten.</p>\n<div data-staff=\"rh2a\"></div>\n<h4>Punkte &amp; Haltebögen</h4>\n<p>Ein <b>Punkt</b> verlängert den Wert um die Hälfte: eine punktierte Viertel = 1½ Schläge, meist gefolgt von einer Achtel, um den Schlag zu vervollständigen. Ein <b>Haltebogen</b> (eine gebogene Linie, die zwei Noten der <i>gleichen</i> Tonhöhe verbindet) verschmilzt sie zu einem einzigen Klang – die einzige Methode, eine Note über einen Taktstrich hinweg auszuhalten. Verwechsle ihn nicht mit einem <b>Bindebogen (Legato)</b>, der <i>verschiedene</i> Tonhöhen nahtlos miteinander verbindet.</p>\n<h4>Triolen &amp; Synkopen</h4>\n<p>Eine <b>Triole</b> bringt drei Noten in der Zeitdauer von zweien unter – erkennbar an der „3“ über der Gruppe. <b>Synkopen</b> setzen den Akzent dorthin, wo man ihn nicht erwartet: auf den Offbeat, oft beginnend zwischen den Schlägen und gehalten über den nächsten Schlag. Sie sind das Lebenselixier von Ragtime, Jazz und Pop.</p>\n<div data-staff=\"rh2b\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:3t\">Triolen hören</button></div>\n<h4>Zusammengesetzte Taktarten</h4>\n<p>Im <span class=\"fm\">6/8</span>-, <span class=\"fm\">9/8</span>- und <span class=\"fm\">12/8</span>-Takt ist der Grundschlag eine <b>punktierte Viertel</b>, die sich in <b>drei</b> Achtel unterteilt: EINS-und-a ZWEI-und-a. Einfache Taktarten (2/4, 3/4, 4/4) unterteilen jeden Schlag in zwei.</p>\n<div data-staff=\"rh2c\"></div>\n<h4>Tempoangaben</h4>\n<p><b>Largo</b> (sehr langsam, breit) · <b>Adagio</b> (langsam) · <b>Andante</b> (gehend) · <b>Moderato</b> (mäßig) · <b>Allegro</b> (schnell, lebhaft) · <b>Presto</b> (sehr schnell). Tempoänderungen: <b>rit.</b>/<b>rall.</b> langsamer werden, <b>accel.</b> schneller werden, <b>a tempo</b> zurück zum ursprünglichen Tempo, <i>rubato</i> mit flexiblem Tempo.</p>\n<p class=\"learn-note\">Zähle die Unterteilungen beim Klopfen laut mit: „eins-und-zwei-und“ oder „eins-und-a zwei-und-a“. Das hilft dir, Synkopen genau zu treffen.</p>"
+      "b": "\n<p>Stille ist ein gleichberechtigter Teil des Rhythmus. Jeder Notenwert besitzt eine exakt passende <b>Pause</b> derselben Dauer — zähle Pausen ebenso genau wie klingende Noten.</p>\n<div data-staff=\"rh2a\"></div>\n<h4>Punkte &amp; Haltebögen</h4>\n<p>Ein <b>Punkt</b> verlängert den Wert um die Hälfte: eine punktierte Viertel = 1½ Schläge, meist gefolgt von einer Achtel, um den Schlag zu vervollständigen. Ein <b>Haltebogen</b> (eine gebogene Linie, die zwei Noten der <i>gleichen</i> Tonhöhe verbindet) verschmilzt sie zu einem einzigen Klang – die einzige Möglichkeit, eine Note über einen Taktstrich hinweg auszuhalten. Verwechsle ihn nicht mit einem <b>Bindebogen (Legato)</b>, der <i>verschiedene</i> Tonhöhen nahtlos miteinander verbindet.</p>\n<h4>Triolen &amp; Synkopen</h4>\n<p>Eine <b>Triole</b> bringt drei Noten in der Zeitdauer von zweien unter – erkennbar an der „3“ über der Gruppe. <b>Synkopen</b> setzen den Akzent dorthin, wo man ihn nicht erwartet: auf den Offbeat, oft beginnend zwischen den Schlägen und gehalten über den nächsten Schlag. Sie sind das Lebenselixier von Ragtime, Jazz, Funk und Pop.</p>\n<div data-staff=\"rh2b\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:3t\">Triolen spüren</button></div>\n<h4>Zusammengesetzte Taktarten</h4>\n<p>Im <span class=\"fm\">6/8</span>-, <span class=\"fm\">9/8</span>- und <span class=\"fm\">12/8</span>-Takt ist der Grundschlag eine <b>punktierte Viertel</b>, die sich in <b>drei</b> Achtel unterteilt: EINS-und-a ZWEI-und-a. Einfache Taktarten (2/4, 3/4, 4/4) unterteilen jeden Schlag in zwei.</p>\n<div data-staff=\"rh2c\"></div>\n<h4>Tempoangaben</h4>\n<p><b>Largo</b> (sehr langsam, breit) · <b>Adagio</b> (langsam) · <b>Andante</b> (gehend) · <b>Moderato</b> (mäßig) · <b>Allegro</b> (schnell, lebhaft) · <b>Presto</b> (sehr schnell). Tempoänderungen: <b>rit.</b>/<b>rall.</b> langsamer werden, <b>accel.</b> schneller werden, <b>a tempo</b> zurück zum ursprünglichen Tempo, <i>rubato</i> mit flexiblem Tempo.</p>\n<p class=\"learn-note\">Zähle die Unterteilungen beim Klopfen laut mit: „eins-und-zwei-und“ oder „1-Tri-o-le 2-Tri-o-le“. Das hilft dir, Synkopen genau zu treffen.</p>"
     },
     "iv": {
       "t": "Intervalle",
-      "b": "\n<p>Ein <b>Intervall</b> ist der Abstand zwischen zwei Tönen, gezählt in Halbtonschritten. Jede Melodie und jeder Akkord baut darauf auf – lerne, Intervalle zu hören, und du kannst Melodien allein nach dem Gehör nachspielen.</p>\n<p>Jedes Intervall besitzt eine Stufengröße (2., 3., 5. …) und eine Qualität (groß, klein, rein). Spiele sie alle ausgehend von C:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:1\">k2 · 1</button><button class=\"demo\" data-demo=\"iv:60:2\">g2 · 2</button><button class=\"demo\" data-demo=\"iv:60:3\">k3 · 3</button><button class=\"demo\" data-demo=\"iv:60:4\">g3 · 4</button><button class=\"demo\" data-demo=\"iv:60:5\">r4 · 5</button><button class=\"demo\" data-demo=\"iv:60:6\">Tritonus · 6</button><button class=\"demo\" data-demo=\"iv:60:7\">r5 · 7</button><button class=\"demo\" data-demo=\"iv:60:8\">k6 · 8</button><button class=\"demo\" data-demo=\"iv:60:9\">g6 · 9</button><button class=\"demo\" data-demo=\"iv:60:10\">k7 · 10</button><button class=\"demo\" data-demo=\"iv:60:11\">g7 · 11</button><button class=\"demo\" data-demo=\"iv:60:12\">Oktave · 12</button></div>\n<div data-staff=\"iv1\"></div>\n<h4>Konsonanz &amp; Dissonanz</h4>\n<p>Oktaven, Quinten, Quarten, Terzen und Sexten klingen <b>stabil</b> (konsonant). Sekunden, Septimen und der Tritonus klingen <b>spannungsreich</b> (dissonant) – sie drängen nach Auflösung. Musik atmet durch den Wechsel zwischen beiden.</p>\n<p class=\"learn-note\">Am schnellsten prägst du dir Intervalle ein, indem du jedes mit einem bekannten Liedanfang verknüpfst – eine große Sexte eröffnet z. B. „My Bonnie“. Stöbere in der <a href=\"#\" data-go=\"songs\">Intervall-Liedsammlung</a>, und <a href=\"#\" data-go=\"practice\" data-cat=\"interval\">trainiere sie nach Gehör</a>.</p>"
+      "b": "\n<p>Ein <b>Intervall</b> ist der Abstand zwischen zwei Tönen, gezählt in Halbtonschritten. Jede Melodie und jeder Akkord baut darauf auf – lerne, Intervalle zu hören, und du kannst Lieder einfach nach Gehör nachspielen.</p>\n<p>Jedes Intervall besitzt eine Größe (2., 3., 5. …) und eine Qualität (groß, klein, rein). Spiele sie alle ausgehend von C:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:1\">k2 · 1</button><button class=\"demo\" data-demo=\"iv:60:2\">g2 · 2</button><button class=\"demo\" data-demo=\"iv:60:3\">k3 · 3</button><button class=\"demo\" data-demo=\"iv:60:4\">g3 · 4</button><button class=\"demo\" data-demo=\"iv:60:5\">r4 · 5</button><button class=\"demo\" data-demo=\"iv:60:6\">Tritonus · 6</button><button class=\"demo\" data-demo=\"iv:60:7\">r5 · 7</button><button class=\"demo\" data-demo=\"iv:60:8\">k6 · 8</button><button class=\"demo\" data-demo=\"iv:60:9\">g6 · 9</button><button class=\"demo\" data-demo=\"iv:60:10\">k7 · 10</button><button class=\"demo\" data-demo=\"iv:60:11\">g7 · 11</button><button class=\"demo\" data-demo=\"iv:60:12\">Oktave · 12</button></div>\n<div data-staff=\"iv1\"></div>\n<h4>Konsonanz &amp; Dissonanz</h4>\n<p>Oktaven, Quinten, Quarten, Terzen und Sexten klingen <b>stabil</b> (konsonant). Sekunden, Septimen und der Tritonus klingen <b>spannungsreich</b> (dissonant) – sie drängen nach Auflösung. Musik atmet durch den Wechsel zwischen beiden.</p>\n<p class=\"learn-note\">Am schnellsten prägst du dir Intervalle ein, indem du jedes mit einem bekannten Liedanfang verknüpfst – eine große Sexte eröffnet z. B. „My Bonnie“. Stöbere in der <a href=\"#\" data-go=\"songs\">Intervall-Liedsammlung</a>, und <a href=\"#\" data-go=\"practice\" data-cat=\"interval\">trainiere sie nach Gehör</a>.</p>"
     },
     "iv2": {
       "t": "Intervallqualitäten, Umkehrungen & zusammengesetzte Intervalle",
-      "b": "\n<p>Ein Intervall besitzt zwei Namen: die <b>Zahl</b> (zähle Stammtonnamen einschließlich beider Enden: C aufwärts nach E = C-D-E = eine 3.) und die <b>Qualität</b> (zähle Halbtonschritte). Die Zahl stammt aus dem Notenbild, die Qualität von den Tasten.</p>\n<ul>\n<li><b>Reine</b> Intervalle — Prime, Quarte, Quinte, Oktave. Einen Halbtonschritt weiter → <b>übermäßig</b>; enger → <b>vermindert</b>.</li>\n<li><b>Große und kleine</b> Intervalle — 2., 3., 6., 7. Stufe. Groß minus Halbton = klein; klein minus Halbton = vermindert; groß plus Halbton = übermäßig.</li>\n</ul>\n<p>Derselbe Tastenabstand kann zwei Schreibweisen haben: F–H (international F–B) ist eine <b>übermäßige Quarte</b>, H–F eine <b>verminderte Quinte</b> — beide umfassen den 6-Halbton- <i>Tritonus</i>. C–Es (kleine Terz) und C–Dis (übermäßige Sekunde) klingen identisch, bedeuten im tonalen Kontext aber völlig Verschiedenes.</p>\n<div data-staff=\"iv2a\"></div>\n<h4>Umkehrung — Intervall auf den Kopf stellen</h4>\n<p>Versetze den unteren Ton um eine Oktave nach oben, und das Intervall kehrt sich um. Die Ziffernsumme ergibt immer <b>9</b>, und die Qualitäten tauschen sich: groß ↔ klein, übermäßig ↔ vermindert, rein bleibt rein. Eine große Terz (C–E) kehrt sich um zur kleinen Sexte (E–C).</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:4\">g3: C–E</button><button class=\"demo\" data-demo=\"iv:64:8\">k6: E–C</button><button class=\"demo\" data-demo=\"iv:60:7\">r5: C–G</button><button class=\"demo\" data-demo=\"iv:67:5\">r4: G–C</button></div>\n<h4>Zusammengesetzte Intervalle</h4>\n<p>Intervalle größer als eine Oktave nennt man <b>zusammengesetzt</b>: Ziehe 7 ab, um das Grundintervall zu finden. Eine None ist Oktave + Sekunde, eine Dezime Oktave + Terz. Jazz-Akkorde (9, 11, 13) nutzen diese Bezeichnungen.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:14\">9.: C–D'</button><button class=\"demo\" data-demo=\"iv:60:16\">10.: C–E'</button></div>\n<p class=\"learn-note\">Schnellprüfung für jedes Intervall: Zähle Notenstufen für die Zahl, vergleiche dann mit der Dur-Tonleiter des unteren Tons – liegt der obere Ton in dieser Tonleiter, ist das Intervall groß oder rein.</p>"
+      "b": "\n<p>Ein Intervall besitzt zwei Namen: die <b>Zahl</b> (zähle Stammtonnamen einschließlich beider Enden: C aufwärts nach E = C-D-E = eine Terz) und die <b>Qualität</b> (zähle Halbtonschritte). Die Zahl stammt aus dem Notenbild, die Qualität von den Tasten.</p>\n<ul>\n<li><b>Reine</b> Intervalle — Prime, Quarte, Quinte, Oktave. Einen Halbtonschritt weiter → <b>übermäßig</b>; enger → <b>vermindert</b> (die Prime kann nicht vermindert werden – senkt man den oberen Ton, entsteht eine übermäßige Prime abwärts).</li>\n<li><b>Große und kleine</b> Intervalle — 2., 3., 6., 7. Stufe. Groß minus Halbton = klein; klein minus Halbton = vermindert; groß plus Halbton = übermäßig.</li>\n</ul>\n<p>Derselbe Tastenabstand kann zwei Schreibweisen haben: F–H (international F–B) ist eine <b>übermäßige Quarte</b>, H–F eine <b>verminderte Quinte</b> — beide umfassen den <i>Tritonus</i> aus 6 Halbtönen. C–Es (kleine Terz) und C–Dis (übermäßige Sekunde) klingen identisch, bedeuten in einer Tonart aber etwas anderes.</p>\n<div data-staff=\"iv2a\"></div>\n<h4>Umkehrung — Intervall auf den Kopf stellen</h4>\n<p>Versetze den unteren Ton um eine Oktave nach oben, und das Intervall kehrt sich um. Die Ziffernsumme ergibt immer <b>9</b>, und die Qualitäten tauschen sich: groß ↔ klein, übermäßig ↔ vermindert, rein bleibt rein. Eine große Terz (C–E) kehrt sich um zur kleinen Sexte (E–C).</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:4\">g3: C–E</button><button class=\"demo\" data-demo=\"iv:64:8\">k6: E–C</button><button class=\"demo\" data-demo=\"iv:60:7\">r5: C–G</button><button class=\"demo\" data-demo=\"iv:67:5\">r4: G–C</button></div>\n<h4>Zusammengesetzte Intervalle</h4>\n<p>Intervalle größer als eine Oktave nennt man <b>zusammengesetzt</b>: Ziehe 7 ab, um das Grundintervall zu finden. Eine None ist Oktave + Sekunde, eine Dezime Oktave + Terz. Die Zahlen jazztypischer Akkordsymbole (9, 11, 13) stammen daher.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:14\">9.: C–D'</button><button class=\"demo\" data-demo=\"iv:60:16\">10.: C–E'</button></div>\n<p class=\"learn-note\">Schnellprüfung für jedes Intervall: Zähle für die Zahl die Stammtonnamen, vergleiche dann mit der Dur-Tonleiter des unteren Tons – liegt der obere Ton in dieser Tonleiter, ist das Intervall groß oder rein.</p>"
     },
     "sc": {
       "t": "Tonleitern & Tonarten",
-      "b": "\n<p>Eine <b>Tonleiter</b> ist eine Abfolge von Ganzton- (GT) und Halbtonschritten (HT). Entscheidend ist das Schrittmuster: Beginne auf einem beliebigen Ton, und du erhältst denselben Charakter, nur höher oder tiefer. Die <b>Dur-Tonleiter</b> ist der vertraute Klang von „Do Re Mi“:</p>\n<p><span class=\"fm\">GT · GT · HT · GT · GT · GT · HT</span></p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">C-Dur</button><button class=\"demo\" data-demo=\"sc:67:Major (Ionian)\">G-Dur — dieselbe Gestalt</button></div>\n<p>Die <b>natürliche Moll-Tonleiter</b> ordnet dieselben Schritte für eine dunklere Stimmung neu an: <span class=\"fm\">GT · HT · GT · GT · HT · GT · GT</span>. Jede Dur-Tonleiter birgt eine Moll-Tonleiter mit genau denselben Tönen in sich, beginnend auf der 6. Stufe – <b>a-Moll</b> ist die <i>parallele Molltonart</i> zu C-Dur.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">a-Moll</button><button class=\"demo\" data-demo=\"sc:60:Major pentatonic\">C-Dur Pentatonik</button><button class=\"demo\" data-demo=\"sc:60:Blues\">C Blues</button></div>\n<div data-widget=\"scale\"></div>\n<h4>Was ist eigentlich eine „Tonart“?</h4>\n<p>Wenn ein Lied „in C-Dur“ steht, bedeutet das: Die C-Dur-Tonleiter ist das tonale Fundament, ihre Töne fühlen sich passend an und der Ton C wirkt wie das musikalische <b>Zuhause</b>. Die benötigten Vorzeichen stehen einmal am Zeilenanfang – die <b>Generalvorzeichen</b>.</p>\n<p class=\"learn-note\">Pentatonische Tonleitern lassen die beiden spannungsgeladenen Stufen (4 und 7) weg – fünf Töne, die in fast jeder Reihenfolge harmonisch klingen, weshalb sie von Volksliedern bis zu Rocksoli allgegenwärtig sind. <a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Tonleitern üben →</a></p>"
+      "b": "\n<p>Eine <b>Tonleiter</b> ist eine Abfolge von Ganzton- (GT) und Halbtonschritten (HT). Entscheidend ist das Schrittmuster: Beginne auf einem beliebigen Ton, und du erhältst denselben Charakter, nur höher oder tiefer. Die <b>Dur-Tonleiter</b> ist der vertraute Klang von „Do Re Mi“:</p>\n<p><span class=\"fm\">GT · GT · HT · GT · GT · GT · HT</span></p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">C-Dur</button><button class=\"demo\" data-demo=\"sc:67:Major (Ionian)\">G-Dur — dieselbe Gestalt</button></div>\n<p>Die <b>natürliche Moll-Tonleiter</b> ordnet dieselben Schritte für eine dunklere Stimmung neu an: <span class=\"fm\">GT · HT · GT · GT · HT · GT · GT</span>. Jede Dur-Tonleiter birgt eine Moll-Tonleiter mit genau denselben Tönen in sich, beginnend auf der 6. Stufe – <b>a-Moll</b> ist die <i>parallele Molltonart</i> zu C-Dur.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">a-Moll</button><button class=\"demo\" data-demo=\"sc:60:Major pentatonic\">C-Dur-Pentatonik</button><button class=\"demo\" data-demo=\"sc:60:Blues\">C-Blues</button></div>\n<div data-widget=\"scale\"></div>\n<p><b>Der Finger-4-Orientierungspunkt bei Klaviertonleitern:</b> In Dur-Tonleitern mit Kreuzen (C, G, D, A, E) fällt der Finger <b>4</b> der rechten Hand einmal pro Oktave auf die <b>7.</b> Stufe (den Leitton), der Finger <b>4</b> der linken Hand auf die <b>2.</b> Stufe (in F-Dur auf die <b>4.</b> Stufe). In Tonarten mit Be-Vorzeichen liegt der Finger 4 der rechten Hand auf <b>B♭</b>.</p>\n<h4>Was ist eigentlich eine „Tonart“?</h4>\n<p>Wenn ein Lied „in C-Dur“ steht, bedeutet das: Die C-Dur-Tonleiter ist das tonale Fundament, ihre Töne fühlen sich passend an und der Ton C wirkt wie das musikalische <b>Zuhause</b>. Die benötigten Vorzeichen stehen einmal am Zeilenanfang – die <b>Generalvorzeichen</b>.</p>\n<p class=\"learn-note\">Pentatonische Tonleitern lassen die beiden spannungsgeladenen Stufen (4 und 7) weg – fünf Töne, die in fast jeder Reihenfolge harmonisch klingen, weshalb sie von Volksliedern bis zu Rocksoli allgegenwärtig sind. <a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Tonleitern üben →</a></p>"
     },
     "minor": {
       "t": "Molltonleitern & Tonleiterstufen",
-      "b": "\n<p>Jede Tonleiterstufe besitzt einen festen Namen und eine Aufgabe. Präge sie dir einmal ein, und du kannst über jede Tonart fachgerecht sprechen:</p>\n<p><span class=\"fm\">1. Tonika</span><span class=\"fm\">2. Supertonika</span><span class=\"fm\">3. Mediante</span><span class=\"fm\">4. Subdominante</span><span class=\"fm\">5. Dominante</span><span class=\"fm\">6. Submediante</span><span class=\"fm\">7. Leitton</span></p>\n<p>Der <b>Leitton</b> liegt einen Halbtonschritt unter der Tonika und zieht mit Nachdruck nach oben. Liegt die 7. Stufe einen <i>Ganzton</i> darunter (wie im natürlichen Moll), nennt man sie <b>Subtonika</b> — und dieser magnetische Zug verschwindet.</p>\n<h4>Drei Moll-Varianten</h4>\n<ul>\n<li><b>Natürliches Moll</b> <span class=\"fm\">GT HT GT GT HT GT GT</span> — die parallele Molltonart, dieselben Töne wie ihre Dur-Parallele.</li>\n<li><b>Harmonisches Moll</b> — erhöhe die 7. Stufe (G → Gis in a-Moll). Nun ist V ein Dur-Akkord mit echtem Leitton. Die Lücke zwischen 6 und 7 wird zur exotischen <b>übermäßigen Sekunde</b> (GT+HT).</li>\n<li><b>Melodisches Moll</b> — erhöhe die 6. <i>und</i> 7. Stufe aufwärts, um diesen Sprung zu glätten; die klassische Musik kehrt abwärts zum natürlichen Moll zurück.</li>\n</ul>\n<div data-staff=\"minor1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">a-Moll natürlich</button><button class=\"demo\" data-demo=\"sc:57:Harmonic minor\">a-Moll harmonisch</button><button class=\"demo\" data-demo=\"sc:57:Melodic minor\">a-Moll melodisch</button></div>\n<h4>Parallele &amp; Variante</h4>\n<p><b>Parallele</b> Tonarten teilen sich dieselben Vorzeichen (C-Dur / a-Moll – die Moll-Tonika liegt 3 Halbtöne darunter). <b>Varianttonarten (Parallel im englischen Sinn)</b> teilen sich denselben Grundton (C-Dur / c-Moll). Komponisten leihen frei zwischen beiden Tonarten.</p>\n<p class=\"learn-note\">Konstruiere jede dieser Tonleitern im Tonleiter-Werkzeug unter <i>Tonleitern &amp; Tonarten</i>: Gehe von natürlichem Moll aus und verschiebe die letzten Stufen.</p>"
+      "b": "\n<p>Jede Tonleiterstufe besitzt einen festen Namen und eine Aufgabe. Präge sie dir einmal ein, und du kannst über jede Tonart mitreden:</p>\n<p><span class=\"fm\">1. Tonika</span><span class=\"fm\">2. Supertonika</span><span class=\"fm\">3. Mediante</span><span class=\"fm\">4. Subdominante</span><span class=\"fm\">5. Dominante</span><span class=\"fm\">6. Submediante</span><span class=\"fm\">7. Leitton</span></p>\n<p>Der <b>Leitton</b> liegt einen Halbtonschritt unter der Tonika und zieht mit Nachdruck nach oben. Liegt die 7. Stufe einen <i>Ganzton</i> darunter (wie im natürlichen Moll), nennt man sie <b>Subtonika</b> — und dieser Zug nach oben verschwindet.</p>\n<h4>Drei Moll-Varianten</h4>\n<ul>\n<li><b>Natürliches Moll</b> <span class=\"fm\">GT HT GT GT HT GT GT</span> — die parallele Molltonart, dieselben Töne wie ihre Dur-Parallele.</li>\n<li><b>Harmonisches Moll</b> — erhöhe die 7. Stufe (G → Gis in a-Moll). Nun ist V ein Dur-Akkord mit echtem Leitton. Die Lücke zwischen 6 und 7 wird zur exotischen <b>übermäßigen Sekunde</b> (GT+HT).</li>\n<li><b>Melodisches Moll</b> — erhöhe die 6. <i>und</i> 7. Stufe aufwärts, um diesen Sprung zu glätten; die klassische Musik kehrt abwärts zum natürlichen Moll zurück.</li>\n</ul>\n<div data-staff=\"minor1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">a-Moll natürlich</button><button class=\"demo\" data-demo=\"sc:57:Harmonic minor\">a-Moll harmonisch</button><button class=\"demo\" data-demo=\"sc:57:Melodic minor\">a-Moll melodisch</button></div>\n<h4>Parallele &amp; gleichnamige Tonarten</h4>\n<p><b>Parallele</b> Tonarten teilen sich dieselben Vorzeichen (C-Dur / a-Moll – die Moll-Tonika liegt 3 Halbtöne darunter). <b>Gleichnamige</b> Tonarten (Variante) teilen sich denselben Grundton (C-Dur / c-Moll). Komponisten wechseln frei zwischen beiden.</p>\n<p class=\"learn-note\">Baue jede dieser Tonleitern mit dem Tonleiter-Baukasten unter <i>Tonleitern &amp; Tonarten</i>: Gehe von natürlichem Moll aus und verändere die letzten Stufen.</p>"
     },
     "cof": {
       "t": "Der Quintenzirkel",
-      "b": "\n<p>Ordnet man die 12 Tonarten so an, dass jeder Schritt einer <b>reinen Quinte</b> entspricht, schließen sie sich zu einem Kreis: C → G → D → A … bis zurück nach C. Das ist der <b>Quintenzirkel</b> — der U-Bahn-Plan der Harmonielehre.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:48.55.62.69\">C → G → D → A</button></div>\n<div data-widget=\"cof\"></div>\n<p>Warum er unverzichtbar ist:</p>\n<ul>\n<li><b>Generalvorzeichen:</b> jeder Schritt im Uhrzeigersinn ergänzt ein Kreuz (G hat 1, D hat 2 …); jeder Schritt gegen den Uhrzeigersinn ergänzt ein Be.</li>\n<li><b>Benachbarte diatonische Tonleitern (Dur oder natürliches Moll) teilen 6 von 7 Tönen</b>. Harmonisches und melodisches Moll verändern Töne und können diese Zahl modifizieren; ein Schritt im Kreis ist generell eine der klanglich harmonischsten Modulationen.</li>\n<li><b>Akkordfortschreitungen in Quinten fühlen sich zwingend an</b> — die Kadenz V → I, das Jazz-Muster ii–V–I und unendliche Quintfallsequenzen folgen genau diesem Rad.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:Circle of 5ths vi–ii–V–I\">Quintenzirkel-Akkordfolge: vi–ii–V–I</button></div>\n<p class=\"learn-note\">Der interaktive Zirkel steht dir unter <a href=\"#\" data-go=\"explore\" data-extab=\"circle\">Entdecken › Quintenzirkel</a> zur Verfügung – klicke auf eine Tonart, um Tonleiter oder Akkord anzuhören, den beidhändigen Fingersatz zu studieren und den Stufenkontext festzulegen.</p>"
+      "b": "\n<p>Ordnet man die 12 Tonarten so an, dass jeder Schritt einer <b>reinen Quinte</b> entspricht, schließen sie sich zu einem Kreis: C → G → D → A … bis zurück nach C. Das ist der <b>Quintenzirkel</b> — der U-Bahn-Plan der Harmonielehre.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:48.55.62.69\">C → G → D → A</button></div>\n<div data-widget=\"cof\"></div>\n<p>Warum er unverzichtbar ist:</p>\n<ul>\n<li><b>Vorzeichen:</b> Kreuze kommen im Uhrzeigersinn in Quinten hinzu (Fis Cis Gis Dis Ais Eis His), Be gegen den Uhrzeigersinn in umgekehrter Reihenfolge (B Es As Des Ges Ces Fes). Mit den drei enharmonischen Überschneidungen unten (H/Ces, Fis/Ges, Cis/Des) ergeben sich alle 15 Vorzeichnungen, also 30 Tonarten (15 Dur und 15 Moll). Faustregel: Bei Kreuztonarten benennt das letzte Kreuz plus 1 Halbton die Dur-Tonika, bei Be-Tonarten das vorletzte Be (1 Be = F). Drei Halbtöne abwärts ergeben die Mollparallele.</li>\n<li><b>Benachbarte diatonische Tonleitern (Dur oder natürliches Moll) teilen 6 von 7 Tönen</b>. Harmonisches und melodisches Moll verändern Töne und können diese Zahl ändern; ein Schritt auf dem Kreis ist in der Regel eine der sanftesten Modulationen.</li>\n<li><b>Akkordfortschreitungen in Quinten wirken zwangsläufig</b> — die Kadenz V → I, das Jazz-Muster ii–V–I und die endlosen Quintfallsequenzen laufen alle über dieses Rad.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:Circle of 5ths vi–ii–V–I\">Quintenzirkel-Akkordfolge: vi–ii–V–I</button></div>\n<p class=\"learn-note\">Der interaktive Zirkel steht dir unter <a href=\"#\" data-go=\"explore\" data-extab=\"circle\">Entdecken › Quintenzirkel</a> zur Verfügung – klicke auf eine Tonart, um Tonleiter oder Akkord anzuhören, den Fingersatz für beide Hände zu sehen und den Kontext der römischen Stufenzahlen festzulegen.</p>"
     },
     "modes": {
       "t": "Die Kirchentonarten (Modi)",
@@ -56,7 +56,7 @@ const payload: LearnPayload = {
     },
     "ch": {
       "t": "Akkorde",
-      "b": "\n<p>Ein <b>Akkord</b> besteht aus drei oder mehr gleichzeitig erklingenden Tönen. Der Grundbaustein ist der <b>Dreiklang</b>: Grundton, Terz und Quinte – gebildet durch Überspringen jeder zweiten Tonleiterstufe. Seine beiden Schichten sind schlicht aufeinandergestapelte Terzen:</p>\n<ul>\n<li><b>Dur</b> — 4 + 3 Halbtöne · hell, aufgelöst</li>\n<li><b>Moll</b> — 3 + 4 · dunkler, melancholisch</li>\n<li><b>Vermindert</b> — 3 + 3 · gespannt, instabil</li>\n<li><b>Übermäßig</b> — 4 + 4 · traumhaft</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj\">C-Dur</button><button class=\"demo\" data-demo=\"ch:60:m\">C-Moll</button><button class=\"demo\" data-demo=\"ch:60:dim\">C verm.</button><button class=\"demo\" data-demo=\"ch:60:aug\">C überm.</button></div>\n<h4>Über den Dreiklang hinaus</h4>\n<p>Fügst du eine weitere Terz hinzu, entstehen <b>Septakkorde</b> — das Klangbild von Jazz, Soul und Gospel. Tauschst du die Terz gegen den Nachbarton, erhältst du schwebende <b>Sus-</b> Akkorde.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Cmaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">C7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Cm7</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Csus4</button></div>\n<h4>Umkehrungen</h4>\n<p>Dieselben Töne in anderer Reihenfolge bilden nach wie vor denselben Akkord. Liegt E oder G zuunterst in C-Dur, hast du eine <b>Umkehrung</b> — bequemer zu greifen, mit identischer klanglicher Identität.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ms:60.64.67\">C — Grundstellung</button><button class=\"demo\" data-demo=\"ms:64.67.72\">C/E — 1. Umkehrung</button><button class=\"demo\" data-demo=\"ms:67.72.76\">C/G — 2. Umkehrung</button></div>\n<div data-staff=\"ch_inv\"></div>\n<div data-widget=\"chord\"></div>\n<p class=\"learn-note\">Halte einen beliebigen Akkord im Bereich <a href=\"#\" data-go=\"explore\">Entdecken</a> , und Étude benennt ihn in Echtzeit – inklusive aller Umkehrungen. <a href=\"#\" data-go=\"practice\" data-cat=\"chord\">Akkorde üben →</a></p>"
+      "b": "\n<p>Ein <b>Akkord</b> besteht aus drei oder mehr gleichzeitig erklingenden Tönen. Der Grundbaustein ist der <b>Dreiklang</b>: Grundton, Terz und Quinte – gebildet durch Überspringen jeder zweiten Tonleiterstufe. Seine beiden Schichten sind schlicht aufeinandergestapelte Terzen:</p>\n<ul>\n<li><b>Dur</b> — 4 + 3 Halbtöne · hell, aufgelöst</li>\n<li><b>Moll</b> — 3 + 4 · dunkler, melancholisch</li>\n<li><b>Vermindert</b> — 3 + 3 · gespannt, instabil</li>\n<li><b>Übermäßig</b> — 4 + 4 · traumhaft</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj\">C-Dur</button><button class=\"demo\" data-demo=\"ch:60:m\">C-Moll</button><button class=\"demo\" data-demo=\"ch:60:dim\">C verm.</button><button class=\"demo\" data-demo=\"ch:60:aug\">C überm.</button></div>\n<h4>Über den Dreiklang hinaus</h4>\n<p>Fügst du eine weitere Terz hinzu, entstehen <b>Septakkorde</b> — das Klangbild von Jazz, Soul und Gospel. Tauschst du die Terz gegen den Nachbarton, erhältst du schwebende <b>Sus-</b> Akkorde.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Cmaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">C7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Cm7</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Csus4</button></div>\n<h4>Umkehrungen</h4>\n<p>Dieselben Töne in anderer Reihenfolge bilden nach wie vor denselben Akkord. Liegt E oder G zuunterst in C-Dur, hast du eine <b>Umkehrung</b> — bequemer zu greifen, mit identischer klanglicher Identität.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ms:60.64.67\">C — Grundstellung</button><button class=\"demo\" data-demo=\"ms:64.67.72\">C/E — 1. Umkehrung</button><button class=\"demo\" data-demo=\"ms:67.72.76\">C/G — 2. Umkehrung</button></div>\n<div data-staff=\"ch_inv\"></div>\n<div data-widget=\"chord\"></div>\n<p class=\"learn-note\">Halte einen beliebigen Akkord im Bereich <a href=\"#\" data-go=\"explore\">Entdecken</a>, und Étude benennt ihn in Echtzeit – inklusive aller Umkehrungen. <a href=\"#\" data-go=\"practice\" data-cat=\"chord\">Akkorde üben →</a></p>"
     },
     "ch7": {
       "t": "Septakkorde, Klangfarben-Akkorde & Slash-Akkorde",
@@ -64,7 +64,7 @@ const payload: LearnPayload = {
     },
     "pr": {
       "t": "Akkordfolgen & Stufentheorie",
-      "b": "\n<p>Bildest du auf jeder Stufe der Dur-Tonleiter einen Dreiklang ausschließlich aus deren leitereigenen Tönen, erhältst du die <b>diatonischen Stufenakkorde</b> — die Palette einer Tonart. Wir kennzeichnen sie mit römischen Ziffern: Großbuchstaben = Dur, Kleinbuchstaben = Moll, ° = vermindert.</p>\n<p><span class=\"fm\">I</span><span class=\"fm\">ii</span><span class=\"fm\">iii</span><span class=\"fm\">IV</span><span class=\"fm\">V</span><span class=\"fm\">vi</span><span class=\"fm\">vii°</span></p>\n<h4>Akkorde erfüllen Aufgaben</h4>\n<ul>\n<li><b>Zuhause (Tonika):</b> I und vi — Ruhe, Ankunft.</li>\n<li><b>Aufbruch (Subdominante):</b> IV und ii — Bewegung, Öffnung.</li>\n<li><b>Spannung (Dominante):</b> V und vii° — sie drängen kraftvoll zurück zur I. Die Bewegung V→I ist die <b>Kadenz</b>, der musikalische Schlusspunkt.</li>\n</ul>\n<p>Eine <b>Akkordfolge</b> ist ein Rundgang durch diese Funktionen. Eine Handvoll solcher Folgen bildet das Gerüst zahlloser bekannter Lieder:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:I–IV–V\">I–IV–V</button><button class=\"demo\" data-demo=\"pr:0:I–V–vi–IV (pop)\">I–V–vi–IV (Pop)</button><button class=\"demo\" data-demo=\"pr:0:ii–V–I (jazz)\">ii–V–I (Jazz)</button><button class=\"demo\" data-demo=\"blues:0\">12-Takt-Blues</button></div>\n<div data-bars=\"blues\"></div>\n<div data-staff=\"pr1\"></div>\n<p class=\"learn-note\">Wiederhole jede dieser Folgen mit linken Handmustern in <a href=\"#\" data-go=\"accompany\">Begleiten</a>, oder <a href=\"#\" data-go=\"practice\" data-cat=\"prog\">trainiere sie gezielt →</a></p>"
+      "b": "\n<p>Bildest du auf jeder Stufe der Dur-Tonleiter einen Dreiklang ausschließlich aus deren leitereigenen Tönen, erhältst du die <b>diatonischen Stufenakkorde</b> — die Palette einer Tonart. Wir kennzeichnen sie mit römischen Ziffern: Großbuchstaben = Dur, Kleinbuchstaben = Moll, ° = vermindert.</p>\n<p><span class=\"fm\">I</span><span class=\"fm\">ii</span><span class=\"fm\">iii</span><span class=\"fm\">IV</span><span class=\"fm\">V</span><span class=\"fm\">vi</span><span class=\"fm\">vii°</span></p>\n<h4>Akkorde erfüllen Aufgaben</h4>\n<ul>\n<li><b>Zuhause (Tonika):</b> I und vi — Ruhe, Ankunft.</li>\n<li><b>Aufbruch (Subdominante):</b> IV und ii — Bewegung, Öffnung.</li>\n<li><b>Spannung (Dominante):</b> V und vii° — sie drängen kraftvoll zurück zur I. Die Bewegung V→I ist die <b>Kadenz</b>, der musikalische Schlusspunkt.</li>\n</ul>\n<p>Eine <b>Akkordfolge</b> ist ein Rundgang durch diese Funktionen. Eine Handvoll solcher Folgen bildet das Gerüst zahlloser bekannter Lieder:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:I–IV–V\">I–IV–V</button><button class=\"demo\" data-demo=\"pr:0:I–V–vi–IV (pop)\">I–V–vi–IV (Pop)</button><button class=\"demo\" data-demo=\"pr:0:ii–V–I (jazz)\">ii–V–I (Jazz)</button><button class=\"demo\" data-demo=\"blues:0\">12-Takt-Blues</button></div>\n<div data-bars=\"blues\"></div>\n<div data-staff=\"pr1\"></div>\n<p class=\"learn-note\">Übe jede dieser Folgen mit Begleitmustern für die linke Hand in <a href=\"#\" data-go=\"accompany\">Begleiten</a>, oder <a href=\"#\" data-go=\"practice\" data-cat=\"prog\">trainiere sie gezielt →</a></p>"
     },
     "cad": {
       "t": "Kadenzen — musikalische Zeichensetzung",
@@ -72,7 +72,7 @@ const payload: LearnPayload = {
     },
     "minorh": {
       "t": "Harmonielehre in Moll",
-      "b": "\n<p>Bilde Dreiklänge auf der natürlichen Molltonleiter und du erhältst <span class=\"fm\">i</span><span class=\"fm\">ii°</span><span class=\"fm\">III</span><span class=\"fm\">iv</span><span class=\"fm\">v</span><span class=\"fm\">VI</span><span class=\"fm\">VII</span>. Doch eine Moll-Stufe <b>v</b> besitzt keinen Leitton. Deshalb borgen Komponisten fast immer die erhöhte 7. Stufe aus dem <b>harmonischen Moll</b> — die Dominante wird in Dur gewandelt: <b>V</b> (E-Dur in a-Moll), und vii° gewinnt seinen magnetischen Zug zurück.</p>\n<div data-staff=\"minh1\"></div>\n<h4>Häufige Moll-Akkordfolgen</h4>\n<ul>\n<li><b>i – iv – V – i</b> — das klassische Rückgrat.</li>\n<li><b>i – VI – III – VII</b> — die epische Pop- und Film-Endlosschleife (Am – F – C – G).</li>\n<li><b>i – VII – VI – V</b> — die „andalusische Kadenz“, ein stufenweiser Abstieg von Flamenco bis Rockmusik.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:45.60.64.69|50.62.65.69|52.59.64.68|45.60.64.69\">i – iv – V – i</button><button class=\"demo\" data-demo=\"vc:45.60.64.69|41.60.65.69|48.60.64.67|43.59.62.67\">i – VI – III – VII</button><button class=\"demo\" data-demo=\"vc:45.60.64.69|43.59.62.67|41.57.60.65|40.56.59.64\">Andalusisch: i – VII – VI – V</button></div>\n<h4>Für Elise</h4>\n<p>Beethovens berühmter Beginn steht rein in a-Moll: Die rechte Hand pendelt zwischen <b>i</b> (A–C–E) und <b>V</b> (E–Gis–H) — achte auf das Gis, den entliehenen Leitton.</p>\n<div data-staff=\"elise1\"></div>\n<div class=\"demo-row\"><button type=\"button\" class=\"btn ghost sm\" data-an=\"elise\">Ansehen in „Stücke“: Für Elise →</button></div>\n<p class=\"learn-note\">Schreibe römische Ziffern in Moll klein für Moll-Akkorde (i, iv) und groß für Dur (III, V, VI, VII) – die Groß-/Kleinschreibung verrät die harmonische Funktion auf einen Blick.</p>"
+      "b": "\n<p>Bilde Dreiklänge auf der natürlichen Molltonleiter und du erhältst <span class=\"fm\">i</span><span class=\"fm\">ii°</span><span class=\"fm\">III</span><span class=\"fm\">iv</span><span class=\"fm\">v</span><span class=\"fm\">VI</span><span class=\"fm\">VII</span>. Doch eine Moll-Stufe <b>v</b> besitzt keinen Leitton. Deshalb borgen Komponisten fast immer die erhöhte 7. Stufe aus dem <b>harmonischen Moll</b> — die Dominante wird zu Dur: <b>V</b> (E-Dur in a-Moll), und vii° gewinnt seinen Zug zur Tonika zurück.</p>\n<div data-staff=\"minh1\"></div>\n<h4>Häufige Moll-Akkordfolgen</h4>\n<ul>\n<li><b>i – iv – V – i</b> — das klassische Rückgrat.</li>\n<li><b>i – VI – III – VII</b> — die epische Pop- und Film-Endlosschleife (Am – F – C – G).</li>\n<li><b>i – VII – VI – V</b> — die „andalusische Kadenz“, ein stufenweiser Abstieg von Flamenco bis Rockmusik.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:45.60.64.69|50.62.65.69|52.59.64.68|45.60.64.69\">i – iv – V – i</button><button class=\"demo\" data-demo=\"vc:45.60.64.69|41.60.65.69|48.60.64.67|43.59.62.67\">i – VI – III – VII</button><button class=\"demo\" data-demo=\"vc:45.60.64.69|43.59.62.67|41.57.60.65|40.56.59.64\">Andalusisch: i – VII – VI – V</button></div>\n<h4>Für Elise</h4>\n<p>Beethovens berühmter Beginn steht rein in a-Moll: Die rechte Hand pendelt zwischen <b>i</b> (A–C–E) und <b>V</b> (E–Gis–H) — achte auf das Gis, den entliehenen Leitton.</p>\n<div data-staff=\"elise1\"></div>\n<div class=\"demo-row\"><button type=\"button\" class=\"btn ghost sm\" data-an=\"elise\">Ansehen in „Stücke“: Für Elise →</button></div>\n<p class=\"learn-note\">Schreibe römische Ziffern in Moll klein für Moll-Akkorde (i, iv) und groß für Dur (III, V, VI, VII) – die Groß-/Kleinschreibung verrät die harmonische Funktion auf einen Blick.</p>"
     },
     "nct": {
       "t": "Akkordfremde Töne",
@@ -80,7 +80,7 @@ const payload: LearnPayload = {
     },
     "secdom": {
       "t": "Zwischendominanten, Modulation & Stimmführung",
-      "b": "\n<p>Jeder Dur- oder Moll-Akkord einer Tonart kann seine <b>eigene Dominante</b>erhalten. In C-Dur ist die Dominante V von G der D-Dur-Akkord (D–Fis–A): Wir schreiben ihn als <b>V/V</b>, „Fünf von Fünf“. Das geliehene Fis fungiert als vorübergehender Leitton, der nach G strebt – ein Moment frischer Klangfarbe, ohne die Tonart ganz zu verlassen.</p>\n<div data-staff=\"sd1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|50.66.69.72|43.62.67.71|48.64.67.72\">I – V/V – V – I</button><button class=\"demo\" data-demo=\"vc:48.64.67.72|52.64.68.71|45.64.69.72|41.65.69.72\">I – V/vi – vi – IV</button></div>\n<h4>Modulation</h4>\n<p>Wenn die neue Tonika dauerhaft Fuß fasst – bestätigt durch eine Kadenz in der neuen Tonart –, hast du <b>moduliert</b>. Der geschmeidigste Weg führt über einen <b>Drehklang (Pivot Chord)</b> , der beiden Tonarten angehört: Am ist vi in C-Dur und ii in G-Dur, sodass C – Am – D7 – G nahtlos nach G-Dur gleitet. Die meisten klassischen Stücke modulieren zur Dominante (Dur) oder Parallele (Moll) und kehren am Ende zurück.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|45.64.69.72|50.66.69.72|43.62.67.71|38.66.69.72|43.62.67.71\">C → G über Drehklang Am</button></div>\n<h4>Stimmführung</h4>\n<p>Stelle dir jeden Akkord wie 3–4 Sänger vor. Gute Stimmführung bewegt jeden Sänger so sparsam wie möglich:</p>\n<ul>\n<li>Behalte <b>gemeinsame Töne</b> in derselben Stimme; bewege die übrigen stufenweise.</li>\n<li>Löse Strebetöne auf: Der Leitton (7) strebt <b>nach oben</b> zur 1; die Septime eines Akkords strebt <b>nach unten</b> im Schritt.</li>\n<li>Vermeide <b>parallele Quinten und Oktaven</b> zwischen zwei Stimmen – sie lassen die Stimmen zu einer verschmelzen.</li>\n<li>Der Bass darf springen; die oberen Stimmen bevorzugen Schritte.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.60.64.67|41.60.65.69|43.59.62.67|48.60.64.67\">Geschmeidig: I–IV–V–I</button><button class=\"demo\" data-demo=\"vc:48.60.64.67|53.65.69.72|55.67.71.74|48.60.64.67\">Sprunghaft: dieselben Akkorde, alle in Grundstellung</button></div>\n<p class=\"learn-note\">Auf dem Klavier ist Stimmführung zugleich ein Spieltechnik-Tipp: Umkehrungen lassen die Hand ruhig an einem Ort verweilen. Vergleiche die beiden Demos oben – dieselben Akkorde, völlig anderer Kraftaufwand.</p>"
+      "b": "\n<p>Jeder Dur- oder Moll-Akkord einer Tonart kann seine <b>eigene Dominante</b> erhalten. In C-Dur ist die Dominante V von G der D-Dur-Akkord (D–Fis–A): Wir schreiben ihn als <b>V/V</b>, „Fünf von Fünf“. Das geliehene Fis fungiert als vorübergehender Leitton, der nach G strebt – ein Moment frischer Klangfarbe, ohne die Tonart ganz zu verlassen.</p>\n<div data-staff=\"sd1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|50.66.69.72|43.62.67.71|48.64.67.72\">I – V/V – V – I</button><button class=\"demo\" data-demo=\"vc:48.64.67.72|52.64.68.71|45.64.69.72|41.65.69.72\">I – V/vi – vi – IV</button></div>\n<h4>Modulation</h4>\n<p>Wenn die neue Tonika dauerhaft Fuß fasst – bestätigt durch eine Kadenz in der neuen Tonart –, hast du <b>moduliert</b>. Der geschmeidigste Weg führt über einen <b>Pivotakkord (Umdeutungsakkord)</b>, der beiden Tonarten angehört: Am ist vi in C-Dur und ii in G-Dur, sodass C – Am – D7 – G nahtlos nach G-Dur gleitet. Die meisten klassischen Stücke modulieren zur Dominante (Dur) oder Parallele (Moll) und kehren am Ende zurück.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|45.64.69.72|50.66.69.72|43.62.67.71|38.66.69.72|43.62.67.71\">C → G über den Pivotakkord Am</button></div>\n<h4>Stimmführung</h4>\n<p>Stelle dir jeden Akkord als Gruppe von 3–4 Sängern vor. Gute Stimmführung bewegt jeden Sänger so sparsam wie möglich:</p>\n<ul>\n<li>Behalte <b>gemeinsame Töne</b> in derselben Stimme; bewege die übrigen stufenweise.</li>\n<li>Löse Strebetöne auf: Der Leitton (7) strebt <b>nach oben</b> zur 1; die Septime eines Akkords strebt <b>nach unten</b> im Schritt.</li>\n<li>Vermeide <b>parallele Quinten und Oktaven</b> zwischen zwei Stimmen – sie lassen die Stimmen zu einer verschmelzen.</li>\n<li>Der Bass darf springen; die oberen Stimmen bevorzugen Schritte.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.60.64.67|41.60.65.69|43.59.62.67|48.60.64.67\">Geschmeidig: I–IV–V–I</button><button class=\"demo\" data-demo=\"vc:48.60.64.67|53.65.69.72|55.67.71.74|48.60.64.67\">Sprunghaft: dieselben Akkorde, alle in Grundstellung</button></div>\n<p class=\"learn-note\">Auf dem Klavier ist Stimmführung zugleich ein Spieltechnik-Tipp: Umkehrungen lassen die Hand ruhig an einem Ort verweilen. Vergleiche die beiden Demos oben – dieselben Akkorde, völlig anderer Kraftaufwand.</p>"
     },
     "form": {
       "t": "Formlehre: Motive, Phrasen & Abschnitte",
@@ -154,12 +154,12 @@ const payload: LearnPayload = {
           "Wiederholtes Durchlesen, bis es vertraut wirkt",
           "Reines passives Zuhören"
         ],
-        "why": "Verteiltes Üben fordert den Abruf kurz vor dem Vergessen und verankert Wissen dauerhaft bei geringerem Zeitaufwand."
+        "why": "Zeitlich verteiltes Wiederholen löst den Abruf kurz vor dem Vergessen aus und festigt das Gedächtnis dauerhaft bei deutlich weniger Gesamtaufwand."
       },
       {
         "q": "Warum lohnt es sich, verschiedene Übungstypen in einer Einheit zu mischen?",
         "o": [
-          "Das Wechseln zwingt zum Auswählen der richtigen Strategie – das Wissen verankert sich tiefer",
+          "Der Wechsel zwingt dazu, die Strategie selbst zu wählen – das Gelernte haftet besser",
           "Es spart Zeit",
           "Fehler werden vollständig vermieden",
           "Es hat keinen nachweisbaren Einfluss"
@@ -174,7 +174,7 @@ const payload: LearnPayload = {
           "schädlich für das Gedächtnis",
           "nur für Anfänger geeignet"
         ],
-        "why": "Aktives Abrufen mit sofortiger Korrektur stärkt das Gehör und Gedächtnis deutlich mehr als passives Nachlesen."
+        "why": "Wer abzurufen versucht und sofort die Korrektur hört, passt seine Erwartungen schneller an als beim passiven Nachlesen."
       }
     ],
     "notation": [
@@ -320,7 +320,7 @@ const payload: LearnPayload = {
           "meno forte — weniger laut",
           "mäßig schnell"
         ],
-        "why": "„Mezzo“ heißt halbmittel: mezzo forte (mf) ist halbstark bzw. mäßig laut."
+        "why": "„Mezzo“ heißt „halb“ oder „mittel“: Mezzoforte (mf) ist etwas lauter als mezzopiano und leiser als forte."
       }
     ],
     "rh": [
@@ -380,12 +380,12 @@ const payload: LearnPayload = {
       {
         "q": "Ein 6/8-Takt wird im Regelfall empfunden als …",
         "o": [
-          "2 Schläge im Wert punktierter Viertel",
+          "2 Schläge zu je einer punktierten Viertel",
           "6 gleichförmige Viertelschläge",
           "3 Schläge",
           "4 Schläge"
         ],
-        "why": "Der 6/8-Takt ist zusammengesetzt zweizeitig: Sechs Achtel fließen in 2 Hauptschlägen zu je einer punktierten Viertel."
+        "why": "Der 6/8-Takt ist zusammengesetzt zweizeitig: Sechs Achtel gruppieren sich zu 2 Hauptschlägen von je einer punktierten Viertelnote."
       },
       {
         "q": "Was versteht man unter einer Synkope?",
@@ -495,22 +495,22 @@ const payload: LearnPayload = {
         "why": "Ziffernsumme ergibt 9 (3 + 6 = 9); aus groß wird klein."
       },
       {
-        "q": "Eine None entspricht Folgendem:",
+        "q": "Von C4 aufwärts bis D5 ist eine …",
         "o": [
-          "einer Sekunde plus einer Oktave (14 Halbtöne)",
-          "zwei Oktaven",
-          "einer Terz plus Quinte",
-          "7 Halbtönen"
+          "große None",
+          "große Sekunde",
+          "kleine None",
+          "große Dezime"
         ],
         "why": "C4–D4 ist eine große Sekunde; um eine Oktave erweitert wird sie zur großen None."
       },
       {
-        "q": "Ein vermindertes Intervall ist um einen Halbton enger als ein …",
+        "q": "C–Es und C–Dis: dieselben Tasten, aber sie sind …",
         "o": [
-          "kleines oder reines Intervall",
-          "großes Intervall",
-          "übermäßiges Intervall",
-          "zusammengesetztes Intervall"
+          "kleine Terz bzw. übermäßige Sekunde",
+          "dasselbe Intervall",
+          "große Terz bzw. kleine Terz",
+          "Quarte bzw. Quinte"
         ],
         "why": "Die Notennamen bestimmen das Intervall: C–Es umfasst 3 Stufen (kleine Terz), C–Dis nur 2 (übermäßige Sekunde)."
       },
@@ -529,28 +529,28 @@ const payload: LearnPayload = {
         "o": [
           "GT GT HT GT GT GT HT",
           "GT HT GT GT HT GT GT",
-          "HT GT GT HT GT GT GT",
-          "GT GT GT HT GT GT HT"
+          "GT GT GT HT GT GT HT",
+          "HT GT GT GT HT GT GT"
         ],
-        "why": "In jeder Durtonleiter liegen die Halbtonschritte ausschließlich zwischen der 3.–4. und 7.–8. Stufe (G-G-H-G-G-G-H)."
+        "why": "In jeder Durtonleiter liegen die Halbtonschritte ausschließlich zwischen der 3.–4. und 7.–8. Stufe (GT-GT-HT-GT-GT-GT-HT)."
       },
       {
-        "q": "Wie viele Vorzeichen besitzt die G-Dur-Tonleiter?",
+        "q": "Wie viele Kreuze hat G-Dur?",
         "o": [
-          "1 Kreuz (Fis)",
-          "2 Kreuze",
-          "1 Be",
-          "keine Vorzeichen"
+          "1",
+          "0",
+          "2",
+          "3"
         ],
-        "why": "Eine Quinte über C-Dur braucht G-Dur genau ein Kreuz (Fis), damit zwischen 7. und 8. Stufe ein Halbton liegt."
+        "why": "Eine Quinte aufwärts von C-Dur nach G-Dur kommt das erste Kreuz (Fis) hinzu, damit zwischen der 7. und 8. Stufe ein Halbton bleibt."
       },
       {
-        "q": "Welche Molltonart ist die Parallele zu C-Dur?",
+        "q": "Welcher Ton ist der Leitton in C-Dur?",
         "o": [
-          "a-Moll",
-          "d-Moll",
-          "e-Moll",
-          "c-Moll"
+          "H",
+          "G",
+          "F",
+          "D"
         ],
         "why": "Die 7. Stufe (H in C-Dur) liegt einen Halbton unter dem Grundton und zieht als Leitton stark zum C."
       },
@@ -575,24 +575,24 @@ const payload: LearnPayload = {
     ],
     "minor": [
       {
-        "q": "Wie unterscheidet sich harmonisches Moll von natürlichem Moll?",
+        "q": "Welche Stufe erhöht harmonisches Moll?",
         "o": [
-          "Die 7. Stufe wird um einen Halbton erhöht (Leitton)",
-          "Die 6. Stufe wird erniedrigt",
-          "Die 3. Stufe wird erhöht",
-          "Es hat keine Halbtöne"
+          "die 7. Stufe",
+          "die 6. Stufe",
+          "die 3. Stufe",
+          "die 2. Stufe"
         ],
         "why": "Die Erhöhung der 7. Stufe schafft einen Leitton im Halbtonabstand zum Grundton und macht die V. Stufe zu Dur."
       },
       {
-        "q": "Welche Stufen werden im klassischen melodischen Moll aufwärts erhöht?",
+        "q": "Melodisches a-Moll aufwärts lautet …",
         "o": [
-          "die 6. und 7. Stufe",
-          "nur die 7. Stufe",
-          "die 3. und 7. Stufe",
-          "die 4. und 5. Stufe"
+          "A H C D E Fis Gis A",
+          "A H C D E F G A",
+          "A H C D E F Gis A",
+          "A H Cis D E Fis Gis A"
         ],
-        "why": "Melodisch Moll erhöht aufwärts die 6. (Fis) und 7. Stufe (Gis), um den übermäßigen Sekundschritt zu glätten."
+        "why": "Melodisches Moll erhöht aufwärts die 6. (Fis) und 7. Stufe (Gis), um die übermäßige Sekunde zu glätten."
       },
       {
         "q": "Welche Bezeichnung trägt die 5. Stufe einer Tonleiter?",
@@ -605,14 +605,14 @@ const payload: LearnPayload = {
         "why": "Die 5. Stufe heißt Dominante — das Spannungszentrum, das zurück zum Grundton (Tonika) strebt."
       },
       {
-        "q": "Welche Tonart besitzt zwei Be-Vorzeichen (B♭ und E♭)?",
+        "q": "Die Reihenfolge der Kreuze beginnt mit …",
         "o": [
-          "B-Dur (international Bb major)",
-          "F-Dur",
-          "Es-Dur",
-          "g-Moll"
+          "F C G D",
+          "B Es As Des",
+          "C G D A",
+          "F H E A"
         ],
-        "why": "Kreuze erscheinen am Vorzeichen im Quintenzirkel aufwärts: F–C–G–D–A–E–H."
+        "why": "Die Kreuze kommen in Quinten aufwärts hinzu: F–C–G–D–A–E–H."
       },
       {
         "q": "Höre hin: Welches Moll ist es?",
@@ -622,7 +622,7 @@ const payload: LearnPayload = {
           "Natürliches Moll",
           "Melodisches Moll"
         ],
-        "why": "Der markante Schritt von 3 Halbtönen zwischen der 6. und 7. Stufe verrät sofort harmonisch Moll."
+        "why": "Der markante Schritt von 3 Halbtönen zwischen der 6. und 7. Stufe verrät sofort harmonisches Moll."
       },
       {
         "q": "Spiele den a-Moll-Dreiklang (A, C, E).",
@@ -646,32 +646,32 @@ const payload: LearnPayload = {
         "why": "Jeder Schritt im Uhrzeigersinn geht eine Quinte aufwärts und fügt ein weiteres Kreuz hinzu."
       },
       {
-        "q": "Welche Tonart liegt im Quintenzirkel eine Quinte über C-Dur?",
+        "q": "Welche Tonart hat 3 Be?",
         "o": [
-          "G-Dur",
-          "F-Dur",
-          "D-Dur",
+          "Es-Dur",
+          "As-Dur",
+          "B-Dur",
           "A-Dur"
         ],
         "why": "Drei Be sind B, Es und As — das vorletzte Be (Es) benennt die Durtonart Es-Dur."
       },
       {
-        "q": "Welche Tonart hat vier Kreuze als Generalvorzeichen?",
+        "q": "Die Mollparallele von F-Dur ist …",
         "o": [
-          "E-Dur",
-          "A-Dur",
-          "H-Dur",
-          "D-Dur"
+          "d-Moll",
+          "a-Moll",
+          "f-Moll",
+          "g-Moll"
         ],
         "why": "Die Mollparallele teilt die Vorzeichen und liegt eine kleine Terz unter dem Dur-Grundton (F → d-Moll)."
       },
       {
-        "q": "Wie ermittelt man bei Kreuz-Tonarten rasch die Dur-Tonart?",
+        "q": "Das letzte Kreuz der Vorzeichen liegt einen Halbton unter …",
         "o": [
-          "Einen Halbtonschritt über das letzte Kreuz gehen",
-          "Das letzte Kreuz ist der Grundton",
-          "Das vorletzte Kreuz ablesen",
-          "Die Kreuze zählen und verdoppeln"
+          "dem Dur-Grundton",
+          "der Dominante",
+          "der Mollparallele",
+          "der 4. Stufe"
         ],
         "why": "Das letzte Kreuz ist stets der Leitton (7. Stufe) und liegt einen Halbton unter dem Dur-Grundton."
       },
@@ -687,52 +687,52 @@ const payload: LearnPayload = {
     ],
     "modes": [
       {
-        "q": "Welche Kirchentonart entsteht auf der 2. Stufe von C-Dur (D nach D)?",
+        "q": "Dorisch ist eine Molltonleiter mit erhöhter …",
         "o": [
-          "Dorisch",
-          "Phrygisch",
+          "6. Stufe",
+          "7. Stufe",
+          "2. Stufe",
+          "4. Stufe"
+        ],
+        "why": "Im Vergleich zu natürlichem Moll (1 2 ♭3 4 5 ♭6 ♭7) besitzt Dorisch eine große Sexte (erhöhte 6. Stufe, ♮6)."
+      },
+      {
+        "q": "Welche Kirchentonart ist eine Dur-Tonleiter mit ♭7?",
+        "o": [
+          "Mixolydisch",
           "Lydisch",
-          "Mixolydisch"
+          "Phrygisch",
+          "Lokrisch"
         ],
-        "why": "Im Vergleich zu natürlich Moll besitzt Dorisch eine große Sexte (erhöhte 6. Stufe)."
+        "why": "Mixolydisch gleicht der Dur-Tonleiter bis auf die erniedrigte 7. Stufe (♭7) — der Klang von V–IV–I in Rock und Blues."
       },
       {
-        "q": "Der lydische Modus ist eine Dur-Tonleiter mit welcher charakteristischen Veränderung?",
+        "q": "Der charakteristische Ton von Lydisch ist …",
         "o": [
-          "übermäßiger 4. Stufe (♯4)",
-          "kleiner 7. Stufe (♭7)",
-          "kleiner 2. Stufe (♭2)",
-          "übermäßiger 5. Stufe (♯5)"
-        ],
-        "why": "Mixolydisch entspricht einer Durtonleiter mit tiefalterierter kleiner Septime (♭7)."
-      },
-      {
-        "q": "Mixolydisch klingt wie Dur, besitzt jedoch …",
-        "o": [
-          "eine kleine Septime (♭7)",
-          "eine kleine Terz",
-          "eine verminderte Quinte",
-          "zwei Leittöne"
+          "♯4",
+          "♭2",
+          "♭7",
+          "♭3"
         ],
         "why": "Lydisch erhöht die 4. Stufe der Durtonleiter zur übermäßigen Quarte (♯4)."
       },
       {
-        "q": "Welcher Modus besitzt eine kleine 2. und eine verminderte 5. Stufe?",
+        "q": "D-Dorisch verwendet die weißen Tasten von …",
         "o": [
-          "Lokrisch",
-          "Phrygisch",
-          "Äolisch",
-          "Dorisch"
+          "D bis D",
+          "C bis C",
+          "E bis E",
+          "A bis A"
         ],
         "why": "Auf den weißen Tasten von D nach D entsteht exakt die dorische Intervallfolge mit großer Sexte und kleiner Septime."
       }
     ],
     "ch": [
       {
-        "q": "Aus welchen Intervallen setzt sich ein Dur-Dreiklang über dem Grundton zusammen?",
+        "q": "Ein Dur-Dreiklang besteht aus …",
         "o": [
-          "große Terz + reine Quinte (g3 + k3)",
-          "kleine Terz + reine Quinte",
+          "große Terz + kleine Terz",
+          "kleine Terz + große Terz",
           "zwei große Terzen",
           "zwei kleine Terzen"
         ],
@@ -780,12 +780,12 @@ const payload: LearnPayload = {
     ],
     "ch7": [
       {
-        "q": "Welcher Septakkord besteht aus Dur-Dreiklang plus kleiner Septime (1 3 5 ♭7)?",
+        "q": "C7 enthält …",
         "o": [
-          "Dominantseptakkord (7)",
-          "Major-Septakkord (maj7)",
-          "Moll-Septakkord (m7)",
-          "Verminderter Septakkord (dim7)"
+          "C E G B",
+          "C E G H",
+          "C Es G B",
+          "C Es Ges A"
         ],
         "why": "Das Symbol C7 steht für den Dominantseptakkord: Durdreiklang C–E–G plus kleine Septime B (Bb)."
       },
@@ -793,7 +793,7 @@ const payload: LearnPayload = {
         "q": "Welcher Akkord erklingt hier?",
         "hear": "ch:60:maj7",
         "o": [
-          "Major-Septakkord (maj7)",
+          "Großer Septakkord (maj7)",
           "Dominantseptakkord (7)",
           "Moll-Septakkord (m7)",
           "Verminderter Septakkord (dim7)"
@@ -998,7 +998,7 @@ const payload: LearnPayload = {
         "why": "Eine Wechselnote verlässt einen Akkordton stufenweise und kehrt direkt zu ihm zurück."
       },
       {
-        "q": "Ein harmonischer Vorhalt (Suspension) löst sich typischerweise wie auf?",
+        "q": "Ein Vorhalt (Suspension) löst sich typischerweise …",
         "o": [
           "stufenweise nach unten",
           "sprunghaft nach oben",
@@ -1037,7 +1037,7 @@ const payload: LearnPayload = {
           "der zweite Akkord eines Werkes",
           "ein Akkord ohne Terz"
         ],
-        "why": "Eine Zwischendominante leiht die V. Stufe einer Nebentonart, um den Zielakkord kurz hervorzuheben."
+        "why": "Die Dominante (V) eines anderen leitereigenen Akkords macht diesen Akkord vorübergehend zu einer Mini-Tonika."
       },
       {
         "q": "Bei der Modulation von C-Dur nach G-Dur ist das Ziel die …",
@@ -1045,7 +1045,7 @@ const payload: LearnPayload = {
           "Dominanttonart",
           "parallele Molltonart",
           "Subdominanttonart",
-          "variantische Molltonart"
+          "gleichnamige Molltonart"
         ],
         "why": "Da G die 5. Stufe von C ist, führt die Modulation nach G-Dur in die Dominanttonart."
       },
@@ -1082,12 +1082,12 @@ const payload: LearnPayload = {
         "why": "Ein Motiv ist die kleinste prägnante melodisch-rhythmische Keimzelle eines Musikstücks."
       },
       {
-        "q": "Die Form A–B–A–C–A entspricht einem …",
+        "q": "Welche Form hat das Schema A–B–A–C–A?",
         "o": [
           "Rondo",
-          "zweiteiligen Liedform (AB)",
-          "dreiteiligen Form (ABA)",
-          "einer Periode"
+          "zweiteilige Form (AB)",
+          "dreiteilige Form (ABA)",
+          "Periode"
         ],
         "why": "Beim Rondo kehrt ein Hauptthema (A) regelmäßig zwischen kontrastierenden Zwischenspielen (B, C …) wieder."
       },
@@ -1102,11 +1102,11 @@ const payload: LearnPayload = {
         "why": "Eine musikalische Periode verbindet einen fragenden Vordersatz mit einem abschließenden Nachsatz."
       },
       {
-        "q": "Der Vordersatz einer Periode endet typischerweise mit einem …",
+        "q": "Der Vordersatz einer Periode endet typischerweise mit …",
         "o": [
-          "Halbschluss (auf V)",
-          "Ganzschluss (auf I)",
-          "Tonartwechsel",
+          "einem Halbschluss (auf V)",
+          "einem Ganzschluss (auf I)",
+          "einem Tonartwechsel",
           "einer Fermate"
         ],
         "why": "Der Halbschluss auf V öffnet den Vordersatz, damit erst der Nachsatz mit einem Ganzschluss auflöst."
@@ -1142,7 +1142,7 @@ const payload: LearnPayload = {
           "ausschließlich Liedtext",
           "nur Rhythmusangaben"
         ],
-        "why": "Ein Leadsheet notiert nur die Melodie und darüber die Akkordsymbole für eine freie Begleitung."
+        "why": "Ein Lead Sheet notiert nur die Melodie und darüber die Akkordsymbole für eine freie Begleitung."
       },
       {
         "q": "Was spielt die linke Hand beim Begleiten nach einem Lead Sheet in der Regel?",
@@ -1181,7 +1181,7 @@ const payload: LearnPayload = {
         "10–20 Min. sind wirksamer als eine lange Einheit"
       ],
       [
-        "Intervall-Wiederholung",
+        "Verteilte Wiederholung",
         "Wiederholen nach 3, 7, 16, 35 Tagen"
       ],
       [
@@ -1195,19 +1195,19 @@ const payload: LearnPayload = {
     ],
     "notation": [
       [
-        "Violinschlüssel Linien",
+        "Linien im Violinschlüssel",
         "E G H D F (international: E G B D F)"
       ],
       [
-        "Violinschlüssel Zwischenräume",
+        "Zwischenräume im Violinschlüssel",
         "F A C E"
       ],
       [
-        "Bassschlüssel Linien",
+        "Linien im Bassschlüssel",
         "G H D F A (international: G B D F A)"
       ],
       [
-        "Bassschlüssel Zwischenräume",
+        "Zwischenräume im Bassschlüssel",
         "A C E G"
       ],
       [
@@ -1218,7 +1218,7 @@ const payload: LearnPayload = {
     "symbols": [
       [
         "Wiederholungen",
-        "𝄆 … 𝄇 · 1./2. Endung (Klammern)"
+        "𝄆 … 𝄇 · 1./2. Klammer (Volta)"
       ],
       [
         "D.C. / D.S.",
@@ -1251,7 +1251,7 @@ const payload: LearnPayload = {
         "pp p mp mf f ff"
       ],
       [
-        "Stufenlos",
+        "Allmählich",
         "cresc. < · dim./decresc. >"
       ],
       [
@@ -1314,7 +1314,7 @@ const payload: LearnPayload = {
       ],
       [
         "Zählen",
-        "Stammtöne einschließlich beider Ränder zählen"
+        "Notennamen zählen, beide Endtöne eingeschlossen"
       ]
     ],
     "iv2": [
@@ -1398,7 +1398,7 @@ const payload: LearnPayload = {
       ],
       [
         "Reihenfolge ♯ / ♭",
-        "♯: F C G D A E H · ♭: H E A D G C F"
+        "♯: F C G D A E H · ♭: B E A D G C F"
       ],
       [
         "Merkregel",
@@ -1535,7 +1535,7 @@ const payload: LearnPayload = {
     ],
     "nct": [
       [
-        "Durchgangsnote",
+        "Durchgangston",
         "stufenweise in gleicher Richtung"
       ],
       [
@@ -1562,7 +1562,7 @@ const payload: LearnPayload = {
       ],
       [
         "Modulation",
-        "Drehklang (Pivot) → neue V–I Kadenz"
+        "Pivotakkord → neue Kadenz V–I"
       ],
       [
         "Stimmführung",
@@ -1674,7 +1674,7 @@ const payload: LearnPayload = {
     {
       "l": "cof",
       "en": [
-        "Generalvorzeichen",
+        "Vorzeichnung (Tonartvorzeichen)",
         "Kreuze oder Be-Zeichen am Anfang jeder Zeile, die für das gesamte Stück gelten."
       ],
       "searchEnglish": "Key signature"
