@@ -30,3 +30,15 @@ it('plays Fine after a da capo and follows named segno and coda marks once', () 
     {}, { segno: 'S' }, { toCoda: 'C' }, { dalSegno: 'S' }, { coda: 'C' },
   ))).toEqual([0, 1, 2, 3, 1, 2, 4]);
 });
+
+it('plays a third ending after a second ending that repeats again', () => {
+  expect(repeatOrder(bars(
+    { forward: true }, { ending: [1], backward: 2 }, { ending: [2], backward: 2 }, { ending: [3] }, {},
+  ))).toEqual([0, 1, 0, 2, 0, 3, 4]);
+});
+
+it('does not go round again from a last ending that has a backward repeat but no later ending', () => {
+  expect(repeatOrder(bars(
+    { forward: true }, { ending: [1], backward: 2 }, { ending: [2], backward: 2 }, {},
+  ))).toEqual([0, 1, 0, 2, 3]);
+});

@@ -53,6 +53,20 @@ export function repeatOrder(bars: readonly RepeatBar[]): number[] {
         if (destination >= 0) { jumped = true; i = destination; continue; }
       }
     }
+    // A backward repeat on a later ending (2. :|) belongs to the repeat that owns the endings: it counts on that repeat's
+    // pass and goes round again only while a later ending is written for the next pass (|1. :|2. :|3. |).
+    if (b.backward && !jumped && owner !== undefined) {
+      const ownerPass = passes.get(owner) ?? lastPass;
+      const nextEnding = [...endingOwners].some(([bar, o]) => o === owner && bars[bar].ending?.includes(ownerPass + 1));
+      if (play && nextEnding && ownerPass < 32) {
+        passes.set(owner, ownerPass + 1);
+        i = starts.get(owner) ?? 0;
+        continue;
+      }
+      lastPass = ownerPass;
+      i++;
+      continue;
+    }
     if (b.backward && !jumped) {
       const times = Math.max(1, Math.min(32, b.backward));
       if (pass < times) {

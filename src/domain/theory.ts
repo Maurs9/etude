@@ -292,6 +292,21 @@ export function spellDiatonicDegree(tonic: SpelledMidi, midi: number, degree: nu
   return { li, oct, acc: midi - ((oct + 1) * 12 + LETTER_PITCH_CLASSES[li]) };
 }
 
+/** A spelling with at most a double sharp or flat: a triple (F♯♯♯ from an augmented chord on B♯) moves to the next
+ *  letter (G♯). Staff glyphs and note labels only go as far as doubles. */
+export function limitAccidental(spelled: SpelledMidi, midi: number): SpelledMidi {
+  let { li, oct } = spelled;
+  let acc = spelled.acc;
+  while (Math.abs(acc) > 2) {
+    const up = acc > 0;
+    li += up ? 1 : -1;
+    if (li > 6) { li = 0; oct += 1; }
+    if (li < 0) { li = 6; oct -= 1; }
+    acc = midi - ((oct + 1) * 12 + LETTER_PITCH_CLASSES[li]);
+  }
+  return { li, oct, acc };
+}
+
 export function spellMidi(midi: number, fifths = 0, minor = false): SpelledMidi {
   const pitch = pitchClass(midi);
   const signature = keyAccidentals(fifths);
@@ -426,6 +441,8 @@ export interface AnalysisChord {
 export function chordDegreeMap(midis: readonly number[], rootPc: PitchClass, pcs: readonly number[]): Map<number, string> {
   const has = (value: number): boolean => pcs.includes(value);
   const third = has(3) || has(4);
+  // Above a 3rd or a 7th, the 2nd and 4th are the 9th and 11th (the 11 chord has a 7th but no 3rd); otherwise sus.
+  const extended = third || has(10) || has(11);
   const label = (relative: number): string => {
     switch (relative) {
       case 0: return 'R';
@@ -438,8 +455,8 @@ export function chordDegreeMap(midis: readonly number[], rootPc: PitchClass, pcs
       case 11: return '7';
       case 9: return has(3) && has(6) && !has(10) && !has(11) ? '7' : (has(10) || has(11)) ? '13' : '6';
       case 1: return '♭9';
-      case 2: return third ? '9' : '2';
-      case 5: return third ? '11' : '4';
+      case 2: return extended ? '9' : '2';
+      case 5: return extended ? '11' : '4';
       default: return '';
     }
   };

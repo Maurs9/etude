@@ -183,7 +183,8 @@ export function srtKeyScores(state: ReadingBookState, level: number): Partial<Re
 /** The mean of the last first-sight scores at a level in mixed keys, or null when there are none. */
 export function srtLevelAverage(state: ReadingBookState, level: number, count = 10): number | null {
   const scores = (state.recent[`${level}`] ?? []).slice(-count);
-  return scores.length === 0 ? null : Math.round(mean(scores));
+  // Rounded down, so it never shows the 85 that srtLevelReady compares unrounded before the level is reached.
+  return scores.length === 0 ? null : Math.floor(mean(scores));
 }
 
 /** True when the reader is ready for the next level: 16 first-sight pieces in mixed keys, 85 or more on average. */
@@ -245,7 +246,11 @@ export function srtEnsureDaily(state: ReadingBookState, date: string, seen?: Rea
   const started = daily !== null && daily.done.some((score) => score !== null);
   if (daily && daily.date === date && (started || (daily.level === state.level && daily.focusKey === state.focusKey))) return state;
   const slots = srtDailyPlan(date, state.level, {
-    ...(state.focusKey ? { focusKey: state.focusKey } : { scores: srtKeyScores(state, state.level) }),
+    ...(state.focusKey ? { focusKey: state.focusKey } : {
+      scores: srtKeyScores(state, state.level),
+      // The same test the book shows: at least 4 scores and an unrounded mean of 85.
+      secure: new Set(srtKeyPool(state.level).map((key) => key.id).filter((key) => srtKeyStatus(state, state.level, key) === 'secure')),
+    }),
     ...(seen ? { seen } : {}),
   });
   return { ...state, daily: { date, level: state.level, focusKey: state.focusKey, slots, done: slots.map(() => null) } };

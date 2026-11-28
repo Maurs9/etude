@@ -111,6 +111,17 @@ export interface AccompanimentController {
   wireControls(): void;
 }
 
+/** The improvisation scale for "Auto (match key)": an explicit mode wins, else the tonic chord's quality decides. Offsets
+ *  count from the key's tonic, so a major-key progression that opens on ii or vi (ii–V–I, vi–IV–I–V) is still major.
+ *  A progression with no chord on the tonic needs `mode` to be read as minor. */
+export function accompAutoScale(
+  prog: { readonly mode?: 'major' | 'minor'; readonly chords: readonly (readonly [number, string, ...unknown[]])[] } | undefined,
+): string {
+  if (prog?.mode) return prog.mode === 'minor' ? 'Aeolian (Natural minor)' : 'Major (Ionian)';
+  const tonic = prog?.chords.find(([offset]) => offset === 0)?.[1] ?? 'maj';
+  return tonic.startsWith('m') && !tonic.startsWith('maj') ? 'Aeolian (Natural minor)' : 'Major (Ionian)';
+}
+
 export function createAccompanimentController(deps: AccompanimentDeps): AccompanimentController {
   const { host } = deps;
   const state: AccompanimentState = {
@@ -146,10 +157,7 @@ export function createAccompanimentController(deps: AccompanimentDeps): Accompan
     if (!deps.isAlongWanted() || !state.improScale || state.improScale === 'off') return;
     let scaleName = state.improScale;
     if (scaleName === 'auto') {
-      const prog = ACCOMP_PROGS[state.progIdx] || ACCOMP_PROGS[0];
-      const firstSym = prog?.chords[0]?.[1] ?? 'maj';
-      const isMinor = firstSym.startsWith('m') && !firstSym.startsWith('maj');
-      scaleName = isMinor ? 'Aeolian (Natural minor)' : 'Major (Ionian)';
+      scaleName = accompAutoScale(ACCOMP_PROGS[state.progIdx] || ACCOMP_PROGS[0]);
     }
     const offs = SCALES[scaleName];
     if (!offs) return;

@@ -146,7 +146,7 @@ export function createExploreFeature(host: AppHost): FeatureController {
     notes.forEach((m) => {
       const rel = pc(m - id.rootPc);
       const deg = relDegree.get(rel);
-      const raw = deg ? theory.spellDiatonicDegree(rootSp, rootAnchor + rel, deg) : theory.spellMidi(m, exKeyFifths(keyCtx), !!keyCtx?.minor);
+      const raw = deg ? theory.limitAccidental(theory.spellDiatonicDegree(rootSp, rootAnchor + rel, deg), rootAnchor + rel) : theory.spellMidi(m, exKeyFifths(keyCtx), !!keyCtx?.minor);
       const oct = Math.floor((m - raw.acc - SS_LETSEMI[raw.li]) / 12) - 1;
       byMidi.set(m, { li: raw.li, acc: raw.acc, oct });
     });

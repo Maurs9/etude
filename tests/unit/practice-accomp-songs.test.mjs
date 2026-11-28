@@ -170,3 +170,16 @@ describe('practice song-book module', () => {
     expect(() => host.previews.stopAll()).not.toThrow();
   });
 });
+
+describe('play along auto improvisation scale', () => {
+  it('follows the tonic chord, not the first chord of the progression', async () => {
+    const { accompAutoScale } = await import('../../src/features/practice/accompaniment.ts');
+    const { ACCOMP_PROGS } = await import('../../src/domain/repertoire-data.ts');
+    const byName = (start) => ACCOMP_PROGS.find((p) => p.name.startsWith(start));
+    expect(accompAutoScale(byName('ii–V–I'))).toBe('Major (Ionian)');
+    expect(accompAutoScale(byName('Circle of 5ths'))).toBe('Major (Ionian)');
+    expect(accompAutoScale(byName('I–V–vi–IV'))).toBe('Major (Ionian)');
+    expect(accompAutoScale(byName('Andalusian'))).toBe('Aeolian (Natural minor)');
+    expect(accompAutoScale({ mode: 'minor', chords: [[5, 'm', 'iv'], [7, 'maj', 'V']] })).toBe('Aeolian (Natural minor)');
+  });
+});

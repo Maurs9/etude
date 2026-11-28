@@ -7,6 +7,7 @@ import {
   learnDueDays,
   learnDueList,
   learnGap,
+  learnLessonsDoneCount,
   learnMarkLesson,
   learnUnitDone,
   learnUnitOf,
@@ -202,5 +203,29 @@ describe('learn feature slice', () => {
     expect(() => feature.enter({ learnLessonId: 'keys' }, abort.signal)).not.toThrow();
     feature.onProgressReset?.();
     expect(target.learnSel).toBe(0);
+  });
+});
+
+describe('learn chord widget inversions', () => {
+  it('puts the 9th in the bass for the 3rd inversion of add9 and keeps triad inversions', async () => {
+    const { createLearnFeature } = await import('../../src/features/learn/index.ts');
+    const feature = createLearnFeature(makeHost({}));
+    const target = {};
+    feature.registerTestSurface?.(createTestSurfaceRegistry(target));
+    const add9 = target.lwChordData({ root: 0, q: 'add9', inv: 3, bass: -1 });
+    expect(add9.tones[0].midi % 12).toBe(2);
+    expect(add9.bass).toMatchObject({ li: 1, acc: 0 });
+    expect(add9.symbol).toContain('/');
+    const first = target.lwChordData({ root: 0, q: 'maj', inv: 1, bass: -1 });
+    expect(first.tones.map((t) => t.midi)).toEqual([64, 67, 72]);
+    const third7 = target.lwChordData({ root: 0, q: '7', inv: 3, bass: -1 });
+    expect(third7.tones.map((t) => t.midi)).toEqual([70, 72, 76, 79]);
+  });
+});
+
+describe('lessons done count', () => {
+  it('counts only lessons of the current catalogue', () => {
+    const data = { learnDone: { [LESSONS[0].id]: 100, retiredA: 90, retiredB: 91 }, learnRev: {}, learnUnlock: {} };
+    expect(learnLessonsDoneCount(data.learnDone)).toBe(1);
   });
 });

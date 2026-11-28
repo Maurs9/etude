@@ -9,8 +9,10 @@ export function evaluateWaitChord(
   const matched = new Map<number, { played: number; time: number }>();
   const used = new Set<number>();
   // Ordinary notes need the held keys; arpeggios may also use released attacks.
-  // Within each group reserve exact pitches before octave substitutions.
-  for (const arpeggio of [false, true]) for (const exact of [true, false]) for (const [played, time] of attacks) {
+  // Within each group reserve exact pitches before octave substitutions, newest attacks first, so a stale held key in
+  // another octave cannot take the slot a fresh attack fills.
+  const newestFirst = [...attacks].sort((a, b) => b[1] - a[1]);
+  for (const arpeggio of [false, true]) for (const exact of [true, false]) for (const [played, time] of newestFirst) {
     if (used.has(played)) continue;
     const want = [...need].find(n => rolled.has(n) === arpeggio && !matched.has(n) && (exact ? n === played : same(n, played)));
     if (want === undefined || (!rolled.has(want) && !physicalHeld.has(played))) continue;

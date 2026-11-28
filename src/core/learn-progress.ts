@@ -52,6 +52,11 @@ export function learnUnitDone(d: StoredTrainerData, i: number): number {
   return u ? u.ls.filter((id) => done[id]).length : 0;
 }
 
+/** Lessons of the current catalogue that are done; ids of retired lessons (an old backup or sync) do not count. */
+export function learnLessonsDoneCount(done: Readonly<Record<string, unknown>>): number {
+  return LESSONS.filter((L) => done[L.id]).length;
+}
+
 export function learnGap(d: StoredTrainerData, id: string): number {
   const r = learnData(d).learnRev[id];
   return LEARN_GAPS[Math.min(r ? (r.n | 0) : 0, LEARN_GAPS.length - 1)];
