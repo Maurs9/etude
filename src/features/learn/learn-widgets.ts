@@ -276,7 +276,9 @@ export function createLearnWidgets(deps: LearnWidgetsDeps) {
       return { li, acc, midi: base + iv, iv };
     });
     const inv = Math.min(s.inv, tones.length - 1);
-    for (let k = 0; k < inv; k++) tones[k].midi += 12;
+    // Inversion n puts chord tone n in the bass: raise every lower tone by octaves (add9's 9th sits above the octave).
+    const bassTone = tones[inv];
+    for (const tone of tones) while (tone !== bassTone && tone.midi < bassTone.midi) tone.midi += 12;
     tones.sort((a, b) => a.midi - b.midi);
     let b: { li: number; acc: number; midi: number } = tones[0];
     if (s.bass >= 0 && s.bass !== b.midi % 12) {
