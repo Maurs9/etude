@@ -36,6 +36,18 @@ describe('buildExpressiveTempos', () => {
     )).toEqual([{ beat: 0, bpm: 100 }]);
   });
 
+  it('keeps a written tempo outside 24-300 BPM when a fermata shapes the curve', () => {
+    const measures = [bar(1, 0, 4), bar(2, 4, 8), bar(3, 8, 12)];
+    const fermata = { slurs: [], tempoModifiers: [], fermatas: [{ beat: 7, duration: 1 }], textDynamics: [] };
+    const fast = buildExpressiveTempos([{ beat: 0, bpm: 320 }], measures, fermata, true);
+    expect(fast[0]).toEqual({ beat: 0, bpm: 320 });
+    expect(fast.find((t) => t.beat === 7).bpm).toBeCloseTo(320 / 1.75, 1);
+    const slow = buildExpressiveTempos([{ beat: 0, bpm: 20 }], measures, fermata, true);
+    expect(slow[0]).toEqual({ beat: 0, bpm: 20 });
+    expect(slow.find((t) => t.beat === 7).bpm).toBeCloseTo(20 / 1.75, 1);
+    expect(slow.find((t) => t.beat === 8).bpm).toBe(20);
+  });
+
   it('eases tempo down on rit./rall., restores on a tempo, and accelerates on accel.', () => {
     const measures = [bar(1, 0, 4), bar(2, 4, 8), bar(3, 8, 12), bar(4, 12, 16), bar(5, 16, 20)];
     const curve = buildExpressiveTempos(
