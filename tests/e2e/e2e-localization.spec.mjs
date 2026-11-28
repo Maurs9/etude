@@ -657,7 +657,7 @@ test.describe('Tier 4: Real-World Scenarios (Full User Journeys)', () => {
     expect(spelledGerman.bNatural).toBe('H');
     expect(spelledGerman.bFlat).toBe('B');
     expect(spelledGerman.scaleMajor).toBe('Dur (Ionisch)');
-    expect(spelledGerman.scaleMinor).toBe('Moll (Natürliches Moll)');
+    expect(spelledGerman.scaleMinor).toBe('Moll (Äolisch)');
   });
 
   test('T4.3: Journey 3: Brazilian Portuguese daily practice journey', async ({ app, page }) => {

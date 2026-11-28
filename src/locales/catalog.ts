@@ -36,7 +36,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Cum le înveți pe toate"
     },
     "es": {
-      "t": "Cómo aprender cualquier cosa"
+      "t": "Cómo aprenderlo todo"
     },
     "fr": {
       "t": "Comment tout apprendre"
@@ -86,7 +86,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Indicatoare: repetiții, coda, pedală și ornamente"
     },
     "es": {
-      "t": "Marcadores de navegación: repeticiones, codas, pedal y ornamentos"
+      "t": "Señales de ruta: repeticiones, codas, pedal y ornamentos"
     },
     "fr": {
       "t": "Repères de navigation : reprises, codas, pédale et ornements"
@@ -145,7 +145,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Rhythmus & Taktart"
     },
     "it": {
-      "t": "Ritmo e tempo"
+      "t": "Ritmo e metro"
     },
     "pt-BR": {
       "t": "Ritmo e compasso"
@@ -358,13 +358,13 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Seventh chords, colour chords & slash chords"
     },
     "ro": {
-      "t": "Acorduri de septimă, acorduri „de culoare” și acorduri cu bas"
+      "t": "Acorduri de septimă, acorduri „de culoare” și acorduri cu bas specificat"
     },
     "es": {
       "t": "Acordes de 7.ª, acordes con color y acordes con barra"
     },
     "fr": {
-      "t": "Accords de 7e, accords enrichis et accords avec barre"
+      "t": "Accords de 7e, accords enrichis et accords sur basse"
     },
     "de": {
       "t": "Septakkorde, Klangfarben-Akkorde & Slash-Akkorde"
@@ -373,7 +373,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Accordi di settima, estensioni e accordi slash"
     },
     "pt-BR": {
-      "t": "Acordes com 7ª, acordes com cor e acordes invertidos com barra"
+      "t": "Acordes de 7ª, acordes com cor e acordes com barra"
     }
   },
   {
@@ -536,7 +536,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Tipare de acompaniament și lead sheet-uri"
     },
     "es": {
-      "t": "Patrones de acompañamiento y guiones melódicos (lead sheets)"
+      "t": "Patrones de acompañamiento y lead sheets (partitura guía)"
     },
     "fr": {
       "t": "Motifs d’accompagnement et grilles (lead sheets)"

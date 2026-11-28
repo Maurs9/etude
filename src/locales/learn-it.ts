@@ -4,27 +4,27 @@ const payload: LearnPayload = {
   "LESSONS": {
     "keys": {
       "t": "La tastiera e i nomi delle note",
-      "b": "\n<p>La musica usa soltanto  <b>12 note diverse</b>. Dopo la dodicesima, lo schema ricomincia: è la stessa nota, più acuta. Questa distanza è un’ <b>ottava</b> e il pianoforte non è altro che lo stesso schema di 12 tasti ripetuto più volte.</p>\n<p>I tasti bianchi si chiamano  <b>C D E F G A B</b>  (Do Re Mi Fa Sol La Si). I tasti neri si trovano tra quelli bianchi e ne prendono in prestito i nomi: il tasto nero sopra C è  <b>C♯</b>  («do diesis»); lo stesso tasto visto da D è  <b>D♭</b>  («re bemolle»). Un tasto, due nomi: è la scrittura  <i>enarmonica</i> .</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:60\">Do centrale</button><button class=\"demo\" data-demo=\"n:61\">C♯ / D♭</button><button class=\"demo\" data-demo=\"iv:60:12\">Un’ottava: da C a C</button></div>\n<h4>Semitoni &amp; toni</h4>\n<p>Da un tasto qualsiasi al tasto più vicino (nero o bianco) c’è un  <b>semitono</b> , la più piccola distanza utilizzata. Due semitoni formano un  <b>tono</b>. Nota che tra  <b>E–F</b>  e tra  <b>B–C</b>  non c’è un tasto nero: sono semitoni naturali e contribuiscono a definire la struttura di ogni scala.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:64:1\">Semitono: E→F</button><button class=\"demo\" data-demo=\"iv:60:2\">Tono: C→D</button></div>\n<h4>Semitoni diatonici vs cromatici e ottave</h4>\n<p>Un semitono tra due note con la <b>stessa lettera</b> (C→C♯) è <b>cromatico</b>; tra lettere adiacenti (E→F o C♯→D) è <b>diatonico</b> — essenziale per scrivere correttamente le scale. Sulla tastiera le ottave si numerano intorno al <b>Do centrale = C4</b> (salendo C5–C7, scendendo C3–C1).</p>\n<p class=\"learn-note\">Per trovare un C, cerca il gruppo di due tasti neri: C è il tasto bianco subito alla loro sinistra. Il do centrale (C4) si trova vicino al centro del pianoforte.</p>"
+      "b": "\n<p>La musica usa soltanto <b>12 note diverse</b>. Dopo la dodicesima, lo schema ricomincia: è la stessa nota, più acuta. Questa distanza è un’<b>ottava</b> e il pianoforte non è altro che lo stesso schema di 12 tasti ripetuto più volte.</p>\n<p>I tasti bianchi si chiamano  <b>C D E F G A B</b>  (Do Re Mi Fa Sol La Si). I tasti neri si trovano tra quelli bianchi e ne prendono in prestito i nomi: il tasto nero sopra C è  <b>C♯</b>  («do diesis»); lo stesso tasto visto da D è  <b>D♭</b>  («re bemolle»). Un tasto, due nomi: è la scrittura  <i>enarmonica</i>.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:60\">Do centrale</button><button class=\"demo\" data-demo=\"n:61\">C♯ / D♭</button><button class=\"demo\" data-demo=\"iv:60:12\">Un’ottava: da C a C</button></div>\n<h4>Semitoni &amp; toni</h4>\n<p>Da un tasto qualsiasi al tasto più vicino (nero o bianco) c’è un  <b>semitono</b>, la distanza più piccola che usiamo. Due semitoni formano un  <b>tono</b>. Nota che tra  <b>E–F</b>  e tra  <b>B–C</b>  non c’è un tasto nero: sono semitoni naturali e contribuiscono a definire la struttura di ogni scala.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:64:1\">Semitono: E→F</button><button class=\"demo\" data-demo=\"iv:60:2\">Tono: C→D</button></div>\n<h4>Semitoni diatonici vs cromatici e ottave</h4>\n<p>Un semitono tra due note con la <b>stessa lettera</b> (C→C♯) è <b>cromatico</b>; tra lettere adiacenti (E→F o C♯→D) è <b>diatonico</b> — essenziale per scrivere correttamente le scale. Sulla tastiera le ottave si numerano intorno al <b>Do centrale = C4</b> (salendo C5–C7, scendendo C3–C1).</p>\n<p class=\"learn-note\">Per trovare un C, cerca il gruppo di due tasti neri: C è il tasto bianco subito alla loro sinistra. Il do centrale (C4) si trova vicino al centro del pianoforte.</p>"
     },
     "how": {
       "t": "Come studiare efficacemente",
-      "b": "\n<p>La teoria musicale si fissa quando passa attraverso  <b>le orecchie e le mani</b>, non solo attraverso gli occhi. L'intera impostazione di Étude segue poche regole che puoi applicare ovunque:</p>\n<ul>\n<li><b>Richiamo attivo, non rilettura.</b>  Cerca sempre di produrre la risposta — suonala, cantala, nominala — prima di sbirciare la soluzione.</li>\n<li><b>Associa i suoni alle canzoni.</b>  Ogni intervallo si nasconde all'inizio di un brano che già conosci.</li>\n<li><b>Canta tutto.</b>  Se riesci a intonare una terza, è davvero tua. Canticchiare a bocca chiusa conta.</li>\n<li><b>Tutte le tonalità, a piccole dosi.</b>  Impara i concetti, non solo le diteggiature: un accordo che conosci solo in Do è solo un quarto di accordo.</li>\n<li><b>La costanza quotidiana batte la maratona.</b>  Cinque minuti al giorno superano un'ora la domenica: è l'effetto spaziatura.</li>\n</ul>\n<p class=\"learn-note\">I principi scientifici alla base di questo metodo sono spiegati in  <a href=\"#\" data-go=\"method\">Metodo</a>. Quando sei pronto:  <a href=\"#\" data-go=\"today\">sessione di oggi →</a></p>"
+      "b": "\n<p>La teoria musicale si fissa quando passa attraverso  <b>le orecchie e le mani</b>, non solo attraverso gli occhi. L'intera impostazione di Étude segue poche regole che puoi applicare ovunque:</p>\n<ul>\n<li><b>Richiamo attivo, non rilettura.</b>  Cerca sempre di produrre la risposta — suonala, cantala, nominala — prima di sbirciare la soluzione.</li>\n<li><b>Associa i suoni alle canzoni.</b>  Ogni intervallo si nasconde all'inizio di un brano che già conosci.</li>\n<li><b>Canta tutto.</b>  Se riesci a intonare una terza, è davvero tua. Canticchiare a bocca chiusa conta.</li>\n<li><b>Tutte le tonalità, a piccole dosi.</b>  Impara i concetti, non solo le diteggiature: un accordo che conosci solo in Do è solo un quarto di accordo.</li>\n<li><b>La costanza quotidiana batte la maratona.</b>  Cinque minuti al giorno superano un'ora la domenica: è l’effetto di distribuzione.</li>\n<li><b>Analizza prima di suonare.</b> Lontano dalla tastiera, individua prima armatura di chiave, metro, forma, motivi ricorrenti e cadenze; poi suona il brano a tempo senza fermarti per i piccoli errori.</li>\n<li><b>Esercizio per l'orecchio interno (6 passaggi).</b> Guarda una battuta → sentila mentalmente → cantala → sfiora i tasti senza suonarli → suonala → verifica a orecchio.</li>\n</ul>\n<p class=\"learn-note\">I principi scientifici alla base di questo metodo sono spiegati in  <a href=\"#\" data-go=\"method\">Metodo</a>. Quando sei pronto:  <a href=\"#\" data-go=\"today\">sessione di oggi →</a></p>"
     },
     "notation": {
       "t": "Leggere la musica",
-      "b": "\n<p>La musica scritta è un grafico:  <b>il tempo scorre da sinistra a destra, l'altezza dal basso verso l'alto</b>. Le note si posizionano su una griglia di cinque linee — il  <b>pentagramma</b>. Ogni linea e ogni spazio rappresentano una nota; salendo di una posizione, il nome sale di una lettera.</p>\n<h4>Due chiavi, una sola tastiera</h4>\n<p>La  <b>chiave di violino</b>  (𝄞) contrassegna il pentagramma per le note più acute — di solito la mano destra. La sua voluta avvolge la linea del  <b>G4</b> . La  <b>chiave di basso</b>  (𝄢) serve per le note più gravi — la mano sinistra — e i suoi due punti abbracciano la linea del  <b>F3</b> .  <b>Il do centrale si trova esattamente tra i due pentagrammi</b>, sul proprio taglio addizionale.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:67\">Sol4 — linea di violino</button><button class=\"demo\" data-demo=\"n:53\">Fa3 — linea di basso</button><button class=\"demo\" data-demo=\"n:60\">Do centrale — in mezzo</button></div>\n<div data-staff=\"n_clefs\"></div>\n<h4>Leggere schemi, non lettere</h4>\n<p>I bravi lettori non sillabano ogni singola nota — leggono gli  <b>intervalli sulla pagina</b>: da linea alla linea successiva (o da spazio a spazio) è una terza; da linea allo spazio vicino è una seconda. Impara poche note di riferimento e muoviti da quelle.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:60.62.64.65.67\">Gradi congiunti: C D E F G</button><button class=\"demo\" data-demo=\"run:60.64.67.72\">Salti di terza: C E G C</button></div>\n<div data-staff=\"n_steps\"></div>\n<h4>Tagli addizionali, alterazioni e armatura di chiave</h4>\n<p>Le note sopra o sotto il pentagramma poggiano su brevi  <b>tagli addizionali</b>. Un  <b>diesis (♯) o bemolle (♭) scritto davanti a una nota</b>  rimane valido fino alla stanghetta della battuta. Il gruppo di diesis o bemolli all'inizio di ogni rigo — l' <b>armatura di chiave</b>  — vale per l'intero brano e ne definisce la tonalità.</p>\n<div data-staff=\"n_acc\"></div>\n<p class=\"learn-note\">Mettilo in pratica in  <a href=\"#\" data-go=\"read\">Leggi &amp; suona</a>  — la modalità passo dopo passo aspetta il tasto corretto, poi la Valutazione misura la tua precisione a tempo.</p>"
+      "b": "\n<p>La musica scritta è un grafico:  <b>il tempo scorre da sinistra a destra, l'altezza dal basso verso l'alto</b>. Le note si posizionano su una griglia di cinque linee — il  <b>pentagramma</b>. Ogni linea e ogni spazio rappresentano una nota; salendo di una posizione, il nome sale di una lettera.</p>\n<h4>Due chiavi, una sola tastiera</h4>\n<p>La  <b>chiave di violino</b>  (𝄞) contrassegna il pentagramma per le note più acute — di solito la mano destra. La sua voluta avvolge la linea del  <b>G4</b>. La  <b>chiave di basso</b>  (𝄢) serve per le note più gravi — la mano sinistra — e i suoi due punti abbracciano la linea del  <b>F3</b>.  <b>Il do centrale si trova esattamente tra i due pentagrammi</b>, sul proprio taglio addizionale: insieme, i due pentagrammi di cinque linee derivano da un unico antico pentagramma di 11 linee, la cui linea centrale (la sesta) è il do centrale.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:67\">Sol4 — linea di violino</button><button class=\"demo\" data-demo=\"n:53\">Fa3 — linea di basso</button><button class=\"demo\" data-demo=\"n:60\">Do centrale — in mezzo</button></div>\n<div data-staff=\"n_clefs\"></div>\n<h4>Leggere schemi, non lettere</h4>\n<p>I bravi lettori non sillabano ogni singola nota — leggono gli  <b>intervalli sulla pagina</b>: gli intervalli dispari (terza, quinta, settima) vanno da linea a linea o da spazio a spazio, quelli pari (seconda, quarta, sesta, ottava) da linea a spazio. Impara poche note di riferimento e muoviti da quelle.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:60.62.64.65.67\">Gradi congiunti: C D E F G</button><button class=\"demo\" data-demo=\"run:60.64.67.72\">Salti di terza: C E G C</button></div>\n<div data-staff=\"n_steps\"></div>\n<h4>Tagli addizionali, alterazioni e armatura di chiave</h4>\n<p>Le note sopra o sotto il pentagramma poggiano su brevi  <b>tagli addizionali</b>. Un  <b>diesis (♯) o bemolle (♭) scritto davanti a una nota</b>  rimane valido fino alla stanghetta della battuta. Il gruppo di diesis o bemolli all'inizio di ogni rigo — l’<b>armatura di chiave</b>  — vale per l'intero brano e ne definisce la tonalità.</p>\n<div data-staff=\"n_acc\"></div>\n<p class=\"learn-note\">Mettilo in pratica in  <a href=\"#\" data-go=\"read\">Leggi &amp; suona</a>  — la modalità passo dopo passo aspetta il tasto corretto, poi la Valutazione misura la tua precisione a tempo.</p>"
     },
     "symbols": {
       "t": "Segni di navigazione: ritornelli, code, pedale e abbellimenti",
-      "b": "\n<p>I compositori risparmiano carta grazie ai  <b>segni di navigazione</b>  — ti dicono dove saltare invece di riscrivere la musica due volte. Leggili prima di iniziare a suonare, come quando consulti una mappa.</p>\n<div data-staff=\"sym1\"></div>\n<h4>Ritornelli e salti</h4>\n<ul>\n<li><span class=\"fm\">𝄆 … 𝄇</span> <b>Segni di ritornello</b>  — suona due volte la sezione compresa tra di essi. Se non c'è il segno di apertura, torna direttamente all'inizio del brano. Le  <b>caselle di 1ª e 2ª volta</b>  (parentesi sopra le misure) modificano solo l'ultima battuta o le ultime battute prima della ripetizione.</li>\n<li><b>D.C.</b>  (<i>da capo</i>) — torna all'inizio assoluto del brano.  <b>D.S.</b>  (<i>dal segno</i>) — torna al segno  <span class=\"fm\">𝄋</span>.</li>\n<li><b>al Fine</b>  — fermati alla parola  <i>Fine</i> .  <b>al Coda</b>  — suona fino all'indicazione «al Coda», poi salta alla Coda  <span class=\"fm\">𝄌</span>, la sezione conclusiva del brano.</li>\n</ul>\n<h4>Pedale, diteggiatura e abbellimenti</h4>\n<ul>\n<li><b>Ped. … ✱</b>  o una linea a staffa — premi il pedale di risonanza (destro), poi sollevalo. Cambia pedale a ogni cambio di accordo per non impastare i suoni.</li>\n<li><b>Numeri di diteggiatura</b>  — 1 è il pollice, 5 il mignolo, per entrambe le mani. I piccoli numeri sopra o sotto le note sono suggerimenti per non rimanere a corto di dita.</li>\n<li><b>Gli abbellimenti</b>  decorano una nota:  <b>tr</b>  trillo (rapida alternanza con la nota superiore),  <b>mordente</b>  (un rapido tocco alla nota vicina e ritorno),  <b>gruppetto</b>  (𝆗 — nota sopra, nota reale, sotto, nota reale),  <b>acciaccatura</b>  (una minuscola nota suonata un istante prima del battito).</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:72.74.72.74.72.74.72.74.72\">Trillo su C</button><button class=\"demo\" data-demo=\"run:72.74.72\">Mordente</button><button class=\"demo\" data-demo=\"run:74.72.71.72\">Gruppetto</button></div>\n<p class=\"learn-note\">Prima di eseguire un nuovo brano, tracciane la mappa con un dito: dove sono i ritornelli, dove ti manda il D.C., dov'è la  <i>Fine</i>? Spesso le «note sbagliate» a prima vista sono in realtà svolte mancate.</p>"
+      "b": "\n<p>I compositori risparmiano carta grazie ai  <b>segni di navigazione</b>  — ti dicono dove saltare invece di riscrivere la musica due volte. Leggili prima di iniziare a suonare, come quando consulti una mappa.</p>\n<div data-staff=\"sym1\"></div>\n<h4>Ritornelli e salti</h4>\n<ul>\n<li><span class=\"fm\">𝄆 … 𝄇</span> <b>Segni di ritornello</b>  — suona due volte la sezione compresa tra di essi. Se non c'è il segno di apertura, torna direttamente all'inizio del brano. Le  <b>caselle di 1ª e 2ª volta</b>  (parentesi sopra le battute) modificano solo l'ultima battuta o le ultime battute prima della ripetizione.</li>\n<li><b>D.C.</b>  (<i>da capo</i>) — torna all'inizio assoluto del brano.  <b>D.S.</b>  (<i>dal segno</i>) — torna al segno  <span class=\"fm\">𝄋</span>.</li>\n<li><b>al Fine</b>  — fermati alla parola  <i>Fine</i>.  <b>al Coda</b>  — suona fino all'indicazione «al Coda», poi salta alla Coda  <span class=\"fm\">𝄌</span>, la sezione conclusiva del brano.</li>\n</ul>\n<h4>Pedale, diteggiatura e abbellimenti</h4>\n<ul>\n<li><b>Ped. … ✱</b>  o una linea a staffa — premi il pedale di risonanza (destro), poi sollevalo. Cambia pedale a ogni cambio di accordo per non impastare i suoni.</li>\n<li><b>Numeri di diteggiatura</b>  — 1 è il pollice, 5 il mignolo, per entrambe le mani. I piccoli numeri sopra o sotto le note sono suggerimenti per non rimanere a corto di dita.</li>\n<li><b>Gli abbellimenti</b>  decorano una nota:  <b>tr</b>  trillo (rapida alternanza con la nota superiore),  <b>mordente</b>  (un rapido tocco alla nota vicina e ritorno),  <b>gruppetto</b>  (𝆗 — nota sopra, nota reale, sotto, nota reale),  <b>acciaccatura</b>  (una minuscola nota suonata un istante prima del tempo).</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:72.74.72.74.72.74.72.74.72\">Trillo su C</button><button class=\"demo\" data-demo=\"run:72.74.72\">Mordente</button><button class=\"demo\" data-demo=\"run:74.72.71.72\">Gruppetto</button></div>\n<p class=\"learn-note\">Prima di eseguire un nuovo brano, tracciane la mappa con un dito: dove sono i ritornelli, dove ti manda il D.C., dov'è la  <i>Fine</i>? Spesso le «note sbagliate» alla prima lettura sono in realtà svolte mancate.</p>"
     },
     "dyn": {
       "t": "Dinamica e articolazione",
-      "b": "\n<p>Le note indicano  <b>cosa</b>  suonare; i segni che le circondano indicano  <b>come</b> suonarlo. Sono proprio questi dettagli a trasformare un esercizio in musica viva.</p>\n<h4>Dinamica — l'intensità del suono</h4>\n<ul>\n<li><span class=\"fm\">pp</span>  pianissimo — molto piano ·  <span class=\"fm\">p</span>  piano — piano ·  <span class=\"fm\">mp</span>  mezzo-piano — moderatamente piano</li>\n<li><span class=\"fm\">mf</span>  mezzo-forte — moderatamente forte ·  <span class=\"fm\">f</span>  forte — forte ed energico ·  <span class=\"fm\">ff</span>  fortissimo — molto forte</li>\n<li><b>crescendo</b>  (forcella &lt;) — gradualmente più forte ·  <b>diminuendo</b>  (&gt;) — gradualmente più piano</li>\n</ul>\n<div data-staff=\"dyn1\"></div>\n<h4>Articolazione — il tocco delle note</h4>\n<ul>\n<li><b>Legato</b>  (legatura di portamento sopra le note) — fluido e collegato; un dito rilascia il tasto esattamente quando il successivo si abbassa.</li>\n<li><b>Staccato</b>  (un punto) — breve e staccato; rimbalza via dal tasto.</li>\n<li><b>Accento</b>  (&gt;) — dai enfasi e peso alla nota.  <b>Tenuto</b>  (–) — tieni la nota per l'intera durata, leggermente appoggiata.</li>\n<li>Una  <b>legatura di valore</b>  unisce due note della stessa altezza in un unico suono più lungo; una  <b>corona (fermata)</b>  (𝄐) prolunga il suono oltre il battito regolare.</li>\n</ul>\n<div data-staff=\"dyn2\"></div>\n<p class=\"learn-note\">Sul pianoforte, la dinamica nasce dalla velocità con cui si abbassa il tasto. Il sintetizzatore di Étude risponde alla velocity MIDI: prova lo stesso accordo piano e poi forte in  <a href=\"#\" data-go=\"explore\">Esplora</a>  e ascolta come cambia il timbro, non solo il volume.</p>"
+      "b": "\n<p>Le note indicano  <b>cosa</b>  suonare; i segni che le circondano indicano  <b>come</b> suonarlo. Sono proprio questi dettagli a trasformare un esercizio in musica viva.</p>\n<h4>Dinamica — l'intensità del suono</h4>\n<ul>\n<li><span class=\"fm\">pp</span>  pianissimo — molto piano ·  <span class=\"fm\">p</span>  piano — piano ·  <span class=\"fm\">mp</span>  mezzo-piano — moderatamente piano</li>\n<li><span class=\"fm\">mf</span>  mezzo-forte — moderatamente forte ·  <span class=\"fm\">f</span>  forte — forte ·  <span class=\"fm\">ff</span>  fortissimo — molto forte</li>\n<li><b>crescendo</b>  (forcella &lt;) — gradualmente più forte ·  <b>diminuendo</b>  (&gt;) — gradualmente più piano</li>\n</ul>\n<div data-staff=\"dyn1\"></div>\n<h4>Articolazione — il tocco delle note</h4>\n<ul>\n<li><b>Legato</b>  (legatura di portamento sopra le note) — fluido e collegato; un dito rilascia il tasto esattamente quando il successivo si abbassa.</li>\n<li><b>Staccato</b>  (un punto) — breve e staccato; rimbalza via dal tasto.</li>\n<li><b>Accento</b>  (&gt;) — dai enfasi e peso alla nota.  <b>Tenuto</b>  (–) — tieni la nota per l'intera durata, leggermente appoggiata.</li>\n<li>Una  <b>legatura di valore</b>  unisce due note della stessa altezza in un unico suono più lungo; una  <b>corona (fermata)</b>  (𝄐) prolunga il suono oltre la sua durata normale.</li>\n</ul>\n<div data-staff=\"dyn2\"></div>\n<p class=\"learn-note\">Sul pianoforte, la dinamica nasce dalla velocità con cui si abbassa il tasto. Il sintetizzatore di Étude risponde alla velocity MIDI: prova lo stesso accordo piano e poi forte in  <a href=\"#\" data-go=\"explore\">Esplora</a>  e ascolta come cambia il timbro, non solo il volume.</p>"
     },
     "rh": {
-      "t": "Ritmo e tempo",
-      "b": "\n<p>Il ritmo vive su due livelli: una  <b>pulsazione (battito)</b>  costante (quella con cui batti il piede) e la successione di note più lunghe e più corte che ci viaggiano sopra. Le pulsazioni si raggruppano in  <b>battute (misure)</b>; questo schema è il  <b>metro</b>, indicato dalla frazione di tempo all'inizio.</p>\n<ul>\n<li><span class=\"fm\">4/4</span>  quattro battiti per battuta — pop, rock e la maggior parte dei generi musicali.  <b>UNO</b>  due tre quattro…</li>\n<li><span class=\"fm\">3/4</span>  tre battiti per battuta — il tempo di valzer.  <b>UNO</b>  due tre…</li>\n<li><span class=\"fm\">6/8</span>  sei crome rapide raggruppate in due grandi battiti ternari — un andamento cullante e ondeggiante.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:4\">Ascolta il 4/4</button><button class=\"demo\" data-demo=\"beat:3\">Ascolta il 3/4</button><button class=\"demo\" data-demo=\"beat:68\">Ascolta il 6/8</button></div>\n<div data-staff=\"rh1\"></div>\n<h4>I valori delle note</h4>\n<p>Ogni figura musicale dura la metà di quella precedente:  <b>semibreve</b>  (4 battiti) →  <b>minima</b>  (2) →  <b>semiminima</b>  (1) →  <b>croma</b>  (½) →  <b>semicroma</b>  (¼). Un  <b>punto di valore</b>  aggiunge alla nota la metà della sua durata — una minima col punto vale 3 battiti.</p>\n<p><b>Il tempo</b>  è la velocità della pulsazione, misurata in battiti al minuto (BPM): 60 = un battito al secondo; 120 = il doppio più veloce.</p>\n<div data-widget=\"metro\"></div>\n<p class=\"learn-note\">Gli esercizi di  <a href=\"#\" data-go=\"sing\">canto a prima vista</a>  iniziano con valori lunghi e introducono figure più veloci livello dopo livello.</p>"
+      "t": "Ritmo e metro",
+      "b": "\n<p>Il ritmo vive su due livelli: una  <b>pulsazione (battito)</b>  costante (quella con cui batti il piede) e la successione di note più lunghe e più corte che ci viaggiano sopra. Le pulsazioni si raggruppano in  <b>battute (misure)</b>; questo raggruppamento è il  <b>metro</b>, scritto come indicazione di tempo.</p>\n<ul>\n<li><span class=\"fm\">4/4</span>  quattro battiti per battuta — pop, rock e la maggior parte dei generi musicali.  <b>UNO</b>  due tre quattro…</li>\n<li><span class=\"fm\">3/4</span>  tre battiti per battuta — il tempo di valzer.  <b>UNO</b>  due tre…</li>\n<li><span class=\"fm\">6/8</span>  sei crome rapide raggruppate in due grandi battiti ternari — un andamento cullante e ondeggiante.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:4\">Ascolta il 4/4</button><button class=\"demo\" data-demo=\"beat:3\">Ascolta il 3/4</button><button class=\"demo\" data-demo=\"beat:68\">Ascolta il 6/8</button></div>\n<div data-staff=\"rh1\"></div>\n<h4>I valori delle note</h4>\n<p>Ogni figura musicale dura la metà di quella precedente:  <b>semibreve</b>  (4 battiti) →  <b>minima</b>  (2) →  <b>semiminima</b>  (1) →  <b>croma</b>  (½) →  <b>semicroma</b>  (¼). Un  <b>punto di valore</b>  aggiunge alla nota la metà della sua durata — una minima col punto vale 3 battiti.</p>\n<p><b>Il tempo</b>  è la velocità della pulsazione, misurata in battiti al minuto (BPM): 60 = un battito al secondo; 120 = due volte più veloce.</p>\n<div data-widget=\"metro\"></div>\n<p class=\"learn-note\">Gli esercizi di  <a href=\"#\" data-go=\"sing\">canto a prima vista</a>  iniziano con valori lunghi e introducono figure più veloci livello dopo livello.</p>"
     },
     "rh2": {
       "t": "Pause, legature, terzine e sincopi",
@@ -32,15 +32,15 @@ const payload: LearnPayload = {
     },
     "iv": {
       "t": "Gli intervalli",
-      "b": "\n<p>An  <b>interval</b>  is the distance between two notes, counted in half steps. Every melody and every chord is built from them — learn to hear intervals and you can pull songs out of the air.</p>\n<p>Each interval has a size (2nd, 3rd, 5th…) and a quality (major, minor, perfect). Play them all from C:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:1\">2ª minore · 1</button><button class=\"demo\" data-demo=\"iv:60:2\">2ª maggiore · 2</button><button class=\"demo\" data-demo=\"iv:60:3\">3ª minore · 3</button><button class=\"demo\" data-demo=\"iv:60:4\">3ª maggiore · 4</button><button class=\"demo\" data-demo=\"iv:60:5\">4ª giusta · 5</button><button class=\"demo\" data-demo=\"iv:60:6\">Tritono · 6</button><button class=\"demo\" data-demo=\"iv:60:7\">5ª giusta · 7</button><button class=\"demo\" data-demo=\"iv:60:8\">6ª minore · 8</button><button class=\"demo\" data-demo=\"iv:60:9\">6ª maggiore · 9</button><button class=\"demo\" data-demo=\"iv:60:10\">7ª minore · 10</button><button class=\"demo\" data-demo=\"iv:60:11\">7ª maggiore · 11</button><button class=\"demo\" data-demo=\"iv:60:12\">Ottava · 12</button></div>\n<div data-staff=\"iv1\"></div>\n<h4>Consonanza &amp; dissonanza</h4>\n<p>Ottave, quinte, quarte, terze e seste suonano  <b>stabili</b>  (consonanti). Seconde, settime e tritono suonano  <b>tesi</b>  (dissonanti): tendono a risolversi. La musica respira alternando queste due sensazioni.</p>\n<p class=\"learn-note\">Per memorizzare rapidamente gli intervalli, associa ciascuno a una canzone che conosci: «My Bonnie» inizia con una sesta maggiore. Consulta la  <a href=\"#\" data-go=\"songs\">raccolta di canzoni per gli intervalli</a>, poi  <a href=\"#\" data-go=\"practice\" data-cat=\"interval\">esercitati a riconoscerli a orecchio</a>.</p>"
+      "b": "\n<p>Un  <b>intervallo</b>  è la distanza tra due note, contata in semitoni. Ogni melodia e ogni accordo sono costruiti con gli intervalli: impara a riconoscerli all’ascolto e saprai ricavare le canzoni a orecchio.</p>\n<p>Ogni intervallo ha un numero (2ª, 3ª, 5ª…) e una qualità (maggiore, minore, giusto). Suonali tutti partendo da C:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:1\">2ª minore · 1</button><button class=\"demo\" data-demo=\"iv:60:2\">2ª maggiore · 2</button><button class=\"demo\" data-demo=\"iv:60:3\">3ª minore · 3</button><button class=\"demo\" data-demo=\"iv:60:4\">3ª maggiore · 4</button><button class=\"demo\" data-demo=\"iv:60:5\">4ª giusta · 5</button><button class=\"demo\" data-demo=\"iv:60:6\">Tritono · 6</button><button class=\"demo\" data-demo=\"iv:60:7\">5ª giusta · 7</button><button class=\"demo\" data-demo=\"iv:60:8\">6ª minore · 8</button><button class=\"demo\" data-demo=\"iv:60:9\">6ª maggiore · 9</button><button class=\"demo\" data-demo=\"iv:60:10\">7ª minore · 10</button><button class=\"demo\" data-demo=\"iv:60:11\">7ª maggiore · 11</button><button class=\"demo\" data-demo=\"iv:60:12\">Ottava · 12</button></div>\n<div data-staff=\"iv1\"></div>\n<h4>Consonanza &amp; dissonanza</h4>\n<p>Ottave, quinte, quarte, terze e seste suonano  <b>stabili</b>  (consonanti). Seconde, settime e tritono suonano  <b>tesi</b>  (dissonanti): tendono a risolversi. La musica respira alternando queste due sensazioni.</p>\n<p class=\"learn-note\">Per memorizzare rapidamente gli intervalli, associa ciascuno a una canzone che conosci: «My Bonnie» inizia con una sesta maggiore. Consulta la  <a href=\"#\" data-go=\"songs\">raccolta di canzoni per gli intervalli</a>, poi  <a href=\"#\" data-go=\"practice\" data-cat=\"interval\">esercitati a riconoscerli a orecchio</a>.</p>"
     },
     "iv2": {
       "t": "Specie degli intervalli, rivolti e intervalli composti",
-      "b": "\n<p>Un intervallo ha due coordinate: il  <b>numero</b>  (conta le note estreme incluse: da C a E = C-D-E = una terza) e la  <b>specie (qualità)</b>  (conta i semitoni). Il numero viene dal rigo; la qualità dalla tastiera.</p>\n<ul>\n<li><b>Intervalli giusti</b>  — unisono, quarta, quinta, ottava. Allargali di un semitono →  <b>aumentati</b>; restringili →  <b>diminuiti</b>.</li>\n<li><b>Intervalli maggiori/minori</b>  — seconda, terza, sesta, settima. Maggiore meno un semitono = minore; minore meno un altro = diminuito; maggiore più uno = aumentato.</li>\n</ul>\n<p>Così la stessa distanza sui tasti può avere due notazioni: F–B è una  <b>quarta aumentata</b>, B–F una  <b>quinta diminuita</b>  — entrambi sono il  <i>tritono</i> da 6 semitoni. C–E♭ (terza minore) e C–D♯ (seconda aumentata) suonano identici, ma hanno funzioni diverse nella tonalità.</p>\n<div data-staff=\"iv2a\"></div>\n<h4>Rivolto — rovesciare l'intervallo</h4>\n<p>Sposta la nota inferiore un'ottava più in alto e l'intervallo si rivolta. I numeri sommano sempre a  <b>9</b>, e le qualità si scambiano: maggiore ↔ minore, aumentato ↔ diminuito, giusto resta giusto. Una terza maggiore (C–E) si rivolta in una sesta minore (E–C).</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:4\">3M: C–E</button><button class=\"demo\" data-demo=\"iv:64:8\">6m: E–C</button><button class=\"demo\" data-demo=\"iv:60:7\">5G: C–G</button><button class=\"demo\" data-demo=\"iv:67:5\">4G: G–C</button></div>\n<h4>Intervalli composti</h4>\n<p>Gli intervalli più ampi di un'ottava sono  <b>composti</b>: sottrai 7 per trovare l'intervallo semplice. Una nona è un'ottava + una seconda, una decima un'ottava + una terza. Le sigle degli accordi jazz (9, 11, 13) usano questi numeri.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:14\">9ª: C–D'</button><button class=\"demo\" data-demo=\"iv:60:16\">10ª: C–E'</button></div>\n<p class=\"learn-note\">Regola rapida per qualsiasi intervallo: conta le lettere per il numero, poi confronta con la scala maggiore della nota inferiore — se la nota superiore appartiene a quella scala, l'intervallo è maggiore o giusto.</p>"
+      "b": "\n<p>Un intervallo ha due coordinate: il  <b>numero</b>  (conta le note estreme incluse: da C a E = C-D-E = una terza) e la  <b>specie (qualità)</b>  (conta i semitoni). Il numero viene dal rigo; la qualità dalla tastiera.</p>\n<ul>\n<li><b>Intervalli giusti</b>  — unisono, quarta, quinta, ottava. Allargali di un semitono →  <b>aumentati</b>; restringili di un semitono →  <b>diminuiti</b> (l’unisono non può essere diminuito: abbassando la nota superiore si ottiene un unisono aumentato discendente).</li>\n<li><b>Intervalli maggiori/minori</b>  — seconda, terza, sesta, settima. Maggiore meno un semitono = minore; minore meno un altro = diminuito; maggiore più uno = aumentato.</li>\n</ul>\n<p>Così la stessa distanza sui tasti può avere due notazioni: F–B è una  <b>quarta aumentata</b>, B–F una  <b>quinta diminuita</b>  — entrambi sono il  <i>tritono</i> da 6 semitoni. C–E♭ (terza minore) e C–D♯ (seconda aumentata) suonano identici, ma hanno funzioni diverse nella tonalità.</p>\n<div data-staff=\"iv2a\"></div>\n<h4>Rivolto — rovesciare l'intervallo</h4>\n<p>Sposta la nota inferiore un'ottava più in alto e l'intervallo si rivolta. La somma dei numeri è sempre  <b>9</b>, e le qualità si scambiano: maggiore ↔ minore, aumentato ↔ diminuito, giusto resta giusto. Una terza maggiore (C–E) si rivolta in una sesta minore (E–C).</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:4\">3M: C–E</button><button class=\"demo\" data-demo=\"iv:64:8\">6m: E–C</button><button class=\"demo\" data-demo=\"iv:60:7\">5G: C–G</button><button class=\"demo\" data-demo=\"iv:67:5\">4G: G–C</button></div>\n<h4>Intervalli composti</h4>\n<p>Gli intervalli più ampi di un'ottava sono  <b>composti</b>: sottrai 7 per trovare l'intervallo semplice. Una nona è un'ottava + una seconda, una decima un'ottava + una terza. Le sigle degli accordi jazz (9, 11, 13) usano questi numeri.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:14\">9ª: C–D'</button><button class=\"demo\" data-demo=\"iv:60:16\">10ª: C–E'</button></div>\n<p class=\"learn-note\">Regola rapida per qualsiasi intervallo: conta le lettere per il numero, poi confronta con la scala maggiore della nota inferiore — se la nota superiore appartiene a quella scala, l'intervallo è maggiore o giusto.</p>"
     },
     "sc": {
       "t": "Scale e tonalità",
-      "b": "\n<p>Una  <b>scala</b>  è una scala di toni (T) e semitoni (S). La sequenza è ciò che conta: iniziala su qualsiasi nota e otterrai lo stesso sapore, solo più acuto o più grave. La  <b>scala maggiore</b>  ha il suono di «Do Re Mi»:</p>\n<p><span class=\"fm\">T · T · S · T · T · T · S</span></p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">Do maggiore</button><button class=\"demo\" data-demo=\"sc:67:Major (Ionian)\">Sol maggiore — stessa struttura</button></div>\n<p>La scala  <b>minore naturale</b>  riorganizza gli stessi passi per un'atmosfera più scura:  <span class=\"fm\">T · S · T · T · S · T · T</span>. Ogni scala maggiore nasconde una scala minore che usa esattamente le stesse note, partendo dal suo 6° grado —  <b>La minore</b>  è la  <i>relativa minore</i>  di Do maggiore.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">La minore</button><button class=\"demo\" data-demo=\"sc:60:Major pentatonic\">Pentatonica maggiore di Do</button><button class=\"demo\" data-demo=\"sc:60:Blues\">Blues in Do</button></div>\n<div data-widget=\"scale\"></div>\n<h4>Che cos'è allora una «tonalità»?</h4>\n<p>Dire che una canzone è «in Do maggiore» significa che la scala di Do maggiore è la sua base di casa: le sue note suonano naturali e la nota Do dà la sensazione di  <b>casa (riposo)</b>. I diesis o i bemolli necessari a quella scala sono scritti una volta sola all'inizio del pentagramma — l' <b>armatura di chiave</b>.</p>\n<p class=\"learn-note\">Le scale pentatoniche eliminano i due gradi più «spigolosi» (il 4 e il 7): cinque note che suonano bene in quasi qualsiasi ordine, motivo per cui sono ovunque, dal folk agli assoli rock.  <a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Esercitati sulle scale →</a></p>"
+      "b": "\n<p>Una  <b>scala</b>  è una successione di toni (T) e semitoni (S). La sequenza è ciò che conta: iniziala su qualsiasi nota e otterrai lo stesso sapore, solo più acuto o più grave. La  <b>scala maggiore</b>  ha il suono di «Do Re Mi»:</p>\n<p><span class=\"fm\">T · T · S · T · T · T · S</span></p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">Do maggiore</button><button class=\"demo\" data-demo=\"sc:67:Major (Ionian)\">Sol maggiore — stessa struttura</button></div>\n<p>La scala  <b>minore naturale</b>  riorganizza gli stessi passi per un'atmosfera più scura:  <span class=\"fm\">T · S · T · T · S · T · T</span>. Ogni scala maggiore nasconde una scala minore che usa esattamente le stesse note, partendo dal suo 6° grado —  <b>La minore</b>  è la  <i>relativa minore</i>  di Do maggiore.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">La minore</button><button class=\"demo\" data-demo=\"sc:60:Major pentatonic\">Pentatonica maggiore di Do</button><button class=\"demo\" data-demo=\"sc:60:Blues\">Blues in Do</button></div>\n<div data-widget=\"scale\"></div>\n<p><b>Il riferimento del dito 4 nelle scale al pianoforte:</b> nelle scale maggiori con diesis (Do, Sol, Re, La, Mi) il dito <b>4</b> della mano destra cade una volta per ottava sul <b>7</b>° grado (la sensibile) e il dito <b>4</b> della mano sinistra sul <b>2</b>° grado (o sul <b>4</b>° in Fa maggiore); nelle tonalità con bemolle, il dito 4 della destra segue il <b>Si♭</b>.</p>\n<h4>Che cos'è allora una «tonalità»?</h4>\n<p>Dire che una canzone è «in Do maggiore» significa che la scala di Do maggiore è il suo centro di riferimento: le sue note suonano naturali e la nota Do dà la sensazione di  <b>casa (riposo)</b>. I diesis o i bemolli necessari a quella scala sono scritti una volta sola all'inizio del pentagramma — l’<b>armatura di chiave</b>.</p>\n<p class=\"learn-note\">Le scale pentatoniche eliminano i due gradi più «tesi» (il 4 e il 7): cinque note che suonano bene in quasi qualsiasi ordine, motivo per cui sono ovunque, dal folk agli assoli rock.  <a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Esercitati sulle scale →</a></p>"
     },
     "minor": {
       "t": "Scale minori e gradi della scala",
@@ -48,7 +48,7 @@ const payload: LearnPayload = {
     },
     "cof": {
       "t": "Il circolo delle quinte",
-      "b": "\n<p>Disponi le 12 tonalità in modo che ogni passo sia una  <b>quinta giusta</b>  e si chiuderanno in un cerchio perfetto: Do → Sol → Re → La… fino a tornare a Do. Questo è il  <b>circolo delle quinte</b>  — la mappa della metropolitana dell'armonia.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:48.55.62.69\">C → G → D → A</button></div>\n<div data-widget=\"cof\"></div>\n<p>Perché è fondamentale:</p>\n<ul>\n<li><b>Armature di chiave:</b>  ogni passo in senso orario aggiunge un diesis (Sol ne ha 1, Re ne ha 2…); ogni passo in senso antiorario aggiunge un bemolle.</li>\n<li><b>Scale diatoniche vicine (maggiori o minori naturali) condividono 6 note su 7</b>. Le minori armoniche e melodiche alterano alcune note e possono variare questo conteggio; muoversi di un passo è in generale uno dei cambi di tonalità più fluidi.</li>\n<li><b>Il movimento degli accordi per quinte sembra inevitabile</b>  — la cadenza V → I, il ii–V–I jazz e le infinite progressioni circolari percorrono tutte questa ruota.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:Circle of 5ths vi–ii–V–I\">Progressione circolare: vi–ii–V–I</button></div>\n<p class=\"learn-note\">Il circolo interattivo si trova in  <a href=\"#\" data-go=\"explore\" data-extab=\"circle\">Esplora › Circolo delle quinte</a>  — clicca su qualsiasi tonalità per ascoltarne la scala o l'accordo, visualizzare la diteggiatura per entrambe le mani e impostare il contesto con i numeri romani.</p>"
+      "b": "\n<p>Disponi le 12 tonalità in modo che ogni passo sia una  <b>quinta giusta</b>  e si chiudano in un cerchio perfetto: Do → Sol → Re → La… fino a tornare a Do. Questo è il  <b>circolo delle quinte</b>  — la mappa della metropolitana dell'armonia.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:48.55.62.69\">C → G → D → A</button></div>\n<div data-widget=\"cof\"></div>\n<p>Perché è fondamentale:</p>\n<ul>\n<li><b>Armature di chiave:</b>  ogni passo in senso orario aggiunge un diesis (Sol ne ha 1, Re ne ha 2…); ogni passo in senso antiorario aggiunge un bemolle.</li>\n<li><b>Scale diatoniche vicine (maggiori o minori naturali) condividono 6 note su 7</b>. Le minori armoniche e melodiche alterano alcune note e possono variare questo conteggio; muoversi di un passo è in generale uno dei cambi di tonalità più fluidi.</li>\n<li><b>Il movimento degli accordi per quinte sembra inevitabile</b>  — la cadenza V → I, il ii–V–I jazz e le infinite progressioni circolari percorrono tutte questa ruota.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:Circle of 5ths vi–ii–V–I\">Progressione circolare: vi–ii–V–I</button></div>\n<p class=\"learn-note\">Il circolo interattivo si trova in  <a href=\"#\" data-go=\"explore\" data-extab=\"circle\">Esplora › Circolo delle quinte</a>  — clicca su qualsiasi tonalità per ascoltarne la scala o l'accordo, visualizzare la diteggiatura per entrambe le mani e impostare il contesto con i numeri romani.</p>"
     },
     "modes": {
       "t": "I modi",
@@ -56,11 +56,11 @@ const payload: LearnPayload = {
     },
     "ch": {
       "t": "Gli accordi",
-      "b": "\n<p>Un  <b>accordo</b>  è l'emissione simultanea di tre o più note. L'unità fondamentale è la  <b>triade</b>: fondamentale, terza e quinta — costruita saltando una nota della scala alla volta. I suoi due elementi costitutivi sono semplici intervalli sovrapposti:</p>\n<ul>\n<li><b>Maggiore</b>  — 4 + 3 semitoni · brillante, risolto</li>\n<li><b>Minore</b>  — 3 + 4 · più scuro, malinconico</li>\n<li><b>Diminuito</b>  — 3 + 3 · teso, instabile</li>\n<li><b>Aumentato</b>  — 4 + 4 · onirico, sospeso</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj\">Do maggiore</button><button class=\"demo\" data-demo=\"ch:60:m\">Do minore</button><button class=\"demo\" data-demo=\"ch:60:dim\">Do dim</button><button class=\"demo\" data-demo=\"ch:60:aug\">Do aug</button></div>\n<h4>Oltre la triade</h4>\n<p>Aggiungi un'ulteriore terza e otterrai gli  <b>accordi di settima</b>  — il suono di jazz, soul e gospel. Sostituisci la terza con la nota vicina e otterrai gli accordi sospesi  <b>sus</b> .</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Cmaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">C7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Cm7</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Csus4</button></div>\n<h4>I rivolti</h4>\n<p>Le stesse note in un ordine diverso formano comunque lo stesso accordo. Metti Mi o Sol al basso di Do maggiore e avrai un  <b>rivolto</b>  — più comodo da raggiungere con le mani, stessa identità armonica.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ms:60.64.67\">Do — stato fondamentale</button><button class=\"demo\" data-demo=\"ms:64.67.72\">C/E — 1° rivolto</button><button class=\"demo\" data-demo=\"ms:67.72.76\">C/G — 2° rivolto</button></div>\n<div data-staff=\"ch_inv\"></div>\n<div data-widget=\"chord\"></div>\n<p class=\"learn-note\">Tieni premuto qualsiasi accordo in  <a href=\"#\" data-go=\"explore\">Esplora</a>  ed Étude lo riconoscerà in tempo reale — inclusi i rivolti.  <a href=\"#\" data-go=\"practice\" data-cat=\"chord\">Esercitati sugli accordi →</a></p>"
+      "b": "\n<p>Un  <b>accordo</b>  è l'emissione simultanea di tre o più note. L'unità fondamentale è la  <b>triade</b>: fondamentale, terza e quinta — costruita saltando una nota della scala sì e una no. I suoi due elementi costitutivi sono semplici intervalli sovrapposti:</p>\n<ul>\n<li><b>Maggiore</b>  — 4 + 3 semitoni · brillante, risolto</li>\n<li><b>Minore</b>  — 3 + 4 · più scuro, malinconico</li>\n<li><b>Diminuito</b>  — 3 + 3 · teso, instabile</li>\n<li><b>Aumentato</b>  — 4 + 4 · onirico, sospeso</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj\">Do maggiore</button><button class=\"demo\" data-demo=\"ch:60:m\">Do minore</button><button class=\"demo\" data-demo=\"ch:60:dim\">Do dim</button><button class=\"demo\" data-demo=\"ch:60:aug\">Do aug</button></div>\n<h4>Oltre la triade</h4>\n<p>Aggiungi un'ulteriore terza e otterrai gli  <b>accordi di settima</b>  — il suono di jazz, soul e gospel. Sostituisci la terza con la nota vicina e otterrai gli accordi sospesi  <b>sus</b> .</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Cmaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">C7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Cm7</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Csus4</button></div>\n<h4>I rivolti</h4>\n<p>Le stesse note in un ordine diverso formano comunque lo stesso accordo. Metti Mi o Sol al basso di Do maggiore e avrai un  <b>rivolto</b>  — più comodo da raggiungere con le mani, stessa identità armonica.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ms:60.64.67\">Do — stato fondamentale</button><button class=\"demo\" data-demo=\"ms:64.67.72\">C/E — 1° rivolto</button><button class=\"demo\" data-demo=\"ms:67.72.76\">C/G — 2° rivolto</button></div>\n<div data-staff=\"ch_inv\"></div>\n<div data-widget=\"chord\"></div>\n<p class=\"learn-note\">Tieni premuto qualsiasi accordo in  <a href=\"#\" data-go=\"explore\">Esplora</a>  ed Étude lo riconoscerà in tempo reale — inclusi i rivolti.  <a href=\"#\" data-go=\"practice\" data-cat=\"chord\">Esercitati sugli accordi →</a></p>"
     },
     "ch7": {
       "t": "Accordi di settima, estensioni e accordi slash",
-      "b": "\n<p>Sovrapponi una quarta nota — a distanza di settima dalla fondamentale — e l'accordo acquista colore e direzione. Cinque accordi di settima coprono quasi tutta la musica:</p>\n<ul>\n<li><b>maj7</b>  (triade maggiore + 7ª maggiore) — morbido, vellutato: gli accordi I e IV nel jazz e nella bossa nova.</li>\n<li><b>7</b>  (triade maggiore + 7ª minore) — la  <b>settima di dominante</b>, tensione che chiede di risolvere: V7.</li>\n<li><b>m7</b>  (triade minore + 7ª minore) — caldo e disteso: ii7, vi7.</li>\n<li><b>m7♭5</b>  (triade diminuita + 7ª minore), «semidiminuito» ø — il ii grado in tonalità minore.</li>\n<li><b>dim7</b>  (triade diminuita + 7ª diminuita) — solo terze minori sovrapposte, massima suspense: vii°7 in minore.</li>\n</ul>\n<div data-staff=\"ch7a\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Cmaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">C7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Cm7</button><button class=\"demo\" data-demo=\"ch:60:m7♭5\">Cm7♭5</button><button class=\"demo\" data-demo=\"ch:59:dim7\">Bdim7</button></div>\n<h4>Accordi di colore</h4>\n<p><b>sus2 / sus4</b>  sostituiscono la terza con la seconda o la quarta — né maggiori né minori, aperti e fluttuanti.  <b>6</b>  aggiunge la sesta a una triade maggiore (una conclusione calda e classica).  <b>add9</b>  aggiunge la nona  <i>senza</i>  la settima — la brillantezza di innumerevoli ballate pop.</p>\n<div data-staff=\"ch7b\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:sus2\">Csus2</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Csus4</button><button class=\"demo\" data-demo=\"ch:60:6\">C6</button><button class=\"demo\" data-demo=\"ch:60:add9\">Cadd9</button></div>\n<h4>Accordi slash (con basso specificato)</h4>\n<p><b>C/E</b>  significa «accordo di Do maggiore con Mi al basso». Può trattarsi di un rivolto (Mi appartiene all'accordo) o di una nota di basso completamente diversa, come  <b>C/B♭</b>  o  <b>F/G</b>  (una dominante morbida). Gli accordi slash permettono al basso di camminare fluidamente: C – C/B – Am – Am/G – F.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|47.64.67.72|45.64.69.72|43.64.69.72|41.65.69.72\">C – C/B – Am – Am/G – F</button></div>\n<p class=\"learn-note\">Prova ogni specie e basso alternativo con il costruttore di accordi in  <i>Accordi</i>. I lead sheet riportano esattamente queste sigle sopra la melodia.</p>"
+      "b": "\n<p>Sovrapponi una quarta nota — a distanza di settima dalla fondamentale — e l'accordo acquista colore e direzione. Cinque accordi di settima coprono quasi tutta la musica:</p>\n<ul>\n<li><b>maj7</b>  (triade maggiore + 7ª maggiore) — morbido, vellutato: gli accordi I e IV nel jazz e nella bossa nova.</li>\n<li><b>7</b>  (triade maggiore + 7ª minore) — la  <b>settima di dominante</b>, tensione che chiede di risolvere: V7.</li>\n<li><b>m7</b>  (triade minore + 7ª minore) — caldo e disteso: ii7, vi7.</li>\n<li><b>m7♭5</b>  (triade diminuita + 7ª minore), «semidiminuito» ø — il ii grado in tonalità minore.</li>\n<li><b>dim7</b>  (triade diminuita + 7ª diminuita) — solo terze minori sovrapposte, massima suspense: vii°7 in minore.</li>\n</ul>\n<div data-staff=\"ch7a\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Cmaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">C7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Cm7</button><button class=\"demo\" data-demo=\"ch:60:m7♭5\">Cm7♭5</button><button class=\"demo\" data-demo=\"ch:59:dim7\">Bdim7</button></div>\n<h4>Accordi di colore</h4>\n<p><b>sus2 / sus4</b>  sostituiscono la terza con la seconda o la quarta — né maggiori né minori, aperti e fluttuanti.  <b>6</b>  aggiunge la sesta a una triade maggiore (una conclusione calda e classica).  <b>add9</b>  aggiunge la nona  <i>senza</i>  la settima — la brillantezza di innumerevoli ballate pop.</p>\n<div data-staff=\"ch7b\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:sus2\">Csus2</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Csus4</button><button class=\"demo\" data-demo=\"ch:60:6\">C6</button><button class=\"demo\" data-demo=\"ch:60:add9\">Cadd9</button></div>\n<h4>Accordi slash (con basso specificato)</h4>\n<p><b>C/E</b>  significa «accordo di Do maggiore con Mi al basso». Può trattarsi di un rivolto (Mi appartiene all'accordo) o di una nota di basso completamente diversa, come  <b>C/B♭</b>  o  <b>F/G</b>  (una dominante morbida). Gli accordi slash permettono al basso di camminare fluidamente: C – C/B – Am – Am/G – F.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|47.64.67.72|45.64.69.72|43.64.69.72|41.65.69.72\">C – C/B – Am – Am/G – F</button></div>\n<p class=\"learn-note\">Prova ogni qualità di accordo e ogni basso alternativo con il costruttore di accordi in  <i>Accordi</i>. I lead sheet riportano esattamente queste sigle sopra la melodia.</p>"
     },
     "pr": {
       "t": "Progressioni e numeri romani",
@@ -80,7 +80,7 @@ const payload: LearnPayload = {
     },
     "secdom": {
       "t": "Dominanti secondarie, modulazione e condotta delle voci",
-      "b": "\n<p>Qualsiasi accordo maggiore o minore di una tonalità può ricevere la  <b>propria dominante</b>. In Do maggiore, la dominante di Sol è Re maggiore (D–F♯–A): la scriviamo  <b>V/V</b>, «cinque del cinque». Il Fa♯ preso in prestito funge da sensibile temporanea attirata verso Sol — un tocco di colore senza uscire dalla tonalità.</p>\n<div data-staff=\"sd1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|50.66.69.72|43.62.67.71|48.64.67.72\">I – V/V – V – I</button><button class=\"demo\" data-demo=\"vc:48.64.67.72|52.64.68.71|45.64.69.72|41.65.69.72\">I – V/vi – vi – IV</button></div>\n<h4>Modulazione</h4>\n<p>Quando la nuova tonica si stabilizza — confermata da una cadenza nella nuova tonalità — hai  <b>modulato</b>. La strada più fluida passa attraverso un  <b>accordo perno (pivot)</b>  che appartiene a entrambe le tonalità: Am è vi in Do e ii in Sol, quindi C – Am – D7 – G scivola naturalmente in Sol maggiore. La maggior parte dei brani classici modula alla dominante (maggiore) o alla relativa maggiore (minore) e torna alla tonica iniziale alla fine.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|45.64.69.72|50.66.69.72|43.62.67.71|38.66.69.72|43.62.67.71\">Do → Sol via perno Am</button></div>\n<h4>Condotta delle voci</h4>\n<p>Pensa a ogni accordo come a 3–4 cantanti. Una buona condotta delle voci muove ciascun cantante il meno possibile:</p>\n<ul>\n<li>Tieni le  <b>note comuni</b>  nella stessa voce; muovi le altre per gradi congiunti.</li>\n<li>Risolvi le note con tendenza: la sensibile (7) sale  <b>in alto</b>  a 1; la settima dell'accordo scende  <b>in basso</b>  per grado congiunto.</li>\n<li>Evita  <b>quinte e ottave parallele</b>  tra due voci — fanno fondere le parti indipendenti in una sola.</li>\n<li>Il basso può saltare; le voci superiori preferiscono muoversi per gradi congiunti.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.60.64.67|41.60.65.69|43.59.62.67|48.60.64.67\">Fluido: I–IV–V–I</button><button class=\"demo\" data-demo=\"vc:48.60.64.67|53.65.69.72|55.67.71.74|48.60.64.67\">A salti: stessi accordi, tutti allo stato fondamentale</button></div>\n<p class=\"learn-note\">Al pianoforte, la condotta delle voci è anche una questione tecnica: i rivolti mantengono la mano ferma nella stessa posizione. Confronta i due esempi sopra — stessi accordi, sforzo completamente diverso.</p>"
+      "b": "\n<p>Qualsiasi accordo maggiore o minore di una tonalità può ricevere la  <b>propria dominante</b>. In Do maggiore, la dominante di Sol è Re maggiore (D–F♯–A): la scriviamo  <b>V/V</b>, «cinque del cinque». Il Fa♯ preso in prestito funge da sensibile temporanea attirata verso Sol — un tocco di colore senza uscire dalla tonalità.</p>\n<div data-staff=\"sd1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|50.66.69.72|43.62.67.71|48.64.67.72\">I – V/V – V – I</button><button class=\"demo\" data-demo=\"vc:48.64.67.72|52.64.68.71|45.64.69.72|41.65.69.72\">I – V/vi – vi – IV</button></div>\n<h4>Modulazione</h4>\n<p>Quando la nuova tonica si stabilizza — confermata da una cadenza nella nuova tonalità — hai  <b>modulato</b>. La strada più fluida passa attraverso un  <b>accordo perno (pivot)</b>  che appartiene a entrambe le tonalità: Am è vi in Do e ii in Sol, quindi C – Am – D7 – G scivola naturalmente in Sol maggiore. La maggior parte dei brani classici modula alla dominante (maggiore) o alla relativa maggiore (minore) e torna alla tonica iniziale alla fine.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|45.64.69.72|50.66.69.72|43.62.67.71|38.66.69.72|43.62.67.71\">Do → Sol via perno Am</button></div>\n<h4>Condotta delle voci</h4>\n<p>Pensa a ogni accordo come a 3–4 cantanti. Una buona condotta delle voci muove ciascun cantante il meno possibile:</p>\n<ul>\n<li>Tieni le  <b>note comuni</b>  nella stessa voce; muovi le altre per gradi congiunti.</li>\n<li>Risolvi le note di tendenza: la sensibile (7) sale  <b>in alto</b>  a 1; la settima dell'accordo scende  <b>in basso</b>  per grado congiunto.</li>\n<li>Evita  <b>quinte e ottave parallele</b>  tra due voci — fanno fondere le parti indipendenti in una sola.</li>\n<li>Il basso può saltare; le voci superiori preferiscono muoversi per gradi congiunti.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.60.64.67|41.60.65.69|43.59.62.67|48.60.64.67\">Fluido: I–IV–V–I</button><button class=\"demo\" data-demo=\"vc:48.60.64.67|53.65.69.72|55.67.71.74|48.60.64.67\">A salti: stessi accordi, tutti allo stato fondamentale</button></div>\n<p class=\"learn-note\">Al pianoforte, la condotta delle voci è anche una questione tecnica: i rivolti mantengono la mano ferma nella stessa posizione. Confronta i due esempi sopra — stessi accordi, sforzo completamente diverso.</p>"
     },
     "form": {
       "t": "Forma musicale: motivi, frasi e sezioni",
@@ -174,7 +174,7 @@ const payload: LearnPayload = {
           "dannoso per la memoria",
           "utile solo per i principianti"
         ],
-        "why": "Provare a rispondere e ricevere subito la correzione affina orecchio e memoria molto più della lettura passiva."
+        "why": "Provare a richiamare la risposta e ricevere subito la correzione riorganizza le previsioni del cervello più in fretta della lettura passiva."
       }
     ],
     "notation": [
@@ -241,42 +241,42 @@ const payload: LearnPayload = {
         "why": "D.C. (Da Capo) riporta all’inizio del brano e “al Fine” indica di fermarsi alla scritta Fine."
       },
       {
-        "q": "Cosa prescrive un punto di staccato posto sopra o sotto una nota?",
+        "q": "Una linea curva che unisce due note della stessa altezza è una…",
         "o": [
-          "Suonare la nota breve e nettamente staccata",
-          "Tenere la nota per l'intera durata",
-          "Suonare con forza raddoppiata",
-          "Aggiungere un semitono"
+          "legatura di valore",
+          "legatura di portamento",
+          "crescendo",
+          "corona (fermata)"
         ],
         "why": "A differenza della legatura di portamento, la legatura di valore unisce due note uguali sommandone la durata."
       },
       {
-        "q": "Quale numero indica il pollice nella diteggiatura per pianoforte?",
+        "q": "Un punto sopra una nota (staccato) significa…",
         "o": [
-          "1",
-          "5",
-          "3",
-          "0"
+          "breve e staccata",
+          "tenuta più a lungo",
+          "più forte",
+          "da suonare un’ottava sopra"
         ],
         "why": "Lo staccato abbrevia la nota scritta rendendola breve e ben separata dalla successiva."
       },
       {
-        "q": "Cosa indica il simbolo di corona (fermata 𝄐)?",
+        "q": "«Ped.» seguito da ✱ indica…",
         "o": [
-          "Prolungare la nota o la pausa oltre il valore scritto",
-          "Riprendere il tempo originario",
-          "Suonare pianissimo",
-          "Cambiare tonalità"
+          "abbassare e rilasciare il pedale di risonanza",
+          "una pausa",
+          "un ritornello",
+          "il dito da usare"
         ],
         "why": "“Ped.” indica di abbassare il pedale di risonanza e l’asterisco (✱) segnala il rilascio."
       },
       {
-        "q": "Come si distingue una legatura di valore da una di portamento?",
+        "q": "Il dito numero 1 è…",
         "o": [
-          "La legatura di valore unisce note della stessa altezza sommandone i valori",
-          "La legatura di valore riguarda sempre note diverse",
-          "Non c'è alcuna differenza",
-          "La legatura di valore si usa solo nei brani vocali"
+          "il pollice",
+          "l’indice",
+          "il mignolo",
+          "il medio"
         ],
         "why": "Nella diteggiatura pianistica per entrambe le mani si numera dall’interno all’esterno: 1 è il pollice, 5 il mignolo."
       }
@@ -325,22 +325,22 @@ const payload: LearnPayload = {
     ],
     "rh": [
       {
-        "q": "Quanti battiti dura una semiminima (quarto) in un metro di 4/4?",
+        "q": "Quante semiminime riempiono una battuta di 4/4?",
         "o": [
-          "1",
-          "2",
           "4",
-          "½"
+          "2",
+          "3",
+          "8"
         ],
-        "why": "Nel tempo 4/4 il numeratore indica 4 movimenti per battuta e il 4 inferiore sceglie la semiminima come unità."
+        "why": "Nel tempo 4/4 il numeratore indica 4 battiti per battuta e il 4 inferiore sceglie la semiminima come unità di battito."
       },
       {
-        "q": "Di quanto prolunga la durata della nota un punto di valore?",
+        "q": "Una minima col punto dura…",
         "o": [
-          "Della metà del suo valore originario",
-          "Del doppio del valore",
-          "Di un quarto fisso",
-          "Di un'intera battuta"
+          "3 battiti",
+          "2 battiti",
+          "2½ battiti",
+          "4 battiti"
         ],
         "why": "Il punto aggiunge metà valore alla nota: minima (2 battiti) + la sua metà (1) = 3 battiti."
       },
@@ -356,64 +356,64 @@ const payload: LearnPayload = {
         "why": "Il 3/4 raggruppa gli accenti in “UNO-due-tre”, generando l’andamento danzante del valzer."
       },
       {
-        "q": "Quale battito riceve l'accento metrico principale in una misura di 3/4?",
+        "q": "In 4/4, quali battiti sono di solito i più forti?",
         "o": [
-          "Il 1° battito",
-          "Il 2° battito",
-          "Il 3° battito",
-          "Tutti uguali"
+          "1 (e 3)",
+          "2 e 4",
+          "solo il 4",
+          "tutti uguali"
         ],
-        "why": "Il primo movimento porta l’accento forte principale e il terzo quello mezzoforte; 2 e 4 restano deboli."
+        "why": "Il primo battito porta l’accento principale e il terzo un accento secondario; il 2 e il 4 restano più deboli."
       }
     ],
     "rh2": [
       {
-        "q": "Cosa indica una pausa musicale?",
+        "q": "Una terzina inserisce tre note nel tempo di…",
         "o": [
-          "Un momento di silenzio equivalente alla durata della figura corrispondente",
-          "Un rallentamento del tempo",
-          "La fine definitiva del brano",
-          "Un accordo arpeggiato"
+          "due dello stesso valore",
+          "quattro",
+          "una col punto",
+          "tre"
         ],
         "why": "La terzina inserisce tre note uguali nella durata normalmente occupata da due dello stesso valore."
       },
       {
-        "q": "Quante note vengono eseguite in una terzina al posto di due del medesimo valore?",
+        "q": "Il 6/8 si sente di solito in…",
         "o": [
-          "3",
-          "4",
-          "2",
-          "6"
+          "2 battiti di semiminima col punto",
+          "6 battiti uguali di semiminima",
+          "3 battiti",
+          "4 battiti"
         ],
         "why": "Il 6/8 è un tempo binario composto: sei crome si raggruppano in 2 battiti principali di semiminima col punto."
       },
       {
-        "q": "Qual è l'unità di pulsazione principale in una misura di 6/8?",
+        "q": "La sincope significa…",
         "o": [
-          "La semiminima col punto (3 crome)",
-          "La semiminima semplice",
-          "La minima",
-          "La croma"
+          "accentare un tempo debole o un levare",
+          "suonare più veloce",
+          "una lunga pausa",
+          "un cambio di tonalità"
         ],
         "why": "La sincope sposta l’accento ritmico dai battiti forti attesi verso tempi deboli o in levare."
       },
       {
-        "q": "Che cos'è una sincope?",
+        "q": "Quale andamento è il più lento?",
         "o": [
-          "Uno spostamento dell'accento metrico su un tempo o una frazione debole",
-          "Una scala eseguita velocissima",
-          "Un ritardo della mano sinistra",
-          "Una battuta vuota"
+          "Largo",
+          "Andante",
+          "Allegro",
+          "Presto"
         ],
         "why": "Largo indica un tempo molto lento; Andante è moderato, mentre Allegro e Presto sono veloci."
       },
       {
-        "q": "Quale termine indica un andamento moderatamente calmo, «a passo di cammino»?",
+        "q": "«Ritardando» significa…",
         "o": [
-          "Andante",
-          "Presto",
-          "Largo",
-          "Vivace"
+          "rallentando gradualmente",
+          "accelerando gradualmente",
+          "tornare al primo tempo",
+          "velocissimo"
         ],
         "why": "Ritardando (rit.) prescrive un rallentamento graduale, spesso in prossimità di una cadenza."
       }
@@ -431,22 +431,22 @@ const payload: LearnPayload = {
         "why": "La quinta giusta copre 7 semitoni e suona aperta, vuota e molto stabile (come l’inizio di Star Wars)."
       },
       {
-        "q": "Quanti semitoni misura una quinta giusta?",
+        "q": "Quanti semitoni ha una terza maggiore?",
         "o": [
-          "7",
-          "6",
-          "8",
-          "5"
+          "4",
+          "3",
+          "5",
+          "2"
         ],
         "why": "Una terza maggiore misura 4 semitoni (es. Do → Mi), mentre una terza minore ne misura 3."
       },
       {
-        "q": "Quale intervallo separa C e G?",
+        "q": "Da Do a La c’è una…",
         "o": [
-          "Quinta giusta",
-          "Quarta giusta",
-          "Terza maggiore",
-          "Sesta maggiore"
+          "sesta maggiore",
+          "sesta minore",
+          "quinta giusta",
+          "settima maggiore"
         ],
         "why": "Contando sei gradi da Do a La e misurando 9 semitoni si ottiene una sesta maggiore."
       },
@@ -475,14 +475,14 @@ const payload: LearnPayload = {
     ],
     "iv2": [
       {
-        "q": "Quanti semitoni misura il tritono?",
+        "q": "Da Do a Fa♯ (6 semitoni) c’è una…",
         "o": [
-          "6",
-          "5",
-          "7",
-          "8"
+          "quarta aumentata (tritono)",
+          "quarta giusta",
+          "sesta minore",
+          "terza maggiore"
         ],
-        "why": "Do–Fa è una quarta giusta (5 semitoni); alterando Fa in Fa♯ si allarga a 6 semitoni (quarta eccedente / tritono)."
+        "why": "Do–Fa è una quarta giusta (5 semitoni); alterando Fa in Fa♯ si allarga a 6 semitoni (quarta aumentata / tritono)."
       },
       {
         "q": "Rivoltando una terza maggiore, quale intervallo si ottiene?",
@@ -495,24 +495,24 @@ const payload: LearnPayload = {
         "why": "La regola del 9: 9 − 3 = 6; un intervallo maggiore diventa minore nel rivolto."
       },
       {
-        "q": "Quale intervallo composto corrisponde a un'ottava più una seconda maggiore?",
+        "q": "Da Do4 a Re5 c’è una…",
         "o": [
-          "Nona maggiore",
-          "Decima minore",
-          "Undicesima giusta",
-          "Settima maggiore"
+          "nona maggiore",
+          "seconda maggiore",
+          "nona minore",
+          "decima maggiore"
         ],
         "why": "Do4–Re4 è una seconda maggiore; aggiungendo un’ottava diventa l’intervallo composto di nona maggiore."
       },
       {
-        "q": "Cosa accade agli intervalli giusti (quarta, quinta, ottava) quando vengono rivoltati?",
+        "q": "Do–Mi♭ e Do–Re♯: stessi tasti, ma sono…",
         "o": [
-          "Rimangono giusti",
-          "Diventano maggiori",
-          "Diventano minori",
-          "Diventano aumentati"
+          "terza minore e seconda aumentata",
+          "lo stesso intervallo",
+          "terza maggiore e terza minore",
+          "quarta e quinta"
         ],
-        "why": "Il conteggio delle lettere fissa l’intervallo: Do–Mi♭ è una terza minore (3 gradi), Do–Re♯ è una seconda eccedente (2 gradi)."
+        "why": "Il conteggio delle lettere fissa l’intervallo: Do–Mi♭ è una terza minore (3 gradi), Do–Re♯ è una seconda aumentata (2 gradi)."
       },
       {
         "q": "Suona un tritono: prima Fa, poi Si.",
@@ -535,22 +535,22 @@ const payload: LearnPayload = {
         "why": "La scala maggiore colloca i semitoni tra i gradi 3–4 e 7–8, con toni interi altrove (T-T-S-T-T-T-S)."
       },
       {
-        "q": "Quali gradi della scala maggiore sono separati da un semitono naturale?",
+        "q": "Quanti diesis ha Sol maggiore?",
         "o": [
-          "3°–4° e 7°–8°",
-          "1°–2° e 4°–5°",
-          "2°–3° e 6°–7°",
-          "5°–6° e 7°–8°"
+          "1",
+          "0",
+          "2",
+          "3"
         ],
         "why": "Salendo di una quinta da Do a Sol maggiore serve un diesis (Fa♯) per mantenere il semitono fra VII e VIII grado."
       },
       {
-        "q": "Da quante note è formata una scala pentatonica maggiore?",
+        "q": "Qual è la sensibile in Do maggiore?",
         "o": [
-          "5",
-          "7",
-          "6",
-          "8"
+          "Si",
+          "Sol",
+          "Fa",
+          "Re"
         ],
         "why": "Il VII grado (Si in Do maggiore) dista un solo semitono dalla tonica Do e tende a risolvere verso l’alto."
       },
@@ -575,42 +575,42 @@ const payload: LearnPayload = {
     ],
     "minor": [
       {
-        "q": "Qual è la formula intervallare della scala minore naturale?",
+        "q": "La scala minore armonica alza quale grado?",
         "o": [
-          "1 2 ♭3 4 5 ♭6 ♭7",
-          "1 2 3 4 5 6 7",
-          "1 2 ♭3 4 5 ♭6 7",
-          "1 ♭2 ♭3 4 5 ♭6 ♭7"
+          "il 7°",
+          "il 6°",
+          "il 3°",
+          "il 2°"
         ],
         "why": "Innalzare il VII grado crea una vera sensibile a un semitono dalla tonica e rende maggiore l’accordo di V."
       },
       {
-        "q": "Qual è la relativa minore di Do maggiore (C)?",
+        "q": "La scala di La minore melodica ascendente è…",
         "o": [
-          "La minore (Am)",
-          "Mi minore (Em)",
-          "Re minore (Dm)",
-          "Sol minore (Gm)"
+          "La Si Do Re Mi Fa♯ Sol♯ La",
+          "La Si Do Re Mi Fa Sol La",
+          "La Si Do Re Mi Fa Sol♯ La",
+          "La Si Do♯ Re Mi Fa♯ Sol♯ La"
         ],
-        "why": "La scala minore melodica ascendente innalza sia il 6° (Fa♯) che il 7° grado (Sol♯) evitando la 2ª eccedente."
+        "why": "La scala minore melodica ascendente innalza sia il 6° (Fa♯) che il 7° grado (Sol♯) evitando la 2ª aumentata."
       },
       {
-        "q": "Quale grado viene alzato nella scala minore armonica per creare la sensibile?",
+        "q": "Il 5° grado della scala si chiama…",
         "o": [
-          "Il 7° grado",
-          "Il 6° grado",
-          "Il 3° grado",
-          "Il 4° grado"
+          "dominante",
+          "sottodominante",
+          "mediante",
+          "tonica"
         ],
         "why": "Il V grado è la dominante, il centro di tensione armonica che tende alla tonica."
       },
       {
-        "q": "Come si chiama il 5° grado di qualsiasi scala?",
+        "q": "L’ordine dei diesis comincia con…",
         "o": [
-          "Dominante",
-          "Sottodominante",
-          "Mediante",
-          "Sensibile"
+          "Fa Do Sol Re",
+          "Si Mi La Re",
+          "Do Sol Re La",
+          "Fa Si Mi La"
         ],
         "why": "I diesis in armatura di chiave si susseguono per quinte ascendenti: Fa–Do–Sol–Re–La–Mi–Si."
       },
@@ -646,32 +646,32 @@ const payload: LearnPayload = {
         "why": "Ogni passo in senso orario sale di una quinta aggiungendo un nuovo diesis in chiave."
       },
       {
-        "q": "Quanti diesis ha in chiave la tonalità di Sol maggiore (G)?",
+        "q": "Quale tonalità ha 3 bemolli?",
         "o": [
-          "1 (F♯)",
-          "2 (F♯, C♯)",
-          "Nessuno",
-          "3 (F♯, C♯, G♯)"
+          "Mi♭ maggiore",
+          "La♭ maggiore",
+          "Si♭ maggiore",
+          "La maggiore"
         ],
         "why": "Tre bemolli sono Si♭, Mi♭, La♭: il penultimo bemolle (Mi♭) indica la tonalità maggiore."
       },
       {
-        "q": "Quale tonalità maggiore ha un solo bemolle in chiave (B♭)?",
+        "q": "La relativa minore di Fa maggiore è…",
         "o": [
-          "Fa maggiore (F)",
-          "Si bemolle maggiore (B♭)",
-          "Re maggiore (D)",
-          "Mi bemolle maggiore (E♭)"
+          "Re minore",
+          "La minore",
+          "Fa minore",
+          "Sol minore"
         ],
         "why": "La relativa minore condivide l’armatura e parte una terza minore sotto la tonica maggiore (Fa → Re minore)."
       },
       {
-        "q": "Qual è la regola per riconoscere la tonalità maggiore da un'armatura con più bemolli?",
+        "q": "L’ultimo diesis in armatura di chiave dista un semitono sotto…",
         "o": [
-          "Il penultimo bemolle dà il nome alla tonalità maggiore",
-          "L'ultimo bemolle più un semitono",
-          "Si contano i bemolli e si moltiplica per due",
-          "Non c'è una regola fissa"
+          "la tonica maggiore",
+          "la dominante",
+          "la relativa minore",
+          "il 4° grado"
         ],
         "why": "L’ultimo diesis in chiave è sempre la sensibile, un semitono sotto la tonica maggiore."
       },
@@ -687,42 +687,42 @@ const payload: LearnPayload = {
     ],
     "modes": [
       {
-        "q": "Quale modo corrisponde integralmente alla scala maggiore naturale?",
+        "q": "Il Dorico è una scala minore con la… alzata",
         "o": [
-          "Modo Ionico",
-          "Modo Dorico",
-          "Modo Eolio",
-          "Modo Lidio"
+          "6ª",
+          "7ª",
+          "2ª",
+          "4ª"
         ],
         "why": "Rispetto alla minore naturale, il modo dorico innalza il VI grado a sesta maggiore."
       },
       {
-        "q": "Cosa caratterizza il modo Dorico rispetto alla scala minore naturale?",
+        "q": "Quale modo è una scala maggiore con la 7ª minore (♭7)?",
         "o": [
-          "Presenta una 6ª maggiore anziché minore",
-          "Ha la 2ª minore",
-          "Ha la 5ª diminuita",
-          "Non ha la terza"
+          "Misolidio",
+          "Lidio",
+          "Frigio",
+          "Locrio"
         ],
         "why": "Il modo misolidio è uguale alla scala maggiore tranne per la settima minore (♭7)."
       },
       {
-        "q": "Quale caratteristica intervallare rende unico il modo Lidio?",
+        "q": "La nota caratteristica del Lidio è…",
         "o": [
-          "La 4ª aumentata (tritono sopra la tonica)",
-          "La 3ª minore",
-          "La 7ª diminuita",
-          "La 6ª minore"
+          "♯4",
+          "♭2",
+          "♭7",
+          "♭3"
         ],
         "why": "Il modo lidio innalza di un semitono il IV grado (♯4) della scala maggiore, conferendo luminosità."
       },
       {
-        "q": "Quale modo è una scala maggiore dotata di 7ª minore?",
+        "q": "Re Dorico usa i tasti bianchi da…",
         "o": [
-          "Misolidio",
-          "Frigio",
-          "Locrio",
-          "Dorico"
+          "Re a Re",
+          "Do a Do",
+          "Mi a Mi",
+          "La a La"
         ],
         "why": "I tasti bianchi da Re a Re producono esattamente gli intervalli T–S–T–T–T–S–T del modo dorico."
       }
@@ -731,8 +731,8 @@ const payload: LearnPayload = {
       {
         "q": "Da quali intervalli sopra la fondamentale è costituita una triade maggiore?",
         "o": [
-          "Terza maggiore (4 st) e quinta giusta (7 st)",
-          "Terza minore (3 st) e quinta giusta (7 st)",
+          "Terza maggiore (4 semitoni) e quinta giusta (7 semitoni)",
+          "Terza minore (3 semitoni) e quinta giusta (7 semitoni)",
           "Terza maggiore e quinta aumentata",
           "Due terze minori sovrapposte"
         ],
@@ -750,12 +750,12 @@ const payload: LearnPayload = {
         "why": "La triade minore inverte le terze (minore sotto + maggiore sopra), creando un timbro più scuro."
       },
       {
-        "q": "Quali intervalli formano una triade diminuita?",
+        "q": "Mi–Sol–Do è Do maggiore in…",
         "o": [
-          "Terza minore + quinta diminuita (due terze minori a 3 semitoni)",
-          "Terza maggiore + quinta giusta",
-          "Due terze maggiori",
-          "Terza minore + quinta giusta"
+          "primo rivolto",
+          "stato fondamentale",
+          "secondo rivolto",
+          "un’altra tonalità"
         ],
         "why": "Porre la terza dell’accordo (Mi) al basso genera il 1° rivolto (C/E)."
       },
@@ -801,12 +801,12 @@ const payload: LearnPayload = {
         "why": "L’accordo maj7 aggiunge una settima maggiore (11 semitoni) alla triade maggiore, risultando morbido e luminoso."
       },
       {
-        "q": "Qual è la struttura di un accordo semidiminuito (m7♭5)?",
+        "q": "Bm7♭5 (semidiminuito) è l’accordo su quale grado di Do maggiore?",
         "o": [
-          "Triade diminuita + 7ª minore",
-          "Triade minore + 7ª maggiore",
-          "Triade maggiore + 7ª aumentata",
-          "Triade diminuita + 7ª diminuita"
+          "vii",
+          "ii",
+          "V",
+          "iii"
         ],
         "why": "Sovrapponendo i gradi di Do maggiore dal VII grado Si nasce Si–Re–Fa–La (semidiminuito viiø7)."
       },
@@ -843,42 +843,42 @@ const payload: LearnPayload = {
     ],
     "pr": [
       {
-        "q": "Quali sono i gradi fondamentali (maggiori) in una tonalità maggiore?",
+        "q": "In Do maggiore, l’accordo di V grado è…",
         "o": [
-          "I, IV e V",
-          "ii, iii e vi",
-          "I, iii e vi",
-          "IV, vi e vii°"
+          "Sol maggiore",
+          "Fa maggiore",
+          "La minore",
+          "Mi minore"
         ],
         "why": "Salendo di 5 gradi da Do si raggiunge Sol: il V grado di Do maggiore è Sol maggiore."
       },
       {
-        "q": "Quale grado ospita l'unico accordo diminuito nella tonalità maggiore?",
+        "q": "Quali accordi sono minori in una tonalità maggiore?",
         "o": [
-          "Il vii° grado",
-          "Il ii grado",
-          "Il iii grado",
-          "Il vi grado"
+          "ii, iii, vi",
+          "I, IV, V",
+          "ii, V, vii°",
+          "iii, IV, vi"
         ],
         "why": "Nel modo maggiore I, IV e V sono maggiori, vii° è diminuito e ii, iii, vi sono accordi minori."
       },
       {
-        "q": "Quale progressione rappresenta la classica formula cadenzale del jazz?",
+        "q": "Quante battute ha un blues classico?",
         "o": [
-          "ii – V – I",
-          "I – IV – V",
-          "I – vi – IV – V",
-          "vi – ii – V – I"
+          "12",
+          "8",
+          "16",
+          "4"
         ],
         "why": "Il blues classico è strutturato in 12 battute suddivise in tre frasi da 4 battute."
       },
       {
-        "q": "Qual è lo schema dei gradi nelle prime quattro battute di un classico blues a 12 battute?",
+        "q": "In un blues a 12 battute, la battuta 5 va su…",
         "o": [
-          "I – I – I – I (o I – IV – I – I)",
-          "IV – IV – I – I",
-          "V – IV – I – V",
-          "ii – V – I – I"
+          "IV",
+          "V",
+          "I",
+          "vi"
         ],
         "why": "Dopo quattro battute di tonica (I), la battuta 5 sposta l’armonia sulla sottodominante (IV)."
       },
@@ -904,12 +904,12 @@ const payload: LearnPayload = {
         "why": "Il passaggio dalla dominante V alla tonica I allo stato fondamentale conclude il discorso musicale."
       },
       {
-        "q": "Quale formula caratterizza la cadenza plagale («amen»)?",
+        "q": "Una frase che termina sul V è una…",
         "o": [
-          "IV → I",
-          "V → I",
-          "V → vi",
-          "I → V"
+          "semicadenza",
+          "cadenza perfetta",
+          "cadenza plagale",
+          "cadenza d’inganno"
         ],
         "why": "Fermarsi sul V grado lascia la frase sospesa come una virgola in attesa di risposta."
       },
@@ -922,47 +922,47 @@ const payload: LearnPayload = {
           "Plagale (IV → I)",
           "Semicadenza (I → V)"
         ],
-        "why": "La cadenza d’inganno fa attendere I dopo V, ma devia a sorpresa sul VI grado."
+        "why": "La cadenza d’inganno prepara V aspettandosi I, ma sorprende l’orecchio cadendo sul vi grado."
       },
       {
-        "q": "Cosa accade nella cadenza d'inganno?",
+        "q": "La cadenza dell’«Amen» è…",
         "o": [
-          "Il V grado risolve inaspettatamente sul vi anziché sulla tonica I",
-          "L'accordo V si ripete all'infinito",
-          "Il brano termina senza accordo",
-          "La tonica diventa diminuita"
+          "IV → I (plagale)",
+          "V → I",
+          "I → V",
+          "V → vi"
         ],
         "why": "La cadenza plagale IV → I evita la tensione della dominante offrendo la chiusura serena del tradizionale “Amen”."
       }
     ],
     "minorh": [
       {
-        "q": "Quale grado armonico è l'accordo di dominante (V) nella tonalità minore classica?",
+        "q": "In La minore, il V diventa maggiore per effetto…",
         "o": [
-          "Un accordo maggiore (grazie alla sensibile della minore armonica)",
-          "Un accordo minore",
-          "Un accordo diminuito",
-          "Un accordo sospeso"
+          "del 7° grado alzato (Sol♯)",
+          "del 6° grado alzato",
+          "del 3° grado abbassato",
+          "di un cambio di tonalità"
         ],
         "why": "Senza alterazione il V sarebbe Mi minore; innalzando Sol a Sol♯ diventa Mi maggiore con forte spinta verso La minore."
       },
       {
-        "q": "Qual è la qualità dell'accordo costruito sul 2° grado in una tonalità minore (ii°)?",
+        "q": "In La minore, i – iv – V – i è…",
         "o": [
-          "Accordo diminuito",
-          "Accordo maggiore",
-          "Accordo minore",
-          "Accordo aumentato"
+          "Am – Dm – E – Am",
+          "Am – D – Em – Am",
+          "A – D – E – A",
+          "Am – F – G – Am"
         ],
         "why": "In La minore, i è Am, iv è Dm e V diventa E maggiore grazie al Sol♯ sensibile."
       },
       {
-        "q": "Quale progressione è tipica per concludere una frase in tonalità minore?",
+        "q": "Numeri romani in minore: la minuscola indica…",
         "o": [
-          "iv – V – i",
-          "IV – V – I",
-          "ii – IV – I",
-          "vi – V – I"
+          "un accordo minore (o diminuito)",
+          "un accordo da suonare piano",
+          "un rivolto",
+          "un accordo di settima"
         ],
         "why": "Nell’analisi con numeri romani le maiuscole indicano accordi maggiori e le minuscole accordi minori o diminuiti."
       },
@@ -1020,42 +1020,42 @@ const payload: LearnPayload = {
     ],
     "secdom": [
       {
-        "q": "Che cos'è una dominante secondaria?",
+        "q": "In Do maggiore, V/V è…",
         "o": [
-          "Un accordo maggiore/settima che funge da dominante verso un grado diverso dalla tonica (ad es. V/V)",
-          "Il secondo rivolto della dominante",
-          "La dominante della relativa minore",
-          "Un accordo diminuito ausiliario"
+          "Re maggiore (D7)",
+          "Sol maggiore",
+          "La minore",
+          "Fa maggiore"
         ],
         "why": "In Do maggiore V è Sol; una quinta sopra Sol sta Re, dunque V/V è Re maggiore (o D7)."
       },
       {
-        "q": "In tonalità di Do maggiore, qual è la dominante secondaria del quinto grado (V/V)?",
+        "q": "Una dominante secondaria è…",
         "o": [
-          "Re maggiore / D7 (dominante di Sol)",
-          "La maggiore / A7",
-          "Mi maggiore / E7",
-          "Fa diesis diminuito"
+          "il V di un accordo diverso da I",
+          "un qualsiasi accordo minore",
+          "il secondo accordo di un brano",
+          "un accordo senza terza"
         ],
-        "why": "Una dominante secondaria prende in prestito il V di un altro accordo diatonico per darle temporaneo risalto."
+        "why": "Una dominante secondaria prende in prestito il V di un altro accordo diatonico, trasformandolo temporaneamente in una piccola tonica."
       },
       {
-        "q": "Come si chiama l'accordo che appartiene sia alla tonalità di partenza sia alla nuova tonalità in una modulazione?",
+        "q": "Do maggiore → Sol maggiore: la nuova tonalità è quella…",
         "o": [
-          "Accordo perno (pivot chord)",
-          "Accordo estraneo",
-          "Accordo di volta",
-          "Accordo d'inganno"
+          "della dominante",
+          "della relativa minore",
+          "della sottodominante",
+          "della minore omonima"
         ],
         "why": "Poiché Sol è il V grado di Do, modulare da Do a Sol porta alla tonalità della dominante."
       },
       {
-        "q": "Quale regola fondamentale della condotta classica delle voci evita movimenti vuoti?",
+        "q": "Una buona condotta delle voci predilige…",
         "o": [
-          "Evitare quinte e ottave parallele tra le stesse parti",
-          "Non usare mai accordi maggiori",
-          "Suonare sempre e solo per salti",
-          "Raddoppiare sempre la sensibile"
+          "note comuni tenute e movimenti per grado congiunto",
+          "tutte le voci che saltano",
+          "quinte parallele",
+          "il raddoppio della sensibile"
         ],
         "why": "Mantenere le note comuni e muovere le altre per grado congiunto rende fluido il passaggio armonico."
       },
@@ -1072,42 +1072,42 @@ const payload: LearnPayload = {
     ],
     "form": [
       {
-        "q": "Che cos'è una «frase» nel discorso musicale?",
+        "q": "Una breve idea musicale ripetuta e sviluppata è un…",
         "o": [
-          "Un'unità musicale compiuta di senso (spesso di circa 4 battute) chiusa da una cadenza",
-          "Una singola battuta",
-          "Una sequenza infinita di note",
-          "La velocità del brano"
+          "motivo",
+          "cadenza",
+          "coda",
+          "metro"
         ],
         "why": "Un motivo è la più piccola cellula melodico-ritmica riconoscibile da cui si sviluppa un tema."
       },
       {
-        "q": "Qual è la struttura caratteristica della forma ternaria?",
+        "q": "A–B–A–C–A è…",
         "o": [
-          "A – B – A",
-          "A – B",
-          "A – B – A – C – A",
-          "A – A – B – B"
+          "un rondò",
+          "la forma binaria",
+          "la forma ternaria",
+          "un periodo"
         ],
         "why": "Nella forma rondò un tema principale o ritornello (A) ritorna più volte alternato a episodi diversi (B, C…)."
       },
       {
-        "q": "Quali sono le tre sezioni canoniche della forma sonata classica?",
+        "q": "Un periodo è…",
         "o": [
-          "Esposizione, Sviluppo e Ripresa",
-          "Strofa, Ritornello e Finale",
-          "Preludio, Toccata e Fuga",
-          "Tema, Variazione e Coda"
+          "una frase antecedente più una conseguente",
+          "una sola battuta",
+          "una sonata completa",
+          "un segno di ritornello"
         ],
         "why": "Il periodo musicale accoppia una frase antecedente aperta (domanda) a una frase conseguente conclusiva (risposta)."
       },
       {
-        "q": "In un periodo classico, come si chiamano le due frasi che lo compongono?",
+        "q": "La frase antecedente termina di solito con una…",
         "o": [
-          "Proposta (antecedente) e Risposta (conseguente)",
-          "Maggiore e Minore",
-          "Staccato e Legato",
-          "Veloce e Lento"
+          "semicadenza",
+          "cadenza perfetta",
+          "modulazione",
+          "corona (fermata)"
         ],
         "why": "La semicadenza su V chiude l’antecedente in sospensione, chiedendo al conseguente di concludere alla tonica."
       }
@@ -1145,12 +1145,12 @@ const payload: LearnPayload = {
         "why": "Un lead sheet riporta solo la linea melodica e le sigle degli accordi sopra il rigo."
       },
       {
-        "q": "Cosa caratterizza l'esecuzione a «block chords» (accordi pieni)?",
+        "q": "In un lead sheet, la mano sinistra di solito suona…",
         "o": [
-          "Suonare tutte le note dell'accordo contemporaneamente sul battito",
-          "Sgranare le note molto lentamente",
-          "Suonare solo la fondamentale",
-          "Alternare destra e sinistra a caso"
+          "la fondamentale o uno schema ricavato dalla sigla",
+          "la melodia",
+          "niente",
+          "note a caso"
         ],
         "why": "Mentre la mano destra esegue la melodia, la sinistra legge la sigla per suonare il basso o un ritmo d’accompagnamento."
       }
@@ -1195,19 +1195,19 @@ const payload: LearnPayload = {
     ],
     "notation": [
       [
-        "Linee chiave di violino",
+        "Linee in chiave di violino",
         "E G B D F (Mi Sol Si Re Fa)"
       ],
       [
-        "Spazi chiave di violino",
+        "Spazi in chiave di violino",
         "F A C E (Fa La Do Mi)"
       ],
       [
-        "Linee chiave di basso",
+        "Linee in chiave di basso",
         "G B D F A (Sol Si Re Fa La)"
       ],
       [
-        "Spazi chiave di basso",
+        "Spazi in chiave di basso",
         "A C E G (La Do Mi Sol)"
       ],
       [
@@ -1233,7 +1233,7 @@ const payload: LearnPayload = {
         "staccato · tenuto > accento · 𝄐 corona"
       ],
       [
-        "Legatura valore vs portamento",
+        "Legatura di valore vs di portamento",
         "stessa altezza = somma valori · altezze diverse = legato"
       ],
       [
@@ -1299,7 +1299,7 @@ const payload: LearnPayload = {
         "Largo < Adagio < Andante < Moderato < Allegro < Presto"
       ],
       [
-        "Variazioni tempo",
+        "Variazioni di tempo",
         "rit./rall. più lento · accel. più veloce · a tempo"
       ]
     ],
@@ -1565,7 +1565,7 @@ const payload: LearnPayload = {
         "accordo perno → nuova cadenza V–I"
       ],
       [
-        "Condotta voci",
+        "Condotta delle voci",
         "tieni le note comuni · muoviti per gradi congiunti · evita quinte e ottave parallele"
       ]
     ],
@@ -1835,7 +1835,7 @@ const payload: LearnPayload = {
       "l": "iv2",
       "en": [
         "Tritono",
-        "6 semitoni: quarta eccedente / quinta diminuita (Do–Fa♯)."
+        "6 semitoni: quarta aumentata / quinta diminuita (Do–Fa♯)."
       ],
       "searchEnglish": "Tritone"
     },

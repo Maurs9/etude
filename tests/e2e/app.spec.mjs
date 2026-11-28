@@ -3523,7 +3523,7 @@ test.describe('UI/UX polish, accessibility, contrast and runtime regressions', (
     await expect(page.locator('#pr-sum')).toBeVisible();
     await expect(page.locator('#pr-sum .pr-sum-score-lbl').first()).toHaveText('Note');
     await expect(page.locator('#pr-sum-acc')).toHaveText('70%');
-    await expect(page.locator('#pr-sum [data-i18n="pr_wrong"]')).toHaveText('Apăsări neasociate');
+    await expect(page.locator('#pr-sum [data-i18n="pr_wrong"]')).toHaveText('Apăsări în plus');
     await expect(page.locator('#pr-sum-good-hint')).toContainText('Bine:');
   });
 });
