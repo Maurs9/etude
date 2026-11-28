@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scoreXmlNotes } from '../../src/domain/score-import.ts';
+import { anParse, scoreXmlNotes } from '../../src/domain/score-import.ts';
 
 // A minimal element tree with the subset of the DOM API scoreXmlNotes reads.
 class XmlNode {
@@ -51,5 +51,27 @@ describe('MusicXML cue notes', () => {
     ])])]);
     const parsed = scoreXmlNotes(doc);
     expect(parsed.notes.map((n) => [n.midi, n.start])).toEqual([[60, 0], [64, 2]]);
+  });
+});
+
+function chunk(id, bytes) {
+  const out = [...id].map((c) => c.charCodeAt(0));
+  const n = bytes.length;
+  out.push((n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255, ...bytes);
+  return out;
+}
+const header = (tracks) => chunk('MThd', [0, 1, 0, tracks, 1, 224]);
+const noteTrack = (midi) => chunk('MTrk', [0, 0x90, midi, 80, 0x83, 0x60, 0x80, midi, 0, 0, 0xff, 0x2f, 0]);
+
+describe('MIDI chunk parsing', () => {
+  it('skips an unknown chunk between tracks, as the SMF spec asks', () => {
+    const bytes = [...header(2), ...noteTrack(60), ...chunk('XFIH', [1, 2, 3, 4, 5]), ...noteTrack(64)];
+    const parsed = anParse(new Uint8Array(bytes).buffer);
+    expect(parsed.notes.map((n) => n.midi).sort()).toEqual([60, 64]);
+  });
+
+  it('still rejects a track header that is not a chunk id', () => {
+    const bytes = [...header(1), 0, 1, 2, 3, 0, 0, 0, 0];
+    expect(() => anParse(new Uint8Array(bytes).buffer)).toThrow();
   });
 });

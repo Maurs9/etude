@@ -103,8 +103,16 @@ export function anParse(buffer: ArrayBuffer) {
     };
     let lastTick = 0;
     for (let ti = 0; ti < tracks; ti++) {
-        if (tag() !== 'MTrk')
-            throw anError('midi', 'track');
+        // The SMF spec asks readers to skip chunk types they do not know, so a vendor chunk between tracks is passed over.
+        let chunk = tag();
+        while (chunk !== 'MTrk') {
+            if (!/^[\x20-\x7e]{4}$/.test(chunk))
+                throw anError('midi', 'track');
+            const skip = u32();
+            need(skip);
+            pos += skip;
+            chunk = tag();
+        }
         const size = u32();
         need(size);
         const end = pos + size;
