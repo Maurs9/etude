@@ -437,7 +437,8 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
                 }
                 if (name === 'note') {
                     const grace = !!child(node, 'grace'), duration = span(child(node, 'duration')) / division, chord = !!child(node, 'chord'), start = chord ? lastStart : at;
-                    const voice = number(child(node, 'voice'), 1) || 1, staff = number(child(node, 'staff'), 1) || 1, pitch = child(node, 'pitch'), key = graceKey(staff, voice);
+                    // A cue note shows another part's line: it takes up time but is not played, judged or analysed.
+                    const voice = number(child(node, 'voice'), 1) || 1, staff = number(child(node, 'staff'), 1) || 1, pitch = child(node, 'cue') ? null : child(node, 'pitch'), key = graceKey(staff, voice);
                     if (captureDifficulty && !pitch && child(node, 'rest') && duration > 0) {
                         const hand = staves >= 2 ? (staff === 1 ? 'rh' : 'lh') : (partHands.get(pi) ?? null);
                         difficultyRests.push({ start, end: start + duration, part: pi, staff, voice, hand });
