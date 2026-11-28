@@ -180,5 +180,6 @@ describe('play along auto improvisation scale', () => {
     expect(accompAutoScale(byName('Circle of 5ths'))).toBe('Major (Ionian)');
     expect(accompAutoScale(byName('I–V–vi–IV'))).toBe('Major (Ionian)');
     expect(accompAutoScale(byName('Andalusian'))).toBe('Aeolian (Natural minor)');
+    expect(accompAutoScale({ mode: 'minor', chords: [[5, 'm', 'iv'], [7, 'maj', 'V']] })).toBe('Aeolian (Natural minor)');
   });
 });
