@@ -739,10 +739,13 @@ export function createPersistence(deps: PersistenceDeps) {
           }
           // migrate from V2 settings (notation/tone) if present
           const v2s = legacySettings(localStorage);
+          let v2Notation = false;
           if (v2s) {
               const noteSys = String(v2s.noteSys);
-              if (syncOneOf(SYNC_NOTATIONS, noteSys))
+              if (syncOneOf(SYNC_NOTATIONS, noteSys)) {
                   deps.notation = noteSys;
+                  v2Notation = true;
+              }
               deps.audioEngine.tone = 'piano';
               deps.audioEngine.masterVolume = clampPersistedNumber(v2s.vol, 0, 1, deps.audioEngine.masterVolume);
           }
@@ -761,7 +764,8 @@ export function createPersistence(deps: PersistenceDeps) {
           }
           if (navigator.language && /^ro/i.test(navigator.language)) {
               deps.lang = 'ro'; // first-time Romanian browser → Romanian UI + Do-Re-Mi default
-              deps.notation = 'solfege';
+              if (!v2Notation)
+                  deps.notation = 'solfege'; // a notation chosen in the old v2 settings wins
           }
           syncInitial();
       }
