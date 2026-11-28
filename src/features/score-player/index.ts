@@ -2085,6 +2085,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       old.forEach(scorePaintIdx);
       pracHud();
   }
+  /** Another score is loading: the last run's results are keyed by its note indices, so they must not colour or coach the new one. */
+  function pracResultsForget() {
+      anHideMistakeBar();
+      PRAC.res = new Map();
+      PRAC.stats = null;
+      PRAC.lastMistakes = undefined;
+  }
   let cachedRepeatXml = '';
   let cachedRepeatMeasures: typeof SCORE.measures | undefined;
   let cachedRepeatBars: ReturnType<typeof scoreXmlRepeatBars> = [];
@@ -4287,6 +4294,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       SCORE.geo = null;
       SCORE.mrange = null;
       PRAC.A = PRAC.B = null;
+      pracResultsForget();
       SCORE.heads = new Map();
       SCORE.version++;
       scoreSetTempos([]);
@@ -4524,6 +4532,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       SCORE.resume = null;
       SCORE.paused = false;
       PRAC.A = PRAC.B = null;
+      pracResultsForget();
       if (src.kind === 'xml') {
           AN.notes = src.notes;
           SCORE.xml = src.xml;

@@ -3527,3 +3527,17 @@ test.describe('UI/UX polish, accessibility, contrast and runtime regressions', (
     await expect(page.locator('#pr-sum-good-hint')).toContainText('Bine:');
   });
 });
+
+test('loading another score forgets the last practice results', async ({ app }) => {
+  const page = await app.open();
+  await page.evaluate(() => window.__etude.show('analysis'));
+  const after = await page.evaluate(async () => {
+    const E = window.__etude;
+    await E.anLoadExample(E.PIECES[0].id);
+    E.PRAC.res = new Map([[0, 'miss'], [1, 'good']]);
+    E.PRAC.stats = { perfect: 0, good: 1, miss: 1, wrong: 0, streak: 0, best: 1, passHit: 1, passAll: 2, lastPass: null };
+    await E.anLoadExample(E.PIECES[1].id);
+    return { res: E.PRAC.res.size, stats: E.PRAC.stats };
+  });
+  expect(after).toEqual({ res: 0, stats: null });
+});
