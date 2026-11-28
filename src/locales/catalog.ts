@@ -36,7 +36,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Cum le înveți pe toate"
     },
     "es": {
-      "t": "Cómo aprender cualquier cosa"
+      "t": "Cómo aprenderlo todo"
     },
     "fr": {
       "t": "Comment tout apprendre"
@@ -86,7 +86,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Indicatoare: repetiții, coda, pedală și ornamente"
     },
     "es": {
-      "t": "Marcadores de navegación: repeticiones, codas, pedal y ornamentos"
+      "t": "Señales de ruta: repeticiones, codas, pedal y ornamentos"
     },
     "fr": {
       "t": "Repères de navigation : reprises, codas, pédale et ornements"
@@ -536,7 +536,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Tipare de acompaniament și lead sheet-uri"
     },
     "es": {
-      "t": "Patrones de acompañamiento y guiones melódicos (lead sheets)"
+      "t": "Patrones de acompañamiento y lead sheets (partitura guía)"
     },
     "fr": {
       "t": "Motifs d’accompagnement et grilles (lead sheets)"
