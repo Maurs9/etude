@@ -778,7 +778,7 @@ const ptBR: Copy = {
   rating_driver_large_leaps: "saltos amplos",
   rating_driver_wide_span: "acordes abertos",
   rating_driver_position_shifts: "mudanças de posição",
-  rating_driver_rapid_repeats: "notas repetidas rápido",
+  rating_driver_rapid_repeats: "notas repetidas rápidas",
   rating_driver_trills: "trinados e trêmulos",
   rating_driver_syncopation: "síncopes",
   rating_driver_tuplets: "quiálteras",

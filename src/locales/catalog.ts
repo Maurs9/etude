@@ -373,7 +373,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Accordi di settima, estensioni e accordi slash"
     },
     "pt-BR": {
-      "t": "Acordes com 7ª, acordes com cor e acordes invertidos com barra"
+      "t": "Acordes de 7ª, acordes com cor e acordes com barra"
     }
   },
   {
