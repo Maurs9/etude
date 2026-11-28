@@ -224,4 +224,8 @@ describe('reading progress regressions', () => {
     expect(new Set(daily.slots.slice(1, 3).map((slot) => slot.key))).toEqual(new Set(['C', 'G']));
   });
 
+  it('never shows an 85 average before the level is ready', () => {
+    const state = many(srtBookStateDefault(), 10, (index) => ({ score: index === 0 ? 84 : 85 }));
+    expect(srtLevelAverage(state, 3)).toBe(84);
+  });
 });
