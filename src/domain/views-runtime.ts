@@ -1,6 +1,7 @@
 import { loadUI, loadLearn } from '../locales/loader.js';
 import { installLibraryCopy, libraryText } from '../locales/library-runtime.js';
 import { LESSONS } from '../locales/catalog.js';
+import { learnLessonsDoneCount } from '../core/learn-progress.js';
 import type { UIPayload } from '../locales/payload-types.js';
 import type { MusicTranslations, StepLabels } from '../locales/content-types.js';
 import * as storage from './storage.js';
@@ -1368,7 +1369,7 @@ const readShell: ReadShell = {
     progressGeneration: () => String(SYNC.gen),
     savedGeneration: () => String(readPttV3(localStorage)?.payload?.gen ?? ''),
     setWeakSpotInjection,
-    learnLessonsDone: () => Object.keys(learnData().learnDone || {}).length,
+    learnLessonsDone: () => learnLessonsDoneCount(learnData().learnDone || {}),
     currentStreak,
     masteredCount,
     itemLabel,

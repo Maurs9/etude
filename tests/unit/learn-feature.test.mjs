@@ -7,6 +7,7 @@ import {
   learnDueDays,
   learnDueList,
   learnGap,
+  learnLessonsDoneCount,
   learnMarkLesson,
   learnUnitDone,
   learnUnitOf,
@@ -219,5 +220,12 @@ describe('learn chord widget inversions', () => {
     expect(first.tones.map((t) => t.midi)).toEqual([64, 67, 72]);
     const third7 = target.lwChordData({ root: 0, q: '7', inv: 3, bass: -1 });
     expect(third7.tones.map((t) => t.midi)).toEqual([70, 72, 76, 79]);
+  });
+});
+
+describe('lessons done count', () => {
+  it('counts only lessons of the current catalogue', () => {
+    const data = { learnDone: { [LESSONS[0].id]: 100, retiredA: 90, retiredB: 91 }, learnRev: {}, learnUnlock: {} };
+    expect(learnLessonsDoneCount(data.learnDone)).toBe(1);
   });
 });
