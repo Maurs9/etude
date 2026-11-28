@@ -290,7 +290,11 @@ export class PianoBank {
     this.notify();
     const warm = this.keys.filter(key => key >= warmRange[0] && key <= warmRange[1]);
     const ready = this.ensure(warm).then(ok => {
-      if (!ok || this.ctx !== context || this.promise !== ready) return false;
+      if (!ok || this.ctx !== context) return false;
+      // A newer prepare owns the status. A failed note outside the warm range only cleared the promise (fail), and the
+      // piano is playable once the warm keys are in, so that failure must not leave the status on 'error'.
+      if (this.promise !== ready && this.promise !== null) return false;
+      this.promise = ready;
       this.status = 'ready';
       this.notify();
       this.warmIdle();

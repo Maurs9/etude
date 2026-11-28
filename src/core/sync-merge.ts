@@ -14,8 +14,8 @@ export interface SyncNoBase {
 export const SYNC_NONE: SyncNoBase = {};
 
 // reading.book.pieces.<id>: tries add up, the best score and the stars keep the higher side; the rest of reading.book is last-writer.
-export const SYNC_ADD = /^(totalReviews|totalCorrect|history\.\d+|reading\.tot\.\w+|reading\.nt\..+\.(n|ok|ms)|reading\.lv\..+\.n|reading\.book\.pieces\..+\.tries|learnRev\..+\.n)$/;
-export const SYNC_MAX = /^(bestStreak|placed|singCleared\..+|practiceLog\..+|sheet\..+\.(best|learned)|learnDone\..+|learnRev\..+\.(last|rv|best)|learnUnlock\..+|toolDay\..+|reading\.lv\..+\.(s|acc|rush|sv|ta|mn)|reading\.book\.pieces\..+\.(best|stars))$/;
+export const SYNC_ADD = /^(totalReviews|totalCorrect|history\.\d+|reading\.tot\.\w+|reading\.nt\..+\.(n|ok|ms)|reading\.lv\..+\.n|reading\.book\.pieces\..+\.tries|learnRev\..+\.n|practiceLog\.(techRuns|techClean|melRuns|melCorrect|melTotal))$/;
+export const SYNC_MAX = /^(bestStreak|placed|singCleared\..+|practiceLog\.techBestBpm|sheet\..+\.(best|learned)|learnDone\..+|learnRev\..+\.(last|rv|best)|learnUnlock\..+|toolDay\..+|reading\.lv\..+\.(s|acc|rush|sv|ta|mn)|reading\.book\.pieces\..+\.(best|stars))$/;
 
 export interface SyncSrsCard {
   box: number;

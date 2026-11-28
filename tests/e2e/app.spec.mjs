@@ -3527,3 +3527,31 @@ test.describe('UI/UX polish, accessibility, contrast and runtime regressions', (
     await expect(page.locator('#pr-sum-good-hint')).toContainText('Bine:');
   });
 });
+
+test('loading another score forgets the last practice results', async ({ app }) => {
+  const page = await app.open();
+  await page.evaluate(() => window.__etude.show('analysis'));
+  const after = await page.evaluate(async () => {
+    const E = window.__etude;
+    await E.anLoadExample(E.PIECES[0].id);
+    E.PRAC.res = new Map([[0, 'miss'], [1, 'good']]);
+    E.PRAC.stats = { perfect: 0, good: 1, miss: 1, wrong: 0, streak: 0, best: 1, passHit: 1, passAll: 2, lastPass: null };
+    await E.anLoadExample(E.PIECES[1].id);
+    return { res: E.PRAC.res.size, stats: E.PRAC.stats };
+  });
+  expect(after).toEqual({ res: 0, stats: null });
+});
+
+test('a shortcut opened while the installed app runs switches to its view', async ({ app }) => {
+  await app.page.addInitScript(() => {
+    Object.defineProperty(window, 'launchQueue', { configurable: true, value: { setConsumer(fn) { window.__launchConsumer = fn; } } });
+  });
+  const page = await app.open();
+  // The consumer is set at the end of boot, after the test surface the fixture waits for.
+  await page.waitForFunction(() => typeof window.__launchConsumer === 'function');
+  await expect(page.locator('#view-today')).toHaveClass(/active/);
+  await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#read', location.href).href }));
+  await expect(page.locator('#view-read')).toHaveClass(/active/);
+  await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#practice', location.href).href }));
+  await expect(page.locator('#view-practice')).toHaveClass(/active/);
+});

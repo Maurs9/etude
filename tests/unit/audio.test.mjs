@@ -91,6 +91,27 @@ describe('piano audio domain', () => {
     expect(bank.status).toBe('ready');
   });
 
+  it('ends ready when a note outside the warm range fails during the warm load', async () => {
+    const context = { decodeAudioData: async () => ({ length: 1, duration: 1 }) };
+    let releaseWarm;
+    const warmGate = new Promise((resolve) => { releaseWarm = resolve; });
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      if (url === '/72.mp3') throw new Error('offline');
+      await warmGate;
+      return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(1) };
+    }));
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const bank = new PianoBank([48, 72], { 48: '/48.mp3', 72: '/72.mp3' }, () => context);
+    const warm = bank.prepare([48, 48]);
+    expect(await bank.ensure([72])).toBe(false);
+    expect(bank.status).toBe('error');
+    releaseWarm();
+    expect(await warm).toBe(true);
+    expect(bank.status).toBe('ready');
+    expect(bank.promise).toBe(warm);
+    quiet.mockRestore();
+  });
+
   it('resumes a suspended context when the page returns and reports the state', async () => {
     const engine = new AudioEngine({ pianoKeys: [], pianoUrls: {}, warmRange: [60, 60] });
     expect(await engine.resumeOnReturn()).toBeNull();

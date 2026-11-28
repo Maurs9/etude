@@ -84,9 +84,20 @@ function bpmAtBeat(list: readonly { beat: number; bpm: number }[], beat: number)
   return bpm;
 }
 
-function dedupeTempoCurve(entries: readonly { beat: number; bpm: number }[]): { beat: number; bpm: number }[] {
+/** Tempo bounds for the shaped curve: 24-300 BPM, widened so a written tempo outside it survives (and a slowdown below a
+ *  slow one). Shaping never speeds past the fastest written tempo once that is above 300. */
+function tempoBounds(written: readonly { bpm: number }[]): { lo: number; hi: number } {
+  const bpms = written.map((t) => t.bpm).filter((bpm) => Number.isFinite(bpm) && bpm > 0);
+  if (!bpms.length) return { lo: 24, hi: 300 };
+  return { lo: Math.min(24, Math.min(...bpms) / 3), hi: Math.max(300, Math.max(...bpms)) };
+}
+
+function dedupeTempoCurve(
+  entries: readonly { beat: number; bpm: number }[],
+  bounds: { lo: number; hi: number },
+): { beat: number; bpm: number }[] {
   const sorted = entries
-    .map((e) => ({ beat: Math.max(0, e.beat), bpm: clamp(Math.round(e.bpm * 100) / 100, 24, 300) }))
+    .map((e) => ({ beat: Math.max(0, e.beat), bpm: clamp(Math.round(e.bpm * 100) / 100, bounds.lo, bounds.hi) }))
     .sort((a, b) => a.beat - b.beat);
   const out: { beat: number; bpm: number }[] = [];
   for (const entry of sorted) {
@@ -212,7 +223,8 @@ export function buildExpressiveTempos(
     }
   }
 
-  let result = dedupeTempoCurve(curve);
+  const bounds = tempoBounds(normalized);
+  let result = dedupeTempoCurve(curve, bounds);
 
   if (expression.fermatas.length) {
     const sortedFermatas = expression.fermatas
@@ -235,7 +247,7 @@ export function buildExpressiveTempos(
       }
       nextCurve.push({ beat: fStart, bpm: startBpm / 1.75 });
       nextCurve.push({ beat: fEnd, bpm: endBpm });
-      result = dedupeTempoCurve(nextCurve);
+      result = dedupeTempoCurve(nextCurve, bounds);
     }
   }
 

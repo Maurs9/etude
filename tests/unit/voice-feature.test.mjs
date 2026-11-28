@@ -134,3 +134,23 @@ describe('voice feature slice', () => {
     expect(target.voice.act).toBe('sing');
   });
 });
+
+describe('hum to notes timing', () => {
+  it('ends a hummed note at its last voiced frame, not after the silence wait', async () => {
+    const { createTranscribeController } = await import('../../src/features/voice/voice-transcribe.ts');
+    const el = { textContent: '' };
+    vi.stubGlobal('document', { getElementById: () => el });
+    vi.stubGlobal('requestAnimationFrame', () => 0);
+    const ctx = { currentTime: 1.43, sampleRate: 44100 };
+    const host = { audio: { context: () => ctx }, i18n: { t: (k) => k } };
+    const trx = createTranscribeController(host, () => true);
+    Object.assign(trx.state, {
+      on: true, analyser: { getFloatTimeDomainData: (b) => b.fill(0) }, buf: new Float32Array(2048),
+      curMidi: 60, curStart: 1.0, lastVoice: 1.3, lastPitchTs: 0, stream: null,
+    });
+    trx.loop(100);
+    expect(trx.state.notes).toHaveLength(1);
+    expect(trx.state.notes[0].dur).toBeCloseTo(0.3, 5);
+    vi.unstubAllGlobals();
+  });
+});

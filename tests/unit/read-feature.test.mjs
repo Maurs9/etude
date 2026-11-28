@@ -48,3 +48,28 @@ describe('read feature slice', () => {
     expect(() => feature.enter({ readingDrillId: 'tr1' }, aborted.signal)).not.toThrow();
   });
 });
+
+describe('read assessment regressions', () => {
+  it('scores only the hand being played on a library piece', async () => {
+    const { srHandNotes } = await import('../../src/features/read/read-play-engine.ts');
+    const notes = [
+      { nid: 1, hand: 'rh', midi: 64 }, { nid: 2, hand: 'lh', midi: 48 },
+      { nid: 3, hand: 'rh', midi: 65 }, { nid: 4, hand: 'lh', midi: 50 },
+    ];
+    expect(srHandNotes(notes, 'rh').map((n) => n.nid)).toEqual([1, 3]);
+    expect(srHandNotes(notes, 'lh').map((n) => n.nid)).toEqual([2, 4]);
+    expect(srHandNotes(notes, 'both')).toHaveLength(4);
+  });
+
+  it('saves the stars the result card shows for an assessed drill', async () => {
+    const { rdAssessStars } = await import('../../src/features/read/reading-drills.ts');
+    // 98% with one extra key: the evaluation gives 2 stars, so the record must not store 3.
+    expect(rdAssessStars(98, 2)).toBe(2);
+    expect(rdAssessStars(95, 2)).toBe(2);
+    expect(rdAssessStars(100, 3)).toBe(3);
+    // Without an evaluation the percentage bands still apply.
+    expect(rdAssessStars(96)).toBe(3);
+    expect(rdAssessStars(81)).toBe(2);
+    expect(rdAssessStars(59)).toBe(0);
+  });
+});

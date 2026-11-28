@@ -103,8 +103,16 @@ export function anParse(buffer: ArrayBuffer) {
     };
     let lastTick = 0;
     for (let ti = 0; ti < tracks; ti++) {
-        if (tag() !== 'MTrk')
-            throw anError('midi', 'track');
+        // The SMF spec asks readers to skip chunk types they do not know, so a vendor chunk between tracks is passed over.
+        let chunk = tag();
+        while (chunk !== 'MTrk') {
+            if (!/^[\x20-\x7e]{4}$/.test(chunk))
+                throw anError('midi', 'track');
+            const skip = u32();
+            need(skip);
+            pos += skip;
+            chunk = tag();
+        }
         const size = u32();
         need(size);
         const end = pos + size;
@@ -437,7 +445,8 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
                 }
                 if (name === 'note') {
                     const grace = !!child(node, 'grace'), duration = span(child(node, 'duration')) / division, chord = !!child(node, 'chord'), start = chord ? lastStart : at;
-                    const voice = number(child(node, 'voice'), 1) || 1, staff = number(child(node, 'staff'), 1) || 1, pitch = child(node, 'pitch'), key = graceKey(staff, voice);
+                    // A cue note shows another part's line: it takes up time but is not played, judged or analysed.
+                    const voice = number(child(node, 'voice'), 1) || 1, staff = number(child(node, 'staff'), 1) || 1, pitch = child(node, 'cue') ? null : child(node, 'pitch'), key = graceKey(staff, voice);
                     if (captureDifficulty && !pitch && child(node, 'rest') && duration > 0) {
                         const hand = staves >= 2 ? (staff === 1 ? 'rh' : 'lh') : (partHands.get(pi) ?? null);
                         difficultyRests.push({ start, end: start + duration, part: pi, staff, voice, hand });

@@ -264,7 +264,8 @@ export function createTranscribeController(
       const now = ctx.currentTime;
       if (f < 0) {
         if (trx.curMidi != null && now - trx.lastVoice > 0.12) {
-          trxCloseNote(now);
+          // The note ended at the last voiced frame; the 0.12 s wait is only there to ride out short dropouts.
+          trxCloseNote(trx.lastVoice);
           trx.ring = [];
         }
         if (now - trx.lastVoice > 0.15) byId('tr-live').textContent = '—';
