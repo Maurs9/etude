@@ -3544,9 +3544,11 @@ test('loading another score forgets the last practice results', async ({ app }) 
 
 test('a shortcut opened while the installed app runs switches to its view', async ({ app }) => {
   await app.page.addInitScript(() => {
-    window.launchQueue = { setConsumer(fn) { window.__launchConsumer = fn; } };
+    Object.defineProperty(window, 'launchQueue', { configurable: true, value: { setConsumer(fn) { window.__launchConsumer = fn; } } });
   });
   const page = await app.open();
+  // The consumer is set at the end of boot, after the test surface the fixture waits for.
+  await page.waitForFunction(() => typeof window.__launchConsumer === 'function');
   await expect(page.locator('#view-today')).toHaveClass(/active/);
   await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#read', location.href).href }));
   await expect(page.locator('#view-read')).toHaveClass(/active/);
