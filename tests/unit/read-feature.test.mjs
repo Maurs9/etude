@@ -48,3 +48,17 @@ describe('read feature slice', () => {
     expect(() => feature.enter({ readingDrillId: 'tr1' }, aborted.signal)).not.toThrow();
   });
 });
+
+describe('read assessment regressions', () => {
+  it('scores only the hand being played on a library piece', async () => {
+    const { srHandNotes } = await import('../../src/features/read/read-play-engine.ts');
+    const notes = [
+      { nid: 1, hand: 'rh', midi: 64 }, { nid: 2, hand: 'lh', midi: 48 },
+      { nid: 3, hand: 'rh', midi: 65 }, { nid: 4, hand: 'lh', midi: 50 },
+    ];
+    expect(srHandNotes(notes, 'rh').map((n) => n.nid)).toEqual([1, 3]);
+    expect(srHandNotes(notes, 'lh').map((n) => n.nid)).toEqual([2, 4]);
+    expect(srHandNotes(notes, 'both')).toHaveLength(4);
+  });
+
+});

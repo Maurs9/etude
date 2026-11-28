@@ -94,6 +94,11 @@ export interface ReadPlayEngineDeps {
   readonly withPractice: (fn: (practice: PracticeController) => void) => void;
 }
 
+/** The notes of the hands being played ('both' keeps every note). Assessment, instant feedback and the result colours share it. */
+export function srHandNotes<T extends { readonly hand?: string }>(notes: readonly T[], hands: string): T[] {
+  return notes.filter((note) => hands === 'both' || note.hand === hands);
+}
+
 /* The Read & play engine: the grand-staff engraver, step-by-step, assessment and listen modes, first-sight claims and the
    attempt ledger, instant feedback, and the level piece that starts on its first note. */
 export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
@@ -420,10 +425,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
     let srInstantTracker: InstantFeedbackTracker | null = null;
     let srInstantVerdictShown = false;
     function srInstantNotes(): InstantFeedbackExpectedNote[] {
-      const sel = srActiveHands();
       const msPerBeat = 60000 / deps.SR.bpm;
-      return deps.SR.notes
-          .filter((n) => sel === 'both' || n.hand === sel)
+      return srHandNotes(deps.SR.notes, srActiveHands())
           .map((n) => ({ nid: n.nid, midi: n.midi, onMs: n.beat * msPerBeat }));
   }
     function srInstantReset() {
@@ -1400,7 +1403,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           ? srtLevelExpected(lvPiece, { bpm: deps.SR.bpm, hand: srHandSel() })
           : generated && deps.SR.srtPiece
           ? srtBuildExpected(deps.SR.srtPiece, { bpm: deps.SR.bpm, hand: srActiveHands() as 'rh' | 'lh' })
-          : deps.SR.notes.map((note): SightReadingExpected => ({
+          : srHandNotes(deps.SR.notes, srActiveHands()).map((note): SightReadingExpected => ({
               id: String(note.nid), midi: note.midi, hand: note.hand,
               onMs: note.beat * (60000 / deps.SR.bpm), offMs: (note.beat + note.dur) * (60000 / deps.SR.bpm),
               restBeforeMs: 0, restAfterMs: 0,
@@ -1414,7 +1417,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       // A level piece allows 120 ms between the notes of one beat (two hands rarely land closer); the old path keeps 60.
       const evaluated = srtEvaluate(expected, performed, { restWindows, anyOctave: !!deps.SR.anyOctave, ...(lvPiece ? { chordWindowMs: deps.RDN_CHORD_WINDOW_MS } : {}) });
       if (evaluated) {
-          const renderedNotes = deps.SR.notes.filter((note) => srActiveHands() === 'both' || note.hand === srActiveHands());
+          const renderedNotes = srHandNotes(deps.SR.notes, srActiveHands());
           // A level piece lists the right hand first and may start both hands together: its results find their notes by id.
           const idMap = lvPiece ? deps.rdnDrawnIds(lvPiece, expected) : null;
           evaluated.noteResults.forEach((result, index) => {
