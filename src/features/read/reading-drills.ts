@@ -97,6 +97,12 @@ export interface ReadingDrillsDeps {
 }
 
 /* Reading drills (V3): note naming and playing, key to staff, intervals, chords, key signatures, C clefs and generated\n   sight-reading, with weak-spot injection, stars and statistics; the drill staff renderer, engine, home and tabs. */
+/** Stars saved for an assessed drill: the evaluation's own stars (they also need no extra notes), else from the percentage. */
+export function rdAssessStars(pct: number, evaluatedStars?: number): number {
+  if (evaluatedStars != null) return evaluatedStars;
+  return pct >= 95 ? 3 : pct >= 80 ? 2 : pct >= 60 ? 1 : 0;
+}
+
 export function createReadingDrills(deps: ReadingDrillsDeps) {
   const { host, shell } = deps;
     /* ============================================================================
@@ -1133,7 +1139,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
   function srLearnGrade(mistakes: number, steps: number): { acc: number; stars: 0 | 1 | 2 } {
       return { acc: Math.max(0, Math.round(100 * (1 - mistakes / steps))), stars: mistakes === 0 ? 2 : mistakes <= Math.max(1, steps * 0.15) ? 1 : 0 };
   }
-    function rdSightDone(kind: string, val: number) {
+    function rdSightDone(kind: string, val: number, assessStars?: number) {
       const p = deps.SR.piece;
       if (!p || !p.gen)
           return '';
@@ -1141,7 +1147,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       if (!L)
           return '';
       const steps = deps.SR.steps.length || 1, grade = srLearnGrade(val, steps), acc = kind === 'assess' ? val : grade.acc;
-      const stars = kind === 'assess' ? (val >= 95 ? 3 : val >= 80 ? 2 : val >= 60 ? 1 : 0) : grade.stars;
+      const stars = kind === 'assess' ? rdAssessStars(val, assessStars) : grade.stars;
       const d = deps.rdData(), rec = d.lv[L.id] || (d.lv[L.id] = { s: 0, acc: 0, t: 0, n: 0, rush: 0 });
       rec.n++;
       rec.s = Math.max(rec.s, stars);

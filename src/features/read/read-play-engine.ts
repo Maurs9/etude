@@ -58,7 +58,7 @@ export interface ReadPlayEngineDeps {
   readonly rdnResultShow: (startAuto: boolean) => void;
   readonly rdnStars: (n: number) => 0 | 1 | 2 | 3;
   readonly rdRender: () => void;
-  readonly rdSightDone: (kind: string, val: number) => string;
+  readonly rdSightDone: (kind: string, val: number, assessStars?: number) => string;
   readonly rdSightStart: (mode: string, injectedSeed?: number) => void;
   readonly readScoreZoom: (value?: number) => void;
   readonly saveAll: () => void;
@@ -1440,7 +1440,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       deps.SR.srtResultValue = pct;
       deps.SR.srtResultLevelId = deps.SR.piece?.gen ?? null;
       if (deps.SR.piece?.gen)
-          deps.rdSightDone('assess', pct);
+          deps.rdSightDone('assess', pct, evaluated?.stars);
       srRenderAssessResult();
       if (lvPiece && evaluated && evaluated.score != null) {
           deps.rdnRecord(pct, deps.rdnStars(evaluated.stars), firstSight);

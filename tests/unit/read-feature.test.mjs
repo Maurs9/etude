@@ -61,4 +61,15 @@ describe('read assessment regressions', () => {
     expect(srHandNotes(notes, 'both')).toHaveLength(4);
   });
 
+  it('saves the stars the result card shows for an assessed drill', async () => {
+    const { rdAssessStars } = await import('../../src/features/read/reading-drills.ts');
+    // 98% with one extra key: the evaluation gives 2 stars, so the record must not store 3.
+    expect(rdAssessStars(98, 2)).toBe(2);
+    expect(rdAssessStars(95, 2)).toBe(2);
+    expect(rdAssessStars(100, 3)).toBe(3);
+    // Without an evaluation the percentage bands still apply.
+    expect(rdAssessStars(96)).toBe(3);
+    expect(rdAssessStars(81)).toBe(2);
+    expect(rdAssessStars(59)).toBe(0);
+  });
 });
