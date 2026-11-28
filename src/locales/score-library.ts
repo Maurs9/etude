@@ -13,7 +13,7 @@ const en = {
   rating_open: "Difficulty",
   rating_unavailable: "Difficulty unavailable",
   rating_summary: "Estimated difficulty {rating} out of 5",
-  rating_measures: "Measures {bars}",
+  rating_measures: "Bars {bars}",
   rating_motor: "Technique",
   rating_rhythm: "Rhythm",
   rating_bimanual: "Hand coordination",
@@ -31,7 +31,7 @@ const en = {
   reclassify_conflict: "The library changed. Recalculate the difficulty before saving.",
   estimate: "Estimate difficulty",
   estimate_failed: "Could not estimate this score.",
-  estimate_result: "Decisive measures {bars}.",
+  estimate_result: "Decisive bars {bars}.",
   estimate_bpm: "Verified starting tempo (quarter notes per minute)",
   estimate_midi: "MIDI hand assignment is estimated.",
   rating_endurance_bonus: "Endurance (+{bonus}★)",
@@ -83,7 +83,7 @@ const en = {
   empty: 'No scores yet. Add MusicXML, MXL or MIDI files.', no_matches: 'No matching scores.',
   open: 'Open', resume: 'Resume', favorite: 'Favorite: {title}', download: 'Download original', delete: 'Delete',
   delete_confirm: 'Delete “{title}” from this device library? Your downloaded copies are not deleted.',
-  last_opened: 'Last opened: {date}', never_opened: 'Not opened yet', position: 'Resume: measure {measure}, {time}', best: 'Best: {best}%', last_played: 'Last played: {date}',
+  last_opened: 'Last opened: {date}', never_opened: 'Not opened yet', position: 'Resume: bar {measure}, {time}', best: 'Best: {best}%', last_played: 'Last played: {date}',
   import_result: 'Added: {added}. Already stored: {duplicates}. Failed: {errors}.',
   restore_result: 'Backup merged. Added: {added}. Already stored: {duplicates}.',
   protected: 'Browser storage protection granted. Still keep a backup; this is not cloud sync.',
@@ -128,7 +128,7 @@ const en = {
   note_line: 'Note: {notes}',
   edit_status: 'Study status',
   edit_progress: 'Progress (0–100%)',
-  edit_notes: 'Study notes (e.g. measures, hands, tempo goal)',
+  edit_notes: 'Study notes (e.g. bars, hands, tempo goal)',
 } as const;
 export type LibraryTextKey = keyof typeof en;
 type Copy = { [K in LibraryTextKey]: string };

@@ -43,7 +43,7 @@ test('the library editor shows a star estimate and preserves the imported repeat
   await expect(item).toHaveCount(1);
   await openEditor(item);
   await item.locator('[data-library-action=estimate-difficulty]').click();
-  await expect(item.getByRole('status')).toContainText('Decisive measures');
+  await expect(item.getByRole('status')).toContainText('Decisive bars');
   await expect(item.locator('[data-library-field=level]')).toHaveCount(0);
   const repeat = await page.evaluate(source => window.__etude.anInspectDifficulty(new File([source], 'repeat.musicxml')), xml);
   expect(repeat.playedMeasures).toBe(4);

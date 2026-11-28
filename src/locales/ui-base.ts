@@ -37,7 +37,7 @@ const payload: UIPayload = {
       "rating_open": "Difficulty",
       "rating_unavailable": "Difficulty unavailable",
       "rating_summary": "Estimated difficulty {rating} out of 5",
-      "rating_measures": "Measures {bars}",
+      "rating_measures": "Bars {bars}",
       "rating_motor": "Technique",
       "rating_rhythm": "Rhythm",
       "rating_bimanual": "Hand coordination",
@@ -55,7 +55,7 @@ const payload: UIPayload = {
       "reclassify_conflict": "The library changed. Recalculate the difficulty before saving.",
       "estimate": "Estimate difficulty",
       "estimate_failed": "Could not estimate this score.",
-      "estimate_result": "Decisive measures {bars}.",
+      "estimate_result": "Decisive bars {bars}.",
       "estimate_bpm": "Verified starting tempo (quarter notes per minute)",
       "estimate_midi": "MIDI hand assignment is estimated.",
       "rating_endurance_bonus": "Endurance (+{bonus}★)",
@@ -118,7 +118,7 @@ const payload: UIPayload = {
       "delete_confirm": "Delete “{title}” from this device library? Your downloaded copies are not deleted.",
       "last_opened": "Last opened: {date}",
       "never_opened": "Not opened yet",
-      "position": "Resume: measure {measure}, {time}",
+      "position": "Resume: bar {measure}, {time}",
       "best": "Best: {best}%",
       "last_played": "Last played: {date}",
       "import_result": "Added: {added}. Already stored: {duplicates}. Failed: {errors}.",
@@ -181,7 +181,7 @@ const payload: UIPayload = {
       "note_line": "Note: {notes}",
       "edit_status": "Study status",
       "edit_progress": "Progress (0–100%)",
-      "edit_notes": "Study notes (e.g. measures, hands, tempo goal)"
+      "edit_notes": "Study notes (e.g. bars, hands, tempo goal)"
     }
   }
 };
