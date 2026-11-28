@@ -358,7 +358,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Seventh chords, colour chords & slash chords"
     },
     "ro": {
-      "t": "Acorduri de septimă, acorduri „de culoare” și acorduri cu bas"
+      "t": "Acorduri de septimă, acorduri „de culoare” și acorduri cu bas specificat"
     },
     "es": {
       "t": "Acordes de 7.ª, acordes con color y acordes con barra"

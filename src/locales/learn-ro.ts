@@ -4,91 +4,91 @@ const payload: LearnPayload = {
   "LESSONS": {
     "keys": {
       "t": "Claviatura și numele notelor",
-      "b": "\n<p>Muzica folosește doar <b>12 note diferite</b>. După a douăsprezecea, tiparul se reia — aceeași notă, mai sus. Distanța aceasta e o <b>octavă</b>, iar pianul e același tipar de 12 clape repetat iar și iar.</p>\n<p>Clapele albe se numesc <b>Do Re Mi Fa Sol La Si</b> (C D E F G A B). Clapele negre stau între ele și le împrumută numele: clapa neagră de deasupra lui Do e <b>Do♯</b> (diez); aceeași clapă, văzută dinspre Re, e <b>Re♭</b> (bemol). O clapă, două nume — se numește scriere <i>enarmonică</i>.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:60\">Do central</button><button class=\"demo\" data-demo=\"n:61\">Do♯ / Re♭</button><button class=\"demo\" data-demo=\"iv:60:12\">O octavă: Do la Do</button></div>\n<h4>Semitonuri și tonuri</h4>\n<p>De la orice clapă la vecina ei cea mai apropiată (albă sau neagră) e un <b>semiton</b> — cea mai mică distanță folosită. Două semitonuri fac un <b>ton</b>. Observă că între <b>Mi–Fa</b> și <b>Si–Do</b> nu există clapă neagră: sunt semitonuri naturale, și ele dau forma fiecărei game.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:64:1\">Semiton: Mi→Fa</button><button class=\"demo\" data-demo=\"iv:60:2\">Ton: Do→Re</button></div>\n<h4>Semiton diatonic vs. cromatic și octavele</h4>\n<p>Un semiton între două note cu <b>același nume</b> (Do→Do♯) este <b>cromatic</b>; între două trepte vecine (Mi→Fa sau Do♯→Re) este <b>diatonic</b> — esențial pentru scrierea corectă a gamelor. Pe pian, octavele se numerotează în jurul lui <b>Do central = C4</b> (octava 1 în notația clasică; dedesubt mică, mare, contra).</p>\n<p class=\"learn-note\">Ca să găsești orice Do: caută grupul de două clape negre — Do e clapa albă din stânga lor. Do central (C4) stă aproape de mijlocul pianului.</p>"
+      "b": "\n<p>Muzica folosește doar <b>12 note diferite</b>. După a douăsprezecea, tiparul se reia — aceeași notă, mai sus. Distanța aceasta e o <b>octavă</b>, iar pianul e același tipar de 12 clape repetat iar și iar.</p>\n<p>Clapele albe se numesc <b>Do Re Mi Fa Sol La Si</b> (C D E F G A B). Clapele negre stau între ele și le împrumută numele: clapa neagră din dreapta lui Do e <b>Do♯</b> (diez); aceeași clapă, văzută dinspre Re, e <b>Re♭</b> (bemol). O clapă, două nume — se numește scriere <i>enarmonică</i>.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:60\">Do central</button><button class=\"demo\" data-demo=\"n:61\">Do♯ / Re♭</button><button class=\"demo\" data-demo=\"iv:60:12\">O octavă: Do la Do</button></div>\n<h4>Semitonuri și tonuri</h4>\n<p>De la orice clapă la vecina ei cea mai apropiată (albă sau neagră) e un <b>semiton</b> — cea mai mică distanță folosită. Două semitonuri fac un <b>ton</b>. Observă că între <b>Mi–Fa</b> și <b>Si–Do</b> nu există clapă neagră: sunt semitonuri naturale, și ele dau forma fiecărei game.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:64:1\">Semiton: Mi→Fa</button><button class=\"demo\" data-demo=\"iv:60:2\">Ton: Do→Re</button></div>\n<h4>Semiton diatonic vs. cromatic și octavele</h4>\n<p>Un semiton între două note cu <b>același nume</b> (Do→Do♯) este <b>cromatic</b>; între două trepte vecine (Mi→Fa sau Do♯→Re) este <b>diatonic</b> — esențial pentru scrierea corectă a gamelor. Pe pian, octavele se numerotează în jurul lui <b>Do central = C4</b> (octava 1 în notația clasică; dedesubt mică, mare, contra).</p>\n<p class=\"learn-note\">Ca să găsești orice Do: caută grupul de două clape negre — Do e clapa albă din stânga lor. Do central (C4) stă aproape de mijlocul pianului.</p>"
     },
     "how": {
       "t": "Cum le înveți pe toate",
-      "b": "\n<p>Teoria se lipește când trece prin <b>urechi și mâini</b>, nu doar prin ochi. Tot designul Étude urmează câteva reguli pe care le poți folosi oriunde:</p>\n<ul>\n<li><b>Amintește-ți, nu reciti.</b> Încearcă mereu să produci răspunsul — cântă-l, intonează-l, numește-l — înainte să tragi cu ochiul.</li>\n<li><b>Leagă sunetele de melodii.</b> Fiecare interval se ascunde la începutul unei piese pe care o știi deja.</li>\n<li><b>Cântă tot cu vocea.</b> Dacă poți intona o terță, e a ta. Fredonatul se pune.</li>\n<li><b>Toate tonalitățile, doze mici.</b> Idei, nu digitații: un acord știut doar în Do e un sfert de acord.</li>\n<li><b>Zilnic bate săptămânal.</b> Cinci minute pe zi întrec o oră duminica — efectul eșalonării.</li>\n<li><b>Analizează înainte să cânți.</b> Citește mai întâi armura, măsura, forma, motivele repetate și cadențele departe de claviatură; abia apoi parcurge piesa cursiv, fără să te oprești la mici ezitări.</li>\n<li><b>Exercițiu de auz intern (6 pași).</b> Privește măsura → auzi-o în gând → intoneaz-o → atinge clapele fără sunet → cânt-o → verifică cu urechea.</li>\n</ul>\n<p class=\"learn-note\">Știința din spate e în <a href=\"#\" data-go=\"method\">Metodă</a>. Când ești gata: <a href=\"#\" data-go=\"today\">sesiunea de azi →</a></p>"
+      "b": "\n<p>Teoria se fixează când trece prin <b>urechi și mâini</b>, nu doar prin ochi. Întreaga concepție a aplicației Étude urmează câteva reguli pe care le poți folosi oriunde:</p>\n<ul>\n<li><b>Amintește-ți, nu reciti.</b> Încearcă mereu să produci răspunsul — cântă-l, intonează-l, numește-l — înainte să tragi cu ochiul.</li>\n<li><b>Leagă sunetele de melodii.</b> Fiecare interval se ascunde la începutul unei piese pe care o știi deja.</li>\n<li><b>Cântă tot cu vocea.</b> Dacă poți intona o terță, e a ta. Și fredonatul contează.</li>\n<li><b>Toate tonalitățile, în doze mici.</b> Idei, nu digitații: un acord știut doar în Do e un sfert de acord.</li>\n<li><b>Puțin în fiecare zi, nu mult o dată pe săptămână.</b> Cinci minute pe zi aduc mai mult decât o oră duminica — acesta e efectul repetiției spațiate.</li>\n<li><b>Analizează înainte să cânți.</b> Identifică mai întâi, fără să atingi clapele, armura, măsura, forma, motivele repetate și cadențele; abia apoi cântă piesa în tempo, fără să te oprești la greșelile mici.</li>\n<li><b>Exercițiu de auz intern (6 pași).</b> Privește măsura → auzi-o în gând → intoneaz-o → atinge clapele fără sunet → cânt-o cu sunet → verifică cu urechea.</li>\n</ul>\n<p class=\"learn-note\">Explicația științifică o găsești în <a href=\"#\" data-go=\"method\">Metodă</a>. Când ești gata: <a href=\"#\" data-go=\"today\">sesiunea de azi →</a></p>"
     },
     "notation": {
       "t": "Citirea partiturii",
-      "b": "\n<p>Muzica scrisă e un grafic: <b>timpul curge de la stânga la dreapta, înălțimea urcă și coboară</b>. Notele stau pe o grilă de cinci linii — <b>portativul</b>. Fiecare linie și fiecare spațiu e un nume de notă; urci o poziție și numele urcă o treaptă.</p>\n<h4>Două chei, o singură claviatură</h4>\n<p><b>Cheia sol</b> (𝄞) marchează portativul notelor înalte — de obicei mâna dreaptă. Bucla ei înconjoară linia lui <b>Sol4</b>. <b>Cheia fa</b> (𝄢) e pentru notele joase — mâna stângă — iar cele două puncte ale ei încadrează linia lui <b>Fa3</b>. <b>Do central stă exact între cele două portative</b>, pe propria lui liniuță suplimentară — împreună, cele două portative provin dintr-un <b>sistem unic de 11 linii</b> a cărui linie mijlocie (linia 6) este Do central.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:67\">Sol4 — linia cheii sol</button><button class=\"demo\" data-demo=\"n:53\">Fa3 — linia cheii fa</button><button class=\"demo\" data-demo=\"n:60\">Do central — între ele</button></div>\n<div data-staff=\"n_clefs\"></div>\n<h4>Citește tipare, nu litere</h4>\n<p>Cititorii buni nu silabisesc fiecare notă — citesc <b>intervale pe pagină</b>: intervalele impare (3, 5, 7) sar de pe <b>linie pe linie</b> sau <b>spațiu pe spațiu</b>; cele pare (2, 4, 6, 8) merg <b>linie–spațiu</b>. Învață câteva note-ancoră și pășește de la ele.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:60.62.64.65.67\">Trepte: Do Re Mi Fa Sol</button><button class=\"demo\" data-demo=\"run:60.64.67.72\">Salturi: Do Mi Sol Do</button></div>\n<div data-staff=\"n_steps\"></div>\n<h4>Liniuțe suplimentare, alterații și armura</h4>\n<p>Notele de deasupra sau dedesubtul portativului stau pe <b>liniuțe suplimentare</b> scurte. Un <b>♯ sau ♭ scris înaintea unei note</b> ține până la finalul măsurii. Grupul de diezi sau bemoli de la început — <b>armura</b> — e valabil pentru toată piesa și îi numește tonalitatea.</p>\n<div data-staff=\"n_acc\"></div>\n<p class=\"learn-note\">Pune totul în practică în <a href=\"#\" data-go=\"read\">Citește și cântă</a> — modul „pas cu pas” așteaptă clapa corectă, apoi Evaluarea te punctează pe ritm.</p>"
+      "b": "\n<p>Muzica scrisă e un grafic: <b>timpul curge de la stânga la dreapta, înălțimea urcă și coboară</b>. Notele stau pe o grilă de cinci linii — <b>portativul</b>. Fiecare linie și fiecare spațiu corespunde unei note; urci o poziție și treci la nota următoare.</p>\n<h4>Două chei, o singură claviatură</h4>\n<p><b>Cheia sol</b> (𝄞) marchează portativul notelor înalte — de obicei mâna dreaptă. Bucla ei înconjoară linia lui <b>Sol4</b>. <b>Cheia fa</b> (𝄢) e pentru notele joase — mâna stângă — iar cele două puncte ale ei încadrează linia lui <b>Fa3</b>. <b>Do central stă exact între cele două portative</b>, pe propria lui linie suplimentară — împreună, cele două portative provin dintr-un <b>sistem unic de 11 linii</b> a cărui linie mijlocie (linia 6) este Do central.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"n:67\">Sol4 — linia cheii sol</button><button class=\"demo\" data-demo=\"n:53\">Fa3 — linia cheii fa</button><button class=\"demo\" data-demo=\"n:60\">Do central — între ele</button></div>\n<div data-staff=\"n_clefs\"></div>\n<h4>Citește tipare, nu litere</h4>\n<p>Cititorii buni nu silabisesc fiecare notă — citesc <b>intervale pe pagină</b>: intervalele impare (3, 5, 7) sar de pe <b>linie pe linie</b> sau <b>spațiu pe spațiu</b>; cele pare (2, 4, 6, 8) merg <b>linie–spațiu</b>. Învață câteva note de reper și pornește de la ele.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:60.62.64.65.67\">Trepte: Do Re Mi Fa Sol</button><button class=\"demo\" data-demo=\"run:60.64.67.72\">Salturi: Do Mi Sol Do</button></div>\n<div data-staff=\"n_steps\"></div>\n<h4>Linii suplimentare, alterații și armura</h4>\n<p>Notele de deasupra sau dedesubtul portativului stau pe <b>linii suplimentare</b> scurte. Un <b>♯ sau ♭ scris înaintea unei note</b> ține până la finalul măsurii. Grupul de diezi sau bemoli de la început — <b>armura</b> — e valabil pentru toată piesa și îi indică tonalitatea.</p>\n<div data-staff=\"n_acc\"></div>\n<p class=\"learn-note\">Pune totul în practică în <a href=\"#\" data-go=\"read\">Citește și cântă</a> — modul „pas cu pas” așteaptă clapa corectă, apoi Evaluarea îți dă un scor după cât de exact cânți pe timp.</p>"
     },
     "symbols": {
       "t": "Indicatoare: repetiții, coda, pedală și ornamente",
-      "b": "\n<p>Compozitorii economisesc hârtie cu <b>semne de navigație</b> — îți spun unde să sari în loc să scrie muzica de două ori. Citește-le înainte să începi, ca pe o hartă.</p>\n<div data-staff=\"sym1\"></div>\n<h4>Repetiții și salturi</h4>\n<ul>\n<li><span class=\"fm\">𝄆 … 𝄇</span> <b>Semne de repetiție</b> — cânți de două ori secțiunea dintre ele. Dacă lipsește semnul de început, te întorci la început. <b>Volta 1 / volta 2</b> (paranteze deasupra măsurilor) schimbă doar ultima măsură (ultimele măsuri) a repetiției.</li>\n<li><b>D.C.</b> (<i>da capo</i>, „de la cap”) — te întorci la început. <b>D.S.</b> (<i>dal segno</i>) — te întorci la semnul <span class=\"fm\">𝄋</span>.</li>\n<li><b>al Fine</b> — apoi te oprești la cuvântul <i>Fine</i> („sfârșit”). <b>al Coda</b> — cânți până la „To Coda”, apoi sari la coda <span class=\"fm\">𝄌</span>, finalul piesei.</li>\n</ul>\n<h4>Pedală, digitație și ornamente</h4>\n<ul>\n<li><b>Ped. … ✱</b> sau o linie cu paranteză — ții pedala de rezonanță (dreapta), apoi o ridici. Schimbă pedala la fiecare armonie nouă, ca acordurile să nu se amestece.</li>\n<li><b>Digitația</b> — 1 e degetul mare, 5 degetul mic, la ambele mâini. Cifrele mici de lângă note sunt sugestii care te scapă de situația în care rămâi fără degete.</li>\n<li><b>Ornamentele</b> decorează o notă: <b>tr</b> triluri (alternare rapidă cu nota de deasupra), <b>mordent</b> (o atingere rapidă a vecinei și înapoi), <b>grupet</b> (𝆗 — deasupra, nota, dedesubt, nota), <b>apogiatură scurtă</b> (o notă mică „strivită” chiar înaintea timpului).</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:72.74.72.74.72.74.72.74.72\">Tril pe Do</button><button class=\"demo\" data-demo=\"run:72.74.72\">Mordent</button><button class=\"demo\" data-demo=\"run:74.72.71.72\">Grupet</button></div>\n<p class=\"learn-note\">Înainte să cânți o piesă nouă, urmărește-i traseul cu degetul: unde sunt repetițiile, unde te trimite D.C., unde e <i>Fine</i>? Multe „note greșite” la prima citire sunt de fapt viraje greșite.</p>"
+      "b": "\n<p>Compozitorii economisesc hârtie cu <b>semne de navigație</b> — îți arată unde să sari, ca muzica să nu fie scrisă de două ori. Citește-le înainte să începi, ca pe o hartă.</p>\n<div data-staff=\"sym1\"></div>\n<h4>Repetiții și salturi</h4>\n<ul>\n<li><span class=\"fm\">𝄆 … 𝄇</span> <b>Semne de repetiție</b> — cânți de două ori secțiunea dintre ele. Dacă lipsește semnul de început, te întorci la început. <b>Volta 1 / volta 2</b> (paranteze deasupra măsurilor) schimbă doar ultima măsură (ultimele măsuri) a repetiției.</li>\n<li><b>D.C.</b> (<i>da capo</i>, „de la cap”) — te întorci la început. <b>D.S.</b> (<i>dal segno</i>) — te întorci la semnul <span class=\"fm\">𝄋</span>.</li>\n<li><b>al Fine</b> — apoi te oprești la cuvântul <i>Fine</i> („sfârșit”). <b>al Coda</b> — cânți până la „To Coda”, apoi sari la coda <span class=\"fm\">𝄌</span>, finalul piesei.</li>\n</ul>\n<h4>Pedală, digitație și ornamente</h4>\n<ul>\n<li><b>Ped. … ✱</b> sau o linie cu paranteză — ții pedala de rezonanță (dreapta), apoi o ridici. Schimbă pedala la fiecare armonie nouă, ca acordurile să nu se amestece.</li>\n<li><b>Digitația</b> — 1 e degetul mare, 5 degetul mic, la ambele mâini. Cifrele mici de deasupra sau de sub note sunt sugestii care te ajută să nu rămâi fără degete.</li>\n<li><b>Ornamentele</b> decorează o notă: <b>tr</b> tril (alternare rapidă cu nota de deasupra), <b>mordent</b> (o atingere rapidă a notei vecine, cu revenire), <b>grupet</b> (𝆗 — deasupra, nota, dedesubt, nota), <b>apogiatură scurtă</b> (o notă mică „strivită” chiar înaintea timpului).</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:72.74.72.74.72.74.72.74.72\">Tril pe Do</button><button class=\"demo\" data-demo=\"run:72.74.72\">Mordent</button><button class=\"demo\" data-demo=\"run:74.72.71.72\">Grupet</button></div>\n<p class=\"learn-note\">Înainte să cânți o piesă nouă, urmărește-i traseul cu degetul: unde sunt repetițiile, unde te trimite D.C., unde e <i>Fine</i>? Multe „note greșite” la prima citire sunt de fapt viraje greșite.</p>"
     },
     "dyn": {
       "t": "Dinamică și articulație",
-      "b": "\n<p>Notele îți spun <b>ce</b> să cânți; semnele din jurul lor îți spun <b>cum</b>. Ele transformă tastatul în muzică.</p>\n<h4>Dinamica — cât de tare</h4>\n<ul>\n<li><span class=\"fm\">pp</span> pianissimo — foarte încet · <span class=\"fm\">p</span> piano — încet · <span class=\"fm\">mp</span> mezzo-piano — potrivit de încet</li>\n<li><span class=\"fm\">mf</span> mezzo-forte — potrivit de tare · <span class=\"fm\">f</span> forte — tare · <span class=\"fm\">ff</span> fortissimo — foarte tare</li>\n<li><b>crescendo</b> (furculiță &lt;) — treptat mai tare · <b>diminuendo</b> (&gt;) — treptat mai încet</li>\n</ul>\n<div data-staff=\"dyn1\"></div>\n<h4>Articulația — cum se ating notele</h4>\n<ul>\n<li><b>Legato</b> (arc de legato peste note) — lin și legat; un deget se ridică exact când următorul aterizează.</li>\n<li><b>Staccato</b> (punct) — scurt și detașat; sari de pe clapă.</li>\n<li><b>Accent</b> (&gt;) — apasă nota cu greutate. <b>Tenuto</b> (–) — ține valoarea întreagă, ușor apăsat.</li>\n<li><b>Legătura de prelungire</b> unește două note de aceeași înălțime într-una mai lungă; <b>fermata</b> (𝄐) ține nota peste durata ei.</li>\n</ul>\n<div data-staff=\"dyn2\"></div>\n<p class=\"learn-note\">La pian, dinamica vine din viteza clapei. Sintetizatorul Étude răspunde la velocity MIDI — încearcă același acord încet, apoi tare, în <a href=\"#\" data-go=\"explore\">Explorează</a> și ascultă cum se schimbă culoarea, nu doar volumul.</p>"
+      "b": "\n<p>Notele îți spun <b>ce</b> să cânți; semnele din jurul lor îți spun <b>cum</b>. Ele fac diferența dintre simpla apăsare a clapelor și muzică.</p>\n<h4>Dinamica — cât de tare</h4>\n<ul>\n<li><span class=\"fm\">pp</span> pianissimo — foarte încet · <span class=\"fm\">p</span> piano — încet · <span class=\"fm\">mp</span> mezzo-piano — potrivit de încet</li>\n<li><span class=\"fm\">mf</span> mezzo-forte — potrivit de tare · <span class=\"fm\">f</span> forte — tare · <span class=\"fm\">ff</span> fortissimo — foarte tare</li>\n<li><b>crescendo</b> (furculiță &lt;) — treptat mai tare · <b>diminuendo</b> (&gt;) — treptat mai încet</li>\n</ul>\n<div data-staff=\"dyn1\"></div>\n<h4>Articulația — cum se ating notele</h4>\n<ul>\n<li><b>Legato</b> (legătură de expresie peste note) — lin și legat; un deget se ridică exact când următorul apasă clapa.</li>\n<li><b>Staccato</b> (punct) — scurt și detașat; desprinde-te repede de pe clapă.</li>\n<li><b>Accent</b> (&gt;) — apasă nota cu greutate. <b>Tenuto</b> (–) — ține valoarea întreagă, ușor apăsat.</li>\n<li><b>Legato-ul de prelungire</b> unește două note de aceeași înălțime într-una mai lungă; <b>fermata</b> (𝄐) ține nota peste durata ei.</li>\n</ul>\n<div data-staff=\"dyn2\"></div>\n<p class=\"learn-note\">La pian, dinamica vine din viteza clapei. Sintetizatorul din Étude reacționează la intensitatea MIDI (velocity) — încearcă același acord încet, apoi tare, în <a href=\"#\" data-go=\"explore\">Explorează</a> și ascultă cum se schimbă culoarea, nu doar volumul.</p>"
     },
     "rh": {
       "t": "Ritm și măsură",
-      "b": "\n<p>Ritmul are două straturi: o <b>pulsație</b> constantă (bătaia din picior) și tiparul de note mai lungi și mai scurte de deasupra. Bătăile se grupează în <b>măsuri</b>; gruparea e <b>metrul</b>, scris ca indicație de măsură.</p>\n<ul>\n<li><span class=\"fm\">4/4</span> patru bătăi pe măsură — pop, rock, aproape tot. <b>UNU</b> doi trei patru…</li>\n<li><span class=\"fm\">3/4</span> trei pe măsură — valsul. <b>UNU</b> doi trei…</li>\n<li><span class=\"fm\">6/8</span> șase optimi rapide simțite ca două bătăi mari — legănat, rostogolit.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:4\">Simte 4/4</button><button class=\"demo\" data-demo=\"beat:3\">Simte 3/4</button><button class=\"demo\" data-demo=\"beat:68\">Simte 6/8</button></div>\n<div data-staff=\"rh1\"></div>\n<h4>Valorile notelor</h4>\n<p>Fiecare valoare ține jumătate din cea dinainte: <b>notă întreagă</b> (4 bătăi) → <b>doime</b> (2) → <b>pătrime</b> (1) → <b>optime</b> (½) → <b>șaisprezecime</b> (¼). <b>Punctul</b> adaugă încă jumătate din durata notei — o doime cu punct = 3 bătăi.</p>\n<p><b>Tempoul</b> e viteza pulsației, în bătăi pe minut (BPM): 60 = una pe secundă; 120 = de două ori mai repede.</p>\n<div data-widget=\"metro\"></div>\n<p class=\"learn-note\">Exercițiile de <a href=\"#\" data-go=\"sing\">citire-cântare</a> încep cu note lungi și adaugă valori mai rapide nivel cu nivel.</p>"
+      "b": "\n<p>Ritmul are două straturi: o <b>pulsație</b> constantă (bătaia din picior) și succesiunea de note mai lungi și mai scurte care se așază peste ea. Bătăile se grupează în <b>măsuri</b>; gruparea e <b>metrul</b>, scris ca indicație de măsură.</p>\n<ul>\n<li><span class=\"fm\">4/4</span> patru bătăi pe măsură — pop, rock, aproape tot. <b>UNU</b> doi trei patru…</li>\n<li><span class=\"fm\">3/4</span> trei pe măsură — valsul. <b>UNU</b> doi trei…</li>\n<li><span class=\"fm\">6/8</span> șase optimi rapide simțite ca două bătăi mari — o mișcare legănată, unduitoare.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:4\">Simte 4/4</button><button class=\"demo\" data-demo=\"beat:3\">Simte 3/4</button><button class=\"demo\" data-demo=\"beat:68\">Simte 6/8</button></div>\n<div data-staff=\"rh1\"></div>\n<h4>Valorile notelor</h4>\n<p>Fiecare valoare ține jumătate din cea dinainte: <b>notă întreagă</b> (4 bătăi) → <b>doime</b> (2) → <b>pătrime</b> (1) → <b>optime</b> (½) → <b>șaisprezecime</b> (¼). <b>Punctul</b> adaugă încă jumătate din durata notei — o doime cu punct = 3 bătăi.</p>\n<p><b>Tempoul</b> e viteza pulsației, în bătăi pe minut (BPM): 60 = una pe secundă; 120 = de două ori mai repede.</p>\n<div data-widget=\"metro\"></div>\n<p class=\"learn-note\">Exercițiile de <a href=\"#\" data-go=\"sing\">solfegiu la prima vedere</a> încep cu note lungi și adaugă valori mai rapide nivel cu nivel.</p>"
     },
     "rh2": {
       "t": "Pauze, legato de prelungire, triolete și sincope",
-      "b": "\n<p>Și tăcerea face parte din ritm. Fiecare valoare de notă are o <b>pauză</b> de aceeași durată — numără pauzele la fel de ferm ca notele.</p>\n<div data-staff=\"rh2a\"></div>\n<h4>Punctul și legătura de prelungire</h4>\n<p><b>Punctul</b> adaugă jumătate din valoare: o pătrime cu punct = 1½ bătăi, urmată de obicei de o optime care completează timpul. <b>Legătura de prelungire</b> (un arc între două note de <i>aceeași</i> înălțime) le lipește într-un singur sunet — singurul mod de a ține o notă peste bara de măsură. Nu o confunda cu <b>legato-ul</b>, care leagă înălțimi <i>diferite</i>.</p>\n<h4>Triolete și sincope</h4>\n<p><b>Trioletul</b> înghesuie trei note în timpul a două — un „3” deasupra grupului. <b>Sincopa</b> pune accentul unde nu-l aștepți: pe contratimp, adesea o notă care începe între bătăi și ține peste următoarea. E sângele ragtime-ului, jazzului, funk-ului și pop-ului.</p>\n<div data-staff=\"rh2b\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:3t\">Simte trioletele</button></div>\n<h4>Măsuri compuse</h4>\n<p>În <span class=\"fm\">6/8</span>, <span class=\"fm\">9/8</span> și <span class=\"fm\">12/8</span> bătaia e o <b>pătrime cu punct</b> care se împarte în <b>trei</b> optimi: UNU-și-a DOI-și-a. Măsurile simple (2/4, 3/4, 4/4) împart fiecare bătaie în două.</p>\n<div data-staff=\"rh2c\"></div>\n<h4>Termeni de tempo</h4>\n<p><b>Largo</b> (foarte lent) · <b>Adagio</b> (lent) · <b>Andante</b> (în pas de mers) · <b>Moderato</b> · <b>Allegro</b> (repede, vioi) · <b>Presto</b> (foarte repede). Schimbări: <b>rit.</b>/<b>rall.</b> încetinești treptat, <b>accel.</b> accelerezi, <b>a tempo</b> revii la viteza inițială, <i>rubato</i> timp flexibil, care respiră.</p>\n<p class=\"learn-note\">Numără cu voce tare — „1-și-2-și”, „1-tri-o 2-tri-o” — în timp ce bați. Rostirea subdiviziunii face ca sincopa să cadă exact unde trebuie.</p>"
+      "b": "\n<p>Și tăcerea face parte din ritm. Fiecare valoare de notă are o <b>pauză</b> de aceeași durată — numără pauzele la fel de ferm ca notele.</p>\n<div data-staff=\"rh2a\"></div>\n<h4>Punctul și legato-ul de prelungire</h4>\n<p><b>Punctul</b> adaugă jumătate din valoare: o pătrime cu punct = 1½ bătăi, urmată de obicei de o optime care completează timpul. <b>Legato-ul de prelungire</b> (un arc între două note de <i>aceeași</i> înălțime) le leagă într-un singur sunet — singurul mod de a ține o notă peste bara de măsură. Nu-l confunda cu <b>legato-ul de expresie</b>, care unește înălțimi <i>diferite</i> și se cântă legat.</p>\n<h4>Triolete și sincope</h4>\n<p><b>Trioletul</b> așază trei note în durata a două — un „3” deasupra grupului. <b>Sincopa</b> pune accentul unde nu-l aștepți: pe contratimp, adesea o notă care începe între bătăi și ține peste următoarea. E esența ragtime-ului, a jazzului, a funk-ului și a muzicii pop.</p>\n<div data-staff=\"rh2b\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"beat:3t\">Simte trioletele</button></div>\n<h4>Măsuri compuse</h4>\n<p>În <span class=\"fm\">6/8</span>, <span class=\"fm\">9/8</span> și <span class=\"fm\">12/8</span> bătaia e o <b>pătrime cu punct</b> care se împarte în <b>trei</b> optimi: UNU-și-a DOI-și-a. Măsurile simple (2/4, 3/4, 4/4) împart fiecare bătaie în două.</p>\n<div data-staff=\"rh2c\"></div>\n<h4>Termeni de tempo</h4>\n<p><b>Largo</b> (foarte lent) · <b>Adagio</b> (lent) · <b>Andante</b> (în pas de mers) · <b>Moderato</b> · <b>Allegro</b> (repede, vioi) · <b>Presto</b> (foarte repede). Schimbări: <b>rit.</b>/<b>rall.</b> încetinești treptat, <b>accel.</b> accelerezi, <b>a tempo</b> revii la viteza inițială, <i>rubato</i> timp flexibil, care respiră.</p>\n<p class=\"learn-note\">Numără cu voce tare — „1-și-2-și”, „1-tri-o 2-tri-o” — în timp ce bați tactul. Rostirea subdiviziunii face ca sincopa să cadă exact unde trebuie.</p>"
     },
     "iv": {
       "t": "Intervalele",
-      "b": "\n<p>Un <b>interval</b> e distanța dintre două note, numărată în semitonuri. Orice melodie și orice acord sunt construite din intervale — învață să le auzi și poți scoate melodiile „din aer”.</p>\n<p>Fiecare interval are o mărime (secundă, terță, cvintă…) și o calitate (mare, mică, perfectă). Cântă-le pe toate de la Do:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:1\">2m · 1</button><button class=\"demo\" data-demo=\"iv:60:2\">2M · 2</button><button class=\"demo\" data-demo=\"iv:60:3\">3m · 3</button><button class=\"demo\" data-demo=\"iv:60:4\">3M · 4</button><button class=\"demo\" data-demo=\"iv:60:5\">4P · 5</button><button class=\"demo\" data-demo=\"iv:60:6\">Triton · 6</button><button class=\"demo\" data-demo=\"iv:60:7\">5P · 7</button><button class=\"demo\" data-demo=\"iv:60:8\">6m · 8</button><button class=\"demo\" data-demo=\"iv:60:9\">6M · 9</button><button class=\"demo\" data-demo=\"iv:60:10\">7m · 10</button><button class=\"demo\" data-demo=\"iv:60:11\">7M · 11</button><button class=\"demo\" data-demo=\"iv:60:12\">Octavă · 12</button></div>\n<div data-staff=\"iv1\"></div>\n<h4>Consonanță și disonanță</h4>\n<p>Octavele, cvintele, cvartele, terțele și sextele sună <b>stabil</b> (consonante). Secundele, septimele și tritonul sună <b>tensionat</b> (disonante) — cer rezolvare. Muzica respiră trecând între ele.</p>\n<p class=\"learn-note\">Cel mai rapid mod de a memora intervalele e să legi fiecare de o melodie cunoscută. Răsfoiește <a href=\"#\" data-go=\"songs\">melodiile pe intervale</a>, apoi <a href=\"#\" data-go=\"practice\" data-cat=\"interval\">exersează-le după ureche</a>.</p>"
+      "b": "\n<p>Un <b>interval</b> e distanța dintre două note, numărată în semitonuri. Orice melodie și orice acord sunt construite din intervale — învață să le recunoști după ureche și vei putea reproduce melodiile pe care le auzi.</p>\n<p>Fiecare interval are o mărime (secundă, terță, cvintă…) și o calitate (mare, mică, perfectă). Cântă-le pe toate de la Do:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:1\">2m · 1</button><button class=\"demo\" data-demo=\"iv:60:2\">2M · 2</button><button class=\"demo\" data-demo=\"iv:60:3\">3m · 3</button><button class=\"demo\" data-demo=\"iv:60:4\">3M · 4</button><button class=\"demo\" data-demo=\"iv:60:5\">4P · 5</button><button class=\"demo\" data-demo=\"iv:60:6\">Triton · 6</button><button class=\"demo\" data-demo=\"iv:60:7\">5P · 7</button><button class=\"demo\" data-demo=\"iv:60:8\">6m · 8</button><button class=\"demo\" data-demo=\"iv:60:9\">6M · 9</button><button class=\"demo\" data-demo=\"iv:60:10\">7m · 10</button><button class=\"demo\" data-demo=\"iv:60:11\">7M · 11</button><button class=\"demo\" data-demo=\"iv:60:12\">Octavă · 12</button></div>\n<div data-staff=\"iv1\"></div>\n<h4>Consonanță și disonanță</h4>\n<p>Octavele, cvintele, cvartele, terțele și sextele sună <b>stabil</b> (consonante). Secundele, septimele și tritonul sună <b>tensionat</b> (disonante) — cer rezolvare. Muzica respiră alternând între ele.</p>\n<p class=\"learn-note\">Cel mai rapid mod de a memora intervalele e să legi fiecare interval de o melodie cunoscută — o sextă mare deschide „My Bonnie”. Răsfoiește <a href=\"#\" data-go=\"songs\">melodiile pe intervale</a>, apoi <a href=\"#\" data-go=\"practice\" data-cat=\"interval\">exersează-le după ureche</a>.</p>"
     },
     "iv2": {
       "t": "Calitatea intervalelor, răsturnări și intervale compuse",
-      "b": "\n<p>Un interval are două nume: <b>numărul</b> (numeri treptele, cu ambele capete: Do până la Mi = Do-Re-Mi = terță) și <b>calitatea</b> (numeri semitonurile). Numărul vine din partitură, calitatea de pe claviatură.</p>\n<ul>\n<li>Intervalele <b>perfecte</b> — prima, cvarta, cvinta, octava. Mai mari cu un semiton → <b>mărite</b>; mai mici → <b>micșorate</b> (prima nu poate fi micșorată — coborârea notei de sus devine primă mărită descendentă).</li>\n<li>Intervalele <b>mari/mici</b> — secunda, terța, sexta, septima. Mare minus un semiton = mică; mică minus încă unul = micșorată; mare plus unul = mărită.</li>\n</ul>\n<p>Aceeași distanță pe claviatură poate avea două scrieri: Fa–Si e o <b>cvartă mărită</b>, Si–Fa o <b>cvintă micșorată</b> — ambele sunt <i>tritonul</i> de 6 semitonuri. Do–Mi♭ (terță mică) și Do–Re♯ (secundă mărită) sună identic, dar înseamnă lucruri diferite într-o tonalitate.</p>\n<div data-staff=\"iv2a\"></div>\n<h4>Răsturnarea — întoarce-l pe dos</h4>\n<p>Mută nota de jos cu o octavă mai sus și intervalul se răstoarnă. Numerele însumează mereu <b>9</b>, iar calitățile se schimbă: mare ↔ mică, mărită ↔ micșorată, perfectă rămâne perfectă. O terță mare (Do–Mi) devine sextă mică (Mi–Do).</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:4\">3M: Do–Mi</button><button class=\"demo\" data-demo=\"iv:64:8\">6m: Mi–Do</button><button class=\"demo\" data-demo=\"iv:60:7\">5P: Do–Sol</button><button class=\"demo\" data-demo=\"iv:67:5\">4P: Sol–Do</button></div>\n<h4>Intervale compuse</h4>\n<p>Intervalele mai mari decât octava sunt <b>compuse</b>: scazi 7 ca să afli intervalul simplu. Nona e o octavă + o secundă, decima o octavă + o terță. Numele acordurilor din jazz (9, 11, 13) folosesc aceste numere.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:14\">Nona: Do–Re'</button><button class=\"demo\" data-demo=\"iv:60:16\">Decima: Do–Mi'</button></div>\n<p class=\"learn-note\">Verificare rapidă pentru orice interval: numeri treptele pentru număr, apoi compari cu gama majoră a notei de jos — dacă nota de sus e în acea gamă, intervalul e mare sau perfect.</p>"
+      "b": "\n<p>Un interval are două nume: <b>numărul</b> (numeri treptele, inclusiv cele două capete: Do până la Mi = Do-Re-Mi = terță) și <b>calitatea</b> (numeri semitonurile). Numărul vine din partitură, calitatea de pe claviatură.</p>\n<ul>\n<li>Intervalele <b>perfecte</b> — prima, cvarta, cvinta, octava. Mai mari cu un semiton → <b>mărite</b>; mai mici → <b>micșorate</b> (prima nu poate fi micșorată — coborârea notei de sus produce o primă mărită descendentă).</li>\n<li>Intervalele <b>mari/mici</b> — secunda, terța, sexta, septima. Mare minus un semiton = mică; mică minus încă unul = micșorată; mare plus unul = mărită.</li>\n</ul>\n<p>Aceeași distanță pe claviatură poate avea două scrieri: Fa–Si e o <b>cvartă mărită</b>, Si–Fa o <b>cvintă micșorată</b> — ambele sunt <i>tritonul</i> de 6 semitonuri. Do–Mi♭ (terță mică) și Do–Re♯ (secundă mărită) sună identic, dar înseamnă lucruri diferite într-o tonalitate.</p>\n<div data-staff=\"iv2a\"></div>\n<h4>Răsturnarea — inversează notele</h4>\n<p>Mută nota de jos cu o octavă mai sus și intervalul se răstoarnă. Numerele însumează mereu <b>9</b>, iar calitățile se schimbă: mare ↔ mică, mărită ↔ micșorată, perfectă rămâne perfectă. O terță mare (Do–Mi) devine sextă mică (Mi–Do).</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:4\">3M: Do–Mi</button><button class=\"demo\" data-demo=\"iv:64:8\">6m: Mi–Do</button><button class=\"demo\" data-demo=\"iv:60:7\">5P: Do–Sol</button><button class=\"demo\" data-demo=\"iv:67:5\">4P: Sol–Do</button></div>\n<h4>Intervale compuse</h4>\n<p>Intervalele mai mari decât octava sunt <b>compuse</b>: scazi 7 ca să afli intervalul simplu. Nona e o octavă + o secundă, decima o octavă + o terță. Numele acordurilor din jazz (9, 11, 13) folosesc aceste numere.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"iv:60:14\">Nona: Do–Re'</button><button class=\"demo\" data-demo=\"iv:60:16\">Decima: Do–Mi'</button></div>\n<p class=\"learn-note\">Verificare rapidă pentru orice interval: numeri treptele pentru număr, apoi compari cu gama majoră a notei de jos — dacă nota de sus e în acea gamă, intervalul e mare sau perfect.</p>"
     },
     "sc": {
       "t": "Game și tonalități",
-      "b": "\n<p>O <b>gamă</b> e o scară de tonuri (T) și semitonuri (S). Tiparul contează — pornește-l de pe orice notă și obții aceeași culoare, doar mai sus sau mai jos. <b>Gama majoră</b> e sunetul lui „Do Re Mi”:</p>\n<p><span class=\"fm\">T · T · S · T · T · T · S</span></p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">Do major</button><button class=\"demo\" data-demo=\"sc:67:Major (Ionian)\">Sol major — aceeași formă</button></div>\n<p><b>Minorul natural</b> rearanjează aceiași pași pentru o culoare mai întunecată: <span class=\"fm\">T · S · T · T · S · T · T</span>. Fiecare gamă majoră ascunde una minoră cu exact aceleași note, pornind de pe treapta a 6-a — <b>La minor</b> e <i>relativa minoră</i> a lui Do major.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">La minor</button><button class=\"demo\" data-demo=\"sc:60:Major pentatonic\">Do pentatonic major</button><button class=\"demo\" data-demo=\"sc:60:Blues\">Do blues</button></div>\n<div data-widget=\"scale\"></div>\n<p><b>Regula degetului 4 în game:</b> la majorurile pe clape albe cu diezi (Do, Sol, Re, La, Mi), degetul <b>4</b> la mâna dreaptă cade o singură dată pe octavă, pe treapta a <b>7-a</b> (sensibila), iar la stânga pe treapta a <b>2-a</b> (sau a <b>4-a</b> în Fa major); în gamele cu bemoli, dreapta fixează degetul 4 pe <b>Si♭</b>.</p>\n<h4>Ce e o „tonalitate”?</h4>\n<p>Când spunem că o piesă e „în Do major”, gama Do major e casa ei: notele ei sună firesc, iar nota Do e <b>acasă</b>. Diezii sau bemolii gamei se scriu o singură dată, la începutul portativului — <b>armura</b>.</p>\n<p class=\"learn-note\">Pentatonicele renunță la cele două trepte „picante” (4 și 7) — cinci note care sună bine aproape în orice ordine; de aceea apar peste tot, de la folclor la solouri rock. <a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Exersează gamele →</a></p>"
+      "b": "\n<p>O <b>gamă</b> e o scară de tonuri (T) și semitonuri (S). Tiparul contează — pornește-l de pe orice notă și obții aceeași culoare, doar mai sus sau mai jos. <b>Gama majoră</b> sună ca „Do Re Mi”-ul pe care îl știi:</p>\n<p><span class=\"fm\">T · T · S · T · T · T · S</span></p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">Do major</button><button class=\"demo\" data-demo=\"sc:67:Major (Ionian)\">Sol major — aceeași formă</button></div>\n<p><b>Minorul natural</b> rearanjează aceiași pași pentru o culoare mai întunecată: <span class=\"fm\">T · S · T · T · S · T · T</span>. Fiecare gamă majoră ascunde una minoră cu exact aceleași note, pornind de pe treapta a 6-a — <b>La minor</b> e <i>relativa minoră</i> a lui Do major.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">La minor</button><button class=\"demo\" data-demo=\"sc:60:Major pentatonic\">Do pentatonică majoră</button><button class=\"demo\" data-demo=\"sc:60:Blues\">Do blues</button></div>\n<div data-widget=\"scale\"></div>\n<p><b>Reperul degetului 4 în game:</b> în gamele majore cu diezi (Do, Sol, Re, La, Mi), degetul <b>4</b> al mâinii drepte cade o singură dată pe octavă, pe treapta a <b>7-a</b> (sensibila), iar al mâinii stângi pe treapta a <b>2-a</b> (sau a <b>4-a</b> în Fa major); în gamele cu bemoli, mâna dreaptă pune degetul 4 pe <b>Si♭</b>.</p>\n<h4>Ce e o „tonalitate”?</h4>\n<p>Când spunem că o piesă e „în Do major”, înseamnă că gama Do major îi este baza: notele ei sună firesc, iar nota Do se simte ca <b>acasă</b>. Diezii sau bemolii gamei se scriu o singură dată, la începutul portativului — <b>armura</b>.</p>\n<p class=\"learn-note\">Pentatonicele renunță la cele două trepte „picante” (4 și 7) — cinci note care sună bine aproape în orice ordine; de aceea apar peste tot, de la folclor la solouri rock. <a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Exersează gamele →</a></p>"
     },
     "minor": {
       "t": "Gamele minore și treptele gamei",
-      "b": "\n<p>Fiecare treaptă a gamei are un nume și un rol. Învață numele o dată și poți vorbi despre orice tonalitate:</p>\n<p><span class=\"fm\">1 tonica</span><span class=\"fm\">2 supertonica</span><span class=\"fm\">3 mediantă</span><span class=\"fm\">4 subdominanta</span><span class=\"fm\">5 dominanta</span><span class=\"fm\">6 submediantă</span><span class=\"fm\">7 sensibila</span></p>\n<p><b>Sensibila</b> stă la un semiton sub tonică și trage în sus spre ea. Când treapta a 7-a e la un <i>ton</i> distanță (ca în minorul natural) se numește <b>subton</b> — și atracția dispare.</p>\n<h4>Trei feluri de minor</h4>\n<ul>\n<li><b>Minorul natural</b> <span class=\"fm\">T S T T S T T</span> — relativa minoră, aceleași note ca majora ei.</li>\n<li><b>Minorul armonic</b> — urci treapta a 7-a (Sol → Sol♯ în La minor). Acum V e acord major, cu sensibilă adevărată. Între 6 și 7 apare o <b>secundă mărită</b> exotică (T+S).</li>\n<li><b>Minorul melodic</b> — urci 6 <i>și</i> 7 la urcare, ca să netezești saltul; în stilul clasic cobori pe minorul natural.</li>\n</ul>\n<div data-staff=\"minor1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">La minor natural</button><button class=\"demo\" data-demo=\"sc:57:Harmonic minor\">La minor armonic</button><button class=\"demo\" data-demo=\"sc:57:Melodic minor\">La minor melodic</button></div>\n<h4>Relative și omonime</h4>\n<p>Tonalitățile <b>relative</b> au aceeași armură (Do major / La minor — tonica minoră e cu 3 semitonuri mai jos). Tonalitățile <b>omonime</b> au aceeași tonică (Do major / Do minor). Compozitorii împrumută liber între ele.</p>\n<p class=\"learn-note\">Construiește oricare dintre ele cu constructorul de game din <i>Game și tonalități</i>: pornește de la minorul natural, apoi mută ultimii pași.</p>"
+      "b": "\n<p>Fiecare treaptă a gamei are un nume și un rol. Învață numele o dată și poți vorbi despre orice tonalitate:</p>\n<p><span class=\"fm\">1 tonica</span><span class=\"fm\">2 supertonica</span><span class=\"fm\">3 medianta</span><span class=\"fm\">4 subdominanta</span><span class=\"fm\">5 dominanta</span><span class=\"fm\">6 submedianta</span><span class=\"fm\">7 sensibila</span></p>\n<p><b>Sensibila</b> stă la un semiton sub tonică și tinde să urce spre ea. Când treapta a 7-a e la un <i>ton</i> sub tonică (ca în minorul natural), se numește <b>subtonică</b> — și atracția dispare.</p>\n<h4>Trei feluri de minor</h4>\n<ul>\n<li><b>Minorul natural</b> <span class=\"fm\">T S T T S T T</span> — relativa minoră, cu aceleași note ca majora ei.</li>\n<li><b>Minorul armonic</b> — ridici treapta a 7-a cu un semiton (Sol → Sol♯ în La minor). Acum V devine acord major, cu sensibilă adevărată. Între 6 și 7 apare o <b>secundă mărită</b> exotică (T+S).</li>\n<li><b>Minorul melodic</b> — ridici treptele 6 <i>și</i> 7 la urcare, ca să netezești saltul; în stilul clasic, la coborâre revii la minorul natural.</li>\n</ul>\n<div data-staff=\"minor1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">La minor natural</button><button class=\"demo\" data-demo=\"sc:57:Harmonic minor\">La minor armonic</button><button class=\"demo\" data-demo=\"sc:57:Melodic minor\">La minor melodic</button></div>\n<h4>Relative și omonime</h4>\n<p>Tonalitățile <b>relative</b> au aceeași armură (Do major / La minor — tonica minoră e cu 3 semitonuri mai jos). Tonalitățile <b>omonime</b> au aceeași tonică (Do major / Do minor). Compozitorii împrumută liber dintr-una în alta.</p>\n<p class=\"learn-note\">Construiește oricare dintre ele cu constructorul de game din <i>Game și tonalități</i>: pornește de la minorul natural, apoi modifică ultimii pași.</p>"
     },
     "cof": {
       "t": "Cercul cvintelor",
-      "b": "\n<p>Așază cele 12 tonalități astfel încât fiecare pas să fie o <b>cvintă perfectă</b> și se închid într-un cerc: Do → Sol → Re → La… până înapoi la Do. Acesta e <b>cercul cvintelor</b> — harta de metrou a armoniei.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:48.55.62.69\">Do → Sol → Re → La</button></div>\n<div data-widget=\"cof\"></div>\n<p>De ce contează:</p>\n<ul>\n<li><b>Armurile și ordinea alterațiilor:</b> diezii urcă orar din cvintă în cvintă (<b>Fa♯ Do♯ Sol♯ Re♯ La♯ Mi♯ Si♯</b>); bemolii vin în ordine inversă, antiorar (<b>Si♭ Mi♭ La♭ Re♭ Sol♭ Do♭ Fa♭</b>). Cu cele trei suprapuneri enarmonice de jos (Si/Do♭, Fa♯/Sol♭, Do♯/Re♭), obținem toate cele <b>15 armuri — 30 de tonalități</b> (15 majore + 15 minore).</li>\n<li><b>Truc rapid de citire:</b> la diezi, <i>ultimul ♯ + un semiton</i> dă tonica majoră; la bemoli, <i>penultimul ♭</i> este tonica majoră (1♭ = Fa). Coboară 3 semitonuri pentru relativa minoră.</li>\n<li><b>Gamele diatonice vecine (majore sau minore naturale) au 6 din 7 note comune</b>. Minorul armonic și melodic alterează note și pot schimba acest număr; un pas este, în general, una dintre cele mai line schimbări de tonalitate.</li>\n<li><b>Mișcarea acordurilor prin cvinte sună inevitabil</b> — cadența V → I, ii–V–I din jazz și nesfârșitele progresii „în cerc” merg toate pe această roată.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:Circle of 5ths vi–ii–V–I\">Progresie în cerc: vi–ii–V–I</button></div>\n<p class=\"learn-note\">Cercul interactiv e în <a href=\"#\" data-go=\"explore\" data-extab=\"circle\">Explorează › Cercul cvintelor</a> — apasă orice tonalitate ca să-i auzi gama sau acordul, să vezi digitația pentru ambele mâini și să setezi cifrajul roman.</p>"
+      "b": "\n<p>Așază cele 12 tonalități astfel încât fiecare pas să fie o <b>cvintă perfectă</b> și se închid într-un cerc: Do → Sol → Re → La… până înapoi la Do. Acesta e <b>cercul cvintelor</b> — harta de metrou a armoniei.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:48.55.62.69\">Do → Sol → Re → La</button></div>\n<div data-widget=\"cof\"></div>\n<p>De ce contează:</p>\n<ul>\n<li><b>Armurile și ordinea alterațiilor:</b> diezii urcă orar din cvintă în cvintă (<b>Fa♯ Do♯ Sol♯ Re♯ La♯ Mi♯ Si♯</b>); bemolii vin în ordine inversă, antiorar (<b>Si♭ Mi♭ La♭ Re♭ Sol♭ Do♭ Fa♭</b>). Cu cele trei suprapuneri enarmonice de jos (Si/Do♭, Fa♯/Sol♭, Do♯/Re♭), obținem toate cele <b>15 armuri — 30 de tonalități</b> (15 majore + 15 minore).</li>\n<li><b>Truc rapid de citire:</b> la diezi, <i>ultimul ♯ + un semiton</i> dă tonica majoră; la bemoli, <i>penultimul ♭</i> este tonica majoră (1♭ = Fa). Coboară 3 semitonuri pentru relativa minoră.</li>\n<li><b>Gamele diatonice vecine (majore sau minore naturale) au 6 din 7 note comune</b>. Minorul armonic și cel melodic alterează unele note și pot schimba acest număr; trecerea cu un pas pe cerc este, în general, una dintre cele mai line schimbări de tonalitate.</li>\n<li><b>Mișcarea acordurilor prin cvinte sună inevitabil</b> — cadența V → I, ii–V–I din jazz și nesfârșitele progresii „în cerc” merg toate pe această roată.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:Circle of 5ths vi–ii–V–I\">Progresie în cerc: vi–ii–V–I</button></div>\n<p class=\"learn-note\">Cercul interactiv e în <a href=\"#\" data-go=\"explore\" data-extab=\"circle\">Explorează › Cercul cvintelor</a> — apasă orice tonalitate ca să-i auzi gama sau acordul, să vezi digitația pentru ambele mâini și să alegi tonalitatea pentru cifrajul roman.</p>"
     },
     "modes": {
       "t": "Modurile",
-      "b": "\n<p>Pornește tiparul gamei majore de pe altă treaptă și obții un <b>mod</b> — aceleași note cu altă „casă” și o culoare complet diferită. Două le știi deja: <b>ionianul</b> e gama majoră, <b>eolianul</b> e minorul natural.</p>\n<ul>\n<li><b>Doric</b> — minor cu sexta luminoasă; folk și jazz, „Scarborough Fair”.</li>\n<li><b>Frigic</b> — minor cu ♭2 întunecat; flamenco, muzică de film, metal.</li>\n<li><b>Lidic</b> — major cu ♯4 plutitor; vise și coloane sonore.</li>\n<li><b>Mixolidic</b> — major cu ♭7 relaxat; rock, blues, cimpoi.</li>\n<li><b>Locric</b> — construit pe ♭5, instabil; rar și colțuros.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Dorian\">Do doric</button><button class=\"demo\" data-demo=\"sc:60:Phrygian\">Do frigic</button><button class=\"demo\" data-demo=\"sc:60:Lydian\">Do lidic</button><button class=\"demo\" data-demo=\"sc:60:Mixolydian\">Do mixolidic</button><button class=\"demo\" data-demo=\"sc:60:Locrian\">Do locric</button></div>\n<p>Ascultă-le de pe aceeași fundamentală și culorile ies în evidență: mixolidic vs. major — doar treapta a 7-a diferă. Doric vs. minor — doar a 6-a.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">Do major (ionian)</button><button class=\"demo\" data-demo=\"sc:60:Aeolian (Natural minor)\">Do minor (eolian)</button></div>\n<p class=\"learn-note\"><a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Exersează modurile după ureche →</a></p>"
+      "b": "\n<p>Pornește tiparul gamei majore de pe altă treaptă și obții un <b>mod</b> — aceleași note cu altă „casă” și o culoare complet diferită. Pe două le știi deja: <b>ionianul</b> e gama majoră, <b>eolianul</b> e minorul natural.</p>\n<ul>\n<li><b>Doric</b> — minor cu sexta luminoasă; folk și jazz, „Scarborough Fair”.</li>\n<li><b>Frigic</b> — minor cu ♭2 întunecat; flamenco, muzica personajelor negative din filme, metal.</li>\n<li><b>Lidic</b> — major cu ♯4 plutitor; vise și coloane sonore.</li>\n<li><b>Mixolidic</b> — major cu ♭7 relaxat; rock, blues, cimpoi.</li>\n<li><b>Locric</b> — construit pe ♭5, instabil; rar și colțuros.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Dorian\">Do doric</button><button class=\"demo\" data-demo=\"sc:60:Phrygian\">Do frigic</button><button class=\"demo\" data-demo=\"sc:60:Lydian\">Do lidic</button><button class=\"demo\" data-demo=\"sc:60:Mixolydian\">Do mixolidic</button><button class=\"demo\" data-demo=\"sc:60:Locrian\">Do locric</button></div>\n<p>Ascultă-le de pe aceeași fundamentală și culorile ies în evidență: mixolidic vs. major — doar treapta a 7-a diferă. Doric vs. minor — doar a 6-a.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">Do major (ionian)</button><button class=\"demo\" data-demo=\"sc:60:Aeolian (Natural minor)\">Do minor (eolian)</button></div>\n<p class=\"learn-note\"><a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Exersează modurile după ureche →</a></p>"
     },
     "ch": {
       "t": "Acordurile",
-      "b": "\n<p>Un <b>acord</b> înseamnă trei sau mai multe note cântate împreună. Unitatea de bază e <b>trisonul</b>: fundamentală, terță și cvintă — construit sărind câte o notă din gamă. Cărămizile lui sunt două intervale suprapuse:</p>\n<ul>\n<li><b>Major</b> — 4 + 3 semitonuri · luminos, stabil</li>\n<li><b>Minor</b> — 3 + 4 · mai întunecat, melancolic</li>\n<li><b>Micșorat</b> — 3 + 3 · tensionat, instabil</li>\n<li><b>Mărit</b> — 4 + 4 · oniric</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj\">Do major</button><button class=\"demo\" data-demo=\"ch:60:m\">Do minor</button><button class=\"demo\" data-demo=\"ch:60:dim\">Do micșorat</button><button class=\"demo\" data-demo=\"ch:60:aug\">Do mărit</button></div>\n<h4>Dincolo de trison</h4>\n<p>Mai adaugă o terță și obții <b>acordurile de septimă</b> — sunetul jazzului, soulului și gospelului. Înlocuiește terța cu vecina ei și obții acordurile plutitoare <b>sus</b>.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Domaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">Do7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Dom7</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Dosus4</button></div>\n<h4>Răsturnări</h4>\n<p>Aceleași note în altă ordine rămân același acord. Pune Mi sau Sol la bas în Do major și ai o <b>răsturnare</b> — mai comod de cântat, aceeași identitate. Pe portativ se recunosc după siluetă: <b>poziția fundamentală</b> suprapune două terțe (3+3, cifraj clasic <i>5/3</i>); <b>răsturnarea 1</b> are cvarta sus (3+4, <i>6</i>); <b>răsturnarea a 2-a</b> are cvarta jos (4+3, <i>6/4</i>).</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ms:60.64.67\">Do — poziția de bază</button><button class=\"demo\" data-demo=\"ms:64.67.72\">Do/Mi — răsturnarea 1</button><button class=\"demo\" data-demo=\"ms:67.72.76\">Do/Sol — răsturnarea a 2-a</button></div>\n<div data-staff=\"ch_inv\"></div>\n<div data-widget=\"chord\"></div>\n<p class=\"learn-note\">Ține apăsat orice acord în <a href=\"#\" data-go=\"explore\">Explorează</a> și Étude îl numește pe loc — inclusiv răsturnările. <a href=\"#\" data-go=\"practice\" data-cat=\"chord\">Exersează acordurile →</a></p>"
+      "b": "\n<p>Un <b>acord</b> înseamnă trei sau mai multe note cântate împreună. Unitatea de bază e <b>trisonul</b>: fundamentală, terță și cvintă — construit sărind câte o notă din gamă. Cărămizile lui sunt două intervale suprapuse:</p>\n<ul>\n<li><b>Major</b> — 4 + 3 semitonuri · luminos, stabil</li>\n<li><b>Minor</b> — 3 + 4 · mai întunecat, melancolic</li>\n<li><b>Micșorat</b> — 3 + 3 · tensionat, instabil</li>\n<li><b>Mărit</b> — 4 + 4 · oniric</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj\">Do major</button><button class=\"demo\" data-demo=\"ch:60:m\">Do minor</button><button class=\"demo\" data-demo=\"ch:60:dim\">Do micșorat</button><button class=\"demo\" data-demo=\"ch:60:aug\">Do mărit</button></div>\n<h4>Dincolo de trison</h4>\n<p>Mai adaugă o terță și obții <b>acordurile de septimă</b> — sunetul jazzului, soulului și gospelului. Înlocuiește terța cu vecina ei și obții acordurile plutitoare <b>sus</b>.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Domaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">Do7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Dom7</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Dosus4</button></div>\n<h4>Răsturnări</h4>\n<p>Aceleași note în altă ordine rămân același acord. Pune Mi sau Sol la bas în Do major și ai o <b>răsturnare</b> — mai comod de cântat, aceeași identitate. Pe portativ se recunosc după siluetă: <b>poziția fundamentală</b> suprapune două terțe (3+3, cifraj clasic <i>5/3</i>); <b>prima răsturnare</b> are cvarta sus (3+4, <i>6</i>); <b>a doua răsturnare</b> are cvarta jos (4+3, <i>6/4</i>).</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ms:60.64.67\">Do — poziția fundamentală</button><button class=\"demo\" data-demo=\"ms:64.67.72\">Do/Mi — prima răsturnare</button><button class=\"demo\" data-demo=\"ms:67.72.76\">Do/Sol — a doua răsturnare</button></div>\n<div data-staff=\"ch_inv\"></div>\n<div data-widget=\"chord\"></div>\n<p class=\"learn-note\">Ține apăsat orice acord în <a href=\"#\" data-go=\"explore\">Explorează</a> și Étude îl numește pe loc — inclusiv răsturnările. <a href=\"#\" data-go=\"practice\" data-cat=\"chord\">Exersează acordurile →</a></p>"
     },
     "ch7": {
-      "t": "Acorduri de septimă, acorduri „de culoare” și acorduri cu bas",
-      "b": "\n<p>Suprapune o a patra notă — o septimă peste fundamentală — și acordul capătă culoare și direcție. Cinci acorduri de septimă acoperă aproape toată muzica:</p>\n<ul>\n<li><b>maj7</b> (trison major + septimă mare) — moale, bogat: acordurile I și IV în jazz și bossa.</li>\n<li><b>7</b> (trison major + septimă mică) — <b>septima de dominantă</b>, tensiune care cere rezolvare: V7.</li>\n<li><b>m7</b> (trison minor + septimă mică) — catifelat: ii7, vi7.</li>\n<li><b>m7♭5</b> (trison micșorat + septimă mică), „semimicșorat” ø — treapta ii în minor.</li>\n<li><b>dim7</b> (trison micșorat + septimă micșorată) — numai terțe mici, suspans maxim: vii°7 în minor.</li>\n</ul>\n<div data-staff=\"ch7a\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Domaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">Do7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Dom7</button><button class=\"demo\" data-demo=\"ch:60:m7♭5\">Dom7♭5</button><button class=\"demo\" data-demo=\"ch:59:dim7\">Sidim7</button></div>\n<h4>Acorduri „de culoare”</h4>\n<p><b>sus2 / sus4</b> înlocuiesc terța cu secunda sau cvarta — nici major, nici minor, deschis și plutitor. <b>6</b> adaugă sexta la un trison major (un final cald, de modă veche). <b>add9</b> adaugă nona <i>fără</i> septimă — sclipirea a nenumărate balade pop.</p>\n<div data-staff=\"ch7b\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:sus2\">Dosus2</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Dosus4</button><button class=\"demo\" data-demo=\"ch:60:6\">Do6</button><button class=\"demo\" data-demo=\"ch:60:add9\">Doadd9</button></div>\n<h4>Acorduri cu bas specificat</h4>\n<p><b>Do/Mi</b> înseamnă „acordul Do peste basul Mi”. Poate fi o răsturnare (Mi e în acord) sau un bas cu totul diferit, ca <b>Do/Si♭</b> sau <b>Fa/Sol</b> (o dominantă moale). Ele lasă basul să meargă lin: Do – Do/Si – Lam – Lam/Sol – Fa.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|47.64.67.72|45.64.69.72|43.64.69.72|41.65.69.72\">Do – Do/Si – Lam – Lam/Sol – Fa</button></div>\n<p><b>Cifrajul clasic pentru răsturnările acordului de septimă:</b> stare directă = <b>7</b> (Do7), răsturnarea 1 = <b>6/5</b> (Do7/Mi), răsturnarea a 2-a = <b>4/3</b> (Do7/Sol), răsturnarea a 3-a = <b>2</b> (Do7/Si♭, septima în bas coboară treptat).</p>\n<p class=\"learn-note\">Încearcă fiecare calitate și fiecare bas cu constructorul de acorduri din <i>Acordurile</i>. Lead sheet-urile scriu exact aceste simboluri deasupra melodiei.</p>"
+      "t": "Acorduri de septimă, acorduri „de culoare” și acorduri cu bas specificat",
+      "b": "\n<p>Suprapune o a patra notă — o septimă peste fundamentală — și acordul capătă culoare și direcție. Cinci acorduri de septimă acoperă aproape toată muzica:</p>\n<ul>\n<li><b>maj7</b> (trison major + septimă mare) — moale, bogat: acordurile I și IV în jazz și bossa.</li>\n<li><b>7</b> (trison major + septimă mică) — <b>septima de dominantă</b>, tensiune care cere rezolvare: V7.</li>\n<li><b>m7</b> (trison minor + septimă mică) — catifelat: ii7, vi7.</li>\n<li><b>m7♭5</b> (trison micșorat + septimă mică), „semimicșorat” ø — treapta ii în minor.</li>\n<li><b>dim7</b> (trison micșorat + septimă micșorată) — numai terțe mici, suspans maxim: vii°7 în minor.</li>\n</ul>\n<div data-staff=\"ch7a\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:maj7\">Domaj7</button><button class=\"demo\" data-demo=\"ch:60:7\">Do7</button><button class=\"demo\" data-demo=\"ch:60:m7\">Dom7</button><button class=\"demo\" data-demo=\"ch:60:m7♭5\">Dom7♭5</button><button class=\"demo\" data-demo=\"ch:59:dim7\">Sidim7</button></div>\n<h4>Acorduri „de culoare”</h4>\n<p><b>sus2 / sus4</b> înlocuiesc terța cu secunda sau cvarta — nici majore, nici minore, deschise și plutitoare. <b>6</b> adaugă sexta la un trison major (un final cald, de modă veche). <b>add9</b> adaugă nona <i>fără</i> septimă — sclipirea din nenumărate balade pop.</p>\n<div data-staff=\"ch7b\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"ch:60:sus2\">Dosus2</button><button class=\"demo\" data-demo=\"ch:60:sus4\">Dosus4</button><button class=\"demo\" data-demo=\"ch:60:6\">Do6</button><button class=\"demo\" data-demo=\"ch:60:add9\">Doadd9</button></div>\n<h4>Acorduri cu bas specificat</h4>\n<p><b>Do/Mi</b> înseamnă „acordul Do peste basul Mi”. Poate fi o răsturnare (Mi e în acord) sau un bas cu totul diferit, ca <b>Do/Si♭</b> sau <b>Fa/Sol</b> (o dominantă moale). Ele permit basului să se miște lin: Do – Do/Si – Lam – Lam/Sol – Fa.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|47.64.67.72|45.64.69.72|43.64.69.72|41.65.69.72\">Do – Do/Si – Lam – Lam/Sol – Fa</button></div>\n<p><b>Cifrajul clasic pentru răsturnările acordului de septimă:</b> poziția fundamentală = <b>7</b> (Do7), prima răsturnare = <b>6/5</b> (Do7/Mi), a doua răsturnare = <b>4/3</b> (Do7/Sol), a treia răsturnare = <b>2</b> (Do7/Si♭, septima din bas rezolvă coborând cu o treaptă).</p>\n<p class=\"learn-note\">Încearcă fiecare calitate și fiecare bas cu constructorul de acorduri din <i>Acordurile</i>. Partiturile de tip lead sheet scriu exact aceste simboluri deasupra melodiei.</p>"
     },
     "pr": {
       "t": "Progresii și cifrajul roman",
-      "b": "\n<p>Construiește un trison pe fiecare treaptă a gamei majore, doar cu notele gamei, și obții <b>acordurile diatonice</b> — paleta unei tonalități. Le notăm cu cifre romane ca tiparul să meargă în orice tonalitate: majusculele = major, minusculele = minor, ° = micșorat.</p>\n<p><span class=\"fm\">I</span><span class=\"fm\">ii</span><span class=\"fm\">iii</span><span class=\"fm\">IV</span><span class=\"fm\">V</span><span class=\"fm\">vi</span><span class=\"fm\">vii°</span></p>\n<h4>Acordurile au roluri</h4>\n<ul>\n<li><b>Acasă (tonică):</b> I și vi — odihnă, sosire.</li>\n<li><b>Plecare (subdominantă):</b> IV și ii — mișcare, elan.</li>\n<li><b>Tensiune (dominantă):</b> V și vii° — trag puternic înapoi spre I. Mișcarea V→I e <b>cadența</b>, punctul de la finalul frazei muzicale.</li>\n</ul>\n<p>Observă <b>simetria de cvintă față de tonică</b>: <b>IV</b> stă o cvintă <i>sub</i> I (Fa←Do), iar <b>V</b> stă o cvintă <i>deasupra</i> lui I (Do→Sol). În plus, <b>I</b> împarte două note comune cu vecinii la terță <b>vi</b> și <b>iii</b> — de aceea <i>vi</i> funcționează firesc ca tonică blândă sau țintă a cadenței întrerupte (V→vi).</p>\n<p>O <b>progresie</b> e o buclă prin aceste roluri. Câteva dintre ele alimentează majoritatea pieselor pe care le știi:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:I–IV–V\">I–IV–V</button><button class=\"demo\" data-demo=\"pr:0:I–V–vi–IV (pop)\">I–V–vi–IV (pop)</button><button class=\"demo\" data-demo=\"pr:0:ii–V–I (jazz)\">ii–V–I (jazz)</button><button class=\"demo\" data-demo=\"blues:0\">Blues de 12 măsuri</button></div>\n<div data-bars=\"blues\"></div>\n<div data-staff=\"pr1\"></div>\n<p class=\"learn-note\">Pune-le în buclă cu tipare de mâna stângă în <a href=\"#\" data-go=\"accompany\">Acompaniază</a>, sau <a href=\"#\" data-go=\"practice\" data-cat=\"prog\">exersează-le →</a></p>"
+      "b": "\n<p>Construiește un trison pe fiecare treaptă a gamei majore, doar cu notele gamei, și obții <b>acordurile diatonice</b> — paleta unei tonalități. Le notăm cu cifre romane ca tiparul să meargă în orice tonalitate: majusculele = major, minusculele = minor, ° = micșorat.</p>\n<p><span class=\"fm\">I</span><span class=\"fm\">ii</span><span class=\"fm\">iii</span><span class=\"fm\">IV</span><span class=\"fm\">V</span><span class=\"fm\">vi</span><span class=\"fm\">vii°</span></p>\n<h4>Acordurile au roluri</h4>\n<ul>\n<li><b>Acasă (tonică):</b> I și vi — odihnă, sosire.</li>\n<li><b>Plecare (subdominantă):</b> IV și ii — mișcare, elan.</li>\n<li><b>Tensiune (dominantă):</b> V și vii° — trag puternic înapoi spre I. Mișcarea V→I e <b>cadența</b>, punctul de la finalul frazei muzicale.</li>\n</ul>\n<p>Observă <b>simetria de cvintă față de tonică</b>: <b>IV</b> stă o cvintă <i>sub</i> I (Fa←Do), iar <b>V</b> stă o cvintă <i>deasupra</i> lui I (Do→Sol). În plus, <b>I</b> are două note comune cu acordurile aflate la terță de el, <b>vi</b> și <b>iii</b> — de aceea <i>vi</i> funcționează firesc ca tonică blândă sau țintă a cadenței întrerupte (V→vi).</p>\n<p>O <b>progresie</b> e o buclă prin aceste roluri. Câteva dintre ele stau la baza majorității pieselor pe care le știi:</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"pr:0:I–IV–V\">I–IV–V</button><button class=\"demo\" data-demo=\"pr:0:I–V–vi–IV (pop)\">I–V–vi–IV (pop)</button><button class=\"demo\" data-demo=\"pr:0:ii–V–I (jazz)\">ii–V–I (jazz)</button><button class=\"demo\" data-demo=\"blues:0\">Blues de 12 măsuri</button></div>\n<div data-bars=\"blues\"></div>\n<div data-staff=\"pr1\"></div>\n<p class=\"learn-note\">Cântă-le în buclă cu tipare pentru mâna stângă în <a href=\"#\" data-go=\"accompany\">Acompaniază</a>, sau <a href=\"#\" data-go=\"practice\" data-cat=\"prog\">exersează-le →</a></p>"
     },
     "cad": {
       "t": "Cadențe — punctuația muzicală",
-      "b": "\n<p>O <b>cadență</b> e mișcarea de acorduri care încheie o frază. Ca punctuația, unele închid propoziția, altele o lasă suspendată:</p>\n<ul>\n<li><b>Autentică perfectă (CAP)</b> — V(7) → I, ambele în poziție directă, melodia pe tonică. Punct.</li>\n<li><b>Autentică imperfectă (CAI)</b> — V → I mai slab: o răsturnare, sau melodia se oprește pe 3 ori 5. Punct și virgulă.</li>\n<li><b>Semicadența (SC)</b> — orice acord → V. Virgulă sau semn de întrebare: „va urma”.</li>\n<li><b>Plagală (CP)</b> — IV → I, finalul „Amin” din imnuri.</li>\n<li><b>Evitată / întreruptă (CE)</b> — V → vi. Aștepți „acasă” și primești o surpriză; fraza trebuie să continue.</li>\n</ul>\n<div data-staff=\"cad1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:43.62.67.71|48.64.67.72\">CAP: V → I</button><button class=\"demo\" data-demo=\"vc:48.64.67.72|43.62.67.71\">SC: I → V</button><button class=\"demo\" data-demo=\"vc:41.65.69.72|48.64.67.72\">Plagală: IV → I</button><button class=\"demo\" data-demo=\"vc:43.62.67.71|45.64.69.72\">Evitată: V → vi</button></div>\n<h4>Găsește-le în muzica reală</h4>\n<p>Menuetul în Sol își încheie prima jumătate cu o semicadență și a doua cu o cadență autentică perfectă — deschide Piese ca să vezi cifrajul roman sub fiecare măsură.</p>\n<div class=\"demo-row\"><button type=\"button\" class=\"btn ghost sm\" data-an=\"minuet\">Vezi în Piese: Menuet în Sol →</button></div>\n<p class=\"learn-note\">Ascultă cadențele în orice cântec: fredonează ultimul acord al fiecărui vers. Sună încheiat (autentică), suspendat (semicadență) sau surprinzător (evitată)?</p>"
+      "b": "\n<p>O <b>cadență</b> e mișcarea de acorduri care încheie o frază. La fel ca semnele de punctuație, unele închid propoziția, altele o lasă suspendată:</p>\n<ul>\n<li><b>Autentică perfectă (CAP)</b> — V(7) → I, ambele în poziție fundamentală, melodia pe tonică. Punct.</li>\n<li><b>Autentică imperfectă (CAI)</b> — V → I, dar mai slabă: o răsturnare, sau melodia se oprește pe 3 ori 5. Punct și virgulă.</li>\n<li><b>Semicadența (SC)</b> — orice acord → V. Virgulă sau semn de întrebare: „va urma”.</li>\n<li><b>Plagală (CP)</b> — IV → I, finalul „Amin” din imnuri.</li>\n<li><b>Întreruptă / evitată (CI)</b> — V → vi. Aștepți „acasă” și primești o surpriză; fraza trebuie să continue.</li>\n</ul>\n<div data-staff=\"cad1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:43.62.67.71|48.64.67.72\">CAP: V → I</button><button class=\"demo\" data-demo=\"vc:48.64.67.72|43.62.67.71\">SC: I → V</button><button class=\"demo\" data-demo=\"vc:41.65.69.72|48.64.67.72\">Plagală: IV → I</button><button class=\"demo\" data-demo=\"vc:43.62.67.71|45.64.69.72\">Întreruptă: V → vi</button></div>\n<h4>Găsește-le în muzica reală</h4>\n<p>Menuetul în Sol își încheie prima jumătate cu o semicadență și a doua cu o cadență autentică perfectă — deschide Piese ca să vezi cifrajul roman sub fiecare măsură.</p>\n<div class=\"demo-row\"><button type=\"button\" class=\"btn ghost sm\" data-an=\"minuet\">Vezi în Piese: Menuet în Sol →</button></div>\n<p class=\"learn-note\">Urmărește cadențele în orice cântec: fredonează ultimul acord al fiecărui vers. Sună încheiat (autentică), suspendat (semicadență) sau surprinzător (întreruptă)?</p>"
     },
     "minorh": {
       "t": "Armonia în tonalitățile minore",
-      "b": "\n<p>Construiește trisonuri pe minorul natural și obții <span class=\"fm\">i</span><span class=\"fm\">ii°</span><span class=\"fm\">III</span><span class=\"fm\">iv</span><span class=\"fm\">v</span><span class=\"fm\">VI</span><span class=\"fm\">VII</span>. Dar <b>v</b> minor nu are sensibilă, așa că aproape mereu se împrumută treapta a 7-a urcată din <b>minorul armonic</b> — dominanta devine majoră: <b>V</b> (Mi major în La minor), iar vii° își recapătă atracția.</p>\n<div data-staff=\"minh1\"></div>\n<h4>Progresii minore frecvente</h4>\n<ul>\n<li><b>i – iv – V – i</b> — coloana vertebrală clasică.</li>\n<li><b>i – VI – III – VII</b> — bucla epică din pop și film (Lam – Fa – Do – Sol).</li>\n<li><b>i – VII – VI – V</b> — „cadența andaluză”, o coborâre treaptă cu treaptă, de la flamenco la rock.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:45.60.64.69|50.62.65.69|52.59.64.68|45.60.64.69\">i – iv – V – i</button><button class=\"demo\" data-demo=\"vc:45.60.64.69|41.60.65.69|48.60.64.67|43.59.62.67\">i – VI – III – VII</button><button class=\"demo\" data-demo=\"vc:45.60.64.69|43.59.62.67|41.57.60.65|40.56.59.64\">Andaluză: i – VII – VI – V</button></div>\n<h4>Für Elise</h4>\n<p>Începutul celebru al lui Beethoven e La minor curat: mâna dreaptă oscilează între <b>i</b> (La–Do–Mi) și <b>V</b> (Mi–Sol♯–Si) — ascultă Sol♯, sensibila împrumutată.</p>\n<div data-staff=\"elise1\"></div>\n<div class=\"demo-row\"><button type=\"button\" class=\"btn ghost sm\" data-an=\"elise\">Vezi în Piese: Für Elise →</button></div>\n<p class=\"learn-note\">În minor scrie cifrele romane cu minuscule pentru acordurile minore (i, iv) și majuscule pentru cele majore (III, V, VI, VII) — mărimea literei îți arată pe loc notele împrumutate.</p>"
+      "b": "\n<p>Construiește trisonuri pe treptele minorului natural și obții <span class=\"fm\">i</span><span class=\"fm\">ii°</span><span class=\"fm\">III</span><span class=\"fm\">iv</span><span class=\"fm\">v</span><span class=\"fm\">VI</span><span class=\"fm\">VII</span>. Dar acordul <b>v</b> minor nu are sensibilă, așa că aproape mereu se împrumută treapta a 7-a ridicată din <b>minorul armonic</b> — dominanta devine majoră: <b>V</b> (Mi major în La minor), iar vii° își recapătă atracția.</p>\n<div data-staff=\"minh1\"></div>\n<h4>Progresii minore frecvente</h4>\n<ul>\n<li><b>i – iv – V – i</b> — coloana vertebrală clasică.</li>\n<li><b>i – VI – III – VII</b> — bucla epică din pop și film (Lam – Fa – Do – Sol).</li>\n<li><b>i – VII – VI – V</b> — „cadența andaluză”, o coborâre treaptă cu treaptă, auzită de la flamenco la rock.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:45.60.64.69|50.62.65.69|52.59.64.68|45.60.64.69\">i – iv – V – i</button><button class=\"demo\" data-demo=\"vc:45.60.64.69|41.60.65.69|48.60.64.67|43.59.62.67\">i – VI – III – VII</button><button class=\"demo\" data-demo=\"vc:45.60.64.69|43.59.62.67|41.57.60.65|40.56.59.64\">Andaluză: i – VII – VI – V</button></div>\n<h4>Für Elise</h4>\n<p>Începutul celebru al lui Beethoven e scris în întregime în La minor: mâna dreaptă oscilează între <b>i</b> (La–Do–Mi) și <b>V</b> (Mi–Sol♯–Si) — ascultă Sol♯, sensibila împrumutată.</p>\n<div data-staff=\"elise1\"></div>\n<div class=\"demo-row\"><button type=\"button\" class=\"btn ghost sm\" data-an=\"elise\">Vezi în Piese: Für Elise →</button></div>\n<p class=\"learn-note\">În minor scrie cifrele romane cu minuscule pentru acordurile minore (i, iv) și majuscule pentru cele majore (III, V, VI, VII) — mărimea literei îți arată pe loc notele împrumutate.</p>"
     },
     "nct": {
       "t": "Note străine de acord",
-      "b": "\n<p>Melodiile nu folosesc doar note din acord. Notele care se ciocnesc o clipă cu armonia — <b>notele străine</b> — creează mișcare și expresie. Se numesc după cum sunt abordate și părăsite:</p>\n<ul>\n<li><b>Notă de trecere (T)</b> — umple golul dintre două note ale acordului, treptat, într-o singură direcție.</li>\n<li><b>Broderie (B)</b> — pleacă treptat de pe o notă a acordului și revine pe aceeași notă.</li>\n<li><b>Întârziere (Î)</b> — o notă a acordului e ținută (legată) în acordul următor, se ciocnește, apoi rezolvă treptat în jos: clasicul 4–3.</li>\n<li><b>Apogiatură (Ap)</b> — sare pe o disonanță pe timp tare, apoi rezolvă treptat. „Suspinul”.</li>\n<li><b>Anticipație (A)</b> — sosește devreme: nota acordului următor sună chiar înaintea lui.</li>\n</ul>\n<div data-staff=\"nct1\"></div>\n<h4>În Für Elise</h4>\n<p>Începutul <b>Mi–Re♯–Mi</b> e o broderie inferioară: Re♯ nu e în armonie, doar îl ornează pe Mi. Caută etichetele de note străine în vizualizarea de analiză.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:76.75.76.75.76\">Broderia Mi–Re♯–Mi</button><button type=\"button\" class=\"btn ghost sm\" data-an=\"elise\">Vezi în Piese: Für Elise →</button></div>\n<p class=\"learn-note\">Ca să analizezi o notă din melodie: e în acord? Dacă nu, uită-te la vecini — cum a ajuns (treaptă sau salt) și unde merge?</p>"
+      "b": "\n<p>Melodiile nu folosesc doar note din acord. Notele care se ciocnesc o clipă cu armonia — <b>notele străine</b> — creează mișcare și expresie. Își primesc numele după felul în care se ajunge la ele și cum sunt părăsite:</p>\n<ul>\n<li><b>Notă de trecere (T)</b> — umple golul dintre două note ale acordului prin mers treptat, într-o singură direcție.</li>\n<li><b>Broderie (B)</b> — pleacă cu o treaptă de pe o notă a acordului și revine pe aceeași notă.</li>\n<li><b>Întârziere (Î)</b> — o notă a acordului e ținută (legată) în acordul următor, se ciocnește, apoi rezolvă coborând cu o treaptă: clasicul 4–3.</li>\n<li><b>Apogiatură (Ap)</b> — sare pe o disonanță pe timp tare, apoi rezolvă prin mers treptat. „Suspinul”.</li>\n<li><b>Anticipație (A)</b> — sosește devreme: nota acordului următor sună chiar înaintea lui.</li>\n</ul>\n<div data-staff=\"nct1\"></div>\n<h4>În Für Elise</h4>\n<p>Începutul <b>Mi–Re♯–Mi</b> e o broderie inferioară: Re♯ nu e în armonie, doar îl ornează pe Mi. Caută etichetele de note străine în modul de analiză.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"run:76.75.76.75.76\">Broderia Mi–Re♯–Mi</button><button type=\"button\" class=\"btn ghost sm\" data-an=\"elise\">Vezi în Piese: Für Elise →</button></div>\n<p class=\"learn-note\">Ca să analizezi o notă din melodie: e în acord? Dacă nu, uită-te la notele vecine — cum s-a ajuns la ea (prin treaptă sau prin salt) și unde merge mai departe?</p>"
     },
     "secdom": {
       "t": "Dominante secundare, modulație și conducerea vocilor",
-      "b": "\n<p>Orice acord major sau minor dintr-o tonalitate își poate primi <b>propria dominantă</b>. În Do major, V-ul lui Sol e Re major (Re–Fa♯–La): scriem <b>V/V</b>, „dominanta dominantei”. Fa♯ împrumutat devine o sensibilă temporară care trage spre Sol — un moment de culoare fără să părăsești tonalitatea.</p>\n<div data-staff=\"sd1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|50.66.69.72|43.62.67.71|48.64.67.72\">I – V/V – V – I</button><button class=\"demo\" data-demo=\"vc:48.64.67.72|52.64.68.71|45.64.69.72|41.65.69.72\">I – V/vi – vi – IV</button></div>\n<h4>Modulația</h4>\n<p>Când noua tonică se instalează — confirmată de o cadență în noua tonalitate — ai <b>modulat</b>. Drumul cel mai lin trece printr-un <b>acord-pivot</b> comun ambelor tonalități: Lam e vi în Do și ii în Sol, deci Do – Lam – Re7 – Sol alunecă în Sol major. Majoritatea pieselor clasice modulează la dominantă (în major) sau la relativa majoră (în minor) și revin acasă la final.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|45.64.69.72|50.66.69.72|43.62.67.71|38.66.69.72|43.62.67.71\">Do → Sol prin pivotul Lam</button></div>\n<h4>Conducerea vocilor</h4>\n<p>Gândește fiecare acord ca pe 3–4 cântăreți. O conducere bună a vocilor mișcă fiecare voce cât mai puțin:</p>\n<ul>\n<li>Păstrează <b>notele comune</b> în aceeași voce; mută-le pe celelalte treptat.</li>\n<li>Rezolvă notele cu tendință: sensibila (7) urcă la 1; septima acordului coboară treptat.</li>\n<li>Evită <b>cvintele și octavele paralele</b> între două voci — fac vocile să se contopească.</li>\n<li>Basul poate sări; vocile de sus preferă treptele.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.60.64.67|41.60.65.69|43.59.62.67|48.60.64.67\">Lin: I–IV–V–I</button><button class=\"demo\" data-demo=\"vc:48.60.64.67|53.65.69.72|55.67.71.74|48.60.64.67\">Sărit: aceleași acorduri, toate în poziție directă</button></div>\n<p class=\"learn-note\">La pian, conducerea vocilor e și un sfat de tehnică: răsturnările îți țin mâna pe loc. Compară cele două demonstrații — aceleași acorduri, efort foarte diferit.</p>"
+      "b": "\n<p>Orice acord major sau minor dintr-o tonalitate poate avea <b>propria dominantă</b>. În Do major, dominanta lui Sol e Re major (Re–Fa♯–La): scriem <b>V/V</b>, „dominanta dominantei”. Fa♯ împrumutat funcționează ca sensibilă temporară care tinde spre Sol — un moment de culoare fără să părăsești tonalitatea.</p>\n<div data-staff=\"sd1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|50.66.69.72|43.62.67.71|48.64.67.72\">I – V/V – V – I</button><button class=\"demo\" data-demo=\"vc:48.64.67.72|52.64.68.71|45.64.69.72|41.65.69.72\">I – V/vi – vi – IV</button></div>\n<h4>Modulația</h4>\n<p>Când noua tonică se instalează — confirmată de o cadență în noua tonalitate — ai <b>modulat</b>. Drumul cel mai lin trece printr-un <b>acord-pivot</b> comun ambelor tonalități: Lam e vi în Do și ii în Sol, deci Do – Lam – Re7 – Sol alunecă în Sol major. Majoritatea pieselor clasice în major modulează la dominantă, iar cele în minor la relativa majoră, și revin acasă la final.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.64.67.72|45.64.69.72|50.66.69.72|43.62.67.71|38.66.69.72|43.62.67.71\">Do → Sol prin pivotul Lam</button></div>\n<h4>Conducerea vocilor</h4>\n<p>Gândește-te la fiecare acord ca la 3–4 cântăreți. O conducere bună a vocilor mișcă fiecare voce cât mai puțin:</p>\n<ul>\n<li>Păstrează <b>notele comune</b> în aceeași voce; mută-le pe celelalte prin mers treptat.</li>\n<li>Rezolvă notele cu tendință de rezolvare: sensibila (7) urcă la 1; septima acordului coboară cu o treaptă.</li>\n<li>Evită <b>cvintele și octavele paralele</b> între două voci — fac vocile să se contopească.</li>\n<li>Basul poate sări; vocile de sus preferă treptele.</li>\n</ul>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"vc:48.60.64.67|41.60.65.69|43.59.62.67|48.60.64.67\">Lin: I–IV–V–I</button><button class=\"demo\" data-demo=\"vc:48.60.64.67|53.65.69.72|55.67.71.74|48.60.64.67\">Cu salturi: aceleași acorduri, toate în poziție fundamentală</button></div>\n<p class=\"learn-note\">La pian, conducerea vocilor e și un sfat de tehnică: răsturnările îți țin mâna pe loc. Compară cele două demonstrații — aceleași acorduri, efort foarte diferit.</p>"
     },
     "form": {
       "t": "Forma: motive, fraze și secțiuni",
-      "b": "\n<p>Muzica se construiește ca limbajul: ideile mici formează propoziții, propozițiile formează paragrafe.</p>\n<ul>\n<li><b>Motivul</b> — cea mai mică idee recognoscibilă, câteva note (Simfonia a 5-a de Beethoven: scurt-scurt-scurt-lung). Revine transpus și variat.</li>\n<li><b>Fraza</b> — o propoziție muzicală, de obicei 4 măsuri, încheiată cu o cadență.</li>\n<li><b>Perioada</b> — două fraze ca întrebare și răspuns: <b>antecedentul</b> se termină deschis (semicadență), <b>consecventul</b> începe la fel și se încheie închis (cadență autentică).</li>\n</ul>\n<div data-staff=\"form1\"></div>\n<h4>Forme mai mari</h4>\n<p>Notează secțiunile cu litere; o secțiune repetată își păstrează litera, una variată primește un apostrof (A′).</p>\n<ul>\n<li><b>Bipartită (AB)</b> — două jumătăți, adesea repetate. Tipică dansurilor baroce, ca Menuetul în Sol.</li>\n<li><b>Tripartită (ABA)</b> — expunere, contrast, revenire. Menuet + Trio + Menuet; multe cântece și nocturne.</li>\n<li><b>Rondo (ABACA…)</b> — un refren care revine între episoade; Für Elise e un mic rondo (A B A C A).</li>\n<li><b>Strofă–refren</b> — versiunea pop a aceleiași idei, adesea cu intro, punte și final.</li>\n</ul>\n<div class=\"demo-row\"><button type=\"button\" class=\"btn ghost sm\" data-an=\"minuet\">Vezi în Piese: Menuet în Sol →</button></div>\n<p class=\"learn-note\">Când înveți o piesă, marchează mai întâi secțiunile. Să știi că măsurile 9–16 sunt doar A din nou îți poate înjumătăți timpul de studiu.</p>"
+      "b": "\n<p>Muzica se construiește ca limbajul: ideile mici formează propoziții, propozițiile formează paragrafe.</p>\n<ul>\n<li><b>Motivul</b> — cea mai mică idee recognoscibilă, câteva note (Simfonia a 5-a de Beethoven: scurt-scurt-scurt-lung). Revine transpus și variat.</li>\n<li><b>Fraza</b> — o propoziție muzicală, de obicei 4 măsuri, încheiată cu o cadență.</li>\n<li><b>Perioada</b> — două fraze ca întrebare și răspuns: <b>antecedentul</b> rămâne deschis (semicadență), <b>consecventul</b> începe la fel și se încheie concluziv (cadență autentică).</li>\n</ul>\n<div data-staff=\"form1\"></div>\n<h4>Forme mai mari</h4>\n<p>Notează secțiunile cu litere; o secțiune repetată își păstrează litera, una variată primește un apostrof (A′).</p>\n<ul>\n<li><b>Bipartită (AB)</b> — două jumătăți, adesea repetate. Tipică dansurilor baroce, ca Menuetul în Sol.</li>\n<li><b>Tripartită (ABA)</b> — expunere, contrast, revenire. Menuet + Trio + Menuet; multe cântece și nocturne.</li>\n<li><b>Rondo (ABACA…)</b> — un refren care revine între episoade; Für Elise e un mic rondo (A B A C A).</li>\n<li><b>Strofă–refren</b> — versiunea pop a aceleiași idei, adesea cu intro, punte și final.</li>\n</ul>\n<div class=\"demo-row\"><button type=\"button\" class=\"btn ghost sm\" data-an=\"minuet\">Vezi în Piese: Menuet în Sol →</button></div>\n<p class=\"learn-note\">Când înveți o piesă, marchează mai întâi secțiunile. Dacă știi că măsurile 9–16 repetă doar secțiunea A, îți poți înjumătăți timpul de studiu.</p>"
     },
     "accomp": {
       "t": "Tipare de acompaniament și lead sheet-uri",
-      "b": "\n<p>Un <b>lead sheet</b> îți dă doar melodia și simbolurile acordurilor (Do, Lam7, Sol/Si…). Ca să devină muzică de pian, alegi un <b>tipar de mâna stângă</b> — aceleași acorduri pot suna a vals, a baladă sau a marș.</p>\n<ul>\n<li><b>Acorduri bloc</b> — tot acordul pe timp; cel mai simplu, cel mai puternic.</li>\n<li><b>Acord frânt / arpegiu</b> — notele acordului una după alta; curgător.</li>\n<li><b>Basul Alberti</b> — jos–sus–mijloc–sus (Do–Sol–Mi–Sol): sunetul lui Mozart și Clementi.</li>\n<li><b>Vals</b> — bas pe 1, acord pe 2 și 3. <b>Boom-chick</b> — bas pe 1 și 3, acord pe 2 și 4 (ragtime, stride, country).</li>\n<li><b>Baladă pop</b> — bas + un acord care se desfășoară lent, cu pedala schimbată la fiecare acord.</li>\n</ul>\n<div data-staff=\"acc1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"acc:alberti\">Alberti</button><button class=\"demo\" data-demo=\"acc:waltz\">Vals</button><button class=\"demo\" data-demo=\"acc:boomchick\">Boom-chick</button><button class=\"demo\" data-demo=\"acc:ballad\">Baladă</button><button class=\"demo\" data-demo=\"acc:arp\">Arpegiu</button></div>\n<h4>De la lead sheet la pian</h4>\n<ol>\n<li>Cântă fundamentalele acordurilor cu mâna stângă în timp ce cânți melodia (cu vocea sau dreapta).</li>\n<li>Adaugă acorduri întregi în stânga, folosind răsturnări ca să rămâi aproape (conducerea vocilor!).</li>\n<li>Alege un tipar potrivit stilului și măsurii; păstrează melodia deasupra, în dreapta.</li>\n<li>Citește acordurile cu bas literal: nota de după „/” merge la bas.</li>\n</ol>\n<p class=\"learn-note\">Toate aceste tipare — cu orice progresie și tempo — merg în buclă în <a href=\"#\" data-go=\"accompany\">Acompaniază</a>.</p>"
+      "b": "\n<p>Un <b>lead sheet</b> îți dă doar melodia și simbolurile acordurilor (Do, Lam7, Sol/Si…). Ca să devină muzică de pian, alegi un <b>tipar pentru mâna stângă</b> — aceleași acorduri pot suna a vals, a baladă sau a marș.</p>\n<ul>\n<li><b>Acorduri bloc</b> — tot acordul pe timp; cel mai simplu, cel mai puternic.</li>\n<li><b>Acord frânt / arpegiu</b> — notele acordului una după alta; curgător.</li>\n<li><b>Basul Alberti</b> — jos–sus–mijloc–sus (Do–Sol–Mi–Sol): sonoritatea lui Mozart și Clementi.</li>\n<li><b>Vals</b> — bas pe 1, acord pe 2 și 3. <b>Boom-chick</b> — bas pe 1 și 3, acord pe 2 și 4 (ragtime, stride, country).</li>\n<li><b>Baladă pop</b> — bas + un acord care se desfășoară lent, cu pedala schimbată la fiecare acord.</li>\n</ul>\n<div data-staff=\"acc1\"></div>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"acc:alberti\">Alberti</button><button class=\"demo\" data-demo=\"acc:waltz\">Vals</button><button class=\"demo\" data-demo=\"acc:boomchick\">Boom-chick</button><button class=\"demo\" data-demo=\"acc:ballad\">Baladă</button><button class=\"demo\" data-demo=\"acc:arp\">Arpegiu</button></div>\n<h4>De la lead sheet la pian</h4>\n<ol>\n<li>Cântă fundamentalele acordurilor cu mâna stângă, iar melodia o cânți cu vocea sau cu mâna dreaptă.</li>\n<li>Adaugă acorduri întregi în stânga, folosind răsturnări ca acordurile să rămână apropiate (conducerea vocilor!).</li>\n<li>Alege un tipar potrivit stilului și măsurii; păstrează melodia sus, la mâna dreaptă.</li>\n<li>Citește ad litteram acordurile cu bas (slash): nota de după „/” merge la bas.</li>\n</ol>\n<p class=\"learn-note\">Toate aceste tipare — cu orice progresie și tempo — rulează în buclă în <a href=\"#\" data-go=\"accompany\">Acompaniază</a>.</p>"
     }
   },
   "LQZ": {
@@ -114,7 +114,7 @@ const payload: LearnPayload = {
         "why": "O octavă cuprinde 7 clape albe și 5 clape negre — 12 semitonuri cromatice în total."
       },
       {
-        "q": "Care pereche e un semiton fără clapă neagră între ele?",
+        "q": "Care pereche formează un semiton fără clapă neagră între note?",
         "o": [
           "Mi–Fa",
           "Do–Re",
@@ -131,7 +131,7 @@ const payload: LearnPayload = {
         "exactMidi": [
           60
         ],
-        "why": "Do central (Do4, MIDI 60) se află în centrul claviaturii, imediat la stânga grupului central de două clape negre."
+        "why": "Do central (Do4, MIDI 60) se află aproape de centrul claviaturii, imediat la stânga grupului central de două clape negre."
       },
       {
         "q": "Cântă Mi apoi Fa — semitonul natural.",
@@ -142,22 +142,22 @@ const payload: LearnPayload = {
         "stepDiff": [
           1
         ],
-        "why": "Mi stă imediat după cele două clape negre, iar Fa imediat înaintea celor trei clape negre, la un singur semiton."
+        "why": "Mi stă imediat după cele două clape negre, iar Fa imediat înaintea celor trei clape negre, la distanță de un singur semiton."
       }
     ],
     "how": [
       {
         "q": "Ce funcționează cel mai bine pentru memoria pe termen lung?",
         "o": [
-          "Sesiuni scurte zilnice cu recapitulare spațiată",
+          "Sesiuni zilnice scurte, cu recapitulări la intervale",
           "O sesiune lungă pe săptămână",
-          "Recitirea până pare cunoscut",
+          "Recitirea până când ți se pare cunoscut",
           "Doar ascultarea"
         ],
-        "why": "Recapitularea spațiată declanșează reactualizarea chiar înainte de uitare, fixând memoria pe termen lung în mai puțin timp."
+        "why": "Recapitularea la intervale te face să-ți amintești chiar înainte să uiți și fixează informația durabil, în mult mai puțin timp."
       },
       {
-        "q": "De ce amesteci tipuri diferite de exerciții într-o sesiune?",
+        "q": "De ce să amesteci tipuri diferite de exerciții în aceeași sesiune?",
         "o": [
           "Intercalarea te obligă să alegi strategia — se reține mai bine",
           "E mai rapid",
@@ -167,19 +167,19 @@ const payload: LearnPayload = {
         "why": "Alternarea subiectelor obligă creierul să identifice fiecare problemă în loc să răspundă mecanic din inerție."
       },
       {
-        "q": "Să greșești un răspuns, apoi să vezi corectura, e…",
+        "q": "Să greșești un răspuns, apoi să vezi varianta corectă, e…",
         "o": [
           "util — reamintire plus feedback",
           "timp pierdut",
           "dăunător memoriei",
           "doar pentru începători"
         ],
-        "why": "Încercarea de reamintire urmată imediat de corecție recalibrează mai rapid decât lectura pasivă."
+        "why": "Încercarea de a-ți aminti, urmată imediat de corectare, îți ajustează așteptările mai repede decât recapitularea pasivă."
       }
     ],
     "notation": [
       {
-        "q": "Pe cheia Sol, linia de jos este…",
+        "q": "În cheia Sol, linia de jos este…",
         "o": [
           "Mi4",
           "Sol4",
@@ -189,7 +189,7 @@ const payload: LearnPayload = {
         "why": "Liniile: Mi Sol Si Re Fa."
       },
       {
-        "q": "Pe cheia Fa, linia de sus este…",
+        "q": "În cheia Fa, linia de sus este…",
         "o": [
           "La3",
           "Sol3",
@@ -201,8 +201,8 @@ const payload: LearnPayload = {
       {
         "q": "Un diez (♯) pus înaintea unei note…",
         "o": [
-          "o urcă un semiton",
-          "o coboară un semiton",
+          "o urcă cu un semiton",
+          "o coboară cu un semiton",
           "anulează doar un bemol",
           "o face mai tare"
         ],
@@ -216,17 +216,17 @@ const payload: LearnPayload = {
           "Toată piesa",
           "Până la rândul următor"
         ],
-        "why": "Alterația accidentală rămâne valabilă în aceeași octavă până la bara de măsură sau până la un becar (♮)."
+        "why": "Alterația accidentală rămâne valabilă pentru acea notă, în aceeași octavă, până la următoarea bară de măsură sau până când o anulează un becar (♮)."
       },
       {
-        "q": "Cântă nota de pe linia a doua a cheii Sol (Sol4).",
+        "q": "Cântă nota de pe linia a doua a portativului în cheia Sol (Sol4).",
         "seq": [
           7
         ],
         "exactMidi": [
           67
         ],
-        "why": "Cheia Sol se înfășoară în jurul liniei a doua de jos, fixând nota Sol4 pe acea linie."
+        "why": "Cheia Sol se înfășoară în jurul liniei a doua de jos în sus și fixează pe acea linie nota Sol4."
       }
     ],
     "symbols": [
@@ -244,11 +244,11 @@ const payload: LearnPayload = {
         "q": "O linie curbă care leagă două note de aceeași înălțime este un…",
         "o": [
           "legato de prelungire",
-          "legato de frazare",
+          "legato de expresie",
           "crescendo",
           "coroană (fermata)"
         ],
-        "why": "Spre deosebire de legătura de expresie, legătura de prelungire unește două note de aceeași înălțime într-o singură durată."
+        "why": "Spre deosebire de legato-ul de expresie, legato-ul de prelungire unește două note alăturate de aceeași înălțime într-o singură durată."
       },
       {
         "q": "Un punct deasupra notei (staccato) înseamnă…",
@@ -278,7 +278,7 @@ const payload: LearnPayload = {
           "degetul mic",
           "degetul mijlociu"
         ],
-        "why": "În digitația standard la ambele mâini, degetele se numerotează de la 1 (degetul mare) spre 5 (degetul mic)."
+        "why": "În digitația standard, la ambele mâini, degetele se numerotează de la 1 (degetul mare) la 5 (degetul mic)."
       }
     ],
     "dyn": [
@@ -300,7 +300,7 @@ const payload: LearnPayload = {
           "din ce în ce mai repede",
           "brusc tare"
         ],
-        "why": "Crescendo provine din italianul „crescere” (a crește) și cere o amplificare treptată a volumului."
+        "why": "Crescendo provine din cuvântul italian „crescere” (a crește) și cere o amplificare treptată a volumului."
       },
       {
         "q": "„sfz” (sforzando) înseamnă…",
@@ -320,7 +320,7 @@ const payload: LearnPayload = {
           "meno forte — mai puțin tare",
           "moderat de repede"
         ],
-        "why": "„Mezzo” înseamnă pe jumătate / moderat, deci mezzo forte (mf) este moderat de tare, sub forte."
+        "why": "„Mezzo” înseamnă pe jumătate / moderat, deci mezzo forte (mf) e puțin mai tare decât mezzo piano și mai încet decât forte."
       }
     ],
     "rh": [
@@ -332,7 +332,7 @@ const payload: LearnPayload = {
           "3",
           "8"
         ],
-        "why": "În măsura 4/4, cifra de sus arată 4 timpi pe măsură, iar 4 de jos desemnează pătrimea ca unitate de timp."
+        "why": "În măsura 4/4, cifra de sus (4) arată numărul de timpi din măsură, iar cea de jos (4) stabilește pătrimea ca unitate de timp."
       },
       {
         "q": "O doime cu punct durează…",
@@ -353,7 +353,7 @@ const payload: LearnPayload = {
           "2/4",
           "6/8"
         ],
-        "why": "Măsura de 3/4 grupează timpii în „UNU-doi-trei”, creând balansul caracteristic de vals."
+        "why": "Măsura de 3/4 grupează timpii în „UNU-doi-trei”, creând balansul caracteristic valsului."
       },
       {
         "q": "În 4/4, care timpi sunt de obicei cei mai tari?",
@@ -368,7 +368,7 @@ const payload: LearnPayload = {
     ],
     "rh2": [
       {
-        "q": "Un triolet încape trei note în timpul a…",
+        "q": "Un triolet cuprinde trei note în durata a…",
         "o": [
           "două de aceeași valoare",
           "patru",
@@ -485,14 +485,14 @@ const payload: LearnPayload = {
         "why": "Do–Fa este o cvartă perfectă (5 semitonuri); ridicarea lui Fa la Fa♯ o lărgește la 6 semitonuri (cvartă mărită / triton)."
       },
       {
-        "q": "Răstorni o terță mare și obții o…",
+        "q": "Dacă răstorni o terță mare, obții o…",
         "o": [
           "sextă mică",
           "sextă mare",
           "cvintă perfectă",
           "terță mică"
         ],
-        "why": "Numerele dau 9; mare ↔ mică."
+        "why": "Cifrele intervalelor însumează 9; mare ↔ mică."
       },
       {
         "q": "De la Do4 în sus la Re5 este o…",
@@ -512,7 +512,7 @@ const payload: LearnPayload = {
           "terță mare vs terță mică",
           "cvartă vs cvintă"
         ],
-        "why": "Numele treptelor decide cifra intervalului: Do–Re–Mi♭ este terță mică, în timp ce Do–Re♯ numără doar două trepte (secundă mărită)."
+        "why": "Numele notelor decid cifra intervalului: Do–Re–Mi♭ înseamnă trei trepte (terță mică), în timp ce Do–Re♯ numără doar două trepte (secundă mărită)."
       },
       {
         "q": "Cântă un triton: Fa apoi Si.",
@@ -575,7 +575,7 @@ const payload: LearnPayload = {
     ],
     "minor": [
       {
-        "q": "Minorul armonic urcă ce treaptă?",
+        "q": "Ce treaptă ridică minorul armonic?",
         "o": [
           "treapta a 7-a",
           "treapta a 6-a",
@@ -592,14 +592,14 @@ const payload: LearnPayload = {
           "La Si Do Re Mi Fa Sol♯ La",
           "La Si Do♯ Re Mi Fa♯ Sol♯ La"
         ],
-        "why": "Minora melodică ascendentă ridică atât treapta a VI-a (Fa♯), cât și a VII-a (Sol♯), eliminând secunda mărită."
+        "why": "Minorul melodic ascendent ridică atât treapta a VI-a (Fa♯), cât și a VII-a (Sol♯), eliminând secunda mărită."
       },
       {
         "q": "Treapta a 5-a se numește…",
         "o": [
-          "dominantă",
+          "dominanta",
           "subdominantă",
-          "medianta",
+          "mediantă",
           "tonică"
         ],
         "why": "Treapta a V-a se numește dominantă — polul principal de tensiune care cere rezolvare spre tonică."
@@ -622,7 +622,7 @@ const payload: LearnPayload = {
           "Minor natural",
           "Minor melodic"
         ],
-        "why": "Saltul caracteristic de 3 semitonuri între treptele VI și VII spre vârf trădează imediat minora armonică."
+        "why": "Saltul de 3 semitonuri dintre treptele VI și VII, în partea de sus a gamei, este semnul inconfundabil al minorului armonic."
       },
       {
         "q": "Cântă trisonul La minor (La, Do, Mi).",
@@ -636,14 +636,14 @@ const payload: LearnPayload = {
     ],
     "cof": [
       {
-        "q": "Mergând în sensul acelor de ceas, fiecare pas adaugă un…",
+        "q": "Mergând pe cerc în sensul acelor de ceasornic, fiecare pas adaugă un…",
         "o": [
           "diez",
           "bemol",
           "octavă",
           "timp"
         ],
-        "why": "Fiecare pas în sensul acelor de ceasornic urcă o cvintă și adaugă încă un diez la armură."
+        "why": "Fiecare pas în sensul acelor de ceasornic urcă o cvintă și ridică treapta a IV-a a vechii tonalități, adăugând încă un diez la armură."
       },
       {
         "q": "Ce tonalitate are 3 bemoli?",
@@ -653,7 +653,7 @@ const payload: LearnPayload = {
           "Si♭ major",
           "La major"
         ],
-        "why": "Trei bemoli în ordine sunt Si♭, Mi♭, La♭, iar penultimul bemol (Mi♭) numește tonalitatea majoră."
+        "why": "În ordine, cei trei bemoli sunt Si♭, Mi♭, La♭, iar penultimul bemol (Mi♭) dă mereu numele tonalității majore."
       },
       {
         "q": "Relativa minoră a lui Fa major este…",
@@ -663,13 +663,13 @@ const payload: LearnPayload = {
           "Fa minor",
           "Sol minor"
         ],
-        "why": "Minora relativă are aceeași armură și începe cu 3 semitonuri sub tonica majoră (Fa → Re minor)."
+        "why": "Relativa minoră are aceeași armură și începe cu o terță mică (3 semitonuri) sub tonica majoră (Fa → Re minor)."
       },
       {
         "q": "Ultimul diez din armură e cu un semiton sub…",
         "o": [
           "tonica majoră",
-          "dominantă",
+          "dominanta",
           "relativa minoră",
           "treapta a 4-a"
         ],
@@ -687,14 +687,14 @@ const payload: LearnPayload = {
     ],
     "modes": [
       {
-        "q": "Dorianul e o gamă minoră cu treapta urcată…",
+        "q": "Modul doric e o gamă minoră în care e ridicată treapta…",
         "o": [
           "a 6-a",
           "a 7-a",
           "a 2-a",
           "a 4-a"
         ],
-        "why": "Față de minora naturală (1 2 ♭3 4 5 ♭6 ♭7), modul doric urcă treapta a VI-a la sextă mare (6)."
+        "why": "Față de minorul natural (1 2 ♭3 4 5 ♭6 ♭7), modul doric urcă treapta a VI-a la sextă mare (♮6)."
       },
       {
         "q": "Ce mod e o gamă majoră cu ♭7?",
@@ -704,7 +704,7 @@ const payload: LearnPayload = {
           "Frigic",
           "Locric"
         ],
-        "why": "Mixolidianul este o gamă majoră cu treapta a VII-a coborâtă (♭7), specifică rock-ului și blues-ului."
+        "why": "Modul mixolidic este o gamă majoră cu treapta a VII-a coborâtă (♭7), sonoritatea progresiei V–IV–I din rock și blues."
       },
       {
         "q": "Nota caracteristică a modului lidic este…",
@@ -714,7 +714,7 @@ const payload: LearnPayload = {
           "♭7",
           "♭3"
         ],
-        "why": "Lidianul păstrează structura majoră ridicând treapta a IV-a cu un semiton (♯4), cu o sonoritate luminoasă."
+        "why": "Modul lidic păstrează structura majoră, dar ridică treapta a IV-a cu un semiton (♯4), ceea ce îi dă o sonoritate luminoasă, plutitoare."
       },
       {
         "q": "Re doric folosește clapele albe de la…",
@@ -736,7 +736,7 @@ const payload: LearnPayload = {
           "două terțe mari",
           "două terțe mici"
         ],
-        "why": "În stare directă, trisonul major suprapune o terță mare (4 semitonuri) jos și o terță mică (3) sus."
+        "why": "În poziție fundamentală, trisonul major suprapune o terță mare (4 semitonuri) jos și o terță mică (3) sus."
       },
       {
         "q": "Ascultă: ce tip de acord?",
@@ -747,7 +747,7 @@ const payload: LearnPayload = {
           "Micșorat",
           "Mărit"
         ],
-        "why": "Trisonul minor inversează cele două terțe (mică jos + mare sus), aducând o culoare mai umbrită și caldă."
+        "why": "Trisonul minor inversează ordinea celor două terțe (mică jos + mare sus), aducând o culoare mai umbrită și caldă."
       },
       {
         "q": "Mi–Sol–Do este Do major în…",
@@ -787,7 +787,7 @@ const payload: LearnPayload = {
           "Do Mi♭ Sol Si♭",
           "Do Mi♭ Sol♭ La"
         ],
-        "why": "Notația C7 desemnează septima de dominantă: trison major Do–Mi–Sol plus septimă mică Si♭."
+        "why": "Notația C7 desemnează acordul de septimă de dominantă: trisonul major Do–Mi–Sol plus septima mică Si♭ (10 semitonuri peste fundamentală)."
       },
       {
         "q": "Ascultă: ce acord de septimă?",
@@ -801,14 +801,14 @@ const payload: LearnPayload = {
         "why": "Acordul maj7 adaugă o septimă mare (11 semitonuri) peste trisonul major, dând un caracter cald și luminos."
       },
       {
-        "q": "Sim7♭5 (semi-micșorat) e acordul de pe ce treaptă din Do major?",
+        "q": "Pe ce treaptă din Do major se formează Sim7♭5 (semimicșorat)?",
         "o": [
           "vii",
           "ii",
           "V",
           "iii"
         ],
-        "why": "Suprapunând notele albe din Do major de pe treapta a VII-a (Si) obținem Si–Re–Fa–La (acord semidiminuat viiø7)."
+        "why": "Suprapunând în terțe clapele albe din Do major, de la treapta a VII-a (Si), obținem Si–Re–Fa–La: trison micșorat + septimă mică (acord semimicșorat viiø7)."
       },
       {
         "q": "Do/Mi înseamnă…",
@@ -818,7 +818,7 @@ const payload: LearnPayload = {
           "Do sau Mi major",
           "Do minor"
         ],
-        "why": "În notația X/Y, stânga indică acordul (Do major), iar dreapta notează nota din bas (Mi)."
+        "why": "În notația X/Y, stânga barei indică acordul (Do major), iar dreapta, nota din bas (Mi)."
       },
       {
         "q": "Do sus4 înlocuiește terța cu…",
@@ -828,7 +828,7 @@ const payload: LearnPayload = {
           "sexta (La)",
           "septima (Si♭)"
         ],
-        "why": "„Sus4” înlocuiește terța (Mi) cu cvarta (Fa), creând o suspensie care tinde să rezolve descendent."
+        "why": "„Sus4” elimină terța (acordul nu mai e nici major, nici minor) și o înlocuiește cu cvarta (Fa în Do), care tinde să rezolve descendent pe Mi."
       },
       {
         "q": "Cântă Sol7 (Sol, Si, Re, Fa).",
@@ -838,7 +838,7 @@ const payload: LearnPayload = {
           2,
           5
         ],
-        "why": "Sol7 este dominanta cu septimă în Do major: Sol (fundamentală), Si (terță mare), Re (cvintă) și Fa (septimă mică)."
+        "why": "Sol7 este acordul de septimă de dominantă din Do major: Sol (fundamentală), Si (terță mare), Re (cvintă) și Fa (septimă mică)."
       }
     ],
     "pr": [
@@ -860,7 +860,7 @@ const payload: LearnPayload = {
           "ii, V, vii°",
           "iii, IV, vi"
         ],
-        "why": "În gama majoră, I, IV și V sunt majore, vii° este diminuat, iar treptele ii, iii și vi sunt minore."
+        "why": "În orice tonalitate majoră, I, IV și V sunt majore, vii° este micșorat, iar treptele ii, iii și vi sunt minore."
       },
       {
         "q": "Câte măsuri are forma standard de blues?",
@@ -880,7 +880,7 @@ const payload: LearnPayload = {
           "I",
           "vi"
         ],
-        "why": "După primele 4 măsuri pe tonică (I), măsura 5 urcă pe subdominantă (IV) pentru a deschide a doua frază."
+        "why": "După primele 4 măsuri pe tonică (I), măsurile 5–6 luminează armonia urcând pe subdominantă (IV)."
       },
       {
         "q": "Cântă acordul IV din Do (Fa, La, Do).",
@@ -901,7 +901,7 @@ const payload: LearnPayload = {
           "semicadență",
           "cadență întreruptă"
         ],
-        "why": "Rezolvarea dominantei V direct pe tonica I în stare directă închide fraza cu senzație deplină de repaus."
+        "why": "Rezolvarea dominantei V direct pe tonica I în poziție fundamentală închide fraza cu o senzație deplină de repaus."
       },
       {
         "q": "O frază care se termină pe V este o…",
@@ -944,7 +944,7 @@ const payload: LearnPayload = {
           "terței coborâte",
           "unei modulații"
         ],
-        "why": "Minora naturală are Sol♮ (Mi minor, fără sensibilă); urcarea la Sol♯ transformă dominanta în Mi major spre La minor."
+        "why": "Minorul natural are Sol♮ (dominanta e Mi minor, slabă); ridicarea la Sol♯ face din V un Mi major, cu atracție puternică spre La minor."
       },
       {
         "q": "În La minor, i – iv – V – i este…",
@@ -954,17 +954,17 @@ const payload: LearnPayload = {
           "La – Re – Mi – La",
           "Lam – Fa – Sol – Lam"
         ],
-        "why": "În La minor, i = Am, iv = Dm, iar V împrumută sensibila Sol♯ devenind E major."
+        "why": "În La minor, i = Am, iv = Dm, iar V împrumută sensibila Sol♯ și devine Mi major."
       },
       {
         "q": "Cifre romane în minor: literele mici înseamnă…",
         "o": [
           "un acord minor (sau micșorat)",
-          "un acord încet",
+          "un acord cântat încet",
           "o răsturnare",
           "un acord de septimă"
         ],
-        "why": "Notația cu cifre romane folosește majuscule (I, V) pentru acorduri majore și minuscule (i, iv, ii°) pentru minore sau diminuate."
+        "why": "Notația cu cifre romane folosește majuscule (I, V) pentru acorduri majore și minuscule (i, iv, ii°) pentru minore sau micșorate."
       },
       {
         "q": "Cântă Mi major — V din La minor (Mi, Sol♯, Si).",
@@ -980,7 +980,7 @@ const payload: LearnPayload = {
       {
         "q": "O notă de trecere se mișcă…",
         "o": [
-          "treptat între două note ale acordului",
+          "prin mers treptat între două note ale acordului",
           "prin salt departe de acord",
           "și rămâne pe o notă",
           "doar în bas"
@@ -990,17 +990,17 @@ const payload: LearnPayload = {
       {
         "q": "O broderie (notă vecină)…",
         "o": [
-          "pleacă treptat și revine la aceeași notă",
+          "se îndepărtează cu o treaptă și revine la aceeași notă",
           "sare o octavă",
           "e mereu notă a acordului",
           "e o pauză"
         ],
-        "why": "Broderia părăsește o notă a acordului prin pas treptat și revine imediat la aceeași notă."
+        "why": "Broderia pleacă de la o notă a acordului cu o treaptă (în sus sau în jos) și revine tot cu o treaptă la aceeași notă."
       },
       {
         "q": "O întârziere se rezolvă…",
         "o": [
-          "treptat în jos",
+          "cu o treaptă în jos",
           "prin salt în sus",
           "niciodată",
           "pe nota din bas"
@@ -1010,12 +1010,12 @@ const payload: LearnPayload = {
       {
         "q": "O apogiatură este…",
         "o": [
-          "o disonanță accentuată, atinsă prin salt, rezolvată treptat",
+          "o disonanță accentuată, atinsă prin salt, rezolvată prin mers treptat",
           "o notă a acordului cântată încet",
           "un fel de pauză",
           "o notă repetată"
         ],
-        "why": "Spre deosebire de întârziere, apogiatura este atacată direct prin salt pe timp accentuat și rezolvată treptat."
+        "why": "Spre deosebire de întârziere (pregătită printr-un legato de prelungire), apogiatura vine nepregătită, prin salt melodic, și se rezolvă prin mers treptat."
       }
     ],
     "secdom": [
@@ -1027,7 +1027,7 @@ const payload: LearnPayload = {
           "La minor",
           "Fa major"
         ],
-        "why": "În Do major, V este Sol; cvinta lui Sol este Re, deci V/V este Re major / D7 (cu Fa♯ spre Sol)."
+        "why": "În Do major, V este Sol; la o cvintă deasupra lui Sol este Re, deci V/V este Re major (sau D7, cu Fa♯ ca sensibilă spre Sol)."
       },
       {
         "q": "O dominantă secundară este…",
@@ -1037,7 +1037,7 @@ const payload: LearnPayload = {
           "al doilea acord dintr-o piesă",
           "un acord fără terță"
         ],
-        "why": "Împrumutarea dominantei unui alt acord diatonic transformă temporar acel acord într-o țintă tonală."
+        "why": "Împrumutul dominantei (V) unui alt acord diatonic face temporar din acel acord o mică tonică."
       },
       {
         "q": "Do major → Sol major: noua tonalitate este…",
@@ -1047,7 +1047,7 @@ const payload: LearnPayload = {
           "tonalitatea subdominantei",
           "omonima minoră"
         ],
-        "why": "Întrucât Sol este treapta a V-a a lui Do, modulația de la Do la Sol trece în tonalitatea dominantei (cu un diez)."
+        "why": "Întrucât Sol este treapta a V-a a lui Do, modulația de la Do la Sol trece în tonalitatea dominantei (se adaugă Fa♯)."
       },
       {
         "q": "Conducerea bună a vocilor preferă…",
@@ -1057,7 +1057,7 @@ const payload: LearnPayload = {
           "cvinte paralele",
           "dublarea sensibilei"
         ],
-        "why": "Păstrarea sunetelor comune și mersul treptat al celorlalte voci leagă acordurile cursiv, fără salturi bruște."
+        "why": "Păstrarea notelor comune și mersul treptat al celorlalte voci leagă acordurile cursiv, fără salturi bruște."
       },
       {
         "q": "Cântă La7 — V/ii în Do (La, Do♯, Mi, Sol).",
@@ -1085,8 +1085,8 @@ const payload: LearnPayload = {
         "q": "A–B–A–C–A este…",
         "o": [
           "rondo",
-          "formă binară",
-          "formă ternară",
+          "formă bipartită",
+          "formă tripartită",
           "o perioadă"
         ],
         "why": "Forma de rondo alternează mereu refrenul principal (A) cu cuplete/episoade contrastante (B, C…)."
@@ -1109,7 +1109,7 @@ const payload: LearnPayload = {
           "modulație",
           "coroană"
         ],
-        "why": "Semicadența (oprire pe V) la finalul antecedentului creează suspansul pe care abia cadența finală a consecventului îl închide."
+        "why": "Semicadența (oprire pe V) de la finalul antecedentului creează o tensiune pe care o rezolvă doar cadența V → I a consecventului."
       }
     ],
     "accomp": [
@@ -1124,7 +1124,7 @@ const payload: LearnPayload = {
         "why": "Basul Alberti desface trisonul într-o figură fluidă jos – sus – mijloc – sus (1–5–3–5)."
       },
       {
-        "q": "Ascultă: ce model?",
+        "q": "Ascultă: ce tipar?",
         "hear": "acc:waltz",
         "o": [
           "Vals (bas – acord – acord)",
@@ -1145,14 +1145,14 @@ const payload: LearnPayload = {
         "why": "Un lead sheet conține doar linia melodică și simbolurile de acorduri, lăsând acompaniamentul la latitudinea pianistului."
       },
       {
-        "q": "La un lead sheet, mâna stângă cântă de obicei…",
+        "q": "Când citești un lead sheet, mâna stângă cântă de obicei…",
         "o": [
-          "fundamentala acordului / un model după simbol",
+          "fundamentala acordului / un tipar după simbol",
           "melodia",
           "nimic",
           "note la întâmplare"
         ],
-        "why": "În timp ce mâna dreaptă cântă melodia, mâna stângă urmărește simbolul acordului pentru bas și ritm."
+        "why": "În timp ce mâna dreaptă cântă melodia, mâna stângă citește simbolul acordului și ține fundamentala în bas sau adaugă un tipar ritmic."
       }
     ]
   },
@@ -1160,7 +1160,7 @@ const payload: LearnPayload = {
     "keys": [
       [
         "Octavă",
-        "12 semitonuri; modelul 2 + 3 clape negre se repetă"
+        "12 semitonuri; tiparul 2 + 3 clape negre se repetă"
       ],
       [
         "Do",
@@ -1178,10 +1178,10 @@ const payload: LearnPayload = {
     "how": [
       [
         "Zilnic",
-        "10–20 min bat o sesiune lungă"
+        "10–20 min pe zi sunt mai utile decât o sesiune lungă"
       ],
       [
-        "Spațiere",
+        "Recapitulare la intervale",
         "recapitulează după 3, 7, 16, 35 de zile"
       ],
       [
@@ -1189,35 +1189,35 @@ const payload: LearnPayload = {
         "amestecă citire, auz, teorie"
       ],
       [
-        "Reamintește",
+        "Reamintește-ți",
         "testează-te, apoi verifică"
       ]
     ],
     "notation": [
       [
-        "Linii cheia Sol",
+        "Liniile în cheia Sol",
         "Mi Sol Si Re Fa"
       ],
       [
-        "Spații cheia Sol",
+        "Spațiile în cheia Sol",
         "Fa La Do Mi"
       ],
       [
-        "Linii cheia Fa",
+        "Liniile în cheia Fa",
         "Sol Si Re Fa La"
       ],
       [
-        "Spații cheia Fa",
+        "Spațiile în cheia Fa",
         "La Do Mi Sol"
       ],
       [
         "Alterații",
-        "♯ +1 · ♭ −1 · ♮ anulează; țin până la bara de măsură"
+        "♯ +1 · ♭ −1 · ♮ anulează; valabile până la bara de măsură"
       ]
     ],
     "symbols": [
       [
-        "Repetiții",
+        "Semne de repetiție",
         "𝄆 … 𝄇 · volte 1/2"
       ],
       [
@@ -1226,14 +1226,14 @@ const payload: LearnPayload = {
       ],
       [
         "Fine · Coda",
-        "oprește aici · sari la 𝄌"
+        "oprește-te aici · sari la 𝄌"
       ],
       [
         "Articulație",
         "staccato · tenuto > accent · 𝄐 coroană"
       ],
       [
-        "Legato de prelungire vs frazare",
+        "Legato de prelungire vs. de frazare",
         "aceeași notă = aduni duratele · note diferite = legat"
       ],
       [
@@ -1287,7 +1287,7 @@ const payload: LearnPayload = {
         "3 în timpul a 2"
       ],
       [
-        "Compusă",
+        "Măsuri compuse",
         "6/8, 9/8, 12/8 — timp = ♩ cu punct"
       ],
       [
@@ -1314,17 +1314,17 @@ const payload: LearnPayload = {
       ],
       [
         "Numărare",
-        "numără notele inclusiv capetele"
+        "numără notele, inclusiv cele de la capete"
       ]
     ],
     "iv2": [
       [
-        "Calități",
+        "Calificative",
         "micșorat < mic < MARE · micșorat < PERFECT < mărit"
       ],
       [
         "Răsturnare",
-        "numerele dau 9 · M↔m · mărit↔micșorat · P rămâne P"
+        "cifrele însumează 9 · M↔m · mărit↔micșorat · P rămâne P"
       ],
       [
         "Compuse",
@@ -1346,7 +1346,7 @@ const payload: LearnPayload = {
       ],
       [
         "Pentatonică",
-        "gama majoră fără 4 și 7"
+        "gama majoră fără treptele 4 și 7"
       ],
       [
         "Relativă",
@@ -1381,11 +1381,11 @@ const payload: LearnPayload = {
     ],
     "cof": [
       [
-        "Orar",
+        "Sens orar",
         "+1 ♯ la fiecare pas (cvintă în sus)"
       ],
       [
-        "Antiorar",
+        "Sens antiorar",
         "+1 ♭ la fiecare pas (cvartă în sus)"
       ],
       [
@@ -1407,7 +1407,7 @@ const payload: LearnPayload = {
     ],
     "modes": [
       [
-        "Ionian",
+        "Ionic",
         "major"
       ],
       [
@@ -1450,7 +1450,7 @@ const payload: LearnPayload = {
       ],
       [
         "Răsturnări",
-        "fundamentală · I (terța în bas) · a II-a (cvinta în bas)"
+        "poziție fundamentală · răsturnarea I (terța în bas) · răsturnarea a II-a (cvinta în bas)"
       ]
     ],
     "ch7": [
@@ -1483,7 +1483,7 @@ const payload: LearnPayload = {
         "1 3 5 6 · 1 3 5 9"
       ],
       [
-        "Slash",
+        "Acorduri cu bas",
         "Do/Mi = acord Do, bas Mi"
       ]
     ],
@@ -1497,7 +1497,7 @@ const payload: LearnPayload = {
         "I–V–vi–IV · ii–V–I · I–vi–IV–V"
       ],
       [
-        "Blues 12 măsuri",
+        "Blues pe 12 măsuri",
         "I I I I | IV IV I I | V IV I V"
       ]
     ],
@@ -1548,13 +1548,13 @@ const payload: LearnPayload = {
       ],
       [
         "Apogiatură",
-        "salt, accentuată, rezolvare treptată"
+        "intră prin salt, accentuată, iese prin mers treptat"
       ]
     ],
     "secdom": [
       [
         "V/x",
-        "acord major (7) cu o cvintă deasupra lui x"
+        "acord major (7) la o cvintă deasupra lui x"
       ],
       [
         "În Do",
@@ -1566,7 +1566,7 @@ const payload: LearnPayload = {
       ],
       [
         "Conducerea vocilor",
-        "păstrează notele comune · mișcare treptată · fără cvinte/octave paralele"
+        "păstrează notele comune · mers treptat · fără cvinte/octave paralele"
       ]
     ],
     "form": [
@@ -1580,7 +1580,7 @@ const payload: LearnPayload = {
       ],
       [
         "Forme",
-        "AB binară · ABA ternară · ABACA rondo"
+        "AB bipartită · ABA tripartită · ABACA rondo"
       ]
     ],
     "accomp": [
@@ -1643,7 +1643,7 @@ const payload: LearnPayload = {
       "l": "notation",
       "en": [
         "Portativ dublu",
-        "Portativele în cheia Sol și Fa unite cu acoladă; Do central e între ele."
+        "Portativele în cheia Sol și în cheia Fa, unite printr-o acoladă; Do central se află între ele."
       ],
       "searchEnglish": "Grand staff"
     },
@@ -1651,7 +1651,7 @@ const payload: LearnPayload = {
       "l": "notation",
       "en": [
         "Cheie",
-        "Semnul care fixează ce notă e pe o linie (cheia Sol, cheia Fa)."
+        "Semnul care stabilește ce notă corespunde fiecărei linii (cheia Sol = Sol, cheia Fa = Fa)."
       ],
       "searchEnglish": "Clef"
     },
@@ -1675,15 +1675,15 @@ const payload: LearnPayload = {
       "l": "cof",
       "en": [
         "Armură",
-        "Diezii sau bemolii de la începutul fiecărui rând, valabili toată piesa."
+        "Diezii sau bemolii de la începutul fiecărui rând, valabili în toată piesa."
       ],
       "searchEnglish": "Key signature"
     },
     {
       "l": "rh",
       "en": [
-        "Măsură (indicație)",
-        "Cifra de sus = timpi pe măsură; cea de jos = ce valoare primește un timp."
+        "Indicația de măsură",
+        "Cifra de sus = timpi pe măsură; cea de jos = ce valoare de notă reprezintă un timp."
       ],
       "searchEnglish": "Time signature"
     },
@@ -1699,7 +1699,7 @@ const payload: LearnPayload = {
       "l": "rh2",
       "en": [
         "Legato de prelungire",
-        "Arc între două note identice: le ții, nu o repeți."
+        "Arc între două note de aceeași înălțime: ții sunetul, nu-l repeți."
       ],
       "searchEnglish": "Tie"
     },
@@ -1731,7 +1731,7 @@ const payload: LearnPayload = {
       "l": "rh2",
       "en": [
         "Tempo",
-        "Viteza pulsului, în BPM sau termeni italieni (Adagio, Allegro…)."
+        "Viteza pulsului, în BPM sau prin termeni italieni (Adagio, Allegro…)."
       ],
       "searchEnglish": "Tempo"
     },
@@ -1763,7 +1763,7 @@ const payload: LearnPayload = {
       "l": "dyn",
       "en": [
         "Legato",
-        "Legat și cursiv, arătat printr-un arc."
+        "Legat și cursiv, notat cu un arc de legato."
       ],
       "searchEnglish": "Legato"
     },
@@ -1787,7 +1787,7 @@ const payload: LearnPayload = {
       "l": "symbols",
       "en": [
         "D.S. al Coda",
-        "Te întorci la semnul 𝄋, apoi sari la coda 𝄌 când scrie."
+        "Te întorci la semnul 𝄋, apoi sari la coda 𝄌 când ți se indică."
       ],
       "searchEnglish": "D.S. al Coda"
     },
@@ -1811,7 +1811,7 @@ const payload: LearnPayload = {
       "l": "symbols",
       "en": [
         "Ornament",
-        "Înfrumusețare: tril (tr), mordent, apogiatură."
+        "Element decorativ, cum ar fi trilul (tr), mordentul sau apogiatura."
       ],
       "searchEnglish": "Ornament"
     },
@@ -1843,7 +1843,7 @@ const payload: LearnPayload = {
       "l": "iv2",
       "en": [
         "Răsturnarea intervalului",
-        "Muți nota de jos cu o octavă sus; cifrele dau 9, mare↔mică."
+        "Muți nota de jos cu o octavă mai sus; cifrele însumează 9, mare↔mică."
       ],
       "searchEnglish": "Inversion (interval)"
     },
@@ -1851,7 +1851,7 @@ const payload: LearnPayload = {
       "l": "iv2",
       "en": [
         "Interval compus",
-        "Mai mare de o octavă: nona = secunda + octavă."
+        "Mai mare de o octavă: nona = secunda + octava."
       ],
       "searchEnglish": "Compound interval"
     },
@@ -1859,7 +1859,7 @@ const payload: LearnPayload = {
       "l": "sc",
       "en": [
         "Gama majoră",
-        "Pași T T S T T T S."
+        "Succesiunea T T S T T T S."
       ],
       "searchEnglish": "Major scale"
     },
@@ -1875,7 +1875,7 @@ const payload: LearnPayload = {
       "l": "minor",
       "en": [
         "Relativa minoră",
-        "Tonalitatea minoră cu aceeași armură, o terță mică mai jos (Do → la minor)."
+        "Tonalitatea minoră cu aceeași armură, o terță mică mai jos (Do → La minor)."
       ],
       "searchEnglish": "Relative minor"
     },
@@ -1891,7 +1891,7 @@ const payload: LearnPayload = {
       "l": "minor",
       "en": [
         "Minor melodic",
-        "Treptele 6 și 7 urcate la urcare; minor natural la coborâre (clasic)."
+        "Treptele 6 și 7 ridicate la urcare; minor natural la coborâre (varianta clasică)."
       ],
       "searchEnglish": "Melodic minor"
     },
@@ -1899,7 +1899,7 @@ const payload: LearnPayload = {
       "l": "cof",
       "en": [
         "Cercul cvintelor",
-        "Tonalitățile așezate din cvintă în cvintă; în sens orar adaugă un diez (+5P), în sens antiorar un bemol (+4P)."
+        "Tonalitățile așezate din cvintă în cvintă; în sens orar se adaugă un diez (+5P), în sens antiorar, un bemol (+4P)."
       ],
       "searchEnglish": "Circle of fifths"
     },
@@ -1979,7 +1979,7 @@ const payload: LearnPayload = {
       "l": "cad",
       "en": [
         "Conducerea vocilor",
-        "Fiecare voce se mișcă lin, pe treaptă sau prin notă comună."
+        "Fiecare voce se mișcă lin, prin mers treptat sau prin note comune."
       ],
       "searchEnglish": "Voice leading"
     },
@@ -1987,7 +1987,7 @@ const payload: LearnPayload = {
       "l": "nct",
       "en": [
         "Notă străină",
-        "Notă din melodie din afara acordului: de trecere, broderie, întârziere, apogiatură."
+        "Notă a melodiei care nu face parte din acord: de trecere, broderie, întârziere, apogiatură."
       ],
       "searchEnglish": "Non-chord tone"
     },
@@ -1995,7 +1995,7 @@ const payload: LearnPayload = {
       "l": "secdom",
       "en": [
         "Dominantă secundară",
-        "V al altui acord decât I, de ex. V/V (Re7 în Do)."
+        "Dominanta (V) a altui acord decât I, de ex. V/V (Re7 în Do)."
       ],
       "searchEnglish": "Secondary dominant"
     },

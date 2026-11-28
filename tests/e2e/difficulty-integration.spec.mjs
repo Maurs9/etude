@@ -397,7 +397,7 @@ test('library combines overall and axis ranges and clears each filter independen
   await toggle.click();
   const chips = page.locator('#library-active-chips');
   await expect(chips.getByRole('button')).toHaveCount(2);
-  await chips.getByRole('button', { name: /Dificultate totală: 2,5–3,5/ }).click();
+  await chips.getByRole('button', { name: /Dificultate generală: 2,5–3,5/ }).click();
   await expect(titles).toHaveText(['Andante', 'Caprice']);
   await page.locator('#library-reset-filters').click();
   await expect(titles).toHaveCount(4);
