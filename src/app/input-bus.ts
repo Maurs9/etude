@@ -103,7 +103,7 @@ export function createInputBus(deps: InputBusDeps) {
       deps.pointerKey.clear();
       deps.scorePlayer?.releaseInput();
       deps.typingDown.clear();
-      deps.pedalDown = false;
+      // The pedal is hardware state: MIDI sends CC64 only on change, so it stays as the instrument reports it.
       deps.keyEl.forEach((el) => { el._kd = false; el.classList.remove('pressed'); if (el.dataset.s === 'active')
           delete el.dataset.s; });
   }
