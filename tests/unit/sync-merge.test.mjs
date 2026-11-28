@@ -38,6 +38,11 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
       'reading.lv.l1.n',
       'reading.book.pieces.b1.tries',
       'learnRev.ch1.n',
+      'practiceLog.techRuns',
+      'practiceLog.techClean',
+      'practiceLog.melRuns',
+      'practiceLog.melCorrect',
+      'practiceLog.melTotal',
     ];
     for (const path of additivePaths) {
       expect(SYNC_ADD.test(path), path).toBe(true);
