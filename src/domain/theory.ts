@@ -292,6 +292,21 @@ export function spellDiatonicDegree(tonic: SpelledMidi, midi: number, degree: nu
   return { li, oct, acc: midi - ((oct + 1) * 12 + LETTER_PITCH_CLASSES[li]) };
 }
 
+/** A spelling with at most a double sharp or flat: a triple (F♯♯♯ from an augmented chord on B♯) moves to the next
+ *  letter (G♯). Staff glyphs and note labels only go as far as doubles. */
+export function limitAccidental(spelled: SpelledMidi, midi: number): SpelledMidi {
+  let { li, oct } = spelled;
+  let acc = spelled.acc;
+  while (Math.abs(acc) > 2) {
+    const up = acc > 0;
+    li += up ? 1 : -1;
+    if (li > 6) { li = 0; oct += 1; }
+    if (li < 0) { li = 6; oct -= 1; }
+    acc = midi - ((oct + 1) * 12 + LETTER_PITCH_CLASSES[li]);
+  }
+  return { li, oct, acc };
+}
+
 export function spellMidi(midi: number, fifths = 0, minor = false): SpelledMidi {
   const pitch = pitchClass(midi);
   const signature = keyAccidentals(fifths);

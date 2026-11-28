@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anDiatonic, anIntervalName, anKeyRank, analysisFunction, CHORD_TEMPLATES, circleKeyPitchClass, chordDegreeMap, chordInversion, chordPitches, formatChordFormula, formatScaleFormula, identifyChord, intervalOctave, keyFifths, keyFromFifths, midiToFrequency, normalizeSemitones, pitchClass, practiceTonicMidi, PROGRESSION_TEMPLATES, readingSpelling, romanFor, samePitchSet, scalePitches, SCALE_DEFINITIONS, scorePitchXml, spellMidi, transposePitchClass } from '../../src/domain/theory.ts';
+import { limitAccidental, spellDiatonicDegree, anDiatonic, anIntervalName, anKeyRank, analysisFunction, CHORD_TEMPLATES, circleKeyPitchClass, chordDegreeMap, chordInversion, chordPitches, formatChordFormula, formatScaleFormula, identifyChord, intervalOctave, keyFifths, keyFromFifths, midiToFrequency, normalizeSemitones, pitchClass, practiceTonicMidi, PROGRESSION_TEMPLATES, readingSpelling, romanFor, samePitchSet, scalePitches, SCALE_DEFINITIONS, scorePitchXml, spellMidi, transposePitchClass } from '../../src/domain/theory.ts';
 
 describe('pure theory helpers', () => {
   it('preserves the selected tonic in both practice registers', () => {
@@ -104,5 +104,17 @@ describe('chord degree labels', () => {
     expect(labels([0, 2, 7])).toEqual(['R', '2', '5']);
     expect(labels([0, 5, 7])).toEqual(['R', '4', '5']);
     expect(labels([0, 4, 7, 10, 14])).toEqual(['R', '3', '5', '7', '9']);
+  });
+});
+
+describe('accidental limit', () => {
+  it('respells a triple sharp or flat on the next letter and keeps doubles', () => {
+    // An augmented triad on B♯3 (MIDI 60): its 5th is F♯♯♯4, which is G♯4 (MIDI 68).
+    const bSharp = { li: 6, oct: 3, acc: 1 };
+    const fifth = spellDiatonicDegree(bSharp, 68, 5);
+    expect(fifth.acc).toBe(3);
+    expect(limitAccidental(fifth, 68)).toEqual({ li: 4, oct: 4, acc: 1 });
+    expect(limitAccidental({ li: 1, oct: 4, acc: -3 }, 59)).toEqual({ li: 0, oct: 4, acc: -1 });
+    expect(limitAccidental({ li: 3, oct: 4, acc: 2 }, 67)).toEqual({ li: 3, oct: 4, acc: 2 });
   });
 });
