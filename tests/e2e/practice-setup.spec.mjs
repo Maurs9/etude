@@ -248,7 +248,7 @@ test.describe('Practice setup', () => {
     await page.locator('#pr-keys [data-v="10"]').click();
     await page.evaluate(() => window.__etude.setLang('de'));
     await expect(page.locator('#pr-t-prog-n')).toHaveText('Akkordfolgen');
-    await expect(page.locator('#pr-t-melody-d')).toHaveText('Hör eine kurze Melodie und spiele sie nach.');
+    await expect(page.locator('#pr-t-melody-d')).toHaveText('Hör dir eine kurze Melodie an und spiele sie auf den Tasten nach.');
     await expect(page.locator('#pr-keys [data-v="all"]')).toHaveText('Alle Tonarten');
     await expect(page.locator('#pr-keys [data-v="10"]')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('#pr-start')).toHaveText(/^Starten: Intervalle · Intervall spielen · /);
