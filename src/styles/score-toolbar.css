@@ -33,7 +33,7 @@
     .an-tb .tb-tempo .tb-tempo-val{font-size:11.5px; padding:0 4px}
   }
   @media (orientation: landscape) and (max-height: 560px){
-    :has(#view-analysis.active) .keys{height:clamp(60px, 18dvh, 76px)}
+    body[data-view="analysis"] #keys{height:clamp(60px, 18dvh, 76px)}
     .an-tb{padding:3px 6px; min-height:40px}
     .an-tb .btn.tb-b,.an-tb .tb-tempo{height:36px}
     .an-tb .btn.tb-b{min-width:36px}

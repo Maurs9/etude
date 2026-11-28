@@ -1645,7 +1645,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
         <p class="rdx-desc">${deps.rdEsc(deps.t('rdn_done_of', tally.done, SRT_BOOK_PIECES))}</p>
         <div class="stat-row">${deps.statHTML(srtPiecesRead(book), deps.t('rdn_stat_read'))}</div></div>
       <div class="rdx-tiles rdx-tiles-lg">${[[tot.n, deps.t('rdx_st_ans')], [tot.n ? Math.round(100 * tot.ok / tot.n) + '%' : '—', deps.t('rdx_st_acc')], [tot.n ? (tot.ms / tot.n / 1000).toFixed(1) + 's' : '—', deps.t('rdx_st_time')], [tot.sess, deps.t('rdx_st_sess')], ['★ ' + st, deps.t('rdx_hero_stars')], [lvDone + '/' + RD_ALL.length, deps.t('rdx_st_lv')]].map((x) => `<div><b>${deps.rdEsc(x[0])}</b><span>${deps.rdEsc(x[1])}</span></div>`).join('')}</div>
-      <div class="panel rdx-stat-p"><h3>${deps.t('rdx_heat')}</h3><p class="rdx-desc">${deps.t('rdx_heat_d')}</p>
+      <div class="panel rdx-stat-p rdx-heat-p"><h3>${deps.t('rdx_heat')}</h3><p class="rdx-desc">${deps.t('rdx_heat_d')}</p>
         <div class="rdx-staff rdx-heat">${rdHeat('treble', 'A3', 'C6')}</div><div class="rdx-staff rdx-heat">${rdHeat('bass', 'C2', 'E4')}</div>
         ${extra.map((c) => `<div class="rdx-staff rdx-heat">${rdHeat(c, c === 'alto' ? 'C3' : 'A2', c === 'alto' ? 'D5' : 'B4')}</div>`).join('')}</div>
       <div class="rdx-stat-grid"><div class="panel rdx-stat-p"><h3>${deps.t('rdx_u_iv')}</h3>${rdBars(RD_ALLIV.map((v) => ({ l: rdIvName(v), ...g('iv:' + v) })))}</div>

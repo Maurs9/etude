@@ -885,6 +885,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return false;
       }
       box.classList.remove('is-empty');
+      scoreEmptySync();
       box.classList.add('is-loading');
       box.setAttribute('aria-busy', 'true');
       box.hidden = false;
@@ -992,6 +993,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!box.clientWidth) {
           SCORE.stale = true;
           box.hidden = FALL.mode !== 'score';
+          scoreEmptySync();
           return;
       }
       const look = SCORE_LOOK[SCORE.look], cont = SCORE.layout === 'cont', fit = SCORE.layout === 'fit', R: ScoreEngravingRules = {}, sheet = box.querySelector('.an-sheet'), cs = getComputedStyle(box);
@@ -1025,6 +1027,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!SCORE.stale && SCORE.renderedSig === renderSig && box.querySelector('svg')) {
           SCORE.layoutWidth = box.clientWidth;
           box.classList.remove('is-loading', 'is-empty');
+          scoreEmptySync();
           box.setAttribute('aria-busy', 'false');
           box.dataset.look = SCORE.look;
           box.hidden = FALL.mode !== 'score';
@@ -1068,6 +1071,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               SCORE.stale = true;
               SCORE.renderedSig = '';
               box.hidden = FALL.mode !== 'score';
+              scoreEmptySync();
               return true;
           }
           scoreStyleHeader(engine, sourceLayout);
@@ -1078,6 +1082,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           SCORE.renderedSig = renderSig;
           SCORE.layoutWidth = box.clientWidth;
           box.classList.remove('is-loading', 'is-empty');
+          scoreEmptySync();
           box.setAttribute('aria-busy', 'false');
           box.dataset.look = SCORE.look;
           scoreBind(engine);
@@ -2893,7 +2898,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           txt = String(Math.min(ci.n, Math.floor((now - ci.t) / ci.sec) + 1));
       if (c.textContent !== txt)
           c.textContent = txt;
-      c.hidden = !txt;
+      if (c.hidden !== !txt)
+          c.hidden = !txt;
       const B = PRAC.bar, waiting = !!B && B.seg === pracSegAt(R, now) && pracRaw(R, now).t >= B.t;
       if (waiting !== !!R.waitShown) {
           R.waitShown = waiting;
@@ -3292,16 +3298,20 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const baseBpm = has ? anTempoAt(b) : 120;
       const effBpm = Math.max(1, Math.round(baseBpm * pct / 100));
       const reset = maybeById('sc-speed-reset') as HTMLButtonElement | null;
+      // Runs every playback frame: write only on change, since each text write restyles the page.
       if (reset) {
-          reset.textContent = `${effBpm} BPM · ${pct}%`;
-          reset.disabled = !has || pct === 100;
+          const label = `${effBpm} BPM · ${pct}%`;
+          if (reset.textContent !== label) reset.textContent = label;
+          const off = !has || pct === 100;
+          if (reset.disabled !== off) reset.disabled = off;
       }
       const opts = [...sel.options].map((o) => +o.value);
       const idx = opts.indexOf(pct);
       const down = maybeById('sc-speed-down') as HTMLButtonElement | null;
       const up = maybeById('sc-speed-up') as HTMLButtonElement | null;
-      if (down) down.disabled = !has || idx <= 0;
-      if (up) up.disabled = !has || idx < 0 || idx >= opts.length - 1;
+      const downOff = !has || idx <= 0, upOff = !has || idx < 0 || idx >= opts.length - 1;
+      if (down && down.disabled !== downOff) down.disabled = downOff;
+      if (up && up.disabled !== upOff) up.disabled = upOff;
   }
   function anSyncPracticeLine() {
       const line = maybeById('an-prac-line');
@@ -3333,7 +3343,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       set('st-tempo', '♩ = ' + Math.round(anTempoAt(beat)));
       anTempoWidgetSync(beat);
       const fsBar = maybeById('an-fs-bar');
-      if (fsBar) fsBar.textContent = t('st_bar', m.number);
+      const fsText = t('st_bar', m.number);
+      if (fsBar && fsBar.textContent !== fsText) fsBar.textContent = fsText;
       set('st-key', anKeyName(anKeyAt(beat)));
       set('st-meter', m.num + '/' + m.den);
       anRenderNow();
@@ -3490,6 +3501,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       byId('an-status').hidden = !has;
       byId('an-stage').dataset.mode = fall && has ? 'fall' : 'score';
       byId('an-roll').hidden = fall && has;
+      scoreEmptySync();
       byId('fall-wrap').hidden = !fall || !has;
       const pb = buttonById('score-play'), pk = playing ? 'sc_pause_k' : 'sc_play_k';
       pb.disabled = !has || busy;
@@ -4212,12 +4224,20 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const n = p.keyN || 0, keyPc = p.minor ? ((srKeyName(n) + 9) % 12) : srKeyName(n);
       return [p.comp, anKeyName({ root: keyPc, minor: !!p.minor, fifths: n }), p.ts[0] + '/' + p.ts[1]].filter(Boolean).join(' · ');
   }
+  // The source bar hides its copies of the empty state's controls. CSS reads #an-panel[data-score-empty], not a
+  // :has() on the panel: that :has() made every text change in the player restyle the whole engraved score.
+  // Call it after every change to #an-roll's is-empty class or hidden flag.
+  function scoreEmptySync() {
+      const box = byId('an-roll');
+      byId('an-panel').toggleAttribute('data-score-empty', box.classList.contains('is-empty') && !box.hidden);
+  }
   function anRenderEmpty() {
       const box = byId('an-roll');
       box.classList.add('is-empty');
       box.classList.remove('is-loading', 'is-over');
       box.setAttribute('aria-busy', 'false');
       box.hidden = FALL.mode !== 'score' && AN.notes.length > 0;
+      scoreEmptySync();
       box.replaceChildren();
       anUpdateControls();
   }
