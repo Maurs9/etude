@@ -364,7 +364,7 @@ export const LESSONS: LessonMetadata[] = [
       "t": "Acordes de 7.ª, acordes con color y acordes con barra"
     },
     "fr": {
-      "t": "Accords de 7e, accords enrichis et accords avec barre"
+      "t": "Accords de 7e, accords enrichis et accords sur basse"
     },
     "de": {
       "t": "Septakkorde, Klangfarben-Akkorde & Slash-Akkorde"
