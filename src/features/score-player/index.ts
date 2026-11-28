@@ -4532,6 +4532,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       SCORE.resume = null;
       SCORE.paused = false;
       PRAC.A = PRAC.B = null;
+      // Halt the old score first: its frame loop must not judge into the cleared results while the new one renders.
+      scoreHalt();
       pracResultsForget();
       if (src.kind === 'xml') {
           AN.notes = src.notes;
