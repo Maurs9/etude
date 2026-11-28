@@ -213,6 +213,8 @@ export type DailyOptions = {
   readonly focusKey?: string;
   /** The mean first-sight score of each key at the level, 0 to 100. A key without a score has not been played. */
   readonly scores?: Readonly<Partial<Record<ReadingKeyId, number>>>;
+  /** Keys the book calls secure (srtKeyStatus). When given, it decides which played keys still need work. */
+  readonly secure?: ReadonlySet<ReadingKeyId>;
   /** Fingerprints of the pieces the reader has seen: the set avoids them. */
   readonly seen?: ReadonlySet<string>;
 };
@@ -239,7 +241,8 @@ export function srtDailyPlan(date: string, levelId: number, options: DailyOption
   } else {
     const pool = srtKeyPool(level.id).map((key) => key.id);
     const scores = options.scores ?? {};
-    const open = pool.filter((key) => (scores[key] ?? SRT_SECURE_SCORE) < SRT_SECURE_SCORE);
+    const secure = options.secure;
+    const open = pool.filter((key) => scores[key] !== undefined && (secure ? !secure.has(key) : (scores[key] ?? 0) < SRT_SECURE_SCORE));
     const chosen: ReadingKeyId[] = [];
     const take = (key: ReadingKeyId | undefined): void => {
       if (key !== undefined && !chosen.includes(key)) chosen.push(key);

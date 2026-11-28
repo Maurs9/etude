@@ -245,7 +245,11 @@ export function srtEnsureDaily(state: ReadingBookState, date: string, seen?: Rea
   const started = daily !== null && daily.done.some((score) => score !== null);
   if (daily && daily.date === date && (started || (daily.level === state.level && daily.focusKey === state.focusKey))) return state;
   const slots = srtDailyPlan(date, state.level, {
-    ...(state.focusKey ? { focusKey: state.focusKey } : { scores: srtKeyScores(state, state.level) }),
+    ...(state.focusKey ? { focusKey: state.focusKey } : {
+      scores: srtKeyScores(state, state.level),
+      // The same test the book shows: at least 4 scores and an unrounded mean of 85.
+      secure: new Set(srtKeyPool(state.level).map((key) => key.id).filter((key) => srtKeyStatus(state, state.level, key) === 'secure')),
+    }),
     ...(seen ? { seen } : {}),
   });
   return { ...state, daily: { date, level: state.level, focusKey: state.focusKey, slots, done: slots.map(() => null) } };

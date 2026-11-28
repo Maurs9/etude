@@ -214,3 +214,14 @@ describe('reading book state from storage', () => {
     }
   });
 });
+
+describe('reading progress regressions', () => {
+  it('lets the daily set work on keys the book still calls started', () => {
+    const state = { ...srtBookStateDefault(), level: 3, recent: { '3|C': [100], '3|G': [84, 85, 84, 85] } };
+    expect(srtKeyStatus(state, 3, 'C')).toBe('started');
+    expect(srtKeyStatus(state, 3, 'G')).toBe('started');
+    const daily = srtEnsureDaily(state, '2026-11-13').daily;
+    expect(new Set(daily.slots.slice(1, 3).map((slot) => slot.key))).toEqual(new Set(['C', 'G']));
+  });
+
+});
