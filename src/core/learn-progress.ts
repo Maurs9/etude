@@ -80,7 +80,8 @@ export function learnComplete(
   const D = learnData(d);
   const was = D.learnDone[lesson.id];
   const due = learnDueDays(d, lesson.id, todayN) != null;
-  const r = D.learnRev[lesson.id] || (D.learnRev[lesson.id] = { last: todayN, n: 0 });
+  // A done lesson without a review row (an older or partial backup) keeps its completion day as the review clock.
+  const r = D.learnRev[lesson.id] || (D.learnRev[lesson.id] = { last: was || todayN, n: 0 });
   if (score != null) r.best = Math.max(r.best || 0, score);
   if (!was) {
     D.learnDone[lesson.id] = todayN;

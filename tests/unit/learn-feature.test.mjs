@@ -121,6 +121,15 @@ describe('learn progress core', () => {
     expect(store.learnUnlock).toEqual({});
   });
 
+  it('keeps the review clock of a done lesson with no review row when it is replayed early', () => {
+    const lesson = LESSONS[0];
+    const data = { learnDone: { [lesson.id]: 100 }, learnRev: {}, learnUnlock: {} };
+    expect(learnDueDays(data, lesson.id, 101)).toBeNull();
+    expect(learnComplete(data, lesson, 90, 101)).toEqual({ first: false, review: false });
+    expect(data.learnRev[lesson.id].last).toBe(100);
+    expect(learnDueDays(data, lesson.id, 100 + LEARN_GAPS[0])).toBe(LEARN_GAPS[0]);
+  });
+
   it('tracks spaced review due days and increments review count when completed while due', () => {
     const data = {};
     const firstLesson = LESSONS[0];
