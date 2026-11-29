@@ -288,6 +288,21 @@ test.describe('Voice screen', () => {
     expect(await micLive(page)).toBe(false);
   });
 
+  test('hum to notes opens the mic before the count-in, and stopping the count-in closes it', async ({ app }) => {
+    await fakeMic(app.page);
+    const page = await app.open({ hash: 'transcribe' });
+    await page.locator('#tr-countin').check();
+    await page.locator('#tr-rec').click();
+    // The count-in has just begun and the microphone is already open, so the first beat is not lost.
+    await expect.poll(() => micLive(page), { timeout: 1000 }).toBe(true);
+    await expect(page.locator('#tr-msg')).not.toHaveText('');
+    expect(await page.evaluate(() => window.__etude.trx.on)).toBe(false);
+    await page.evaluate(() => { window.__etude.trx.notes = [{ midi: 60, start: 0, end: 0.5 }]; }); // a previous take
+    await page.locator('#tr-rec').click(); // stop during the count-in
+    await expect(page.locator('#tr-msg')).toHaveText('');
+    await expect.poll(() => micLive(page)).toBe(false);
+  });
+
   test('a mic request that answers after the switch does not start recording', async ({ app }) => {
     await app.page.addInitScript(() => {
       window.__micStreams = [];
