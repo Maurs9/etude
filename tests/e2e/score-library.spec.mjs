@@ -177,6 +177,18 @@ test('failed replacement imports never overwrite the current piece checkpoint', 
   }
 });
 
+test('a tempo change while stopped updates the clock and is saved with the piece', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.locator('#an-file').setInputFiles(file('alpha.xml'));
+  await expect(rows(page)).toHaveCount(1);
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
+  await page.evaluate(async () => { window.__etude.scoreSeekTo(4); await window.__etude.anLibraryFlush(); });
+  await expect(page.locator('#fall-clock')).toHaveText('0:04');
+  await page.evaluate(() => { const speed = document.getElementById('score-speed'); speed.value = '50'; speed.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('#fall-clock')).toHaveText('0:08');
+  await expect.poll(() => page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList())[0].resume?.speed)).toBe(50);
+});
+
 test('failed overlapping imports and navigation retain the pre-import cursor', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   await page.locator('#an-file').setInputFiles(file('alpha.xml'));

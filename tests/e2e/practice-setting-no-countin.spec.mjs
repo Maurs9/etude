@@ -38,3 +38,18 @@ for (const [option, value] of [['metroOnly', true], ['hear', false], ['acc', tru
     await expect.poll(() => page.evaluate(() => !!window.__etude.SCORE.run?.ci)).toBe(true);
   });
 }
+
+test('changing the tempo during playback keeps playing without a new count-in', async ({ app }) => {
+  const page = app.page;
+  await openPlaying(app, page);
+  await page.evaluate(() => window.__etude.pracSet('countIn', true));
+  await page.evaluate(() => window.__etude.scorePlay(false, 0));
+  await expect.poll(() => page.evaluate(() => !!window.__etude.SCORE.run?.ci)).toBe(true);
+  await page.waitForFunction(() => {
+    const a = window.__etude;
+    return a.actx.currentTime > a.SCORE.run.segs[0].a0 + 0.05;
+  }, undefined, { timeout: 8000 });
+  await page.evaluate(() => { const speed = document.getElementById('score-speed'); speed.value = '75'; speed.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect.poll(() => page.evaluate(() => !!window.__etude.SCORE.playing && window.__etude.SCORE.run?.segs[0].f)).toBe(0.75);
+  expect(await page.evaluate(() => window.__etude.SCORE.run?.ci ?? null)).toBeNull();
+});

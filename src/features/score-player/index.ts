@@ -6550,11 +6550,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       byId('score-play').addEventListener('click', scoreToggle);
       byId('score-stop').addEventListener('click', scoreStop);
       byId('sc-start').addEventListener('click', scoreHome);
+      // A new tempo re-schedules a run that is already playing, so it does not count in again.
       const speed = () => { pracHud(); anUpdateControls(); if (!SCORE.playing) {
-          anStatusPos(); return; } if (SCORE.loop)
-          scoreLoopStart();
+          if (!SCORE.paused)
+              PERFORMANCE.elapsed = PERFORMANCE.position / pracFactor();
+          anStatusPos(); anLibrarySchedule(); return; } if (SCORE.loop)
+          scoreLoopStart(true);
       else
-          scorePlay(SCORE.sel, fallTime()); };
+          scorePlay(SCORE.sel, fallTime(), null, true); };
       byId('score-speed').addEventListener('change', speed);
       const stepSpeed = (dir: -1 | 1) => {
           const sel = selectById('score-speed');
