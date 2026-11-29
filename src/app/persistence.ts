@@ -180,16 +180,15 @@ export function createPersistence(deps: PersistenceDeps) {
   // Folds in what another tab stored since SYNC.raw. Returns '' (nothing new), 'merge', 'merge-save' (the merged state must
   // be persisted), 'swap' (that tab reset or imported the record) or 'old' (it saved over this tab's newer reset or import).
   let syncPull = function syncPull() {
-      let stored: storage.ReadPttResult | null = null;
+      let cur: string | null = null;
       try {
-          stored = readPttV3(localStorage, KEY);
+          cur = localStorage.getItem(KEY);
       }
       catch (_) { }
-      const cur = stored?.raw || null;
       if (cur === null || cur === SYNC.raw)
           return '';
-      let rp: storage.PttV3Payload | null = null, bp: storage.PttV3Payload | SyncNoBase = SYNC_NONE, lp: storage.PttV3Payload | null = null;
-      rp = stored?.payload || null;
+      let bp: storage.PttV3Payload | SyncNoBase = SYNC_NONE;
+      const rp = parsePttV3(cur);
       if (!rp)
           return '';
       if (storage.pttSchema(rp) > storage.PTT_SCHEMA || storage.hasFutureSightLedger(rp)) { // a newer build wrote it: merging would drop what this build does not know
@@ -203,7 +202,7 @@ export function createPersistence(deps: PersistenceDeps) {
       const swap = order > 0;
       if (order < 0)
           return 'old';
-      lp = parsePttV3(SYNC.raw);
+      const lp = parsePttV3(SYNC.raw);
       if (lp) {
           syncRemember(syncId(lp, SYNC.raw), lp);
           bp = lp;

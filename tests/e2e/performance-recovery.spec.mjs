@@ -74,3 +74,105 @@ test('large scores render completely while the event loop continues to respond',
     expect(await page.evaluate(() => window.__etude.SCORE.heads.size)).toBe(2048);
   } finally { await page.evaluate(() => clearInterval(window.__renderTimer)); }
 });
+
+test('mode changes reuse complete scores and refresh cached note labels', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => window.__etude.pcOpen('mary'));
+  const roll = page.locator('#an-roll');
+  const ready = async (mode) => {
+    await expect(roll).toHaveAttribute('aria-busy', 'false');
+    await expect(roll).toHaveAttribute('data-layout', mode);
+    await expect(roll.locator('.an-sheet')).toHaveCount(1);
+  };
+  const switchMode = async (mode) => {
+    const popover = page.locator('#an-disp-pop');
+    if (!await popover.isVisible()) await page.locator('#an-disp-btn').click();
+    await popover.locator(`[data-score-mode="${mode}"]`).click();
+    await ready(mode);
+  };
+  await switchMode('fit');
+  await page.evaluate(() => {
+    const e = window.__etude;
+    e.pracSet('names', true);
+    window.originalFit = {
+      engine: e.SCORE.engine, container: document.querySelector('#an-roll .an-sheet'),
+      spelling: e.SCORE.headSpell, renders: 0,
+    };
+    const original = e.SCORE.engine.render.bind(e.SCORE.engine);
+    e.SCORE.engine.render = () => { window.originalFit.renders++; original(); };
+    e.scoreSetView('cont');
+    e.scoreSetView('fit'); // Cancel a pending load before its new renderer is mounted.
+  });
+  await ready('fit');
+  await expect(roll.locator('.sc-nn-layer').first()).toBeAttached();
+  const letterName = await roll.locator('.sc-nn-layer text').first().textContent();
+  await switchMode('cont');
+  expect(await page.evaluate(() => window.__etude.SCORE.engine === window.originalFit.engine)).toBe(false);
+  await page.evaluate(() => window.__etude.pracSet('names', false));
+  await switchMode('fit');
+  await expect(roll.locator('.sc-nn-layer')).toHaveCount(0);
+  expect(await page.evaluate(() => {
+    const e = window.__etude, original = window.originalFit;
+    return {
+      same: e.SCORE.engine === original.engine && e.SCORE.headSpell === original.spelling
+        && document.querySelector('#an-roll .an-sheet') === original.container,
+      renders: original.renders,
+      bound: e.SCORE.heads.size > 0 && [...e.SCORE.heads.values()].flat().every(note => note.isConnected),
+    };
+  })).toEqual({ same: true, renders: 0, bound: true });
+  await page.evaluate(async () => { await window.__etude.scorePlay(false, 0); window.activeRun = window.__etude.SCORE.run; });
+  await switchMode('cont');
+  await page.locator('#set-notation button[data-v="solfege"]').dispatchEvent('click');
+  await page.evaluate(() => window.__etude.pracSet('names', true));
+  await switchMode('fit');
+  await expect(roll.locator('.sc-nn-layer text').first()).not.toHaveText(letterName);
+  expect(await page.evaluate(() => !!window.activeRun && window.__etude.SCORE.run === window.activeRun)).toBe(true);
+});
+
+test('score lookahead stops at the first chord that would exceed the voice budget', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => window.__etude.pcOpen('mary'));
+  const result = await page.evaluate(async () => {
+    const e = window.__etude;
+    e.pracSet('expressive', false);
+    await e.scorePlay(false, 0);
+    const r = e.SCORE.run;
+    clearInterval(r.timer);
+    cancelAnimationFrame(e.SCORE.followRaf);
+    const original = {
+      context: e.actx, bankContext: e.pianoBank.ctx, preview: e.previewNote, notes: e.AN.notes,
+      voices: [...e.previewVoices],
+    };
+    const seen = [];
+    try {
+      const clock = { state: 'running', currentTime: 10.5 };
+      e.pianoBank.cancelWarmIdle();
+      e.actx = clock;
+      e.pianoBank.ctx = clock;
+      e.previewVoices.splice(0, e.previewVoices.length, ...Array.from({ length: 44 }, () => ({ previewEnd: 20, voiceKind: 'sampled' })));
+      e.previewNote = (midi) => { seen.push(midi); };
+      e.AN.notes = Array(750).fill(original.notes[0]);
+      Object.assign(e.PRAC, { active: false, acc: true, hear: true, wait: false, metroOnly: false });
+      Object.assign(r.segs[0], { a0: 10, t0: 0, t1: 8, f: 1 });
+      r.route = [];
+      r.ni = 0;
+      r.notes = [[60, .9], [62, 1.2], [64, 1.2], [65, 1.25]].map(([midi, start]) => {
+        const n = { ...original.notes[0], midi, roll: 0, graces: [] };
+        return { n, i: 0, start, finish: start + .1 };
+      });
+      e.pracReserveLayoutAudio();
+      const reserve = { seen: [...seen], next: r.ni };
+      clock.currentTime = 11.1;
+      e.pracTick();
+      return { reserve, seen, next: r.ni };
+    } finally {
+      e.AN.notes = original.notes;
+      e.actx = original.context;
+      e.pianoBank.ctx = original.bankContext;
+      e.previewVoices.splice(0, e.previewVoices.length, ...original.voices);
+      e.previewNote = original.preview;
+      e.scoreStop();
+    }
+  });
+  expect(result).toEqual({ reserve: { seen: [60], next: 1 }, seen: [60, 62, 64, 65], next: 4 });
+});

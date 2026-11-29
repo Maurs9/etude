@@ -319,7 +319,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const view = savedScoreView(resume.view, resume.viewExplicit);
       if (view) {
           scoreLayoutExplicit = true;
-          scoreSetView(view);
+          scoreSetView(view, false);
       }
       scoreSetLook(resume.look);
       scoreZoom(resume.zoom);
@@ -877,47 +877,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   /* rendering, selection painting, transport */
   // Beam groups for OSMD's auto-beaming (only used for MusicXML written without beams): one beat, or a dotted quarter in compound meters.
   function scoreBeamGroups() { const m = (SCORE.measures || [])[0] || { num: 4, den: 4 }; return m.den === 8 && m.num % 3 === 0 ? [[3, 8]] : m.den === 2 ? [[2, 4]] : [[1, 4]]; }
-  async function scoreRender()  {
-      scoreLayoutGeneration++; scorePendingSignature = ''; scoreLayoutPending = null;
-      const version = ++SCORE.version, box = byId('an-roll');
-      if (!SCORE.xml) {
-          anRenderEmpty();
-          return false;
-      }
-      box.classList.remove('is-empty');
-      scoreEmptySync();
-      box.classList.add('is-loading');
-      box.setAttribute('aria-busy', 'true');
-      box.hidden = false;
-      box.innerHTML = '<div class="an-sheet"></div>';
-      SCORE.heads = new Map();
-      SCORE.engine = null;
-      SCORE.geo = null;
-      SCORE.syms = [];
-      SCORE.renderedSig = '';
-      SCORE.hasPaint = false;
-      SCORE.cursorStyle = null;
-      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); // let the loading state paint before the engraver blocks
-      if (version !== SCORE.version)
-          return false;
-      try {
-          await loadOsmd();
-      }
-      catch (err) {
-          if (version !== SCORE.version)
-              return false;
-          showNotationReloadPrompt();
-          console.error('OSMD:', err);
-          throw err;
-      }
-      if (version !== SCORE.version)
-          return false;
+  async function scoreLoadRenderer(container: Element, current: () => boolean) {
       const isXml = !!AN.source && AN.source.kind === 'xml', autoBeam = isXml && !/<beam[\s>]/.test(SCORE.xml); // generated scores already carry <beam> groups per voice
       const oneStaffPart = (SCORE.xml.match(/<score-part[\s>]/g) || []).length <= 1; // a lone piano needs no "Instr. P1" at the left
-      const engine = await createScoreRenderer(box.firstElementChild || box, { autoResize: false, backend: 'svg', drawTitle: true, drawComposer: true, drawPartNames: !oneStaffPart, drawPartAbbreviations: false, drawMeasureNumbers: true,
+      const engine = await createScoreRenderer(container, { autoResize: false, backend: 'svg', drawTitle: true, drawComposer: true, drawPartNames: !oneStaffPart, drawPartAbbreviations: false, drawMeasureNumbers: true,
           autoBeam, autoBeamOptions: { beam_rests: false, beam_middle_rests_only: false, maintain_stem_directions: true, groups: scoreBeamGroups() } });
-      if (version !== SCORE.version)
-          return false;
+      if (!current())
+          return null;
       const R: ScoreEngravingRules = {}; // MuseScore-like page: wider margins, title block, measure numbers only at system starts
       R.PageLeftMargin = R.PageRightMargin = 7;
       R.PageTopMargin = 6;
@@ -935,8 +901,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       // Generated scores: equal musical bars create a reliable time rail. Imported MusicXML keeps the engraver's natural
       // widths and the file's own system breaks (3–4 bars a line, as in MuseScore); the cursor then follows note onsets.
       R.FixedMeasureWidth = !isXml;
-      SCORE.fixedWidth = !isXml;
-      SCORE.fit = null;
       // Chord symbols clear the treble clef and top line; fingering keeps a little air above / below the staff it labels.
       // Stacked chord fingerings stay compact (smaller digits, tighter rows); scoreFixFingerings clears what still touches.
       if (isXml) {
@@ -969,7 +933,51 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       engine.updateRules(R);
       const source = SCORE.xml.trim();
       await engine.load(source.startsWith('<?xml') ? source : '<?xml version="1.0" encoding="utf-8"?>' + source);
+      if (!current())
+          return null;
+      return engine;
+  }
+  async function scoreRender()  {
+      scoreCancelLayout();
+      scoreCachedLayout = null;
+      const version = ++SCORE.version, box = byId('an-roll');
+      if (!SCORE.xml) {
+          anRenderEmpty();
+          return false;
+      }
+      box.classList.remove('is-empty');
+      scoreEmptySync();
+      box.classList.add('is-loading');
+      box.setAttribute('aria-busy', 'true');
+      box.hidden = false;
+      box.innerHTML = '<div class="an-sheet"></div>';
+      SCORE.heads = new Map();
+      SCORE.engine = null;
+      SCORE.geo = null;
+      SCORE.syms = [];
+      SCORE.renderedSig = '';
+      SCORE.renderedLayout = undefined;
+      SCORE.hasPaint = false;
+      SCORE.cursorStyle = null;
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); // let the loading state paint before the engraver blocks
       if (version !== SCORE.version)
+          return false;
+      try {
+          await loadOsmd();
+      }
+      catch (err) {
+          if (version !== SCORE.version)
+              return false;
+          showNotationReloadPrompt();
+          console.error('OSMD:', err);
+          throw err;
+      }
+      if (version !== SCORE.version)
+          return false;
+      SCORE.fixedWidth = AN.source?.kind !== 'xml';
+      SCORE.fit = null;
+      const engine = await scoreLoadRenderer(box.firstElementChild || box, () => version === SCORE.version);
+      if (!engine)
           return false;
       SCORE.engine = engine;
       const result = scoreLayout();
@@ -980,12 +988,164 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       return version === SCORE.version && ready;
   }
-  // View, zoom and appearance only need a new layout, not a new load; selection, cursor and highlights are repainted afterwards.
   // Page view: A4 sheets on the desk, as wide as 794 px × zoom but never wider than the desk (the music reflows instead of panning).
+  type CachedScoreLayout = {
+      version: number;
+      layout: notationApi.ScoreLayoutMode;
+      look: ScoreState['look'];
+      zoom: number;
+      signature: string;
+      engine: notationApi.ScoreRenderer;
+      container: HTMLElement;
+      width: number;
+      viewport: NonNullable<ScoreState['renderedViewport']>;
+      scrollTop: number;
+      scrollLeft: number;
+      pedalUnresolved?: string;
+      namesSignature: string | null;
+      presentation: Pick<ScoreState, 'geo' | 'heads' | 'headSpell' | 'syms' | 'pedalsOk' | 'xLineSignature' | 'fit' | 'hasPaint'>;
+  };
   let scoreLayoutGeneration = 0;
   let scorePendingSignature = '';
   let scoreLayoutPending: Promise<boolean> | null = null;
-  function scoreLayout() {
+  let scoreAlternateLoading = false;
+  let scoreCachedLayout: CachedScoreLayout | null = null;
+
+  function scoreCancelLayout() {
+      scoreLayoutGeneration++;
+      scorePendingSignature = '';
+      scoreLayoutPending = null;
+      scoreAlternateLoading = false;
+  }
+
+  function scoreSuspendLayout() {
+      if (!scorePendingSignature && !scoreLayoutPending) return;
+      const box = byId('an-roll'), requested = SCORE.layout;
+      scoreCancelLayout();
+      if (!SCORE.renderedSig && scoreCachedLayout?.version === SCORE.version) {
+          const previous = scoreCachedLayout;
+          scoreCachedLayout = null;
+          scoreRestoreLayout(box, previous);
+          SCORE.layout = requested;
+      }
+      SCORE.stale = true;
+      box.setAttribute('aria-busy', 'false');
+  }
+
+  function scoreCaptureLayout(box: HTMLElement, container: HTMLElement | null): CachedScoreLayout | null {
+      const { version, renderedLayout, engine, layoutWidth, renderedSig, renderedLook, renderedZoom, renderedViewport, geo, heads, headSpell, syms, pedalsOk, xLineSignature, fit, hasPaint } = SCORE;
+      if (!container || !engine || !renderedLayout || !renderedSig || !renderedLook || renderedZoom == null || !renderedViewport || !geo || !pedalsOk)
+          return null;
+      scoreTip(null);
+      return {
+          version, layout: renderedLayout, look: renderedLook, zoom: renderedZoom, signature: renderedSig, engine, container, width: layoutWidth,
+          viewport: renderedViewport,
+          scrollTop: box.scrollTop, scrollLeft: box.scrollLeft, pedalUnresolved: box.dataset.pedalUnresolved,
+          namesSignature: scoreNamesSig,
+          presentation: { geo, heads, headSpell, syms, pedalsOk, xLineSignature, fit, hasPaint: hasPaint || scoreNeedsPaint() },
+      };
+  }
+
+  function scoreRestoreLayout(box: HTMLElement, entry: CachedScoreLayout) {
+      const focused = document.activeElement?.closest('#an-roll [data-i]');
+      const focusedNote = focused?.getAttribute('data-i');
+      box.replaceChildren(entry.container);
+      Object.assign(SCORE, entry.presentation, {
+          engine: entry.engine, layout: entry.layout, renderedLayout: entry.layout, renderedSig: entry.signature,
+          renderedLook: entry.look, renderedZoom: entry.zoom, renderedViewport: entry.viewport,
+          layoutWidth: entry.width, stale: false, cursorStyle: null, markGeo: null, followSys: -1, panAt: -Infinity,
+      });
+      box.dataset.layout = entry.layout;
+      box.dataset.look = entry.look;
+      if (entry.pedalUnresolved === undefined) delete box.dataset.pedalUnresolved;
+      else box.dataset.pedalUnresolved = entry.pedalUnresolved;
+      box.classList.remove('is-loading', 'is-empty');
+      box.hidden = FALL.mode !== 'score';
+      scoreEmptySync();
+      scoreRingFit(entry.engine.getZoom());
+      const names = scoreNamesKey();
+      const previousNames = entry.namesSignature?.replace(/^[0-9]+\|/, '');
+      scoreBindGen++;
+      scoreNamesSig = previousNames === names ? scoreNamesKey(true) : null;
+      scorePaint();
+      if (SCORE.playing) scoreCursorUpdate(true, undefined, undefined, true);
+      else box.scrollTo(entry.scrollLeft, entry.scrollTop);
+      box.setAttribute('aria-busy', 'false');
+      if (focusedNote !== null && focusedNote !== undefined) {
+          const head = SCORE.heads.get(Number(focusedNote))?.[0];
+          if (head) {
+              anRove(head);
+              head.focus({ preventScroll: true });
+          }
+      }
+  }
+
+  function scoreSwapCachedLayout(box: HTMLElement, sheet: HTMLElement | null, cached: CachedScoreLayout) {
+      scoreCancelLayout();
+      scoreCachedLayout = scoreCaptureLayout(box, sheet);
+      scoreRestoreLayout(box, cached);
+      return true;
+  }
+
+  function scoreLoadAlternate(box: HTMLElement, signature: string, layout: notationApi.ScoreLayoutMode) {
+      const generation = ++scoreLayoutGeneration, version = SCORE.version;
+      const current = () => generation === scoreLayoutGeneration && SCORE.version === version;
+      scoreAlternateLoading = true;
+      scorePendingSignature = signature;
+      box.setAttribute('aria-busy', 'true');
+      const container = document.createElement('div');
+      container.className = 'an-sheet';
+      scoreLayoutPending = (async () => {
+          let previous: CachedScoreLayout | null = null;
+          let drawGeneration = generation;
+          try {
+              // Leave time for the browser to acknowledge the mode button before loading the score.
+              await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+              if (!current()) return false;
+              pracReserveLayoutAudio();
+              const engine = await scoreLoadRenderer(container, current);
+              if (!engine || !current()) return false;
+              previous = scoreCaptureLayout(box, queryHtml(box, '.an-sheet'));
+              scoreCachedLayout = previous;
+              box.replaceChildren(container);
+              box.dataset.layout = layout;
+              if (!SCORE.playing) box.scrollTo(0, 0);
+              SCORE.engine = engine;
+              SCORE.fit = null;
+              SCORE.renderedSig = '';
+              SCORE.renderedLayout = undefined;
+              SCORE.stale = true;
+              scoreAlternateLoading = false;
+              scorePendingSignature = '';
+              scoreLayoutPending = null;
+              // scoreLayout advances the generation as it starts drawing.
+              drawGeneration = scoreLayoutGeneration + 1;
+              pracReserveLayoutAudio();
+              const rendered = await scoreLayout(false, false);
+              if (rendered !== false || drawGeneration !== scoreLayoutGeneration) return rendered !== false;
+          } catch (error) {
+              if (drawGeneration !== scoreLayoutGeneration || SCORE.version !== version) return false;
+              console.error(error);
+          }
+          scoreCancelLayout();
+          if (previous) {
+              scoreCachedLayout = null;
+              SCORE.look = previous.look;
+              SCORE.zoom = previous.zoom;
+              scoreRestoreLayout(box, previous);
+          } else {
+              if (SCORE.renderedLayout) SCORE.layout = SCORE.renderedLayout;
+              box.setAttribute('aria-busy', 'false');
+          }
+          anUpdateControls();
+          saveAll();
+          anStatus(t('an_err_render'), true);
+          return false;
+      })();
+      return scoreLayoutPending;
+  }
+
+  function scoreLayout(useModeCache = false, reportError = true): boolean | Promise<boolean> | undefined {
       const engine = SCORE.engine, box = byId('an-roll');
       if (!engine)
           return;
@@ -996,7 +1156,18 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           scoreEmptySync();
           return;
       }
-      const look = SCORE_LOOK[SCORE.look], cont = SCORE.layout === 'cont', fit = SCORE.layout === 'fit', R: ScoreEngravingRules = {}, sheet = box.querySelector('.an-sheet'), cs = getComputedStyle(box);
+      const layout = SCORE.layout, sheet = queryHtml(box, '.an-sheet'), useCache = useModeCache || scoreAlternateLoading;
+      const cached = scoreCachedLayout;
+      if (cached && (cached.version !== SCORE.version || cached.look !== SCORE.look || cached.zoom !== SCORE.zoom))
+          scoreCachedLayout = null;
+      // The cached width already includes padding and scrollbars for its own mode.
+      // Avoid reflowing the outgoing engraving to measure those again if the viewport is unchanged.
+      if (useCache && scoreCachedLayout?.layout === layout
+          && scoreCachedLayout.width === box.clientWidth
+          && scoreCachedLayout.viewport.width === window.innerWidth && scoreCachedLayout.viewport.height === window.innerHeight
+          && scoreCachedLayout.viewport.stage === document.body.dataset.stage)
+          return scoreSwapCachedLayout(box, sheet, scoreCachedLayout);
+      const look = SCORE_LOOK[SCORE.look], cont = layout === 'cont', fit = layout === 'fit', R: ScoreEngravingRules = {};
       let baseMargins = SCORE_BASE_MARGINS.get(engine);
       if (!baseMargins) {
           const cur = engine.readRules();
@@ -1008,23 +1179,24 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           };
           SCORE_BASE_MARGINS.set(engine, baseMargins);
       }
-      box.dataset.layout = SCORE.layout;
+      box.dataset.layout = layout;
+      const cs = getComputedStyle(box);
       const avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       const sourceLayout = AN.source && AN.source.kind === 'xml' ? AN.source.layout : null, pageW = sourceLayout ? sourceLayout.width : SC_PAGE_W, base = sourceLayout ? sourceLayout.base : SC_BASE;
       const fitParams = fit ? computeFitWidthLayout(avail, SCORE.zoom, base) : null;
       const sheetW = fitParams ? fitParams.sheetWidth : Math.max(240, Math.round(Math.min(pageW, avail) * SCORE.zoom));
-      if (sheet instanceof HTMLElement) {
-          if (pinchBaseZoom === null) {
-              sheet.style.transform = '';
-              sheet.style.transformOrigin = '';
-          }
-          sheet.style.width = cont ? '' : sheetW + 'px';
-      }
       const landShort = !cont && !fit && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
       const xmlBreaks = !cont && !fit && !SCORE.fixedWidth && /new-(system|page)="yes"/.test(SCORE.xml);
-      const renderSig = [SCORE.version, SCORE.layout, SCORE.look, SCORE.zoom, avail, landShort ? 1 : 0, xmlBreaks ? 1 : 0].join('|');
-      if (scorePendingSignature === renderSig) return scoreLayoutPending ?? true;
-      if (!SCORE.stale && SCORE.renderedSig === renderSig && box.querySelector('svg')) {
+      const renderSig = [SCORE.version, layout, SCORE.look, SCORE.zoom, avail, landShort ? 1 : 0, xmlBreaks ? 1 : 0].join('|');
+      if (scoreCachedLayout && scoreCachedLayout.width !== box.clientWidth)
+          scoreCachedLayout = null;
+      if (scorePendingSignature === renderSig) {
+          if (scoreAlternateLoading && SCORE.renderedLayout) box.dataset.layout = SCORE.renderedLayout;
+          return scoreLayoutPending ?? true;
+      }
+      if (SCORE.renderedSig === renderSig && (!SCORE.stale || scoreAlternateLoading) && sheet?.querySelector('svg')) {
+          scoreCancelLayout();
+          SCORE.stale = false;
           SCORE.layoutWidth = box.clientWidth;
           box.classList.remove('is-loading', 'is-empty');
           scoreEmptySync();
@@ -1033,6 +1205,23 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           box.hidden = FALL.mode !== 'score';
           scorePaint();
           return SCORE.pedalsOk ?? true;
+      }
+      if (useCache && scoreCachedLayout?.signature === renderSig) {
+          if (SCORE.renderedLayout) box.dataset.layout = SCORE.renderedLayout;
+          return scoreSwapCachedLayout(box, sheet, scoreCachedLayout);
+      }
+      if (useCache && SCORE.renderedLayout && SCORE.renderedLayout !== layout && SCORE.renderedSig && sheet) {
+          box.dataset.layout = SCORE.renderedLayout;
+          scoreCachedLayout = null;
+          return scoreLoadAlternate(box, renderSig, layout);
+      }
+      const generation = ++scoreLayoutGeneration;
+      if (sheet) {
+          if (pinchBaseZoom === null) {
+              sheet.style.transform = '';
+              sheet.style.transformOrigin = '';
+          }
+          sheet.style.width = cont ? '' : sheetW + 'px';
       }
       if (fitParams) {
           engine.setOptions({ defaultColorMusic: look.ink, pageBackgroundColor: look.bg, pageFormat: fitParams.pageFormat, renderSingleHorizontalStaffline: false, drawTitle: true, drawSubtitle: true, drawComposer: true, drawLyricist: true });
@@ -1066,67 +1255,112 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       // system keeps its bars and every page its systems whatever the panel width. Fit mode instead lets OSMD wrap cleanly.
       engine.setZoom(fitParams ? fitParams.zoom : cont ? SCORE.zoom * base : sheetW / pageW * base);
       scoreRingFit(engine.getZoom());
-      const finish = () => {
-          if (!box.clientWidth) {
-              SCORE.stale = true;
-              SCORE.renderedSig = '';
-              box.hidden = FALL.mode !== 'score';
-              scoreEmptySync();
-              return true;
-          }
+      SCORE.renderedSig = '';
+      SCORE.geo = null;
+      SCORE.heads = new Map();
+      SCORE.headSpell = undefined;
+      SCORE.syms = [];
+      scoreNamesSig = null;
+      box.setAttribute('aria-busy', 'true');
+      type Presentation = ScoreBindings & { pedalsOk: boolean; geo: ScoreGeometry | null; syms: ScoreSym[] };
+      function* prepare(engine: notationApi.ScoreRenderer, batch: boolean): Generator<void, Presentation> {
           scoreStyleHeader(engine, sourceLayout);
           scoreFixFingerings(box, engine);
-          if (SCORE.look === 'night')
-              scoreNightSweep(box, look.ink);
-          SCORE.stale = false;
-          SCORE.renderedSig = renderSig;
-          SCORE.layoutWidth = box.clientWidth;
-          box.classList.remove('is-loading', 'is-empty');
-          scoreEmptySync();
-          box.setAttribute('aria-busy', 'false');
-          box.dataset.look = SCORE.look;
-          scoreBind(engine);
+          if (SCORE.look === 'night') scoreNightSweep(box, look.ink);
+          yield;
+          const bindings = yield* scoreBind(engine, batch);
+          yield;
           scoreFeature.renderScoreNoteParentheses(box, look.ink);
-          scoreXLines();
+          scoreXLines(bindings.heads);
+          yield;
           const pedalsOk = scoreFixPedals(box);
-          SCORE.pedalsOk = pedalsOk;
-          scoreGeo(engine);
-          scoreSyms(engine);
+          yield;
+          const geo = scoreGeo(engine);
+          const syms = scoreSyms(engine, geo, bindings.heads);
+          return { ...bindings, pedalsOk, geo, syms };
+      }
+      const finish = (presentation?: Presentation) => {
+          if (!presentation || !box.clientWidth) {
+              SCORE.stale = true;
+              box.hidden = FALL.mode !== 'score';
+              scoreEmptySync();
+              if (sheet) sheet.inert = false;
+              box.setAttribute('aria-busy', 'false');
+              return true;
+          }
+          Object.assign(SCORE, presentation, {
+              stale: false, renderedSig: renderSig, renderedLayout: layout, layoutWidth: box.clientWidth,
+              renderedLook: SCORE.look, renderedZoom: SCORE.zoom,
+              renderedViewport: { width: window.innerWidth, height: window.innerHeight, stage: document.body.dataset.stage },
+              followSys: -1, hasPaint: false,
+          });
+          scoreBindGen++;
+          box.classList.remove('is-loading', 'is-empty');
+          box.dataset.look = SCORE.look;
           box.hidden = FALL.mode !== 'score';
-          SCORE.hasPaint = false;
+          scoreEmptySync();
+          if (sheet) sheet.inert = false;
           scorePaint();
-          scoreXLineSignature = scoreXLinesCurrentSignature();
+          if (SCORE.playing || (!reportError && FALL.position > 0)) scoreCursorUpdate(true, undefined, undefined, true);
+          SCORE.xLineSignature = scoreXLinesCurrentSignature();
           rememberScorePedalLayout(box);
-          if (!pedalsOk) {
+          box.setAttribute('aria-busy', 'false');
+          if (!presentation.pedalsOk && reportError) {
               anSetLoading(false);
               anShowError('an_err_render');
           }
-          return pedalsOk;
+          return presentation.pedalsOk;
       };
-      const generation = ++scoreLayoutGeneration;
-      if (AN.notes.length > 1024 && engine.renderProgressively) {
+      if (sheet) sheet.inert = true;
+      scoreAlternateLoading = false;
+      const fittingKey = SCORE.zoom + '|' + avail;
+      const progressiveDraw = AN.notes.length > 1024 && !!engine.renderProgressively;
+      const batchPreparation = progressiveDraw || (!reportError && (AN.notes.length >= 750 || SCORE.measures.length >= 80));
+      if (batchPreparation) {
           scorePendingSignature = renderSig;
-          box.setAttribute('aria-busy', 'true');
           const current = () => generation === scoreLayoutGeneration && engine === SCORE.engine;
-          scoreLayoutPending = scoreFitRenderProgressively(engine, xmlBreaks, SCORE.zoom + '|' + avail, current).then((ok) => {
-              if (!current()) return false;
-              scorePendingSignature = '';
-              scoreLayoutPending = null;
-              return ok ? finish() : false;
-          }).catch(() => {
-              if (!current()) return false;
-              scorePendingSignature = '';
-              scoreLayoutPending = null;
-              box.setAttribute('aria-busy', 'false');
-              anShowError('an_err_render');
-              return false;
+          scoreLayoutPending = Promise.resolve().then(async () => {
+              try {
+                  if (progressiveDraw) {
+                      if (!await scoreFitRenderProgressively(engine, xmlBreaks, fittingKey, current)) return false;
+                  } else {
+                      scoreFitRender(engine, xmlBreaks, fittingKey);
+                  }
+                  if (!current()) return false;
+                  if (!box.clientWidth) return finish();
+                  const stages = prepare(engine, true);
+                  let step = stages.next();
+                  while (!step.done) {
+                      await new Promise<void>(resolve => setTimeout(resolve, 0));
+                      if (!current()) return false;
+                      if (!box.clientWidth) return finish();
+                      step = stages.next();
+                  }
+                  return finish(step.value);
+              } catch (error) {
+                  if (!current()) return false;
+                  if (sheet) sheet.inert = false;
+                  box.setAttribute('aria-busy', 'false');
+                  if (reportError) anShowError('an_err_render');
+                  else console.error(error);
+                  return false;
+              } finally {
+                  if (current()) {
+                      scorePendingSignature = '';
+                      scoreLayoutPending = null;
+                  }
+              }
           });
           return scoreLayoutPending;
       }
       scorePendingSignature = '';
       scoreLayoutPending = null;
-      scoreFitRender(engine, xmlBreaks, SCORE.zoom + '|' + avail);
-      return finish();
+      scoreFitRender(engine, xmlBreaks, fittingKey);
+      if (!box.clientWidth) return finish();
+      const stages = prepare(engine, false);
+      let step = stages.next();
+      while (!step.done) step = stages.next();
+      return finish(step.value);
   }
    // VexFlow spacing multiplier, addend, min note distance
   function scoreFitRender(engine: notationApi.ScoreRenderer, xmlBreaks: boolean, key: string) {
@@ -1227,11 +1461,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   let scoreBindGen = 0;
    // counts bindings: each new layout has new noteheads
   // How each bound notehead is spelled on the page (the file's own spelling for MusicXML), for the Note names layer.
-  let scoreHeadSpell = new WeakMap<SVGElement, { letter: number; alter: number }>();
-  function scoreBind(engine: notationApi.ScoreRenderer) {
-      SCORE.heads = new Map();
-      scoreBindGen++;
-      scoreHeadSpell = new WeakMap();
+  type ScoreBindings = { heads: ScoreState['heads']; headSpell: NonNullable<ScoreState['headSpell']> };
+  function* scoreBind(engine: notationApi.ScoreRenderer, batch: boolean): Generator<void, ScoreBindings> {
+      const heads = new Map<number, SVGElement[]>();
+      const headSpell = new WeakMap<SVGElement, { letter: number; alter: number }>();
       const grid = SCORE.midiGrid || 0, startOf = (n: AnNote) => grid ? Math.round(n.start * grid) / grid : n.start, endOf = (n: AnNote) => grid ? Math.max(startOf(n) + 1 / grid, Math.round(n.end * grid) / grid) : n.end;
       const byMidi = new Map<number, number[]>(), maxDurByMidi = new Map<number, number>(), keyCache = new Map<number, ReturnType<typeof anKeyAt>>();
       AN.notes.forEach((n, i) => {
@@ -1253,15 +1486,23 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
           return lo;
       };
-      let bound = new Set<number>(), boundBeat: number | null = null;
-      engine.forEachRenderedNote(({ midi, beat, part, staff, voice, element: g, spelling }) => {
+      const bound = new Set<number>();
+      let boundBeat: number | null = null;
+      const notes: notationApi.RenderedNote[] = [];
+      engine.forEachRenderedNote(note => notes.push(note));
+      let count = 0, deadline = batch ? performance.now() + 8 : Infinity;
+      for (const { midi, beat, part, staff, voice, element: g, spelling } of notes) {
+          if (batch && (++count % 64 === 0) && performance.now() >= deadline) {
+              yield;
+              deadline = performance.now() + 8;
+          }
           if (boundBeat !== beat) {
               boundBeat = beat;
-              bound = new Set();
+              bound.clear();
           }
           const cands = byMidi.get(midi);
           if (!cands)
-              return;
+              continue;
           const same = (j: number) => { const n = AN.notes[j]; return (n.part == null || n.part === part) && (n.staff == null || n.staff === staff) && (n.voice == null || n.voice === voice); };
           let exactSameUnbound: number | undefined;
           let exactSameBound: number | undefined;
@@ -1307,11 +1548,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               i = sustSameUnbound ?? sustSameBound ?? exactAnyUnbound ?? exactAnyBound ?? sustAnyUnbound ?? sustAnyBound;
           }
           if (i == null)
-              return;
+              continue;
           bound.add(i);
           g.dataset.i = String(i);
           if (spelling)
-              scoreHeadSpell.set(g, spelling);
+              headSpell.set(g, spelling);
           const note = AN.notes[i];
           if (note.parenthesizedAt?.some(start => Math.abs(start - beat) < .001)) g.dataset.parenthesized = 'yes';
           g.setAttribute('tabindex', '-1');
@@ -1323,15 +1564,16 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               keyCache.set(note.start, noteKey);
           }
           g.setAttribute('aria-label', spellName(note.midi, noteKey, true));
-          let heads = SCORE.heads.get(i);
-          if (!heads)
-              SCORE.heads.set(i, heads = []);
-          heads.push(g);
-      });
+          let noteHeads = heads.get(i);
+          if (!noteHeads)
+              heads.set(i, noteHeads = []);
+          noteHeads.push(g);
+      }
       // The first notehead bound is the first one of the first note given heads.
-      const first = SCORE.heads.values().next().value?.[0];
+      const first = heads.values().next().value?.[0];
       if (first)
           first.setAttribute('tabindex', '0');
+      return { heads, headSpell };
   }
   function scorePaintEl(g: SVGElement) { const i = Number(g.dataset.i), look = SCORE_LOOK[SCORE.look], selected = AN.selected.has(i), res = PRAC.res.get(i), n = AN.notes[i], color = SCORE.hl && SCORE.lit.has(i) ? look.lit : selected ? look.sel : res === 'hit' ? look.ok : res === 'miss' ? look.bad : n && !pracMine(n) ? look.dim : null; for (const shape of [g, ...g.querySelectorAll('path,ellipse,circle')]) {
       if (!(shape instanceof SVGElement))
@@ -1367,8 +1609,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (AN.selected.has(i) || PRAC.res.has(i) || (SCORE.hl && SCORE.lit.has(i)) || PRAC.hands !== 'both') SCORE.hasPaint = true;
       (SCORE.heads.get(i) || []).forEach(scorePaintEl);
   }
+  function scoreNeedsPaint() {
+      return PRAC.hands !== 'both' || AN.selected.size > 0 || PRAC.res.size > 0 || (SCORE.hl && SCORE.lit.size > 0);
+  }
   function scorePaint() {
-      const needsPaint = PRAC.hands !== 'both' || AN.selected.size > 0 || PRAC.res.size > 0 || (SCORE.hl && SCORE.lit.size > 0);
+      const needsPaint = scoreNeedsPaint();
       if (needsPaint || SCORE.hasPaint) {
           SCORE.heads.forEach((list) => list.forEach(scorePaintEl));
           SCORE.hasPaint = needsPaint;
@@ -1381,13 +1626,17 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // Note names (the toolbar's Note names toggle, saved with the player settings): each bound notehead gets its name just
   // right of it, spelled in the key and in the app's note naming. One layer per page SVG, drawn again after each layout
   // or naming change; the noteheads keep their own labels for screen readers, so the layer is hidden from them.
-  let scoreNamesSig = '';
+  let scoreNamesSig: string | null = null;
+  function scoreNamesKey(withGeneration = false) {
+      if (!PRAC.names || FALL.mode !== 'score' || !SCORE.heads.size) return '';
+      const key = host.i18n.notation() + '|' + AN.version;
+      return withGeneration ? scoreBindGen + '|' + key : key;
+  }
   function scoreNamesSync() {
-      const box = byId('an-roll'), on = PRAC.names && FALL.mode === 'score' && SCORE.heads.size > 0;
-      const sig = on ? [scoreBindGen, host.i18n.notation(), AN.version].join('|') : '';
+      const box = byId('an-roll'), sig = scoreNamesKey(true), on = !!sig;
       if (sig === scoreNamesSig)
           return;
-      if (on && !box.getClientRects().length)
+      if (on && (!SCORE.renderedSig || !box.getClientRects().length))
           return; // measured only while on screen: the next paint after it shows draws them
       scoreNamesSig = sig;
       box.querySelectorAll('.sc-nn-layer').forEach((el) => el.remove());
@@ -1418,7 +1667,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               const ctm = g.getScreenCTM(), b = g.getBBox();
               if (!ctm || !b.width || !b.height)
                   return;
-              const own = scoreHeadSpell.get(g), name = own ? spelledName(host.i18n.notation(), own.letter, own.alter) : keyName;
+              const own = SCORE.headSpell?.get(g), name = own ? spelledName(host.i18n.notation(), own.letter, own.alter) : keyName;
               // From the notehead's own units to its page's: the right edge, halfway up, and the notehead's height.
               const m = pageInv.multiply(ctm), p = new DOMPoint(b.x + b.width, b.y + b.height / 2).matrixTransform(m), h = b.height * Math.hypot(m.b, m.d);
               labels.push({
@@ -1455,14 +1704,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // Text-pedal skylines can miss ledger notes, and a release with no staff entry can land on its press glyph.
   // Place actual glyph ink without changing event timing. Recompute from native positions on every call.
   // One property of an OSMD object (Étude doesn't type the engraver's internals); callers narrow what comes back.
-  let scoreFixPedals = (box: HTMLElement) => scoreFixPedalsDefault(box);
+  let scoreFixPedals: typeof scoreFixPedalsDefault = (box, reportTiming) => scoreFixPedalsDefault(box, reportTiming);
   // Lines between the hands that OSMD leaves out: cross-staff slurs, glissandi and slides, dashed voice-leading lines.
-  let scoreXLineSignature = '';
   function scoreXLinesCurrentSignature(): string {
       if (AN.source?.kind !== 'xml' || !AN.source.links.length) return '';
       return [SCORE.version, SCORE.look, SCORE.layout, SCORE.zoom, SCORE.engine?.getZoom(), ...[...byId('an-roll').querySelectorAll('svg')].map(svg => svg.childElementCount)].join('|');
   }
-  function scoreXLines() {
+  function scoreXLines(heads = SCORE.heads) {
       if (!scoreHasKey(SCORE_LOOK, SCORE.look))
           return;
       const links: ScoreCrossLink[] = (AN.source && AN.source.kind === 'xml' && AN.source.links) || [], ink = SCORE_LOOK[SCORE.look].ink, NS = 'http://www.w3.org/2000/svg';
@@ -1473,7 +1721,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       const svgs = [...byId('an-roll').querySelectorAll('svg')];
       const signature = scoreXLinesCurrentSignature;
-      if (scoreXLineSignature === signature()) return;
+      if (SCORE.xLineSignature === signature()) return;
       svgs.forEach((svg) => svg.querySelectorAll('.sc-xline').forEach((n) => n.remove()));
       const systems = sheet.MusicPages.flatMap((page, pi) => page.MusicSystems.map((sys) => ({ sys, svg: svgs[pi] })));
       const systemOf = (note: AnNote) => sheet.MeasureList.find((list) => list.some((gm) => gm && note.start >= gm.parentSourceMeasure.AbsoluteTimestamp.RealValue * 4 - .001 && note.start < (gm.parentSourceMeasure.AbsoluteTimestamp.RealValue + gm.parentSourceMeasure.Duration.RealValue) * 4 - .001))?.find(Boolean)?.ParentMusicSystem;
@@ -1481,7 +1729,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const point = (i: number | undefined, svg: SVGSVGElement, system: ScoreOsmdSystem) => {
           if (i == null || noteSystems[i] !== system)
               return null;
-          const head = (SCORE.heads.get(i) || []).find((n) => n.ownerSVGElement === svg);
+          const head = (heads.get(i) || []).find((n) => n.ownerSVGElement === svg);
           if (!head)
               return null;
           const r = head.getBoundingClientRect(), p = scoreToUser(svg, r.left + r.width / 2, r.top + r.height / 2), m = svg.getScreenCTM();
@@ -1545,12 +1793,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               svg.appendChild(el);
           }
       });
-      scoreXLineSignature = signature();
+      SCORE.xLineSignature = signature();
   }
-  function scoreSyms(engine: import('../../domain/notation.js').ScoreRenderer | null) {
+  function scoreSyms(engine: notationApi.ScoreRenderer, geometry: ScoreGeometry | null, heads: ScoreState['heads']) {
       scoreTip(null);
-      SCORE.syms = scoreFeature.scoreSymbols(byId('an-roll'), engine?.readLayout().graphicSheet, {
-          geometry: SCORE.geo, notes: AN.notes, heads: SCORE.heads, measures: anMeasures(),
+      return scoreFeature.scoreSymbols(byId('an-roll'), engine.readLayout().graphicSheet, {
+          geometry, notes: AN.notes, heads, measures: anMeasures(),
           tempoWords: AN.source?.kind === 'xml' ? AN.source.tempoWords : null,
           keyNameAt: beat => anKeyName(anKeyAt(beat)), language: host.i18n.lang(), t,
       });
@@ -1610,10 +1858,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       tip.style.top = Math.round(top) + 'px';
   }
   // Geometry in OSMD units (one staff space) relative to each page: systems, measures and the onset anchors the cursor moves between.
-  function scoreGeo(engine: import('../../domain/notation.js').ScoreRenderer) {
+  function scoreGeo(engine: notationApi.ScoreRenderer): ScoreGeometry | null {
       const sheet = engine.readLayout().graphicSheet;
       if (!isScoreOsmdSheet(sheet))
-          return;
+          return null;
       const gs = sheet, geo: ScoreGeometry = { scale: 10 * engine.getZoom(), pages: [], systems: [], measures: [], measureOrder: [], anchors: [] }, sysIdx = new Map<unknown, number>();
       gs.MusicPages.forEach((pg, pi) => {
           geo.pages[pi] = (document).getElementById('osmdCanvasPage' + pg.PageNumber);
@@ -1636,21 +1884,32 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       });
       // Where a bar's music begins (xs): right after the clef, key and time signature drawn at its start (system starts, changes),
       // else at its barline. Measured on the drawn glyphs; OSMD's begin-instruction width reaches past the first notes.
-      const glyphs: { page: number; l: number; r: number; y: number; }[] = [];
+      type InstructionGlyph = { l: number; r: number; y: number };
+      const glyphs: InstructionGlyph[][] = [];
       geo.pages.forEach((el, pi) => {
-          if (!el)
-              return;
-          const pr = el.getBoundingClientRect();
-          el.querySelectorAll('.vf-clef,.vf-keysignature,.vf-timesignature').forEach((gl) => { const r = gl.getBoundingClientRect(); if (r.width > 0)
-              glyphs.push({ page: pi, l: (r.left - pr.left) / geo.scale, r: (r.right - pr.left) / geo.scale, y: (r.top + r.height / 2 - pr.top) / geo.scale }); });
+          if (!el) return;
+          const pr = el.getBoundingClientRect(), row: InstructionGlyph[] = [];
+          el.querySelectorAll('.vf-clef,.vf-keysignature,.vf-timesignature').forEach(gl => {
+              const r = gl.getBoundingClientRect();
+              if (r.width > 0) row.push({ l: (r.left - pr.left) / geo.scale, r: (r.right - pr.left) / geo.scale, y: (r.top + r.height / 2 - pr.top) / geo.scale });
+          });
+          glyphs[pi] = row.sort((a, b) => a.l - b.l);
       });
-      geo.measures.forEach((m) => {
-          if (!m)
-              return;
-          const s = geo.systems[m.sys];
+      geo.measures.forEach(m => {
+          if (!m) return;
+          const s = geo.systems[m.sys], row = glyphs[s.page];
+          if (!row) return;
+          let left = 0, right = row.length;
+          while (left < right) {
+              const mid = (left + right) >>> 1;
+              if (row[mid].l < m.x0 - .5) left = mid + 1;
+              else right = mid;
+          }
           let end = -Infinity;
-          glyphs.forEach((gl) => { if (gl.page === s.page && gl.y >= s.top - 4 && gl.y <= s.bottom + 4 && gl.l >= m.x0 - .5 && gl.l < m.x1)
-              end = Math.max(end, gl.r); });
+          for (let i = left; i < row.length && row[i].l < m.x1; i++) {
+              const glyph = row[i];
+              if (glyph.y >= s.top - 4 && glyph.y <= s.bottom + 4) end = Math.max(end, glyph.r);
+          }
           m.xs = end > -Infinity ? Math.min(m.xn, end + .6) : m.x0;
       });
       const cur = engine.readCursor();
@@ -1684,11 +1943,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       geo.measures.forEach((m, mi) => { const n = geo.measures[mi + 1]; if (m && !(n && n.sys === m.sys && onsetX.has(m.sys + ':' + Math.round(m.b1 * 960))))
           geo.anchors.push({ beat: m.b1, x: m.x1 - 0.9, sys: m.sys, end: true }); });
       geo.anchors.sort((a, b) => a.beat - b.beat || (a.end ? 0 : 1) - (b.end ? 0 : 1));
-      SCORE.geo = geo;
-      SCORE.followSys = -1;
       if (SCORE.layout !== 'cont')
           geo.pages.forEach((el, i) => { if (!el || !i)
               return; const n = (document).createElement('span'); n.className = 'sc-pnum' + (i % 2 ? ' is-left' : ''); n.textContent = String(i + 1); n.style.fontSize = (1.7 * geo.scale).toFixed(1) + 'px'; n.setAttribute('aria-hidden', 'true'); el.appendChild(n); });
+      return geo;
   }
   // Playback position: a thin blue line over the whole system. Its speed follows the tempo map.
   // Follow engraved onsets: non-proportional note spacing requires varying pixel speed between notes.
@@ -1744,7 +2002,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const x = cursorCurveAt(cached.curves, scoreSeconds(beat), sys);
       return x === null ? null : { x, sys };
   }
-  function scoreCursorUpdate(follow: boolean, time?: number, frameTime?: number) {
+  function scoreCursorUpdate(follow: boolean, time?: number, frameTime?: number, immediate = false) {
       const el = scoreCursorEl(), g: ScoreGeometry | null = SCORE.geo, p = g && AN.notes.length && FALL.mode === 'score' ? scoreCursorAt(scoreBeatAt(time ?? scoreVisualTime())) : null, s = g && p ? g.systems[p.sys] : null, page = g && s ? g.pages[s.page] : null;
       if (!g || !p || !s || !page) {
           if (el.parentNode) el.remove();
@@ -1754,7 +2012,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       // Paint every frame, but only measure the scroll container periodically within the same system.
       if (follow && (frameTime === undefined || SCORE.followSys !== p.sys || frameTime - SCORE.followCheckedAt >= 80)) {
           const now = frameTime ?? performance.now();
-          scoreCursorFollow(p, s, page, g, now);
+          scoreCursorFollow(p, s, page, g, now, immediate);
           SCORE.followSys = p.sys;
           SCORE.followCheckedAt = now;
       }
@@ -1781,26 +2039,26 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       SCORE.cursorStyle = { w: wStr, h: hStr, transform: trStr, playing };
   }
   // Keep the cursor in view: vertically by system in page view, horizontally in continuous view.
-  function scoreCursorFollow(p: ScoreCursorPos, s: ScoreGeoSystem, page: HTMLElement, g: ScoreGeometry, now: number) {
-      const box = byId('an-roll'), cont = SCORE.layout === 'cont';
+  function scoreCursorFollow(p: ScoreCursorPos, s: ScoreGeoSystem, page: HTMLElement, g: ScoreGeometry, now: number, immediate: boolean) {
+      const box = byId('an-roll'), cont = (SCORE.renderedLayout ?? SCORE.layout) === 'cont';
       if (!box.clientHeight)
           return;
       if (cont ? (box.scrollWidth <= box.clientWidth + 1 && box.scrollLeft === 0) : (box.scrollHeight <= box.clientHeight + 1 && box.scrollTop === 0)) {
           return;
       }
-      const b = box.getBoundingClientRect(), r = page.getBoundingClientRect(), behavior = reduceMotion() ? 'auto' : 'smooth';
+      const b = box.getBoundingClientRect(), r = page.getBoundingClientRect(), behavior = immediate || reduceMotion() ? 'auto' : 'smooth';
       if (!b.height)
           return;
       if (cont) {
           const x = r.left + p.x * g.scale;
-          if ((x < b.left + b.width * 0.08 || x > b.right - b.width * 0.3) && now - SCORE.panAt > 500) {
+          if ((x < b.left + b.width * 0.08 || x > b.right - b.width * 0.3) && (immediate || now - SCORE.panAt > 500)) {
               SCORE.panAt = now;
               box.scrollTo({ left: box.scrollLeft + (x - b.left) - b.width * 0.15, behavior });
           }
           return;
       }
       const top = r.top + (s.top - 4) * g.scale, bottom = r.top + (s.bottom + 4) * g.scale, inView = top >= b.top && bottom <= b.bottom;
-      if (!inView && (SCORE.followSys !== p.sys || now - SCORE.panAt > 800)) {
+      if (!inView && (immediate || SCORE.followSys !== p.sys || now - SCORE.panAt > 800)) {
           SCORE.panAt = now;
           box.scrollTo({ top: box.scrollTop + (top - b.top) - Math.max(10, b.height * 0.12), behavior });
       }
@@ -2275,6 +2533,93 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const index = Math.max(0, R.segs.indexOf(pracSegAt(R, shell.audioEngine.context?.currentTime ?? 0)));
       return { pass: R.pass + R.segs.slice(1, index + 1).filter((s, i) => s.t0 < R.segs[i].t1 - 1e-6).length, notes: AN.notes, src: AN.source, at, origin: R.origin ?? R.from, hands: PRAC.hands, wait: pracWait(), f: R.segs[0].f, judged: new Map(R.judged), mistakes: [...R.mistakes], stats: { ...st }, active: PRAC.active, res: new Map(PRAC.res), completed: R.completed ? new Set(R.completed) : undefined, route: R.route ? [{ a: at, b: R.segs[index].t1 }, ...R.segs.slice(index + 1).map(s => ({ a: s.t0, b: s.t1 })), ...R.route] : undefined, sustain: R.sustain };
   }
+  type ScoreAttack = [midi: number, when: number, duration: number, velocity: number, options: audio.PianoVoiceOptions];
+  const previewNote = (...attack: ScoreAttack) => host.audio.previewNote(...attack);
+  function pracNoteAttacks(R: PracticeRun, s: PracticeSegment, d: PracticeTimedNote, now: number, at: (time: number) => number,
+      expr: ExpressiveNotePlan | undefined, schedule: (...attack: ScoreAttack) => void) {
+      const sound = d.sound ?? d.finish;
+      if (d.start < s.t0 - 1e-6 && (!s.first || sound <= s.t0 + .05))
+          return; // a note already sounding when playback starts plays its remainder
+      if (!pracSounds(d.n))
+          return;
+      const st = Math.max(d.start, s.t0), en = R.loop || R.route ? Math.min(sound, s.t1) : sound, roll = d.n.roll || 0;
+      const resumedMidNote = st > d.start + 1e-6;
+      const baseOnset = at(st) + roll;
+      const onsetShift = !resumedMidNote && expr ? expr.onsetShiftSec / s.f : 0;
+      const onset = Math.max(now, baseOnset + onsetShift);
+      const rawDuration = Math.max(.05, (en - st) / s.f - roll);
+      let duration = rawDuration;
+      if (expr && !expr.hold) {
+          duration = Math.max(.045, rawDuration * expr.durationScale + expr.legatoOverlapSec);
+          if (expr.restrikeGapSec > 0)
+              duration = Math.max(.04, rawDuration - Math.min(expr.restrikeGapSec, rawDuration * .25));
+          if (R.loop || R.route) {
+              const maxEnd = at(s.t1) + .02;
+              if (onset + duration > maxEnd)
+                  duration = Math.max(.04, maxEnd - onset);
+          }
+      }
+      const vel = expr ? expr.vel : d.n.vel;
+      const opt: audio.PianoVoiceOptions = {
+          warm: expr ? expr.warm : !!d.n.warm,
+          hold: expr ? expr.hold : (!!d.n.pedalEnd && d.n.soundEnd !== undefined && d.n.soundEnd > d.n.end + .001),
+          accent: expr ? expr.accent : !!(d.n.art?.accent || d.n.art?.strongAccent),
+          expressive: PRAC.expressive,
+      };
+      const graces = resumedMidNote ? [] : (d.n.graces || []);
+      const gStep = (expr ? expr.graceStepSec : .07) / s.f;
+      let carried = false;
+      graces.forEach((g, i) => {
+          const when = onset - (graces.length - i) * gStep, start = Math.max(now, when), carry = i === graces.length - 1 && g.tiedToPrincipal && g.midi === d.n.midi;
+          const gVel = PRAC.expressive ? Math.max(18, Math.min(125, Math.round(vel * .9))) : (g.vel ?? Math.max(1, vel - 8));
+          if (carry) {
+              schedule(g.midi, start, Math.max(.05, onset + duration - start), gVel, opt);
+              carried = true;
+          }
+          else if (when + gStep * .93 > now - .01)
+              schedule(g.midi, start, Math.max(.045, gStep * .93), gVel, opt);
+      });
+      if (!carried) {
+          if (!resumedMidNote && expr?.ornamentEvents?.length) {
+              expr.ornamentEvents.forEach((ev) => {
+                  const evStart = Math.max(now, onset + ev.offsetSec / s.f);
+                  const evDur = Math.max(.035, ev.durationSec / s.f);
+                  schedule(ev.midi, evStart, evDur, ev.vel, opt);
+              });
+          }
+          else {
+              schedule(d.n.midi, onset, duration, vel, opt);
+          }
+      }
+  }
+
+  function pracReserveLayoutAudio() {
+      const R = SCORE.run, engine = shell.audioEngine, context = engine.context;
+      if (!R || !SCORE.playing || R.gen !== SCORE.playGen || context?.state !== 'running' || FALL.mode !== 'score'
+          || R.segs.length !== 1 || pracWait() || PRAC.active || PRAC.metroOnly || (AN.notes.length < 750 && SCORE.measures.length < 80))
+          return;
+      const s = R.segs[0], now = context.currentTime;
+      if (now < s.a0) return; // Count-in or initial playback lead.
+      const at = (time: number) => s.a0 + (time - s.t0) / s.f;
+      const limit = Math.min(s.t1, s.t0 + Math.max(0, now + 2 - s.a0) * s.f);
+      const segmentEnd = at(s.t1), exprPlan = scoreExpressionPlan();
+      if (R.ni > 0 && R.ni < R.notes.length && Math.abs(R.notes[R.ni].start - R.notes[R.ni - 1].start) < 1e-6)
+          return;
+      let remaining = Math.max(0, engine.availableSampledVoices(now) - 2);
+      while (remaining && R.ni < R.notes.length && R.notes[R.ni].start < limit) {
+          const start = R.notes[R.ni].start, attacks: ScoreAttack[] = [];
+          let end = R.ni;
+          do {
+              const note = R.notes[end++];
+              pracNoteAttacks(R, s, note, now, at, exprPlan[note.i], (...attack) => { attacks.push(attack); });
+          } while (end < R.notes.length && R.notes[end].start < s.t1 && Math.abs(R.notes[end].start - start) < 1e-6);
+          if (attacks.length > remaining || attacks.some(([midi, when]) => when <= now || when >= segmentEnd || !engine.pianoSampleReady(midi))) break;
+          for (const attack of attacks) previewNote(...attack);
+          remaining -= attacks.length;
+          R.ni = end;
+      }
+  }
+
   function pracTick() {
       const R = SCORE.run;
       if (!R || !SCORE.playing || !shell.audioEngine.context || R.gen !== SCORE.playGen)
@@ -2295,61 +2640,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               if (d.start >= lim)
                   break;
               R.ni++;
-              const sound = d.sound ?? d.finish;
-              if (d.start < s.t0 - 1e-6 && (!s.first || sound <= s.t0 + .05))
-                  continue; // a note already sounding when playback starts plays its remainder
-              if (!pracSounds(d.n))
-                  continue;
-              const st = Math.max(d.start, s.t0), en = R.loop || R.route ? Math.min(sound, s.t1) : sound, roll = d.n.roll || 0;
-              const resumedMidNote = st > d.start + 1e-6;
-              const expr = exprPlan[d.i];
-              const baseOnset = at(st) + roll;
-              const onsetShift = !resumedMidNote && expr ? expr.onsetShiftSec / s.f : 0;
-              const onset = Math.max(now, baseOnset + onsetShift);
-              const rawDuration = Math.max(.05, (en - st) / s.f - roll);
-              let duration = rawDuration;
-              if (expr && !expr.hold) {
-                  duration = Math.max(.045, rawDuration * expr.durationScale + expr.legatoOverlapSec);
-                  if (expr.restrikeGapSec > 0)
-                      duration = Math.max(.04, rawDuration - Math.min(expr.restrikeGapSec, rawDuration * .25));
-                  if (R.loop || R.route) {
-                      const maxEnd = at(s.t1) + .02;
-                      if (onset + duration > maxEnd)
-                          duration = Math.max(.04, maxEnd - onset);
-                  }
-              }
-              const vel = expr ? expr.vel : d.n.vel;
-              const opt: audio.PianoVoiceOptions = {
-                  warm: expr ? expr.warm : !!d.n.warm,
-                  hold: expr ? expr.hold : (!!d.n.pedalEnd && d.n.soundEnd !== undefined && d.n.soundEnd > d.n.end + .001),
-                  accent: expr ? expr.accent : !!(d.n.art?.accent || d.n.art?.strongAccent),
-                  expressive: PRAC.expressive,
-              };
-              const graces = resumedMidNote ? [] : (d.n.graces || []);
-              const gStep = (expr ? expr.graceStepSec : .07) / s.f;
-              let carried = false;
-              graces.forEach((g, i) => {
-                  const when = onset - (graces.length - i) * gStep, start = Math.max(now, when), carry = i === graces.length - 1 && g.tiedToPrincipal && g.midi === d.n.midi;
-                  const gVel = PRAC.expressive ? Math.max(18, Math.min(125, Math.round(vel * .9))) : (g.vel ?? Math.max(1, vel - 8));
-                  if (carry) {
-                      host.audio.previewNote(g.midi, start, Math.max(.05, onset + duration - start), gVel, opt);
-                      carried = true;
-                  }
-                  else if (when + gStep * .93 > now - .01)
-                      host.audio.previewNote(g.midi, start, Math.max(.045, gStep * .93), gVel, opt);
-              });
-              if (!carried) {
-                  if (!resumedMidNote && expr?.ornamentEvents?.length) {
-                      expr.ornamentEvents.forEach((ev) => {
-                          const evStart = Math.max(now, onset + ev.offsetSec / s.f);
-                          const evDur = Math.max(.035, ev.durationSec / s.f);
-                          host.audio.previewNote(ev.midi, evStart, evDur, ev.vel, opt);
-                      });
-                  }
-                  else {
-                      host.audio.previewNote(d.n.midi, onset, duration, vel, opt);
-                  }
-              }
+              pracNoteAttacks(R, s, d, now, at, exprPlan[d.i], previewNote);
           }
           while (R.bi < R.beats.length && R.beats[R.bi].t < lim) {
               const b = R.beats[R.bi++];
@@ -3163,7 +3454,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // "Highlight sounding notes": off by default, so the notes stay black while the blue line plays through them.
   function scoreSetHl(on: boolean) { SCORE.hl = !!on; SCORE.heads.forEach((l) => l.forEach(scorePaintEl)); anUpdateControls(); saveAll(); }
   // The display choice is remembered along with the appearance.
-  function scoreSetView(v: string|undefined) {
+  function scoreSetView(v: string|undefined, useModeCache = true) {
       if (v === 'fall') {
           if (FALL.mode !== 'fall')
               fallMode('fall');
@@ -3171,17 +3462,23 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       }
       const lay: notationApi.ScoreLayoutMode = v === 'cont' ? 'cont' : v === 'fit' ? 'fit' : 'page';
-      if (lay !== SCORE.layout) {
+      const changed = lay !== SCORE.layout;
+      if (changed) {
           SCORE.layout = lay;
-          byId('an-roll').dataset.layout = lay;
           SCORE.stale = !!SCORE.engine;
-          byId('an-roll').scrollTo({ top: 0, left: 0 });
+          if (!useModeCache || !SCORE.engine) {
+              const box = byId('an-roll');
+              box.dataset.layout = lay;
+              box.scrollTo(0, 0);
+          }
       }
       if (FALL.mode !== 'score')
-          fallMode('score');
-      else if (SCORE.stale && SCORE.engine)
-          scoreLayout();
-      if (FALL.position > 0)
+          fallMode('score', useModeCache);
+      else if (SCORE.stale && SCORE.engine && scoreLayout(useModeCache) === true) {
+          saveAll();
+          return;
+      }
+      if ((!changed || !useModeCache) && FALL.position > 0)
           scoreCursorUpdate(true);
       anUpdateControls();
       saveAll();
@@ -3736,12 +4033,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const ms = anMeasures();
       if (!AN.notes.length || !ms.length)
           return null;
-      const at = (beat: number) => { let i = 0; for (let j = 0; j < ms.length; j++) {
-          if (ms[j].start <= beat + 1e-6)
-              i = j;
-          else
-              break;
-      } return i; };
+      const at = (beat: number) => anMeasureIndex(ms, beat);
       const span = (a: number, b: number, kind: AnPanelFocus['kind']): AnPanelFocus => ({ kind, a, b, lo: ms[a].start, hi: ms[b].end });
       if (follow && SCORE.playing) {
           const i = at(scoreBeatAt(fallTime()));
@@ -4307,7 +4599,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       AN.view = null;
       AN.playSeg = -1;
       AN.playSig = '';
-      scoreLayoutGeneration++; scorePendingSignature = ''; scoreLayoutPending = null;
+      scoreCancelLayout();
+      scoreCachedLayout = null;
       SCORE.xml = '';
       SCORE.measures = [];
       SCORE.engine = null;
@@ -4515,9 +4808,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       SCORE.cursorEl = null;
       anRollbackOpening = () => {
           anRollbackOpening = null;
-          scoreLayoutGeneration++;
-          scorePendingSignature = '';
-          scoreLayoutPending = null;
+          scoreCancelLayout();
+          scoreCachedLayout = null;
           // The old engraving keeps its identity, but unfinished work must see a newer version.
           Object.assign(SCORE, score, { version: SCORE.version + 1 });
           Object.assign(AN, previous, { loadToken: AN.loadToken, wsSig: '' });
@@ -4958,8 +5250,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       look.value = String(Math.round(FALL_SEC / FALL.zoom * 5) / 5);
       byId('fall-look-v').textContent = Number(look.value).toFixed(1) + ' s';
   }
-  function fallMode(mode: string) {
+  function fallMode(mode: string, useModeCache = false) {
       FALL.mode = mode === 'fall' ? 'fall' : 'score';
+      if (FALL.mode === 'fall') scoreSuspendLayout();
       anUpdateControls();
       anLayoutVars();
       if (FALL.mode === 'fall') {
@@ -4967,25 +5260,35 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           fallDraw();
       }
       else if (SCORE.engine) {
-          if (SCORE.stale)
-              scoreLayout();
-          else
+          if (SCORE.stale) {
+              void scoreLayout(useModeCache);
+              if (!useModeCache) scoreCursorUpdate(true);
+          } else {
               scorePaint();
-          scoreCursorUpdate(true);
+              scoreCursorUpdate(true);
+          }
       }
       if (SCORE.playing && !SCORE.followRaf)
           scoreFollow();
   }
   function fallReset() { cancelAnimationFrame(FALL.raf); FALL.raf = 0; FALL.position = 0; FALL.particles = []; FALL.flashes = []; FALL.lastT = null; FALL.geo = null; fallDraw(); scoreCursorUpdate(false); anStatusPos(); }
   // Keyboard range: the piece ±2 semitones, whole octaves from C to C, responsive minimum width (4 octaves desktop, 3 tablet, 2 mobile), never beyond the 88 keys.
+  const fallPitchRanges = new WeakMap<AnNote[], { lo: number; hi: number }>();
   function fallRange(W: number) {
       const ns = AN.notes;
       if (!ns.length)
           return (!W || W >= 900) ? [48, 96] : W >= 600 ? [48, 84] : [48, 72];
-      let lo = Infinity, hi = -Infinity;
-      ns.forEach((n) => { if (n.midi < lo)
-          lo = n.midi; if (n.midi > hi)
-          hi = n.midi; });
+      let range = fallPitchRanges.get(ns);
+      if (!range) {
+          let lo = Infinity, hi = -Infinity;
+          for (const { midi } of ns) {
+              lo = Math.min(lo, midi);
+              hi = Math.max(hi, midi);
+          }
+          range = { lo, hi };
+          fallPitchRanges.set(ns, range);
+      }
+      let { lo, hi } = range;
       const mid = (lo + hi) / 2;
       lo = Math.max(21, lo - 2);
       hi = Math.min(108, hi + 2);
@@ -6401,12 +6704,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       anLibrarySuspended = true;
       void anLibraryFlush(false).catch(() => {});
-      if (scorePendingSignature || scoreLayoutPending) {
-          scoreLayoutGeneration++;
-          scorePendingSignature = '';
-          scoreLayoutPending = null;
-          SCORE.stale = true;
-      }
+      scoreSuspendLayout();
       anStopAtCursor();
       anKeysClear();
       anSheet(false, true);
@@ -6657,6 +6955,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
         "pracSet": { get: () => pracSet },
         "pracSetAB": { get: () => pracSetAB },
         "pracSounds": { get: () => pracSounds },
+        "pracReserveLayoutAudio": { get: () => pracReserveLayoutAudio },
         "pracStart": { get: () => pracStart },
         "pracStatsReset": { get: () => pracStatsReset },
         "pracSumClose": { get: () => pracSumClose },

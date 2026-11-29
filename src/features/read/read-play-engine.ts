@@ -136,6 +136,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       deps.SR.totalBeats = r.total;
       const concealed = srtScoreConcealed();
       const staffEl = byId('rd-staff');
+      srHorizontalScroll = null;
       staffEl.setAttribute('aria-hidden', concealed ? 'true' : 'false');
       staffEl.dataset.activeHand = srActiveHands();
       staffEl.innerHTML = concealed ? '' : r.svg;
@@ -272,17 +273,25 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           entry.extras = null;
       }
   }
+  let srHorizontalScroll: { width: number; max: number; scale: number; zoom: string; left?: number } | null = null;
     // x is in SVG units; on the full-screen stage the score is drawn larger than one pixel a unit.
   function srScrollX(x: number) {
       const w = byId('rd-staff');
       if (!w)
           return;
-      if (w.scrollWidth > w.clientWidth + 4) {
-          const svg = srSvg(), W = deps.SR.render?.W, k = svg && W ? svg.getBoundingClientRect().width / W || 1 : 1;
-          w.scrollLeft = Math.max(0, x * k - w.clientWidth * 0.4);
+      const svg = srSvg(), zoom = svg?.style.zoom ?? '';
+      if (!srHorizontalScroll || srHorizontalScroll.zoom !== zoom) {
+          const width = w.clientWidth;
+          if (!width) return;
+          const W = deps.SR.render?.W, scale = svg && W ? svg.getBoundingClientRect().width / W || 1 : 1;
+          srHorizontalScroll = { width, max: w.scrollWidth - width, scale, zoom };
       }
-      else if (w.scrollLeft !== 0)
-          w.scrollLeft = 0;
+      const { width, max, scale } = srHorizontalScroll;
+      const left = max > 4 ? Math.max(0, Math.min(max, Math.round(x * scale - width * .4))) : 0;
+      if (left !== srHorizontalScroll.left) {
+          w.scrollLeft = left;
+          srHorizontalScroll.left = left;
+      }
   }
     // The paper's inner size in CSS pixels, which the score is laid out for (see SrLayout). On the full-screen stage the height
   // counts too. A hidden paper has no size: the score is then drawn at its natural size, and srFit lays it out once it shows.
@@ -335,6 +344,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
     // Lays the score out again when its paper changed size (a resize, the full-screen stage, the tab coming into view). The marks
   // of a run in progress are painted again from its state; the playhead comes back on its next frame.
   function srFit() {
+      srHorizontalScroll = null;
       if (!deps.SR.piece || !deps.SR.render || srtScoreConcealed())
           return;
       const lay = srPageLayout(deps.SR.piece, srPaper());
@@ -392,6 +402,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const svg = srSvg();
       if (!svg)
           return;
+      srScrollX(x);
+      srFollow(sy);
       const entry = srSvgEntry(svg);
       const rawCursor = entry.playhead && entry.playhead.parentNode === svg ? entry.playhead : svg.querySelector('.ss-playhead');
       let c = rawCursor instanceof SVGLineElement ? rawCursor : null;
@@ -406,8 +418,6 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       c.setAttribute('y2', String(s ? s.yBot : 102));
       c.setAttribute('x1', String(x));
       c.setAttribute('x2', String(x));
-      srScrollX(x);
-      srFollow(sy);
   }
     function srTargets() {
       deps.kbClear('target');
