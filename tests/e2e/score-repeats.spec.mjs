@@ -224,3 +224,21 @@ test('a MusicXML da capo takes effect in the playback route and stops at Fine', 
   });
   expect(replayed).toEqual({ t0: 0, t1: 6, route: [{ a: 0, b: 4 }] });
 });
+
+for (const playing of [false, true]) test(`changing a practice option keeps the repeat pass (${playing ? 'playing' : 'stopped'})`, async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.locator('#an-file').setInputFiles({ name: 'repeat.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml) });
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
+  await page.evaluate(() => window.__etude.pracSet('countIn', false));
+  // 7 s into the performance: the second time through bar 2, with no repeat left to take.
+  await page.evaluate(() => { const seek = document.getElementById('fall-seek'); seek.value = '7'; seek.dispatchEvent(new Event('input', { bubbles: true })); seek.dispatchEvent(new Event('change', { bubbles: true })); });
+  if (playing) {
+    await page.locator('#score-play').click();
+    await expect.poll(() => page.evaluate(() => !!window.__etude.SCORE.playing)).toBe(true);
+    expect(await page.evaluate(() => window.__etude.SCORE.run.route.length)).toBe(0);
+  }
+  await page.evaluate(() => window.__etude.pracSet('metro', true));
+  if (!playing) await page.locator('#score-play').click();
+  await expect.poll(() => page.evaluate(() => !!window.__etude.SCORE.playing)).toBe(true);
+  expect(await page.evaluate(() => window.__etude.SCORE.run.route.length)).toBe(0);
+});
