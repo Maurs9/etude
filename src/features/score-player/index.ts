@@ -2450,7 +2450,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       const f = pracFactor(), now = shell.audioEngine.context.currentTime + .1;
       let a0 = now, ci: PracticeCountIn | null = null;
-      if (PRAC.countIn) {
+      if (PRAC.countIn && !o.skipCountIn) {
           const beat = scoreBeatAt(o.from), m = anMeasureAt(beat) || { num: 4, den: 4 }, u = scoreFeature.harmony.anBeatUnit(m), n = Math.max(2, Math.round(m.num * 4 / m.den / u)), sec = u * 60 / anTempoAt(beat) / f;
           for (let k = 0; k < n; k++)
               shell.audioEngine.scheduleClick(now + k * sec, k === 0, shell.scoreClicks);
@@ -3235,9 +3235,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (SCORE.playing && (['hands', 'wait', 'acc', 'hear', 'expressive', 'metroOnly'].includes(k) || (k === 'metro' && (temposChanged || PRAC.expressive)))) {
           const at = beatAt != null ? scoreSeconds(beatAt) : fallTime();
           if (SCORE.loop)
-              scoreLoopStart();
+              scoreLoopStart(true);
           else
-              scorePlay(SCORE.sel, at, !temposChanged && wasWaiting === pracWait() && ['acc', 'hear', 'expressive', 'metro', 'metroOnly'].includes(k) ? pracCarry(at) : null); // what sounds keeps the run; hands, Wait for me or tempo changes start a new one
+              scorePlay(SCORE.sel, at, !temposChanged && wasWaiting === pracWait() && ['acc', 'hear', 'expressive', 'metro', 'metroOnly'].includes(k) ? pracCarry(at) : null, true); // what sounds keeps the run; hands, Wait for me or tempo changes start a new one
       }
       else if (temposChanged && !SCORE.playing && AN.notes.length) {
           anStatusPos();
@@ -3270,7 +3270,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   }
   function pracClearAB() { PRAC.A = PRAC.B = null; if (SCORE.loop && SCORE.loop.ab)
       scoreStop(); anUpdateControls(); anTlUpdate(); }
-  async function scorePlay(selection = false, from: number | null = null, carry: PracticeCarry | null = null)  {
+  // `skipCountIn`: re-scheduling a run that is already playing (a setting changed) carries on without a new count-in.
+  async function scorePlay(selection = false, from: number | null = null, carry: PracticeCarry | null = null, skipCountIn = false)  {
       if (!AN.notes.length || AN.loading)
           return;
       const all: PracticeTimedNote[] = fallData(), chosen = selection ? all.filter((d) => AN.selected.has(d.i)) : all;
@@ -3295,7 +3296,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           scoreIdle();
           return;
       }
-      await pracStart({ notes, a, b, loop: false, sel: selection, from: position, carry });
+      await pracStart({ notes, a, b, loop: false, sel: selection, from: position, carry, skipCountIn });
   }
   function scoreABPassage() {
       const a = PRAC.A, b = PRAC.B;
@@ -3309,7 +3310,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return notes.length ? { a, b, notes } : null;
   }
   // Loop the selected notes, else the A–B range (whole bars).
-  async function scoreLoopStart()  {
+  async function scoreLoopStart(skipCountIn = false)  {
       if (AN.loading)
           return;
       let notes: PracticeTimedNote[] | null = null, a = 0, b = 0, bars = '', ab = false;
@@ -3333,7 +3334,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       }
       notes.sort((x, y) => x.start - y.start || x.n.midi - y.n.midi);
-      await pracStart({ notes, a, b, loop: true, sel: !ab, ab, from: a, bars });
+      await pracStart({ notes, a, b, loop: true, sel: !ab, ab, from: a, bars, skipCountIn });
   }
   // Follow playback: move the cursor (keeping it in view), light the sounding keys (and noteheads, if asked) and refresh the status bar.
   function scoreFollow(frameTime = performance.now()) {
