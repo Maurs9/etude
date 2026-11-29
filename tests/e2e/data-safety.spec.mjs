@@ -363,6 +363,21 @@ test.describe('data safety', () => {
     expect(await page.evaluate(() => localStorage.getItem('ptt-v3'))).toBe('{"v":3,"data":{"totalReviews":7');
   });
 
+  test('with no room for a copy, an import cannot overwrite the unreadable record', async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) { if (key === 'ptt-v3-unreadable') throw new DOMException('full', 'QuotaExceededError'); return real.call(this, key, value); };
+      IDBFactory.prototype.open = function () { throw new DOMException('full', 'QuotaExceededError'); };
+    });
+    await openRaw(page, '{"v":3,"data":{"totalReviews":7');
+    await expect(page.locator('#storeNoteText')).toHaveText(/no room to keep a copy/);
+    await page.locator('#importFile').setInputFiles({ name: 'old.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ v: 3, data: { totalReviews: 1 } })) });
+    await handleAppDialog(page, 'accept');
+    const refusal = await handleAppDialog(page, 'accept');
+    expect(refusal.message).toMatch(/no room to keep a copy/);
+    expect(await page.evaluate(() => localStorage.getItem('ptt-v3'))).toBe('{"v":3,"data":{"totalReviews":7');
+  });
+
   test('an import asks before replacing progress when the safety copy fails', async ({ app, page }) => {
     await app.open({ saved });
     const before = await page.evaluate(() => { IDBFactory.prototype.open = function () { throw new DOMException('full', 'QuotaExceededError'); }; return localStorage.getItem('ptt-v3'); });

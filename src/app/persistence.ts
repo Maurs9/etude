@@ -448,6 +448,10 @@ export function createPersistence(deps: PersistenceDeps) {
               await deps.appAlert(deps.t('store_upgrade_stuck'));
               return;
           }
+          if (STORE.blocked === 'quarantine') { // the stored record has no other copy
+              await deps.appAlert(deps.t('store_stuck'));
+              return;
+          }
           const snap = await safety.readSnapshot(id), p = snap ? parsePttV3(snap.raw) : null;
           if (!snap || !p) {
               await deps.appAlert(deps.t('import_bad'));
