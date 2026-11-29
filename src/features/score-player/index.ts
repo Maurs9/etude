@@ -1067,6 +1067,21 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // Views that could not be prepared for a given score, look and zoom; the visible switch then draws them as before.
   const scorePrewarmFailed = new Set<string>();
 
+  // The window a layout is planned for. Page view's top margin depends on its height (a short landscape window), so a
+  // view drawn for one window is reused without a new plan only in that same window.
+  function scoreViewport(): NonNullable<ScoreState['renderedViewport']> {
+      return { width: window.innerWidth, height: window.innerHeight, stage: document.body.dataset.stage };
+  }
+
+  function scoreSameViewport(a: NonNullable<ScoreState['renderedViewport']>, b = scoreViewport()) {
+      return a.width === b.width && a.height === b.height && a.stage === b.stage;
+  }
+
+  // A short landscape window: Page view tightens its top margin and title distance.
+  function scoreShortWindow(viewport = scoreViewport()) {
+      return viewport.width > viewport.height && viewport.height <= 560;
+  }
+
   function scorePrewarmKey(layout: notationApi.ScoreLayoutMode) {
       return [SCORE.version, SCORE.look, SCORE.zoom, layout].join('|');
   }
@@ -1079,9 +1094,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   }
 
   function scorePrewarmTarget(): notationApi.ScoreLayoutMode | null {
-      const width = byId('an-roll').clientWidth;
+      const width = byId('an-roll').clientWidth, short = scoreShortWindow();
+      // Views planned for another panel width, or a Page view planned on the other side of the short-window margin,
+      // would be drawn again by the switch; prepare them again now instead.
       for (const [key, entry] of scoreCachedLayouts) {
-          if (entry.width !== width) scoreTakeCachedLayout(key);
+          if (entry.width !== width || (entry.layout === 'page' && scoreShortWindow(entry.viewport) !== short)) scoreTakeCachedLayout(key);
       }
       if (scoreCachedLayouts.size >= scoreCacheLimit()) return null;
       return SCORE_PREWARM_ORDER.find(layout => layout !== SCORE.renderedLayout && !scoreCachedLayouts.has(layout)
@@ -1129,8 +1146,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   async function scorePrewarm(layout: notationApi.ScoreLayoutMode): Promise<'done' | 'cancelled' | 'failed'> {
       const generation = ++scorePrewarmGeneration, key = scorePrewarmKey(layout);
       const { version, look, zoom, renderedSig } = SCORE, box = byId('an-roll'), stage = box.parentElement;
+      const viewport = scoreViewport(), panelWidth = box.offsetWidth;
+      // A new window or panel width stops the work: the next attempt plans the view for it. The panel's height does not
+      // change the engraving.
       const current = () => generation === scorePrewarmGeneration && SCORE.version === version && SCORE.look === look && SCORE.zoom === zoom
-          && SCORE.renderedSig === renderedSig && scorePrewarmReady();
+          && SCORE.renderedSig === renderedSig && scoreSameViewport(viewport) && box.offsetWidth === panelWidth
+          && scorePrewarmReady();
       if (!stage) return 'failed';
       // Same classes as the panel, so padding, scrollbar gutter and look match the view it will replace.
       const host = document.createElement('div');
@@ -1140,7 +1161,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       host.setAttribute('aria-hidden', 'true');
       host.inert = true;
       Object.assign(host.style, {
-          position: 'absolute', left: '0', top: '0', width: box.offsetWidth + 'px', height: box.offsetHeight + 'px',
+          position: 'absolute', left: '0', top: '0', width: panelWidth + 'px', height: box.offsetHeight + 'px',
           visibility: 'hidden', pointerEvents: 'none', contain: 'layout paint style', zIndex: '-1',
       });
       const container = document.createElement('div');
@@ -1180,7 +1201,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           rememberScorePedalLayout(host);
           scoreCacheLayout({
               version, layout, look, zoom, signature: plan.renderSig, engine, container, width: host.clientWidth,
-              viewport: { width: window.innerWidth, height: window.innerHeight, stage: document.body.dataset.stage },
+              viewport,
               scrollTop: 0, scrollLeft: 0, pedalUnresolved: host.dataset.pedalUnresolved, namesSignature: null, prewarmed: true,
               presentation: { geo: presentation.geo, heads: presentation.heads, headSpell: presentation.headSpell, syms: presentation.syms,
                   pedalsOk: presentation.pedalsOk, xLineSignature: state.xLineSignature, fit: state.fit, hasPaint: false },
@@ -1354,7 +1375,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const sourceLayout = AN.source && AN.source.kind === 'xml' ? AN.source.layout : null, pageW = sourceLayout ? sourceLayout.width : SC_PAGE_W, base = sourceLayout ? sourceLayout.base : SC_BASE;
       const fitParams = fit ? computeFitWidthLayout(avail, SCORE.zoom, base) : null;
       const sheetW = fitParams ? fitParams.sheetWidth : Math.max(240, Math.round(Math.min(pageW, avail) * SCORE.zoom));
-      const landShort = !cont && !fit && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+      const landShort = !cont && !fit && scoreShortWindow();
       const xmlBreaks = !cont && !fit && !SCORE.fixedWidth && /new-(system|page)="yes"/.test(SCORE.xml);
       const renderSig = [SCORE.version, layout, SCORE.look, SCORE.zoom, avail, landShort ? 1 : 0, xmlBreaks ? 1 : 0].join('|');
       return { cont, fitParams, sheetW, pageW, base, landShort, xmlBreaks, renderSig, sourceLayout, fittingKey: SCORE.zoom + '|' + avail };
@@ -1440,12 +1461,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const cached = scoreCachedLayouts.get(layout);
       // The cached width already includes padding and scrollbars for its own mode.
       // Avoid reflowing the outgoing engraving to measure those again if the viewport is unchanged.
-      if (useCache && cached && cached.width === box.clientWidth
-          && cached.viewport.width === window.innerWidth && cached.viewport.height === window.innerHeight
-          && cached.viewport.stage === document.body.dataset.stage)
+      if (useCache && cached && cached.width === box.clientWidth && scoreSameViewport(cached.viewport))
           return scoreSwapCachedLayout(box, sheet, cached);
       box.dataset.layout = layout;
-      const plan = scoreLayoutPlan(box, layout), { cont, sheetW, xmlBreaks, renderSig, sourceLayout, fittingKey } = plan;
+      const plan = scoreLayoutPlan(box, layout), { cont, sheetW, xmlBreaks, renderSig, sourceLayout, fittingKey } = plan, viewport = scoreViewport();
       if (scorePendingSignature === renderSig) {
           if (scoreAlternateLoading && SCORE.renderedLayout) box.dataset.layout = SCORE.renderedLayout;
           return scoreLayoutPending ?? true;
@@ -1503,7 +1522,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           Object.assign(SCORE, presentation, {
               stale: false, renderedSig: renderSig, renderedLayout: layout, layoutWidth: box.clientWidth,
               renderedLook: SCORE.look, renderedZoom: SCORE.zoom,
-              renderedViewport: { width: window.innerWidth, height: window.innerHeight, stage: document.body.dataset.stage },
+              renderedViewport: viewport,
               followSys: -1, hasPaint: false,
           });
           scoreBindGen++;
@@ -6789,6 +6808,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       new ResizeObserver((entries) => { const r = entries[0].contentRect, w = Math.round(r.width), h = Math.round(r.height); if (w === lastW && h === lastH)
           return; lastW = w; lastH = h; anStageFit(); }).observe(byId('an-stage'));
       window.addEventListener('scroll', anPinToolbarLater, { passive: true });
+      // A new window size can leave prepared views planned for the old one; check them once the resize settles.
+      window.addEventListener('resize', () => { if (SCORE.engine && !scorePrewarmRunning) scoreSchedulePrewarm(); });
       const markInput = () => { scoreLastInput = performance.now(); };
       for (const type of ['pointerdown', 'keydown', 'wheel'] as const) document.addEventListener(type, markInput, { capture: true, passive: true });
       window.addEventListener('scroll', pcFabLater, { passive: true });
