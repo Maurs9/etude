@@ -955,6 +955,7 @@ const payload: UIPayload = {
       "pr_hear": "Redă și partea mea (când Așteaptă-mă e oprit)",
       "pr_metro_only": "Doar metronom",
       "pr_expressive": "Redare expresivă (frazare, dinamică și rubato)",
+      "pt_advanced": "Setări avansate",
       "pr_ramp": "Buclă: mărește tempoul după fiecare trecere reușită (≥ 80%)",
       "pr_ab": "Buclă A–B",
       "pr_seta": "Setează A ([)",

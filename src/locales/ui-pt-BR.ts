@@ -2075,6 +2075,7 @@ const payload: UIPayload = {
       "pr_hear": "Ouvir minha parte (quando não estiver esperando)",
       "pr_metro_only": "Só metrônomo",
       "pr_expressive": "Reprodução expressiva (fraseado, dinâmica e rubato)",
+      "pt_advanced": "Configurações avançadas",
       "pr_ramp": "Loop: acelerar após cada repetição correta (≥ 80%)",
       "pr_ab": "Loop A–B",
       "pr_seta": "Definir A ([)",

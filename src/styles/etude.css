@@ -981,6 +981,11 @@
   .an-pt label.chk{display:flex; align-items:center; gap:9px; padding:6px 0; font-size:13px; color:var(--ink2); cursor:pointer}
   .an-pt label.chk input{flex:none; width:16px; height:16px; margin:0; accent-color:var(--accent)}
   .an-pt h4{margin:16px 0 6px; font:700 13px var(--sans); color:var(--ink)}
+  .an-pt-more{margin-top:12px; border-top:1px solid var(--line)}
+  .an-pt-more summary{list-style:none; min-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; font:700 13px var(--sans); color:var(--ink)}
+  .an-pt-more summary::before{content:"▸"; color:var(--accent); transition:transform .12s}
+  .an-pt-more[open] > summary::before{transform:rotate(90deg)}
+  .an-pt-more summary::-webkit-details-marker{display:none}
   .an-pt-ab{display:flex; flex-wrap:wrap; align-items:center; gap:6px}
   .an-pt-ab .btn.sm{padding:5px 10px; font-size:12.5px}
   .an-pt-abv{margin:6px 0 0; font-size:12px; color:var(--muted)}
