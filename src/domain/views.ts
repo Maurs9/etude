@@ -350,7 +350,8 @@ export interface MetronomeHostFacade {
   isRunning(): boolean;
   start(bpm?: number, startAt?: number): void;
   stop(): void;
-  click(when: number, accent: boolean): void;
+  /** `cancellable` clicks are silenced by `audio.stopPreviews()` (lesson demos); plain clicks are not. */
+  click(when: number, accent: boolean, cancellable?: boolean): void;
   startDrone(rootPc: number): void;
   stopDrone(): void;
 }

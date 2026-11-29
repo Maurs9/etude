@@ -262,7 +262,7 @@ export function createLearnStavesAndDemos(deps: LearnStavesDeps) {
       });
       if (S.click) {
         for (let b = Math.ceil((a - pk) / step - 1e-3) * step + pk; b < z - 1e-3; b += step) {
-          host.metro.click(t0 + (off + b - a) * spb, Math.abs(((b - pk) % cap + cap) % cap) < 1e-3);
+          host.metro.click(t0 + (off + b - a) * spb, Math.abs(((b - pk) % cap + cap) % cap) < 1e-3, true);
         }
       }
       off += z - a;
@@ -338,7 +338,7 @@ export function createLearnStavesAndDemos(deps: LearnStavesDeps) {
     const dots = lDots(btn, n, lvl);
     for (let i = 0; i < total; i++) {
       const k = i % n;
-      host.metro.click(t0 + i * step, lvl(k) === 2 || (kind === '3t' && lvl(k) === 1));
+      host.metro.click(t0 + i * step, lvl(k) === 2 || (kind === '3t' && lvl(k) === 1), true);
       if (kind === '3t' && k % 3 === 0) host.audio.previewNote(72, t0 + i * step, step * 2.6, 70);
       learnTimer(() => dots.forEach((d, j) => d.classList.toggle('on', j === k)), (i * step + 0.1) * 1000);
     }
