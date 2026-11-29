@@ -6308,8 +6308,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       let i = ms.findIndex((m) => beat < m.end - 1e-6);
       if (i < 0)
           i = ms.length - 1;
-      if (d < 0 && beat - ms[i].start > .5 && !(SCORE.playing && scoreSeconds(beat) - scoreSeconds(ms[i].start) > .6))
-          d = 0; // first press goes back to this bar's start
+      // The first press goes back to this bar's start. While playing, 'just started' is a time, so a second press steps back.
+      if (d < 0 && (SCORE.playing ? scoreSeconds(beat) - scoreSeconds(ms[i].start) > .6 : beat - ms[i].start > .5))
+          d = 0;
       i = Math.max(0, Math.min(ms.length - 1, i + d));
       scoreSeekTo(scoreSeconds(ms[i].start));
   }
