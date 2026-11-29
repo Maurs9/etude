@@ -10,7 +10,7 @@ import * as router from '../../domain/router.js';
 import { byId, maybeById, inputById, selectById, eventClosest, queryHtml, queryAllHtml } from '../../domain/dom.js';
 import { inputTime } from '../../domain/midi-timing.js';
 import { CONTRAST_LENGTH, ConfusionLog, contrastOrder, differentialIntervalCue, differentialToneCue, feedbackBroken, feedbackChords, feedbackLine, feedbackSchedule, type ConfusionPair } from '../../domain/feedback.js';
-import { TECHNIQUE_TOPIC, techniqueDrillActive, techniqueInput, techniquePresent, techniqueRefresh, techniqueStop, type TechniqueHost } from '../../domain/technique-drill.js';
+import { TECHNIQUE_TOPIC, techniqueDrillActive, techniqueInput, techniquePrefer, techniquePresent, techniqueRefresh, techniqueStop, type TechniqueHost } from '../../domain/technique-drill.js';
 import type { AppHost, IntervalDirection, PracticeController, PracticeModePref, PracticeShell, StoredLastDrill, TestSurfaceRegistry } from '../../domain/views.js';
 import type { IntervalStyle, ChordTier, ScaleTier, MelodyDifficulty, EarKeysPrompt, EarKeysState, TrainerQuestion, TrainerGiven, TrainerSessionTarget, TrainerSessionState, PracticeHintPreview, PracticeMode } from './session-model.js';
 import { createAccompanimentController } from './accompaniment.js';
@@ -2191,6 +2191,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (typeof topic === 'string' && topic) prSetTopic(topic);
       if (isPracticeModePref(mode)) prSetMode(mode);
       if (typeof key === 'string' && key) prSetKey(key);
+      if (typeof params?.practiceScale === 'string') techniquePrefer(params.practiceScale);
       if (!SES.active) {
           stopMetro();
           void ensurePracticeHintsView().catch(() => {});

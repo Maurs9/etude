@@ -18,6 +18,15 @@ test('1280×800 with the keys open: the circle and the staff are both fully on s
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test('"Practice scale" drills the minor scale shown on Explore, not major', async ({ app, page }) => {
+  await app.open({ hash: 'explore' });
+  await page.locator('#circle .cof-k[data-ring="min"][data-i="0"]').click();       // A minor
+  await page.locator('#cof-flavor button[data-v="harmonic"]').click();
+  await page.locator('#ex-go-scale').click();
+  await page.locator('#pr-start').click();
+  await expect(page.locator('[data-tq="kind"] button[aria-pressed="true"]')).toHaveAttribute('data-v', 'minor');
+});
+
 test('picking a key on the circle sets the key context, and the Roman numerals and the staff read in it', async ({ app, page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await app.open({ hash: 'explore', dock: true });

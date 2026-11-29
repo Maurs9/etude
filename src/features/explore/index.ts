@@ -456,6 +456,8 @@ export function createExploreFeature(host: AppHost): FeatureController {
         practiceTopic: 'scale',
         practiceMode: 'tech',
         practiceKey: String(cofController.tonicPc()),
+        // Technique names the harmonic minor plainly 'minor'.
+        practiceScale: !cof.minor ? 'major' : ({ natural: 'naturalMinor', harmonic: 'minor', melodic: 'melodicMinor' } as const)[cof.flavor],
       });
     });
     maybeById('ex-go-prog')?.addEventListener('click', () => {
