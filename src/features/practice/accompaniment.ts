@@ -61,7 +61,9 @@ export function buildAccompVoicing(key: number, ch: readonly [number, string, st
     while (m < 57) m += 12;
     return m;
   }).sort((a, b) => a - b);
-  return { bass: 36 + rootPc, fifth: 36 + ((rootPc + 7) % 12), right };
+  // The alternating bass is the chord's own fifth: diminished and augmented chords alter it.
+  const fifthIv = [7, 6, 8].find((i) => tpl.intervals.includes(i)) ?? 7;
+  return { bass: 36 + rootPc, fifth: 36 + ((rootPc + fifthIv) % 12), right };
 }
 
 /** Pure builder producing the complete event list and total beat length for a progression/pattern. */

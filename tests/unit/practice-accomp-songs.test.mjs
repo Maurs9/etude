@@ -133,6 +133,14 @@ describe('practice accompaniment module', () => {
     expect(built.events.some((e) => e.hand === 'R')).toBe(true);
   });
 
+  it('takes the boom-chick fifth from the chord, diminished or augmented included', () => {
+    // C minor ii–V–i: the ii chord is Dm7♭5, so the bass alternates D and A♭.
+    expect(buildAccompVoicing(0, [2, 'm7♭5', 'iiø'])).toMatchObject({ bass: 38, fifth: 44 });
+    expect(buildAccompVoicing(0, [0, 'dim', 'i°']).fifth).toBe(42);
+    expect(buildAccompVoicing(0, [0, 'aug', 'I+']).fifth).toBe(44);
+    expect(buildAccompVoicing(0, [0, 'sus4', 'Isus']).fifth).toBe(43);
+  });
+
   it('instantiates cleanly in Node without DOM globals and updates state cleanly', () => {
     const { host } = makeHost();
     const ctrl = createAccompanimentController({
