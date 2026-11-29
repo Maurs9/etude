@@ -517,7 +517,7 @@ test.describe('MusicXML rest explanations', () => {
     rest('quarter', 8) + rest('eighth', 4) + rest('16th', 2) + rest('eighth', 6, '<dot/>') + rest('quarter', 8, '', 'print-object="no"') +
     '<note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>eighth</type></note></measure>' +
     '<measure number="2">' + rest('measure', 32) + '</measure></part></score-partwise>';
-  for (const [lang, names] of [['en', ['Quarter rest', 'Eighth rest', 'Sixteenth rest', 'Dotted eighth rest', 'Whole-measure rest']], ['ro', ['Pauză de pătrime', 'Pauză de optime', 'Pauză de șaisprezecime', 'Pauză de optime cu punct', 'Pauză de măsură']]]) {
+  for (const [lang, names] of [['en', ['Quarter rest', 'Eighth rest', 'Sixteenth rest', 'Dotted eighth rest', 'Whole-bar rest']], ['ro', ['Pauză de pătrime', 'Pauză de optime', 'Pauză de șaisprezecime', 'Pauză de optime cu punct', 'Pauză de măsură']]]) {
     test(`visible rests have accessible hover and keyboard explanations (${lang})`, async ({ app }) => {
       const page = await app.open({ hash: 'analysis', lang });
       await page.locator('#an-file').setInputFiles({ name: 'rests.musicxml', mimeType: 'application/xml', buffer: Buffer.from(xml) });
