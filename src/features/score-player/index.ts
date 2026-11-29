@@ -939,7 +939,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   }
   async function scoreRender()  {
       scoreCancelLayout();
-      scoreCachedLayout = null;
+      scoreClearCachedLayouts();
       const version = ++SCORE.version, box = byId('an-roll');
       if (!SCORE.xml) {
           anRenderEmpty();
@@ -1009,7 +1009,38 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   let scorePendingSignature = '';
   let scoreLayoutPending: Promise<boolean> | null = null;
   let scoreAlternateLoading = false;
-  let scoreCachedLayout: CachedScoreLayout | null = null;
+  // Inactive renderers by mode, least recently shown first. Every view the score has shown stays ready, so moving between
+  // Fit width, Page and Continuous redraws nothing until the score, look, zoom or viewport changes.
+  const scoreCachedLayouts = new Map<notationApi.ScoreLayoutMode, CachedScoreLayout>();
+  // The view an alternate load took off the desk, restored if that load is suspended before it finishes drawing.
+  let scoreOutgoingLayout: notationApi.ScoreLayoutMode | null = null;
+
+  function scoreCacheLimit() {
+      const memory = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+      return typeof memory === 'number' && memory < 4 ? 1 : 2;
+  }
+
+  function scoreCacheLayout(entry: CachedScoreLayout | null) {
+      if (!entry) return;
+      scoreCachedLayouts.delete(entry.layout);
+      scoreCachedLayouts.set(entry.layout, entry);
+      for (const layout of scoreCachedLayouts.keys()) {
+          if (scoreCachedLayouts.size <= scoreCacheLimit()) break;
+          if (layout !== entry.layout) scoreCachedLayouts.delete(layout);
+      }
+  }
+
+  function scoreTakeCachedLayout(layout: notationApi.ScoreLayoutMode) {
+      const entry = scoreCachedLayouts.get(layout) ?? null;
+      scoreCachedLayouts.delete(layout);
+      if (scoreOutgoingLayout === layout) scoreOutgoingLayout = null;
+      return entry;
+  }
+
+  function scoreClearCachedLayouts() {
+      scoreCachedLayouts.clear();
+      scoreOutgoingLayout = null;
+  }
 
   function scoreCancelLayout() {
       scoreLayoutGeneration++;
@@ -1022,9 +1053,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!scorePendingSignature && !scoreLayoutPending) return;
       const box = byId('an-roll'), requested = SCORE.layout;
       scoreCancelLayout();
-      if (!SCORE.renderedSig && scoreCachedLayout?.version === SCORE.version) {
-          const previous = scoreCachedLayout;
-          scoreCachedLayout = null;
+      const previous = !SCORE.renderedSig && scoreOutgoingLayout ? scoreTakeCachedLayout(scoreOutgoingLayout) : null;
+      if (previous?.version === SCORE.version) {
           scoreRestoreLayout(box, previous);
           SCORE.layout = requested;
       }
@@ -1085,7 +1115,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
 
   function scoreSwapCachedLayout(box: HTMLElement, sheet: HTMLElement | null, cached: CachedScoreLayout) {
       scoreCancelLayout();
-      scoreCachedLayout = scoreCaptureLayout(box, sheet);
+      scoreTakeCachedLayout(cached.layout);
+      scoreCacheLayout(scoreCaptureLayout(box, sheet));
       scoreRestoreLayout(box, cached);
       return true;
   }
@@ -1109,7 +1140,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               const engine = await scoreLoadRenderer(container, current);
               if (!engine || !current()) return false;
               previous = scoreCaptureLayout(box, queryHtml(box, '.an-sheet'));
-              scoreCachedLayout = previous;
+              scoreCacheLayout(previous);
+              scoreOutgoingLayout = previous?.layout ?? null;
               box.replaceChildren(container);
               box.dataset.layout = layout;
               if (!SCORE.playing) box.scrollTo(0, 0);
@@ -1138,7 +1170,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
           scoreCancelLayout();
           if (previous) {
-              scoreCachedLayout = null;
+              scoreTakeCachedLayout(previous.layout);
               SCORE.look = previous.look;
               SCORE.zoom = previous.zoom;
               scoreRestoreLayout(box, previous);
@@ -1166,16 +1198,17 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       }
       const layout = SCORE.layout, sheet = queryHtml(box, '.an-sheet'), useCache = useModeCache || scoreAlternateLoading;
-      const cached = scoreCachedLayout;
-      if (cached && (cached.version !== SCORE.version || cached.look !== SCORE.look || cached.zoom !== SCORE.zoom))
-          scoreCachedLayout = null;
+      for (const [key, entry] of scoreCachedLayouts) {
+          if (entry.version !== SCORE.version || entry.look !== SCORE.look || entry.zoom !== SCORE.zoom)
+              scoreTakeCachedLayout(key);
+      }
+      const cached = scoreCachedLayouts.get(layout);
       // The cached width already includes padding and scrollbars for its own mode.
       // Avoid reflowing the outgoing engraving to measure those again if the viewport is unchanged.
-      if (useCache && scoreCachedLayout?.layout === layout
-          && scoreCachedLayout.width === box.clientWidth
-          && scoreCachedLayout.viewport.width === window.innerWidth && scoreCachedLayout.viewport.height === window.innerHeight
-          && scoreCachedLayout.viewport.stage === document.body.dataset.stage)
-          return scoreSwapCachedLayout(box, sheet, scoreCachedLayout);
+      if (useCache && cached && cached.width === box.clientWidth
+          && cached.viewport.width === window.innerWidth && cached.viewport.height === window.innerHeight
+          && cached.viewport.stage === document.body.dataset.stage)
+          return scoreSwapCachedLayout(box, sheet, cached);
       const look = SCORE_LOOK[SCORE.look], cont = layout === 'cont', fit = layout === 'fit', R: ScoreEngravingRules = {};
       let baseMargins = SCORE_BASE_MARGINS.get(engine);
       if (!baseMargins) {
@@ -1197,8 +1230,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const landShort = !cont && !fit && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
       const xmlBreaks = !cont && !fit && !SCORE.fixedWidth && /new-(system|page)="yes"/.test(SCORE.xml);
       const renderSig = [SCORE.version, layout, SCORE.look, SCORE.zoom, avail, landShort ? 1 : 0, xmlBreaks ? 1 : 0].join('|');
-      if (scoreCachedLayout && scoreCachedLayout.width !== box.clientWidth)
-          scoreCachedLayout = null;
       if (scorePendingSignature === renderSig) {
           if (scoreAlternateLoading && SCORE.renderedLayout) box.dataset.layout = SCORE.renderedLayout;
           return scoreLayoutPending ?? true;
@@ -1215,13 +1246,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           scorePaint();
           return SCORE.pedalsOk ?? true;
       }
-      if (useCache && scoreCachedLayout?.signature === renderSig) {
+      if (useCache && cached?.signature === renderSig) {
           if (SCORE.renderedLayout) box.dataset.layout = SCORE.renderedLayout;
-          return scoreSwapCachedLayout(box, sheet, scoreCachedLayout);
+          return scoreSwapCachedLayout(box, sheet, cached);
       }
+      // A view drawn for another width is not reused.
+      if (cached) scoreTakeCachedLayout(layout);
       if (useCache && SCORE.renderedLayout && SCORE.renderedLayout !== layout && SCORE.renderedSig && sheet) {
           box.dataset.layout = SCORE.renderedLayout;
-          scoreCachedLayout = null;
           return scoreLoadAlternate(box, renderSig, layout);
       }
       const generation = ++scoreLayoutGeneration;
@@ -1297,6 +1329,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               box.setAttribute('aria-busy', 'false');
               return true;
           }
+          scoreOutgoingLayout = null;
           Object.assign(SCORE, presentation, {
               stale: false, renderedSig: renderSig, renderedLayout: layout, layoutWidth: box.clientWidth,
               renderedLook: SCORE.look, renderedZoom: SCORE.zoom,
@@ -4610,7 +4643,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       AN.playSeg = -1;
       AN.playSig = '';
       scoreCancelLayout();
-      scoreCachedLayout = null;
+      scoreClearCachedLayouts();
       SCORE.xml = '';
       SCORE.measures = [];
       SCORE.engine = null;
@@ -4819,7 +4852,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anRollbackOpening = () => {
           anRollbackOpening = null;
           scoreCancelLayout();
-          scoreCachedLayout = null;
+          scoreClearCachedLayouts();
           // The old engraving keeps its identity, but unfinished work must see a newer version.
           Object.assign(SCORE, score, { version: SCORE.version + 1 });
           Object.assign(AN, previous, { loadToken: AN.loadToken, wsSig: '' });

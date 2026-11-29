@@ -129,6 +129,50 @@ test('mode changes reuse complete scores and refresh cached note labels', async 
   expect(await page.evaluate(() => !!window.activeRun && window.__etude.SCORE.run === window.activeRun)).toBe(true);
 });
 
+test('every score mode stays ready after its first visit until the zoom changes', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => window.__etude.pcOpen('mary'));
+  const roll = page.locator('#an-roll');
+  const switchMode = async (mode) => {
+    const popover = page.locator('#an-disp-pop');
+    if (!await popover.isVisible()) await page.locator('#an-disp-btn').click();
+    await popover.locator(`[data-score-mode="${mode}"]`).click();
+    await expect(roll).toHaveAttribute('aria-busy', 'false');
+    await expect(roll).toHaveAttribute('data-layout', mode);
+    await expect(roll.locator('.an-sheet')).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe(mode);
+  };
+  const views = {};
+  for (const mode of ['fit', 'page', 'cont']) {
+    await switchMode(mode);
+    views[mode] = await page.evaluate(() => {
+      const e = window.__etude, engine = e.SCORE.engine, original = engine.render.bind(engine);
+      const view = { engine, container: document.querySelector('#an-roll .an-sheet'), renders: 0 };
+      engine.render = () => { view.renders++; original(); };
+      (window.scoreViews ??= []).push(view);
+      return window.scoreViews.length - 1;
+    });
+  }
+  for (const mode of ['fit', 'cont', 'page', 'fit']) {
+    await switchMode(mode);
+    expect(await page.evaluate((index) => {
+      const e = window.__etude, view = window.scoreViews[index];
+      return e.SCORE.engine === view.engine && document.querySelector('#an-roll .an-sheet') === view.container
+        && [...e.SCORE.heads.values()].flat().every(note => note.isConnected);
+    }, views[mode])).toBe(true);
+  }
+  expect(await page.evaluate(() => window.scoreViews.map(view => view.renders))).toEqual([0, 0, 0]);
+  // A new zoom drops the hidden views, so returning to one draws it again at that zoom.
+  await page.evaluate(() => window.__etude.scoreZoom(1.25));
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await switchMode('page');
+  expect(await page.evaluate((index) => window.__etude.SCORE.engine === window.scoreViews[index].engine, views.page)).toBe(false);
+  expect(await page.evaluate(() => {
+    const score = window.__etude.SCORE;
+    return score.zoom !== 1 && score.renderedZoom === score.zoom;
+  })).toBe(true);
+});
+
 test('score lookahead stops at the first chord that would exceed the voice budget', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   await page.evaluate(() => window.__etude.pcOpen('mary'));
