@@ -90,6 +90,10 @@ async function openScore(page, name, mimeType, buffer) {
 async function openPracticeOptions(page) {
   const opt = page.locator('#pr-opt');
   if ((await opt.getAttribute('aria-expanded')) !== 'true') await opt.click();
+  // Expressive playback lives under the collapsed Advanced settings, on by default.
+  const more = page.locator('#pt-more');
+  await expect(more).not.toHaveAttribute('open', '');
+  await more.locator('summary').click();
   await expect(page.locator('#pr-expressive')).toBeVisible();
 }
 

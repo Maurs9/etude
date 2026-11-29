@@ -2675,7 +2675,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       const f = pracFactor(), now = shell.audioEngine.context.currentTime + .1;
       let a0 = now, ci: PracticeCountIn | null = null;
-      if (PRAC.countIn) {
+      if (PRAC.countIn && !o.skipCountIn) {
           const beat = scoreBeatAt(o.from), m = anMeasureAt(beat) || { num: 4, den: 4 }, u = scoreFeature.harmony.anBeatUnit(m), n = Math.max(2, Math.round(m.num * 4 / m.den / u)), sec = u * 60 / anTempoAt(beat) / f;
           for (let k = 0; k < n; k++)
               shell.audioEngine.scheduleClick(now + k * sec, k === 0, shell.scoreClicks);
@@ -2950,9 +2950,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!next)
           return s.f;
       sel.value = String(next);
-      const pt = maybeById('pt-speed');
-      if (pt instanceof HTMLSelectElement)
-          pt.value = String(next);
       return next / 100;
   }
   function pracPassEnd(R: PracticeRun, repeat = true) {
@@ -3460,9 +3457,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (SCORE.playing && (['hands', 'wait', 'acc', 'hear', 'expressive', 'metroOnly'].includes(k) || (k === 'metro' && (temposChanged || PRAC.expressive)))) {
           const at = beatAt != null ? scoreSeconds(beatAt) : fallTime();
           if (SCORE.loop)
-              scoreLoopStart();
+              scoreLoopStart(true);
           else
-              scorePlay(SCORE.sel, at, !temposChanged && wasWaiting === pracWait() && ['acc', 'hear', 'expressive', 'metro', 'metroOnly'].includes(k) ? pracCarry(at) : null); // what sounds keeps the run; hands, Wait for me or tempo changes start a new one
+              scorePlay(SCORE.sel, at, !temposChanged && wasWaiting === pracWait() && ['acc', 'hear', 'expressive', 'metro', 'metroOnly'].includes(k) ? pracCarry(at) : null, true); // what sounds keeps the run; hands, Wait for me or tempo changes start a new one
       }
       else if (temposChanged && !SCORE.playing && AN.notes.length) {
           anStatusPos();
@@ -3495,7 +3492,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   }
   function pracClearAB() { PRAC.A = PRAC.B = null; if (SCORE.loop && SCORE.loop.ab)
       scoreStop(); anUpdateControls(); anTlUpdate(); }
-  async function scorePlay(selection = false, from: number | null = null, carry: PracticeCarry | null = null)  {
+  // `skipCountIn`: re-scheduling a run that is already playing (a setting changed) carries on without a new count-in.
+  async function scorePlay(selection = false, from: number | null = null, carry: PracticeCarry | null = null, skipCountIn = false)  {
       if (!AN.notes.length || AN.loading)
           return;
       const all: PracticeTimedNote[] = fallData(), chosen = selection ? all.filter((d) => AN.selected.has(d.i)) : all;
@@ -3520,7 +3518,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           scoreIdle();
           return;
       }
-      await pracStart({ notes, a, b, loop: false, sel: selection, from: position, carry });
+      await pracStart({ notes, a, b, loop: false, sel: selection, from: position, carry, skipCountIn });
   }
   function scoreABPassage() {
       const a = PRAC.A, b = PRAC.B;
@@ -3534,7 +3532,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return notes.length ? { a, b, notes } : null;
   }
   // Loop the selected notes, else the A–B range (whole bars).
-  async function scoreLoopStart()  {
+  async function scoreLoopStart(skipCountIn = false)  {
       if (AN.loading)
           return;
       let notes: PracticeTimedNote[] | null = null, a = 0, b = 0, bars = '', ab = false;
@@ -3558,7 +3556,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       }
       notes.sort((x, y) => x.start - y.start || x.n.midi - y.n.midi);
-      await pracStart({ notes, a, b, loop: true, sel: !ab, ab, from: a, bars });
+      await pracStart({ notes, a, b, loop: true, sel: !ab, ab, from: a, bars, skipCountIn });
   }
   // Follow playback: move the cursor (keeping it in view), light the sounding keys (and noteheads, if asked) and refresh the status bar.
   function scoreFollow(frameTime = performance.now()) {
@@ -4122,16 +4120,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       byId('pr-wait').setAttribute('aria-pressed', String(pracWait()));
       byId('pr-wait').title = t('pr_wait_t');
       inputById('pt-wait').checked = pracWait();
-      inputById('pt-metro').checked = pracMetro();
       inputById('pr-metro-only').checked = PRAC.metroOnly;
-      for (const id of ['pt-wait', 'pt-metro', 'pr-acc', 'pr-hear'])
+      for (const id of ['pt-wait', 'pr-acc', 'pr-hear'])
           inputById(id).disabled = PRAC.metroOnly;
       for (const id of ['pr-wait', 'an-metro'])
           buttonById(id).disabled = !has || PRAC.metroOnly;
       inputById('pr-countin').checked = PRAC.countIn;
       inputById('pr-expressive').checked = PRAC.expressive;
-      selectById('pt-speed').value = selectById('score-speed').value;
-      selectById('pt-speed').disabled = !has;
       anTempoWidgetSync();
       anSyncPracticeLine();
       byId('pr-opt').title = t('pr_opt_t');
@@ -6761,17 +6756,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return; if (PRAC.hands !== b.dataset.h)
           pracSet('hands', b.dataset.h); if (anCommitFocus())
           scoreLoopStart(); });
-      // Practice: the same settings as the toolbar
-      byId('pt-speed').innerHTML = byId('score-speed').innerHTML;
-      selectById('pt-speed').value = selectById('score-speed').value;
-      byId('pt-speed').addEventListener('change', (e) => { if (!(e.target instanceof HTMLSelectElement))
-          return; selectById('score-speed').value = e.target.value; speed(); });
+      // Practice: session settings; metronome and tempo live in the Study tools popover
       byId('pt-hands').addEventListener('click', (e) => { const b = eventClosest(e, 'button[data-h]'); if (b instanceof HTMLButtonElement && !b.disabled && b.dataset.h != null)
           pracSet('hands', b.dataset.h); });
       byId('pt-wait').addEventListener('change', (e) => { if (e.target instanceof HTMLInputElement)
           pracSet('wait', e.target.checked); });
-      byId('pt-metro').addEventListener('change', (e) => { if (e.target instanceof HTMLInputElement)
-          pracSet('metro', e.target.checked); });
       byId('pt-start').addEventListener('click', anPracticeStart);
       anSideResizer();
       anTab(SIDE.tab);

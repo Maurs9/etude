@@ -449,6 +449,7 @@ function notifyPreviewSequence(frames: PreviewSequenceFrame[]) {
 }
 function stopPreviews() {
     for (const stop of previewStoppers) stop();
+    stopClicks(learnClicks);
     audioEngine.stopPreviews();
 }
 function setBendFromValue(value: number) { audioEngine.setBendFromValue(value); }
@@ -462,7 +463,7 @@ function startMetro(bpm = metro.bpm, startAt?: number) { audioEngine.startMetro(
 function stopMetro() { audioEngine.stopMetro(); metro.on = false; metro.timer = null; }
 function metroSched() { audioEngine.startMetro(metro.bpm); }
 function metroClick(when: number, accent: boolean) { audioEngine.metroClick(when, accent); }
-const scoreClicks = new Set<audio.AudioVoice>(), phraseClicks = new Set<audio.AudioVoice>();
+const scoreClicks = new Set<audio.AudioVoice>(), phraseClicks = new Set<audio.AudioVoice>(), learnClicks = new Set<audio.AudioVoice>();
 function stopClicks(clicks: Set<audio.AudioVoice>) {
     clicks.forEach(click => click.stop());
     clicks.clear();
@@ -1241,7 +1242,10 @@ const appHost: AppHost = {
         isRunning: () => metro.on,
         start: (bpm, startAt) => startMetro(bpm, startAt),
         stop: () => stopMetro(),
-        click: (when, accent) => metroClick(when, accent),
+        click: (when, accent, cancellable = false) => {
+            if (cancellable) audioEngine.scheduleClick(when, accent, learnClicks);
+            else metroClick(when, accent);
+        },
         startDrone,
         stopDrone,
     },

@@ -2075,6 +2075,7 @@ const payload: UIPayload = {
       "pr_hear": "Escuchar mi parte (cuando no esté esperando)",
       "pr_metro_only": "Solo metrónomo",
       "pr_expressive": "Reproducción expresiva (fraseo, dinámica y rubato)",
+      "pt_advanced": "Ajustes avanzados",
       "pr_ramp": "Bucle: acelerar tras cada pasada limpia (≥ 80%)",
       "pr_ab": "Bucle A–B",
       "pr_seta": "Fijar A ([)",

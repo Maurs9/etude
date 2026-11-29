@@ -446,6 +446,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
             <button type="button" class="btn tb-b" id="an-metro" aria-pressed="false"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6.4 1.8h3.2l2.6 12.4H3.8z"/><path d="M3.8 11h8.4M8 10.2l4.4-6.4"/></svg><span data-i18n="pt_metro">Metronome</span></button>
             <button type="button" class="btn tb-b" id="an-recon-btn" aria-expanded="false" aria-controls="an-recon" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4.6h6.6M12.4 4.6H14M2 11.4h1.6M7.4 11.4H14"/><circle cx="10.5" cy="4.6" r="1.8"/><circle cx="5.5" cy="11.4" r="1.8"/></svg><span data-i18n="an_recon">Rebuild score</span></button>
           </div>
+          <label class="chk"><input type="checkbox" id="pr-metro-only"> <span data-i18n="pr_metro_only">Metronome only</span></label>
           <label class="field tb-speed"><span data-i18n="sc_tempo">Tempo</span> <select id="score-speed"><option value="40">40%</option><option value="45">45%</option><option value="50">50%</option><option value="55">55%</option><option value="60">60%</option><option value="65">65%</option><option value="70">70%</option><option value="75">75%</option><option value="80">80%</option><option value="85">85%</option><option value="90">90%</option><option value="95">95%</option><option value="100" selected>100%</option><option value="105">105%</option><option value="110">110%</option><option value="115">115%</option><option value="120">120%</option><option value="125">125%</option></select></label>
         </div>
         <div class="an-recon" id="an-recon" role="group" aria-labelledby="an-recon-h" hidden>
@@ -514,18 +515,18 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
           <p class="an-pt-sub" id="an-pt-sub"></p>
           <button type="button" class="btn primary sm an-pt-start" id="pt-start"></button>
           <div class="an-pt-row"><span id="pt-hands-l" data-i18n="pr_hands">Hands to practice</span><div class="seg" id="pt-hands" role="group" aria-labelledby="pt-hands-l"><button type="button" data-h="both" aria-pressed="true" data-i18n="pr_both">Both</button><button type="button" data-h="rh" aria-pressed="false" data-i18n="pr_rh">RH</button><button type="button" data-h="lh" aria-pressed="false" data-i18n="pr_lh">LH</button></div></div>
-          <div class="an-pt-row"><label for="pt-speed" data-i18n="sc_tempo">Tempo</label><select id="pt-speed"></select></div>
           <label class="chk"><input type="checkbox" id="pt-wait"> <span data-i18n="pr_wait">Wait for me</span></label>
-          <label class="chk"><input type="checkbox" id="pt-metro"> <span data-i18n="pt_metro">Metronome</span></label>
-          <label class="chk"><input type="checkbox" id="pr-metro-only"> <span data-i18n="pr_metro_only">Metronome only</span></label>
           <label class="chk"><input type="checkbox" id="pr-countin"> <span data-i18n="pr_countin">Count-in bar before playing</span></label>
           <label class="chk"><input type="checkbox" id="pr-acc" checked> <span data-i18n="pr_acc">Play the other hand for me</span></label>
           <label class="chk"><input type="checkbox" id="pr-hear" checked> <span data-i18n="pr_hear">Hear my part (when not waiting)</span></label>
-          <label class="chk"><input type="checkbox" id="pr-expressive" checked> <span data-i18n="pr_expressive">Expressive playback (phrasing, dynamics &amp; rubato)</span></label>
           <label class="chk"><input type="checkbox" id="pr-ramp"> <span data-i18n="pr_ramp">Loop: speed up after each clean pass (≥ 80%)</span></label>
           <h4 id="pt-ab-h" data-i18n="pr_ab">A–B loop</h4>
           <div class="an-pt-ab" role="group" aria-labelledby="pt-ab-h"><button type="button" class="btn sm" id="pr-seta" data-i18n="pr_seta">Set A ([)</button><button type="button" class="btn sm" id="pr-setb" data-i18n="pr_setb">Set B (])</button><button type="button" class="btn sm" id="pr-clrab" data-i18n="pr_clrab">Clear</button></div>
           <p class="an-pt-abv" id="pt-abv"></p>
+          <details class="an-pt-more" id="pt-more">
+            <summary data-i18n="pt_advanced">Advanced settings</summary>
+            <label class="chk"><input type="checkbox" id="pr-expressive" checked> <span data-i18n="pr_expressive">Expressive playback (phrasing, dynamics &amp; rubato)</span></label>
+          </details>
           <p class="an-pt-note" data-i18n="pr_note">Play along on a MIDI keyboard, the on-screen keys or your computer keyboard (A W S E D … K, Z/X octave). Wait for me pauses at each of your notes until you play them.</p>
         </section>
       </aside>

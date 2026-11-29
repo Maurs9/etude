@@ -137,7 +137,7 @@ export interface PracticeSegment { a0: number; t0: number; t1: number; f: number
 export interface PracticeBarrier { allowed: Set<number>; attacks: Map<number, number>; attempts: number; rolled: Set<number>; t: number; need: Set<number>; got: Set<number>; group: PracticeTimedNote[]; seg: PracticeSegment; since: number }
 export interface PracticeBeat { t: number; acc: boolean }
 export interface PracticeCountIn { t: number; n: number; sec: number }
-export interface PracticeStartOptions { notes: PracticeTimedNote[]; a: number; b: number; loop: boolean; sel: boolean; from: number; ab?: boolean; bars?: string; carry?: PracticeCarry | null }
+export interface PracticeStartOptions { notes: PracticeTimedNote[]; a: number; b: number; loop: boolean; sel: boolean; from: number; ab?: boolean; bars?: string; carry?: PracticeCarry | null; skipCountIn?: boolean }
 export interface PracticeSustain { expected: TimedSustain[]; played: TimedSustain[]; midi: boolean }
 // A running practice: its clock segments, scheduling cursors (ni notes, bi beats, mi my next note), the judgements and the tick timer.
 // origin: where a run resumed after a pause first started (its from is where it resumed).
