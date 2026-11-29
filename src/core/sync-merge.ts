@@ -152,6 +152,9 @@ export function syncPick(
   if (p === 'lastDrill') {
     return (Number(syncIsObject(r) ? r.day : undefined) || 0) > (Number(syncIsObject(l) ? l.day : undefined) || 0) ? r : l;
   }
+  if (p === 'lastBuiltinPiece') { // one piece's position: its fields mean nothing apart
+    return (Number(syncIsObject(r) ? r.at : undefined) || 0) > (Number(syncIsObject(l) ? l.at : undefined) || 0) ? r : l;
+  }
   if (typeof l === 'number' && typeof r === 'number') {
     if (SYNC_ADD.test(p)) {
       return b === SYNC_NONE ? Math.max(l, r) : Math.max(0, l + r - (typeof b === 'number' ? b : 0));
@@ -182,7 +185,7 @@ export function syncInto(
     const lv = Object.hasOwn(l, k) ? l[k] : undefined;
     const rv = Object.hasOwn(r, k) ? r[k] : undefined;
     if (!none && syncSame(rv, bk)) return; // the other tab left it alone
-    if (isRecord(lv) && isRecord(rv) && !/^srs\.|^lastDrill$/.test(q)) {
+    if (isRecord(lv) && isRecord(rv) && !/^srs\.|^lastDrill$|^lastBuiltinPiece$/.test(q)) {
       syncInto(lv, bk, rv, q, todayDay);
       return;
     } // field by field, keeping this tab's objects
