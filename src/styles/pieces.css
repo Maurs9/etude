@@ -122,6 +122,16 @@ body[data-stage=pieces] #an-panel{margin-top:0 !important; border-radius:0; bord
 .an-score[data-layout="fit"]{padding:10px 8px 18px}
 .an-score[data-layout="fit"] .an-sheet > div{margin-bottom:0}
 
+/* While the score is being engraved (a new view, zoom or look), a thin bar sweeps along the top of the stage. It appears
+   only after a short delay, so instant swaps never flash, and it animates only transform and opacity, which keep moving
+   while the page is busy drawing. */
+.an-stage[data-mode="score"]:has(> #an-roll[aria-busy="true"]:not(.is-empty))::after{content:""; position:absolute; left:0; right:0; top:0; z-index:9; height:3px; background:var(--accent); transform-origin:0 50%; pointer-events:none; animation:an-busy-sweep 1.3s .3s ease-in-out infinite both}
+@keyframes an-busy-sweep{0%{transform:scaleX(0); opacity:.9} 70%{transform:scaleX(1); opacity:.9} 100%{transform:scaleX(1); opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .an-stage[data-mode="score"]:has(> #an-roll[aria-busy="true"]:not(.is-empty))::after{animation:an-busy-still .2s .3s both}
+}
+@keyframes an-busy-still{from{opacity:0} to{opacity:.6}}
+
 .sc-mistake-bar{position:sticky;top:0;z-index:8;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:8px 12px;background:var(--bad-bg);color:var(--ink);border-bottom:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));font-size:13px}
 .sc-mistake-bar[hidden]{display:none}
 .sc-mistake-ico{color:var(--bad);font-size:15px;font-weight:700;line-height:1}

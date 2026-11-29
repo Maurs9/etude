@@ -77,7 +77,8 @@ test('large scores render completely while the event loop continues to respond',
 
 test('mode changes reuse complete scores and refresh cached note labels', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
-  await page.evaluate(() => window.__etude.pcOpen('mary'));
+  // This covers loads started by a visible switch, so nothing is prepared in the background.
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });
   const roll = page.locator('#an-roll');
   const ready = async (mode) => {
     await expect(roll).toHaveAttribute('aria-busy', 'false');
@@ -127,6 +128,126 @@ test('mode changes reuse complete scores and refresh cached note labels', async 
   await switchMode('fit');
   await expect(roll.locator('.sc-nn-layer text').first()).not.toHaveText(letterName);
   expect(await page.evaluate(() => !!window.activeRun && window.__etude.SCORE.run === window.activeRun)).toBe(true);
+});
+
+test('every score mode stays ready after its first visit until the zoom changes', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  // Visible switches only: background preparation is covered separately.
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });
+  const roll = page.locator('#an-roll');
+  const switchMode = async (mode) => {
+    const popover = page.locator('#an-disp-pop');
+    if (!await popover.isVisible()) await page.locator('#an-disp-btn').click();
+    await popover.locator(`[data-score-mode="${mode}"]`).click();
+    await expect(roll).toHaveAttribute('aria-busy', 'false');
+    await expect(roll).toHaveAttribute('data-layout', mode);
+    await expect(roll.locator('.an-sheet')).toHaveCount(1);
+    await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe(mode);
+  };
+  const views = {};
+  for (const mode of ['fit', 'page', 'cont']) {
+    await switchMode(mode);
+    views[mode] = await page.evaluate(() => {
+      const e = window.__etude, engine = e.SCORE.engine, original = engine.render.bind(engine);
+      const view = { engine, container: document.querySelector('#an-roll .an-sheet'), renders: 0 };
+      engine.render = () => { view.renders++; original(); };
+      (window.scoreViews ??= []).push(view);
+      return window.scoreViews.length - 1;
+    });
+  }
+  for (const mode of ['fit', 'cont', 'page', 'fit']) {
+    await switchMode(mode);
+    expect(await page.evaluate((index) => {
+      const e = window.__etude, view = window.scoreViews[index];
+      return e.SCORE.engine === view.engine && document.querySelector('#an-roll .an-sheet') === view.container
+        && [...e.SCORE.heads.values()].flat().every(note => note.isConnected);
+    }, views[mode])).toBe(true);
+  }
+  expect(await page.evaluate(() => window.scoreViews.map(view => view.renders))).toEqual([0, 0, 0]);
+  // A new zoom drops the hidden views, so returning to one draws it again at that zoom.
+  await page.evaluate(() => window.__etude.scoreZoom(1.25));
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await switchMode('page');
+  expect(await page.evaluate((index) => window.__etude.SCORE.engine === window.scoreViews[index].engine, views.page)).toBe(false);
+  expect(await page.evaluate(() => {
+    const score = window.__etude.SCORE;
+    return score.zoom !== 1 && score.renderedZoom === score.zoom;
+  })).toBe(true);
+});
+
+test('idle scores prepare the other views in the background and pause while playing', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => window.__etude.pcOpen('mary'));
+  const roll = page.locator('#an-roll');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await expect(roll).toHaveAttribute('data-layout', 'page');
+  const cached = () => page.evaluate(() => [...window.__etude.scoreCachedLayouts.keys()].sort());
+  await expect.poll(cached, { timeout: 15_000 }).toEqual(['cont', 'fit']);
+  // The hidden copy of the panel is gone once the views are ready.
+  await expect(page.locator('#an-stage > .an-score')).toHaveCount(1);
+  await page.evaluate(() => {
+    const e = window.__etude;
+    window.prepared = [...e.scoreCachedLayouts.values()].map(entry => {
+      const view = { layout: entry.layout, engine: entry.engine, container: entry.container, renders: 0 };
+      const original = entry.engine.render.bind(entry.engine);
+      entry.engine.render = () => { view.renders++; original(); };
+      return view;
+    });
+  });
+  for (const mode of ['fit', 'cont']) {
+    const popover = page.locator('#an-disp-pop');
+    if (!await popover.isVisible()) await page.locator('#an-disp-btn').click();
+    await popover.locator(`[data-score-mode="${mode}"]`).click();
+    await expect(roll).toHaveAttribute('data-layout', mode);
+    await expect(roll).toHaveAttribute('aria-busy', 'false');
+    expect(await page.evaluate((mode) => {
+      const e = window.__etude, view = window.prepared.find(item => item.layout === mode);
+      const heads = [...e.SCORE.heads.values()].flat();
+      return {
+        same: e.SCORE.engine === view.engine && roll().querySelector('.an-sheet') === view.container,
+        layout: e.SCORE.renderedLayout,
+        bound: heads.length === e.AN.notes.length && heads.every(head => head.isConnected && roll().contains(head)),
+        geometry: !!e.SCORE.geo && e.SCORE.geo.pages.every(pageEl => !!pageEl && roll().contains(pageEl)),
+        hidden: !!roll().closest('[aria-hidden="true"], [inert]'),
+      };
+      function roll() { return document.querySelector('#an-roll'); }
+    }, mode)).toEqual({ same: true, layout: mode, bound: true, geometry: true, hidden: false });
+  }
+  expect(await page.evaluate(() => window.prepared.map(view => view.renders))).toEqual([0, 0]);
+  // A new zoom drops the prepared views. Nothing is prepared again while the score plays.
+  await page.evaluate(async () => {
+    const e = window.__etude;
+    e.scoreZoom(1.25);
+    await e.scorePlay(false, 0);
+  });
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  expect(await page.evaluate(() => {
+    const e = window.__etude;
+    return { playing: e.SCORE.playing, ready: e.scorePrewarmReady(), cached: e.scoreCachedLayouts.size, hosts: document.querySelectorAll('#an-stage > .an-score').length };
+  })).toEqual({ playing: true, ready: false, cached: 0, hosts: 1 });
+  await page.evaluate(() => window.__etude.scoreStop());
+  await expect.poll(cached, { timeout: 15_000 }).toEqual(['fit', 'page']);
+  expect(await page.evaluate(() => [...window.__etude.scoreCachedLayouts.values()].every(entry => entry.zoom === window.__etude.SCORE.zoom))).toBe(true);
+});
+
+test('a visible engraving shows a delayed progress bar on the stage', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });
+  const roll = page.locator('#an-roll');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  const bar = () => page.evaluate(() => {
+    const style = getComputedStyle(document.querySelector('#an-stage'), '::after');
+    return { content: style.content, animation: style.animationName, delay: style.animationDelay };
+  });
+  expect((await bar()).content).toBe('none');
+  // Hold the engraving open: the bar follows the panel's busy state.
+  await page.evaluate(() => document.querySelector('#an-roll').setAttribute('aria-busy', 'true'));
+  expect(await bar()).toEqual({ content: '""', animation: 'an-busy-sweep', delay: '0.3s' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await bar()).animation).toBe('an-busy-still');
+  await page.evaluate(() => document.querySelector('#an-roll').setAttribute('aria-busy', 'false'));
+  expect((await bar()).content).toBe('none');
 });
 
 test('score lookahead stops at the first chord that would exceed the voice budget', async ({ app, page }) => {
