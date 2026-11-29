@@ -68,7 +68,8 @@ export function livePitch(
 ): void {
   const key = midi + ':' + (cents ?? '');
   if (!el.classList.contains('rec')) el.classList.add('rec');
-  if (el.dataset.lastPitch === key) return;
+  // A silence writes — over the readout: the same pitch must then be drawn again.
+  if (el.dataset.lastPitch === key && el.textContent !== '—') return;
   el.dataset.lastPitch = key;
   el.innerHTML = host.i18n.noteName(midi, false) + (cents === undefined ? '' : '<small>' + (cents >= 0 ? '+' : '') + cents + '¢</small>');
 }

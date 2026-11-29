@@ -499,6 +499,7 @@ export function createSightSingController(
     v.textContent = host.i18n.t('si_perfect');
     byId('si-go').textContent = host.i18n.t('si_listen');
     byId('si-live').textContent = '—';
+    byId('si-live').classList.remove('rec');
     byId('si-hint').textContent = '';
     ssBumpProgress(tot, tot);
   }
@@ -628,6 +629,7 @@ export function createSightSingController(
     v.className = 'verdict ' + (good === tot ? 'good' : 'neutral');
     v.textContent = good === tot ? host.i18n.t('si_perfect') : host.i18n.t('si_nicetry', good, tot);
     byId('si-live').textContent = '—';
+    byId('si-live').classList.remove('rec');
     byId('si-go').textContent = host.i18n.t('si_listen');
     ssBumpProgress(good, tot);
   }

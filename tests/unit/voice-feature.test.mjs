@@ -154,3 +154,21 @@ describe('hum to notes timing', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('live pitch readout', () => {
+  it('shows the same pitch again after a silence', async () => {
+    const { livePitch } = await import('../../src/features/voice/voice-mic.ts');
+    const classes = new Set();
+    const el = {
+      textContent: '—', dataset: {},
+      classList: { contains: c => classes.has(c), add: c => classes.add(c) },
+      set innerHTML(value) { this.textContent = value; },
+    };
+    const host = { i18n: { noteName: midi => 'note ' + midi } };
+    livePitch(host, el, 60);
+    expect(el.textContent).toBe('note 60');
+    el.textContent = '—'; // a breath
+    livePitch(host, el, 60);
+    expect(el.textContent).toBe('note 60');
+  });
+});
