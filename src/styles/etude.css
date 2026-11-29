@@ -850,7 +850,7 @@
   .pr-hud .pr-k span{font-size:10px; font-weight:600; color:#a89d8c; text-transform:uppercase; letter-spacing:.04em}
   .pr-judge{min-width:62px; text-align:center; font-weight:800; font-size:13px}
   .pr-judge[data-j="perfect"]{color:#7cf0a8} .pr-judge[data-j="good"]{color:#b7e27a} .pr-judge[data-j="miss"],.pr-judge[data-j="wrong"]{color:#ff8a7a} .pr-judge[data-j="wait"]{color:#ffd36b}
-  .pr-count{position:absolute; inset:0; z-index:7; display:grid; place-items:center; pointer-events:none; font:800 min(22vw,140px)/1 var(--sans); color:rgba(255,255,255,.92); text-shadow:0 6px 30px rgba(0,0,0,.55)}
+  .pr-count{position:absolute; inset:0; z-index:7; display:grid; place-items:center; pointer-events:none; font:400 min(22vw,150px)/1 var(--script); color:rgba(255,255,255,.92); text-shadow:0 6px 30px rgba(0,0,0,.55)}
   .an-stage[data-mode="score"] .pr-count{color:color-mix(in srgb, var(--sel-ui) 80%, transparent); text-shadow:none}
   .pr-sum{position:absolute; inset:0; z-index:8; display:grid; place-items:center; background:rgba(23,20,18,.6); backdrop-filter:blur(3px)}
   .pr-sum-card{width:min(380px, calc(100% - 32px)); padding:22px 22px 18px; border-radius:16px; background:var(--card); color:var(--ink); border:1px solid var(--line2); box-shadow:0 30px 60px -20px rgba(0,0,0,.6); text-align:center}
