@@ -273,7 +273,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           entry.extras = null;
       }
   }
-  let srHorizontalScroll: { width: number; max: number; scale: number; zoom: string; left?: number } | null = null;
+  let srHorizontalScroll: { width: number; max: number; scale: number; zoom: string } | null = null;
     // x is in SVG units; on the full-screen stage the score is drawn larger than one pixel a unit.
   function srScrollX(x: number) {
       const w = byId('rd-staff');
@@ -288,10 +288,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       }
       const { width, max, scale } = srHorizontalScroll;
       const left = max > 4 ? Math.max(0, Math.min(max, Math.round(x * scale - width * .4))) : 0;
-      if (left !== srHorizontalScroll.left) {
+      if (left !== w.scrollLeft)
           w.scrollLeft = left;
-          srHorizontalScroll.left = left;
-      }
   }
     // The paper's inner size in CSS pixels, which the score is laid out for (see SrLayout). On the full-screen stage the height
   // counts too. A hidden paper has no size: the score is then drawn at its natural size, and srFit lays it out once it shows.

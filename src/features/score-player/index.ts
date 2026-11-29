@@ -1069,7 +1069,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       scoreNamesSig = previousNames === names ? scoreNamesKey(true) : null;
       scorePaint();
       if (SCORE.playing) scoreCursorUpdate(true, undefined, undefined, true);
-      else box.scrollTo(entry.scrollLeft, entry.scrollTop);
+      else {
+          box.scrollTo(entry.scrollLeft, entry.scrollTop);
+          if (FALL.position > 0) scoreCursorUpdate(true, undefined, undefined, true);
+      }
       box.setAttribute('aria-busy', 'false');
       if (focusedNote !== null && focusedNote !== undefined) {
           const head = SCORE.heads.get(Number(focusedNote))?.[0];
@@ -1123,6 +1126,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               pracReserveLayoutAudio();
               const rendered = await scoreLayout(false, false);
               if (rendered !== false || drawGeneration !== scoreLayoutGeneration) return rendered !== false;
+              if (SCORE.renderedLayout === layout && SCORE.renderedSig) {
+                  // Drawn, with pedal marks left unplaced: keep the layout and report it, as a direct render does.
+                  anSetLoading(false);
+                  anShowError('an_err_render');
+                  return false;
+              }
           } catch (error) {
               if (drawGeneration !== scoreLayoutGeneration || SCORE.version !== version) return false;
               console.error(error);
@@ -2596,7 +2605,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   function pracReserveLayoutAudio() {
       const R = SCORE.run, engine = shell.audioEngine, context = engine.context;
       if (!R || !SCORE.playing || R.gen !== SCORE.playGen || context?.state !== 'running' || FALL.mode !== 'score'
-          || R.segs.length !== 1 || pracWait() || PRAC.active || PRAC.metroOnly || (AN.notes.length < 750 && SCORE.measures.length < 80))
+          || R.segs.length !== 1 || pracWait() || PRAC.active || pracMetro() || (AN.notes.length < 750 && SCORE.measures.length < 80))
           return;
       const s = R.segs[0], now = context.currentTime;
       if (now < s.a0) return; // Count-in or initial playback lead.
@@ -3475,6 +3484,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (FALL.mode !== 'score')
           fallMode('score', useModeCache);
       else if (SCORE.stale && SCORE.engine && scoreLayout(useModeCache) === true) {
+          anUpdateControls();
           saveAll();
           return;
       }
