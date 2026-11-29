@@ -986,7 +986,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           const pending = scoreLayoutPending;
           ready = await pending;
       }
-      return version === SCORE.version && ready;
+      // Falling notes suspends the sheet (it is laid out when next shown): that is not a failed engraving.
+      return version === SCORE.version && (ready || (FALL.mode === 'fall' && !!SCORE.stale));
   }
   // Page view: A4 sheets on the desk, as wide as 794 px × zoom but never wider than the desk (the music reflows instead of panning).
   type CachedScoreLayout = {
