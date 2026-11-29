@@ -214,7 +214,17 @@ export function createMidiController(deps: MidiControllerDeps): MidiController {
   function attachInput(id: string, temporary = false): void {
     const inputs = listInputs(), input = inputs.find(candidate => candidate.id === id);
     if (!input) return;
-    if (state.activeInputId && state.activeInputId !== id) releaseLiveInput();
+    if (state.activeInputId && state.activeInputId !== id) {
+      releaseLiveInput();
+      // The old port loses its listener, so it can never send the pedal up or centre the wheels itself.
+      if (getPedalDown()) {
+        pedalUp();
+        setPedalDown(false);
+        onSustainChange(false);
+      }
+      onPitchBend(0);
+      onModulation(0);
+    }
     inputs.forEach(candidate => { candidate.onmidimessage = null; });
     input.onmidimessage = onMidiMessage;
     state.activeInputId = id;

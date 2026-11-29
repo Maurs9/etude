@@ -133,3 +133,23 @@ describe('createMidiController', () => {
     expect(h.controller.state.savedDeviceName).toBeNull();
   });
 });
+
+describe('switching the MIDI input', () => {
+  it('releases the pedal, pitch bend and modulation the old port left behind', () => {
+    const element = () => ({ textContent: '', className: '', hidden: false, dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false }, setAttribute() {}, removeAttribute() {}, querySelector: () => null });
+    vi.stubGlobal('document', { getElementById: element, querySelector: element, documentElement: element() });
+    const h = makeHarness();
+    const port = (id) => ({ id, name: id, state: 'connected', onmidimessage: null });
+    h.controller.state.midiAccess = { inputs: new Map([['a', port('a')], ['b', port('b')]]) };
+    h.controller.attachInput('a', true);
+    h.controller.midiIn(0xB0, 64, 127, 'midi', 1000);
+    h.controller.midiIn(0xE0, 0, 96, 'midi', 1001);
+    h.controller.midiIn(0xB0, 1, 100, 'midi', 1002);
+    h.controller.attachInput('b', true);
+    expect(h.getPedalDown()).toBe(false);
+    expect(h.pedalUp).toHaveBeenCalled();
+    expect(h.onSustainChange).toHaveBeenLastCalledWith(false);
+    expect(h.onPitchBend).toHaveBeenLastCalledWith(0);
+    expect(h.onModulation).toHaveBeenLastCalledWith(0);
+  });
+});
