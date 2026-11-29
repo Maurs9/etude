@@ -895,23 +895,33 @@ export class AudioEngine {
     };
   }
 
+  pianoSampleReady(midi: number): boolean {
+    const { ctx, buffers, keys } = this.pianoBank;
+    return !!ctx && ctx === this.context && keys.length > 0 && buffers.has(nearestPianoKey(midi, keys));
+  }
+
+  availableSampledVoices(now: number): number {
+    return Math.max(0, this.maxSampledVoices - this.countVoices('sampled', now));
+  }
+
+  private countVoices(kind: 'sampled' | 'synth', now: number): number {
+    let count = 0;
+    for (const voice of this.previewVoices) {
+      if (!voice.released && (voice.previewEnd ?? 0) > now && (voice.voiceKind ?? 'sampled') === kind) count++;
+    }
+    for (const voice of this.liveVoices.values()) {
+      if (!voice.released && (voice.voiceKind ?? 'sampled') === kind) count++;
+    }
+    return count;
+  }
+
   private enforcePolyphonyCap(kind: 'sampled' | 'synth', now: number): void {
     this.previewVoices = this.previewVoices.filter(
       voice => !voice.released && (voice.previewEnd ?? 0) > now,
     );
     const limit = kind === 'synth' ? this.maxSynthVoices : this.maxSampledVoices;
     const isKind = (voice: AudioVoice): boolean => (voice.voiceKind ?? 'sampled') === kind;
-    const countMatching = (): number => {
-      let count = 0;
-      for (const voice of this.previewVoices) {
-        if (!voice.released && isKind(voice)) count += 1;
-      }
-      for (const voice of this.liveVoices.values()) {
-        if (!voice.released && isKind(voice)) count += 1;
-      }
-      return count;
-    };
-    while (countMatching() >= limit) {
+    while (this.countVoices(kind, now) >= limit) {
       const previewIndex = this.previewVoices.findIndex(voice => !voice.released && isKind(voice));
       if (previewIndex >= 0) {
         const [victim] = this.previewVoices.splice(previewIndex, 1);

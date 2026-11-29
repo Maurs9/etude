@@ -490,6 +490,9 @@ it('caps active synth and sampled voices by stealing the oldest voice', () => {
   for (let i = 0; i < 52; i += 1) engine.preview(30 + i, 10 + i * 0.01, 2);
   expect(engine.previewVoices.length).toBeLessThanOrEqual(engine.maxSampledVoices);
   expect(stoppedSampled).toHaveLength(4);
+  expect(engine.availableSampledVoices(10)).toBe(0);
+  expect(engine.availableSampledVoices(13)).toBe(engine.maxSampledVoices);
+  expect(stoppedSampled).toHaveLength(4);
 });
 
 it('anchors beat 0 of startMetro to explicit startAt time', () => {

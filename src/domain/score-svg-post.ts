@@ -49,11 +49,14 @@ export function rememberScorePedalLayout(box: HTMLElement): void {
         if (pedalLayouts.has(svg)) pedalLayouts.set(svg, pedalLayoutSignature(svg));
     });
 }
-export function scoreFixPedalsDefault(box: HTMLElement) {
+export function scoreFixPedalsDefault(box: HTMLElement, reportTiming?: (timing: { obstaclesMs: number; placementMs: number }) => void) {
     let unresolved = 0;
+    let obstaclesMs = 0, placementMs = 0;
     box.querySelectorAll('svg').forEach((svg) => {
-        const marks = [...svg.querySelectorAll('.vf-sc-pedal path')].filter((p) => p instanceof SVGElement), ctm = svg.getScreenCTM();
-        if (!marks.length || !ctm || !ctm.d)
+        const marks = [...svg.querySelectorAll('.vf-sc-pedal path')].filter((p) => p instanceof SVGElement);
+        if (!marks.length) return;
+        const ctm = svg.getScreenCTM();
+        if (!ctm || !ctm.d)
             return;
         const signature = () => pedalLayoutSignature(svg);
         // Keep an already solved, unchanged SVG exact. Measuring rounded transforms
@@ -100,8 +103,9 @@ export function scoreFixPedalsDefault(box: HTMLElement) {
             return false;
         };
         const cross = (a: ScorePedalBox, b: ScorePedalBox, pad = gap) => a.right + pad > b.left && a.left - pad < b.right && a.bottom + pad > b.top && a.top - pad < b.bottom;
+        const obstaclesStart = reportTiming ? performance.now() : 0;
         const obstacles: ScorePedalBox[] = [...svg.querySelectorAll('.vf-notehead,.vf-stem,.vf-flag,.vf-beam,.vf-ledgers path,.vf-ledgers line,.vf-modifiers path,.vf-stavetie path,path.vf-stavetie,.sc-xline,.sc-note-parentheses path,text')].filter((n) => !n.closest('.vf-sc-pedal')).flatMap((n) => {
-            const r = n.getBoundingClientRect(), s = getComputedStyle(n), pad = s.stroke !== 'none' ? Math.max(.5, parseFloat(s.strokeWidth) * Math.abs(ctm.d) / 2 || .5) : 0;
+            const s = getComputedStyle(n), pad = s.stroke !== 'none' ? Math.max(.5, parseFloat(s.strokeWidth) * Math.abs(ctm.d) / 2 || .5) : 0;
             if (n.matches('.sc-xline,.vf-stavetie path,path.vf-stavetie') && n instanceof SVGGeometryElement) {
                 const len = n.getTotalLength(), m = n.getScreenCTM() ?? undefined, out: ScorePedalBox[] = [];
                 let a = n.getPointAtLength(0);
@@ -113,8 +117,11 @@ export function scoreFixPedalsDefault(box: HTMLElement) {
                 }
                 return out;
             }
+            const r = n.getBoundingClientRect();
             return [{ left: r.left - pad, right: r.right + pad, top: r.top - pad, bottom: r.bottom + pad }];
         });
+        const placementStart = reportTiming ? performance.now() : 0;
+        obstaclesMs += placementStart - obstaclesStart;
         const inkBottoms = new Map<unknown, number>();
         marks.forEach((p) => {
             const r = p.getBoundingClientRect();
@@ -161,9 +168,15 @@ export function scoreFixPedalsDefault(box: HTMLElement) {
                 if (minY > maxY) return false;
                 const mlCur = mp ? ctm.e + mp.x * 10 * ctm.a - hLimit : -Infinity;
                 const mrCur = mp ? ctm.e + (mp.x + Number(V(V(V(measure, 'PositionAndShape'), 'Size'), 'width'))) * 10 * ctm.a + hLimit : Infinity;
+                // Distant obstacles still contribute vertical candidates, but cannot collide or
+                // contribute a legal horizontal shift inside the search window.
+                const left = r.left - hLimit - pad, right = r.right + hLimit + pad;
+                const nearby = all.filter(o => o.right >= left && o.left <= right);
+                const overlapsRow = (o: ScorePedalBox, y: number) => r.bottom + y + pad > o.top && r.top + y - pad < o.bottom;
                 const ys = [...new Set([preferred, 0, minY, maxY, ...all.flatMap((o) => [o.bottom + pad - r.top, o.top - pad - r.bottom])])].filter((y) => y >= minY && y <= maxY).sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred));
                 for (const y of ys) {
-                    const row = all.filter((o) => r.bottom + y + pad > o.top && r.top + y - pad < o.bottom), afterPress = release && row.some((o) => o.group === group && o.press);
+                    const row = nearby.filter(o => overlapsRow(o, y));
+                    const afterPress = release && placed.some(o => o.group === group && o.press && overlapsRow(o, y));
                     const xs = [...new Set([0, ...row.flatMap((o) => [o.right + pad - r.left, o.left - pad - r.right])])].filter((x) => Math.abs(x) <= hLimit && r.left + x >= page.left + pad && r.right + x <= page.right - pad && r.right + x >= mlCur && r.left + x <= mrCur && !row.some((o) => cross(rect(x, y), o, pad)));
                     xs.sort((a, b) => (Math.abs(a) + (afterPress && a < 0 ? hLimit + 1 : 0)) - (Math.abs(b) + (afterPress && b < 0 ? hLimit + 1 : 0)));
                     if (xs.length) {
@@ -197,9 +210,11 @@ export function scoreFixPedalsDefault(box: HTMLElement) {
                 p.setAttribute('transform', (base ? base + ' ' : '') + 'translate(' + (dx / ctm.a).toFixed(3) + ' ' + (dy / ctm.d).toFixed(3) + ')');
             placed.push({ ...rect(dx, dy), group, press: !release });
         });
+        if (reportTiming) placementMs += performance.now() - placementStart;
         if (unresolved === unresolvedBefore) pedalLayouts.set(svg, signature());
     });
     box.dataset.pedalUnresolved = String(unresolved);
+    reportTiming?.({ obstaclesMs, placementMs });
     return unresolved === 0;
 }
 

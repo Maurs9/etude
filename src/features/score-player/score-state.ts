@@ -78,9 +78,11 @@ export interface ScoreState {
     xml: string; engine: notationApi.ScoreRenderer | null; version: number; playGen: number; timers: ReturnType<typeof setTimeout>[]; playing: boolean; sel: boolean; loop: ScoreLoopState | null;
     tempos: { beat: number; bpm: number; }[]; tempoList: { beat: number; bpm: number; }[]; tempoTimes?: number[]; tempoTimesFor?: readonly { beat: number; bpm: number; }[] | null;
     tempoFromFile: boolean; measures: ScoreMeasure[]; midiGrid: number; lit: Set<number>;
-    heads: Map<number, SVGElement[]>; followRaf: number; zoom: number; look: 'paper' | 'night'; layout: notationApi.ScoreLayoutMode; stale: boolean; layoutWidth: number;
+    heads: Map<number, SVGElement[]>; headSpell?: WeakMap<SVGElement, { letter: number; alter: number }>; followRaf: number; zoom: number; look: 'paper' | 'night'; layout: notationApi.ScoreLayoutMode; stale: boolean; layoutWidth: number;
     geo: ScoreGeometry | null; mrange: { anchor: number; a: number; b: number; sig: string; } | null; resume: { sel: boolean; run?: PracticeCarry | null; } | null; paused: boolean; cursorEl: HTMLDivElement | null;
     followSys: number; followCheckedAt: number; panAt: number; hl: boolean; run?: PracticeRun | null; syms?: ScoreSym[]; fixedWidth?: boolean; fit?: { key: string; step: number; on: boolean; } | null;
+    renderedLayout?: notationApi.ScoreLayoutMode; renderedLook?: ScoreState['look']; renderedZoom?: number; xLineSignature?: string;
+    renderedViewport?: { width: number; height: number; stage: string | undefined };
     markGeo?: ScoreGeometry | null; markSig?: string; renderedSig?: string; pedalsOk?: boolean; hasPaint?: boolean; cursorStyle?: ScoreCursorStyleState | null;
 }
 // sel: a note picked by hand (blue, like the playback line); lit: a sounding note, gold, only with "Highlight sounding notes" on

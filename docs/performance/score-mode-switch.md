@@ -1,0 +1,23 @@
+# Score mode switching during playback
+
+Reference checkout `c86242c` and a build with the score-player changes, both served locally in Chromium 156. The following are individual smoke runs with a Pixel 5 viewport and 4× CPU slowdown. The timer starts when the mode is requested and ends at the first animation frame with completed score geometry. The second Continuous switch follows a return to Fit width. Treat the numbers as examples from this host.
+
+| Score | First Continuous, reference | First Continuous, updated | Return to Continuous, reference | Return to Continuous, updated |
+| --- | ---: | ---: | ---: | ---: |
+| Dense synthetic score, 3,360 notes | 3.07 s | 5.01 s | 2.21 s | 0.53 s |
+| Sur le fil | 2.17 s | 3.34 s | 1.21 s | 0.21 s |
+| Für Elise | 3.82 s | 3.79 s | 1.96 s | 0.27 s |
+
+The first switch pays for a separate renderer. On the dense score, the extra OSMD load took about 1.02 s, layout took 0.98 s, and drawing the continuous system took 0.90 s. A return to a cached layout performed no OSMD load, layout, or drawing. The dense trial's JavaScript heap after collection grew from 36.6 MB before switching to 61.5 MB after the cache trial. That total includes other state created during the session. The cache limit is one inactive renderer.
+
+On the dense score, the first switch scheduled 47 attacks more than 10 ms late on the reference build and 15 on the updated build. The maximum observed scheduling delay fell from 1.74 s to 0.50 s. The controlled-clock test also checks that the lookahead stops at a chord that would exceed the voice budget and the regular tick resumes at that same chord. These measurements describe Web Audio scheduling. Physical playback and touch checks are tracked in the device runbook.
+
+The first Continuous render of Für Elise spent 1.29 s in pedal correction on the reference build and 0.53 s on the updated build. On the updated build, collecting obstacle geometry took 95 ms and placing the marks took 429 ms. The geometry and piano recording golden files stayed the same.
+
+## Separate measurements
+
+- The sticky header blur A/B produced the same 16.7 ms median frame interval in both states during the scroll probe.
+- A single throttled Explore boot without a service worker took 13.88 s cold and 1.91 s warm. The separate unthrottled-network service-worker run reached the app at 2.57 s, control at 3.21 s, and an offline reload at 1.74 s. These profiles have different network conditions.
+- Four-at-a-time piano warming did not produce a consistent gain over the 13-request warmup in the four-trial comparison. The warmup policy was kept.
+- On generated 100 and 220 Hz tones, the pitch detector's median at 4× was 3.1–3.4 ms at 48 kHz and 12.0–12.9 ms at 96 kHz. Voice exercise drawing and microphone delivery were outside this probe.
+- Warm difficulty ratings from compressed MusicXML took about 0.78–0.91 s end to end. Extracting notes with difficulty metadata from the unpacked Für Elise XML took 0.48–0.51 s, including the DOM parse. Parsing a 3,600-note synthetic MIDI file took 20–25 ms. These timings leave a case for profiling and moving pure difficulty calculation separately.

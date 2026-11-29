@@ -518,6 +518,7 @@ test.describe('mobile sticky start bars (Practice and Read)', () => {
     const btn = page.locator('#pr-mobile-start');
     await expect(bar).toBeVisible();
     await expect(btn).toBeVisible();
+    await expect(page.locator('html')).toHaveClass(/\bhas-mobile-start-bar\b/);
 
     const boxes = await page.evaluate(() => ({
       bar: document.getElementById('pr-mobile-bar').getBoundingClientRect().toJSON(),
@@ -543,6 +544,7 @@ test.describe('mobile sticky start bars (Practice and Read)', () => {
 
     await btn.click();
     await expect(bar).toBeHidden();
+    await expect(page.locator('html')).not.toHaveClass(/\bhas-mobile-start-bar\b/);
 
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.evaluate(() => window.__etude.show('practice'));

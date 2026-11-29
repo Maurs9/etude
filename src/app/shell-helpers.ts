@@ -177,6 +177,7 @@ export function createShellHelpers(deps: ShellHelpersDeps) {
           }
       }
       const mobileBarVisible = v === 'practice' && !!prBar && !prBar.hidden;
+      document.documentElement.classList.toggle('has-mobile-start-bar', mobileBarVisible);
       document.body.classList.toggle('has-mobile-start-bar', mobileBarVisible);
   }
   function anNum(x: number, d: number) { return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString(deps.LOCALE_TAGS[deps.lang] || deps.lang); }
