@@ -6382,8 +6382,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       }
       const cs = getComputedStyle(box), avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const wantW = SCORE.layout === 'fit' ? Math.max(260, Math.floor(avail)) : Math.max(240, Math.round(Math.min(SC_PAGE_W * SCORE.zoom, avail)));
-      if (Math.abs(sheet.offsetWidth - wantW) > 2)
+      // The page width comes from the layout plan itself, so a resize that would draw the same sheet draws nothing.
+      const wantW = SCORE.layout === 'fit' ? Math.max(260, Math.floor(avail)) : scoreLayoutPlan(box, SCORE.layout).sheetW;
+      // Page view also plans its margins for the window height (scoreShortWindow), which can change at the same width.
+      const heightRule = SCORE.layout === 'page' && !!SCORE.renderedViewport && scoreShortWindow(SCORE.renderedViewport) !== scoreShortWindow();
+      if (heightRule || Math.abs(sheet.offsetWidth - wantW) > 2)
           scoreLayout();
   }
   // The panel's left edge resizes it: drag, or arrow keys on the focused separator (Home / End for the narrowest / widest).
