@@ -394,8 +394,9 @@ export function createLearnFeature(host: AppHost): FeatureController {
     const ms = lqMidis(q);
     learnLight(ms, 4000);
     host.audio.ensure();
+    const g = LGEN;
     void host.audio.preparePiano().then((ok) => {
-      if (ok) ms.forEach((m, i) => host.audio.previewNote(m, learnCtxTime() + 0.05 + (q.seq ? i * 0.45 : 0), 0.9, 90));
+      if (ok && g === LGEN) ms.forEach((m, i) => host.audio.previewNote(m, learnCtxTime() + 0.05 + (q.seq ? i * 0.45 : 0), 0.9, 90));
     });
     lqAnswer(false);
   }
