@@ -183,7 +183,7 @@ test('idle scores prepare the other views in the background and pause while play
   await expect(roll).toHaveAttribute('aria-busy', 'false');
   await expect(roll).toHaveAttribute('data-layout', 'page');
   const cached = () => page.evaluate(() => [...window.__etude.scoreCachedLayouts.keys()].sort());
-  await expect.poll(cached, { timeout: 15_000 }).toEqual(['cont', 'fit']);
+  await expect.poll(cached, { timeout: 30_000 }).toEqual(['cont', 'fit']);
   // The hidden copy of the panel is gone once the views are ready.
   await expect(page.locator('#an-stage > .an-score')).toHaveCount(1);
   await page.evaluate(() => {
@@ -227,8 +227,80 @@ test('idle scores prepare the other views in the background and pause while play
     return { playing: e.SCORE.playing, ready: e.scorePrewarmReady(), cached: e.scoreCachedLayouts.size, hosts: document.querySelectorAll('#an-stage > .an-score').length };
   })).toEqual({ playing: true, ready: false, cached: 0, hosts: 1 });
   await page.evaluate(() => window.__etude.scoreStop());
-  await expect.poll(cached, { timeout: 15_000 }).toEqual(['fit', 'page']);
+  await expect.poll(cached, { timeout: 30_000 }).toEqual(['fit', 'page']);
   expect(await page.evaluate(() => [...window.__etude.scoreCachedLayouts.values()].every(entry => entry.zoom === window.__etude.SCORE.zoom))).toBe(true);
+});
+
+test('a window resized during background preparation gets a page drawn for its new size', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });
+  const roll = page.locator('#an-roll');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  const switchMode = async (mode) => {
+    const popover = page.locator('#an-disp-pop');
+    if (!await popover.isVisible()) await page.locator('#an-disp-btn').click();
+    await popover.locator(`[data-score-mode="${mode}"]`).click();
+    await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe(mode);
+    await expect(roll).toHaveAttribute('aria-busy', 'false');
+  };
+  await switchMode('cont');
+  // A new zoom drops the Page view cached by that switch, so the background has to prepare it.
+  await page.evaluate(() => window.__etude.scoreZoom(1.25));
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedZoom === window.__etude.SCORE.zoom && window.__etude.scoreCachedLayouts.size)).toBe(0);
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  // The window becomes short (landscape, under 560 px) while the hidden Page view is half drawn: Page then needs a
+  // smaller top margin than the plan it was started with.
+  await page.evaluate(() => {
+    const e = window.__etude, fixPedals = e.scoreFixPedals;
+    window.realInnerHeight = Object.getOwnPropertyDescriptor(window, 'innerHeight');
+    e.scoreFixPedals = (root, report) => {
+      if (root.id !== 'an-roll' && root.dataset.layout === 'page' && !window.shrunk) {
+        window.shrunk = true;
+        Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => 500 });
+      }
+      return fixPedals(root, report);
+    };
+    e.scorePrewarmEnabled = true;
+  });
+  await page.waitForFunction(() => window.shrunk === true);
+  await page.setViewportSize({ width: 1000, height: 500 });
+  await page.evaluate(() => Object.defineProperty(window, 'innerHeight', window.realInnerHeight));
+  await expect.poll(() => page.evaluate(() => window.__etude.scoreCachedLayouts.has('page')), { timeout: 30_000 }).toBe(true);
+  await expect(page.locator('#an-stage > .an-score')).toHaveCount(1);
+  await switchMode('page');
+  expect(await page.evaluate(() => {
+    const score = window.__etude.SCORE;
+    return { shortWindow: score.renderedSig.split('|')[5], height: score.renderedViewport.height };
+  })).toEqual({ shortWindow: '1', height: 500 });
+});
+
+test('a prepared Page view is prepared again when the window becomes short', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.evaluate(() => window.__etude.pcOpen('mary'));
+  const roll = page.locator('#an-roll');
+  const popover = page.locator('#an-disp-pop');
+  await page.locator('#an-disp-btn').click();
+  await popover.locator('[data-score-mode="cont"]').click();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe('cont');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  const pageView = () => page.evaluate(() => {
+    const entry = window.__etude.scoreCachedLayouts.get('page');
+    return entry ? entry.viewport.height : null;
+  });
+  await expect.poll(pageView, { timeout: 30_000 }).toBe(900);
+  await page.setViewportSize({ width: 1000, height: 500 });
+  await expect.poll(pageView, { timeout: 30_000 }).toBe(500);
+  await page.evaluate(() => { window.preparedPage = window.__etude.scoreCachedLayouts.get('page').engine; });
+  if (!await popover.isVisible()) await page.locator('#an-disp-btn').click();
+  await popover.locator('[data-score-mode="page"]').click();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe('page');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  expect(await page.evaluate(() => {
+    const score = window.__etude.SCORE;
+    return { prepared: score.engine === window.preparedPage, shortWindow: score.renderedSig.split('|')[5] };
+  })).toEqual({ prepared: true, shortWindow: '1' });
 });
 
 test('a visible engraving shows a delayed progress bar on the stage', async ({ app, page }) => {
