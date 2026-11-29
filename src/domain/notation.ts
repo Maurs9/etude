@@ -128,7 +128,7 @@ export interface OsmdModule {
 
 export interface ScoreRenderer {
   layoutOnly?(): void;
-  renderProgressively?(current: () => boolean): Promise<boolean>;
+  renderProgressively?(current: () => boolean, yieldWork?: () => Promise<void>): Promise<boolean>;
   updateRules(updates: Readonly<Record<string, unknown>>): void;
   readRules(): Readonly<Record<string, unknown>>;
   load(xml: string): Promise<void>;
@@ -201,7 +201,7 @@ class OsmdScoreRenderer implements ScoreRenderer {
       while (restore.length) restore.pop()?.();
     }
   }
-  async renderProgressively(current: () => boolean): Promise<boolean> {
+  async renderProgressively(current: () => boolean, yieldWork: () => Promise<void> = () => new Promise(resolve => setTimeout(resolve, 0))): Promise<boolean> {
     this.restoreDrawer?.();
     this.restoreDrawer = null;
     const generation = ++this.renderGeneration;
@@ -236,7 +236,7 @@ class OsmdScoreRenderer implements ScoreRenderer {
       finally { this.vendor.createOrRefreshRenderBackend = setup; }
       let index = 0;
       while (index < jobs.length) {
-        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        await yieldWork();
         if (!current() || generation !== this.renderGeneration) return false;
         const deadline = performance.now() + 8;
         do { jobs[index++](); } while (index < jobs.length && performance.now() < deadline);

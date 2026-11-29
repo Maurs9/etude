@@ -1184,7 +1184,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           container.style.width = plan.cont ? '' : plan.sheetW + 'px';
           scoreConfigureEngine(engine, plan);
           if (engine.renderProgressively) {
-              if (!await scoreFitRenderProgressively(engine, plan.xmlBreaks, plan.fittingKey, current, state))
+              if (!await scoreFitRenderProgressively(engine, plan.xmlBreaks, plan.fittingKey, current, state, () => scorePrewarmQuiet(current)))
                   return current() ? fail() : 'cancelled';
           } else {
               scoreFitRender(engine, plan.xmlBreaks, plan.fittingKey, state);
@@ -1646,7 +1646,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       engine.render();
       state.fit = { key, step: 0, on: false };
   }
-  async function scoreFitRenderProgressively(engine: notationApi.ScoreRenderer, xmlBreaks: boolean, key: string, current: () => boolean, state: Pick<ScoreState, 'fit'> = SCORE): Promise<boolean> {
+  async function scoreFitRenderProgressively(engine: notationApi.ScoreRenderer, xmlBreaks: boolean, key: string, current: () => boolean, state: Pick<ScoreState, 'fit'> = SCORE, yieldWork: () => Promise<void> = () => new Promise(resolve => setTimeout(resolve, 0))): Promise<boolean> {
       const render = engine.renderProgressively;
       if (!render) return false;
       const known = state.fit?.key === key ? state.fit : null;
@@ -1658,6 +1658,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (steps.length > 1 && typeof engine.layoutOnly === 'function') {
           let chosen = steps[steps.length - 1];
           for (let idx = 0; idx < steps.length - 1; idx++) {
+              // Each OSMD layout pass is synchronous; let input and paint run between candidates.
+              await yieldWork();
               if (!current()) return false;
               const candidate = steps[idx];
               setRules(candidate);
@@ -1667,16 +1669,17 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
                   break;
               }
           }
+          await yieldWork();
           if (!current()) return false;
           setRules(chosen);
-          if (!await render.call(engine, current)) return false;
+          if (!await render.call(engine, current, yieldWork)) return false;
           state.fit = { key, ...chosen };
           return true;
       }
       for (const candidate of steps) {
           if (!current()) return false;
           setRules(candidate);
-          if (!await render.call(engine, current)) return false;
+          if (!await render.call(engine, current, yieldWork)) return false;
           if (!candidate.on || !scoreExtraBreaks(engine)) {
               state.fit = { key, ...candidate };
               return true;
@@ -7215,6 +7218,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
         "scoreExpressionPlan": { get: () => scoreExpressionPlan },
         "scoreExtraBreaks": { get: () => scoreExtraBreaks },
         "scoreFitRender": { get: () => scoreFitRender },
+        "scoreFitRenderProgressively": { get: () => scoreFitRenderProgressively },
         "scoreFixFingerings": { get: () => scoreFixFingerings },
         "scoreFixPedals": { get: () => scoreFixPedals },
         "scoreFollow": { get: () => scoreFollow },

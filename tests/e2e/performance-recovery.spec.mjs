@@ -369,3 +369,23 @@ test('score lookahead stops at the first chord that would exceed the voice budge
   });
   expect(result).toEqual({ reserve: { seen: [60], next: 1 }, seen: [60, 62, 64, 65], next: 4 });
 });
+
+test('progressive fitting yields between layout passes and stops when superseded', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  const result = await page.evaluate(async () => {
+    const calls = [];
+    let active = true;
+    const engine = {
+      updateRules() { calls.push('rules'); },
+      layoutOnly() { calls.push('layout'); },
+      hasExtraBreaks() { return true; },
+      async renderProgressively(_current, yieldWork) { calls.push('render'); await yieldWork(); return true; },
+    };
+    const done = await window.__etude.scoreFitRenderProgressively(engine, true, 'test', () => active, { fit: null }, async () => {
+      calls.push('yield');
+      if (calls.includes('layout')) active = false;
+    });
+    return { done, calls };
+  });
+  expect(result).toEqual({ done: false, calls: ['yield', 'rules', 'layout', 'yield'] });
+});
