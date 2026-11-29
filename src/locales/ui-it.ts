@@ -1777,6 +1777,7 @@ const payload: UIPayload = {
       "pr_hear": "Ascolta la mia parte (quando non è attivo «Aspettami»)",
       "pr_metro_only": "Solo metronomo",
       "pr_expressive": "Riproduzione espressiva (fraseggio, dinamica e rubato)",
+      "pt_advanced": "Impostazioni avanzate",
       "pr_ramp": "Loop: aumenta il tempo dopo ogni esecuzione pulita (≥ 80%)",
       "pr_ab": "Loop A–B",
       "pr_seta": "Imposta A ([)",

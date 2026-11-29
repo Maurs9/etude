@@ -955,6 +955,7 @@ const payload: UIPayload = {
       "pr_hear": "Hear my part (when not waiting)",
       "pr_metro_only": "Metronome only",
       "pr_expressive": "Expressive playback (phrasing, dynamics & rubato)",
+      "pt_advanced": "Advanced settings",
       "pr_ramp": "Loop: speed up after each clean pass (≥ 80%)",
       "pr_ab": "A–B loop",
       "pr_seta": "Set A ([)",

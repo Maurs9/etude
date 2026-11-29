@@ -2075,6 +2075,7 @@ const payload: UIPayload = {
       "pr_hear": "Entendre ma partie (en dehors de l’attente)",
       "pr_metro_only": "Métronome seul",
       "pr_expressive": "Lecture expressive (phrasé, nuances et rubato)",
+      "pt_advanced": "Réglages avancés",
       "pr_ramp": "Boucle : accélérer après chaque passage propre (≥ 80 %)",
       "pr_ab": "Boucle A–B",
       "pr_seta": "Définir A ([)",

@@ -1905,6 +1905,7 @@ const payload: UIPayload = {
       "pr_hear": "Meinen Part hören (wenn nicht gewartet wird)",
       "pr_metro_only": "Nur Metronom",
       "pr_expressive": "Ausdrucksvolle Wiedergabe (Phrasierung, Dynamik & Rubato)",
+      "pt_advanced": "Erweiterte Einstellungen",
       "pr_ramp": "Schleife: Tempo nach jedem sauberen Durchgang steigern (≥ 80%)",
       "pr_ab": "A–B-Schleife",
       "pr_seta": "A setzen ([)",
