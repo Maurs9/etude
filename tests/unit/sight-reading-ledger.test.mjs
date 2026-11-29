@@ -5,6 +5,7 @@ import {
   srtLedgerReadStatus,
   srtLedgerUpdate,
   srtReadLedger,
+  srtReplaceLedgerTransaction,
 } from '../../src/sight-reading/ledger.ts';
 
 function storageWith(value) {
@@ -236,5 +237,25 @@ describe('sight-reading ledger lifecycle', () => {
     expect(result.ok).toBe(true);
     expect(srtReadLedger(storage).attempts['attempt-imported'].status).toBe('abandoned');
     expect(srtReadLedger(storage).exposures['v1:imported'].claim).toBeUndefined();
+  });
+});
+
+describe('replacing the ledger from a snapshot', () => {
+  it('starts a new generation and records a claim that was in flight as abandoned', async () => {
+    const live = srtCreateLedger();
+    const storage = storageWith(live);
+    const base = srtCreateLedger();
+    const snapshot = {
+      ...base,
+      exposures: { 'v1:in-flight': { firstSeenAt: 1, reason: 'first-sight', claim: { attemptId: 'att-1', ownerTabId: 'tab-1', generation: base.generation } } },
+    };
+    await expect(srtReplaceLedgerTransaction(storage, snapshot, () => {})).resolves.toMatchObject({ ok: true });
+    const restored = srtReadLedger(storage);
+    expect(restored.generation).not.toBe(live.generation);
+    expect(restored.exposures['v1:in-flight'].claim).toBeUndefined();
+    expect(restored.attempts['att-1']).toMatchObject({ status: 'abandoned', generation: restored.generation });
+    // A tab that still holds the replaced generation can no longer write into the restored history.
+    await expect(srtLedgerUpdate(storage, { type: 'importLedger', imported: live, generation: live.generation }))
+      .resolves.toEqual({ ok: false, reason: 'stale_generation' });
   });
 });

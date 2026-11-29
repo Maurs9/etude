@@ -318,6 +318,39 @@ function structurallyEqual(left: unknown, right: unknown): boolean {
     leftKeys.every((key) => Object.prototype.hasOwnProperty.call(right, key) && structurallyEqual(left[key], right[key]));
 }
 
+/** The record of an attempt that was still in flight when its ledger was copied: it can no longer finish. */
+function abandonedClaim(claim: NonNullable<SightReadingExposure['claim']>, fingerprint: string, generation: string): SightReadingAttempt {
+  return {
+    attemptId: claim.attemptId,
+    fingerprint,
+    ownerTabId: claim.ownerTabId,
+    generation,
+    status: 'abandoned',
+    finishedAt: Date.now(),
+    scoringVersion: 1,
+    N: 0,
+    TP: 0,
+    FP: 0,
+    FN: 0,
+    G: 0,
+    Q: 0,
+    lateOrEarlyCount: 0,
+    restViolations: 0,
+    pitchPrecision: null,
+    pitchRecall: null,
+    pitchF1: null,
+    rhythmAcc: null,
+    score: null,
+    stars: 0,
+    perfect: false,
+    meanOffsetMs: null,
+    meanAbsoluteOffsetMs: null,
+    noteResults: [],
+    extraInputs: [],
+    mixedInput: false,
+  };
+}
+
 function mergeImported(local: SightReadingLedger, imported: SightReadingLedger): SightReadingLedgerResult {
   const exposures: Record<string, SightReadingExposure> = { ...local.exposures };
   const attempts: Record<string, SightReadingAttempt> = { ...local.attempts };
@@ -336,35 +369,7 @@ function mergeImported(local: SightReadingLedger, imported: SightReadingLedger):
         attempts[exposure.claim.attemptId] = { ...importedAttempt, status: 'abandoned', finishedAt: Date.now() };
       }
       else if (!importedAttempt) {
-        attempts[exposure.claim.attemptId] = {
-          attemptId: exposure.claim.attemptId,
-          fingerprint,
-          ownerTabId: exposure.claim.ownerTabId,
-          generation: local.generation,
-          status: 'abandoned',
-          finishedAt: Date.now(),
-          scoringVersion: 1,
-          N: 0,
-          TP: 0,
-          FP: 0,
-          FN: 0,
-          G: 0,
-          Q: 0,
-          lateOrEarlyCount: 0,
-          restViolations: 0,
-          pitchPrecision: null,
-          pitchRecall: null,
-          pitchF1: null,
-          rhythmAcc: null,
-          score: null,
-          stars: 0,
-          perfect: false,
-          meanOffsetMs: null,
-          meanAbsoluteOffsetMs: null,
-          noteResults: [],
-          extraInputs: [],
-          mixedInput: false,
-        };
+        attempts[exposure.claim.attemptId] = abandonedClaim(exposure.claim, fingerprint, local.generation);
       }
     }
     exposures[fingerprint] = { firstSeenAt: exposure.firstSeenAt, reason: exposure.reason };
@@ -487,19 +492,25 @@ function replaceLedger(local: SightReadingLedger, imported: SightReadingLedger):
     exposures[fingerprint] = { firstSeenAt: exposure.firstSeenAt, reason: exposure.reason };
   }
   if (Object.keys(exposures).length > SRT_MAX_EXPOSURES) return { ok: false, reason: 'quota' };
+  // A new generation, as after a reset: tabs holding the replaced history must not write into the restored one.
+  const { generation } = srtCreateLedger();
   const attempts: Record<string, SightReadingAttempt> = {};
   for (const [attemptId, attempt] of Object.entries(normalized.attempts)) {
     const claimed = Object.values(normalized.exposures).some((exposure) => exposure.claim?.attemptId === attemptId);
     attempts[attemptId] = {
       ...attempt,
-      generation: local.generation,
+      generation,
       status: claimed ? 'abandoned' : attempt.status,
     };
+  }
+  for (const [fingerprint, exposure] of Object.entries(normalized.exposures)) {
+    if (exposure.claim && !attempts[exposure.claim.attemptId]) attempts[exposure.claim.attemptId] = abandonedClaim(exposure.claim, fingerprint, generation);
   }
   return {
     ok: true,
     ledger: {
       ...local,
+      generation,
       revision: Math.max(local.revision, normalized.revision) + 1,
       exposures,
       attempts: trimAttempts(attempts),
