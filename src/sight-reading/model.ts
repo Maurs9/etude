@@ -274,6 +274,24 @@ export function srtBuildExpected(piece: SightReadingPiece, config: SightReadingE
   return notes;
 }
 
+/** The drawn note each expected note stands for (same hand, onset and pitch). The staves list the right hand first and
+    the expected notes need not, so results can't be paired by position. */
+export function srtPairDrawn(
+  expected: readonly SightReadingExpected[],
+  drawn: readonly { readonly nid: number; readonly hand?: string; readonly midi: number; readonly beat: number }[],
+  bpm: number,
+): Map<string, number> {
+  const free = [...drawn];
+  const pairs = new Map<string, number>();
+  for (const note of expected) {
+    // Expected onsets are whole milliseconds; drawn ones are beats.
+    const index = free.findIndex((item) => item.hand === note.hand && item.midi === note.midi
+      && Math.abs(item.beat * (60000 / bpm) - note.onMs) < 2);
+    if (index >= 0) pairs.set(note.id, free.splice(index, 1)[0]!.nid);
+  }
+  return pairs;
+}
+
 export function srtPieceDurationMs(piece: SightReadingPiece, bpm = 60): number {
   return piece.bars * piece.meter.num * 60000 / bpm;
 }
