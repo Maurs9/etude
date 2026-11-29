@@ -37,3 +37,30 @@ it('settles outstanding installs before deleting a failed precache and skips que
   expect(events).toHaveLength(6);
   expect(requests).not.toContain('queued');
 });
+
+it('answers a navigation to another published page with that page, not the app', async () => {
+  const stored = new Map([
+    ['https://app.test/etude.html', 'app'],
+    ['https://app.test/privacy.html', 'privacy'],
+  ]);
+  const cache = { match: async url => stored.has(url) ? new Response(stored.get(url)) : undefined };
+  let fetchListener;
+  runInNewContext(workerSource([...stored.keys()].map(url => ({ url: url.slice('https://app.test/'.length), hash: 'unused' }))), {
+    URL, Request, Response, crypto, setTimeout,
+    self: {
+      registration: { scope: 'https://app.test/' },
+      addEventListener: (name, listener) => { if (name === 'fetch') fetchListener = listener; },
+    },
+    caches: { open: async () => cache, keys: async () => [] },
+    fetch: async () => { throw new Error('offline'); },
+  });
+  const navigate = url => {
+    let answer;
+    fetchListener({ request: { method: 'GET', mode: 'navigate', destination: 'document', url }, respondWith: promise => { answer = promise; } });
+    return answer.then(response => response.text());
+  };
+  expect(await navigate('https://app.test/privacy.html')).toBe('privacy');
+  expect(await navigate('https://app.test/privacy.html?lang=ro')).toBe('privacy');
+  expect(await navigate('https://app.test/etude.html?mode=today')).toBe('app');
+  expect(await navigate('https://app.test/')).toBe('app');
+});

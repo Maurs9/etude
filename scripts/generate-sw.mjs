@@ -56,6 +56,10 @@ const CACHE_NAME = CACHE_PREFIX + manifestId(PRECACHE);
 const META_URL = new URL('__etude_active__', SCOPE).href;
 const SHELL_URL = new URL('etude.html', SCOPE).href;
 const PRECACHE_URLS = new Map(PRECACHE.map(entry => [new URL(entry.url, SCOPE).href, entry.hash]));
+// Published pages that are their own document. Every other navigation opens the app.
+const PAGE_URLS = new Set(PRECACHE
+  .filter(entry => entry.url.endsWith('.html') && entry.url !== 'etude.html' && entry.url !== 'index.html')
+  .map(entry => new URL(entry.url, SCOPE).href));
 const verifiedHits = new Set();
 
 function verifiedKey(name, url, hash) {
@@ -156,6 +160,9 @@ function timeout(ms) {
 }
 
 async function navigation(event) {
+  const url = new URL(event.request.url);
+  const page = url.origin + url.pathname;
+  if (PAGE_URLS.has(page)) return asset(event.request, page, PRECACHE_URLS.get(page));
   const cached = await findActiveCached(SHELL_URL);
   if (cached) return cached;
   try {
