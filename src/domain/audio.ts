@@ -645,6 +645,7 @@ export class AudioEngine {
         source.connect(gain).connect(filter).connect(master);
       }
       connectVoiceSource(source, this.lfoGain, () => {
+        voice.released = true; // a finished recording no longer takes a place in the polyphony cap
         gain.disconnect();
         filter.disconnect();
         pan?.disconnect();

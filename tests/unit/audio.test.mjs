@@ -581,3 +581,28 @@ it('resets graph-dependent state after AudioContext closes, bypasses reverb when
     globalThis.AudioContext = originalCtor;
   }
 });
+
+it('stops counting a held sampled voice once its recording has finished', () => {
+  const engine = new AudioEngine({ pianoKeys: [], pianoUrls: {}, warmRange: [60, 60] });
+  const sources = [];
+  const param = () => ({ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() });
+  const node = () => ({ connect: vi.fn(target => target), disconnect: vi.fn() });
+  engine.context = {
+    state: 'running', currentTime: 10, sampleRate: 48000, resume: vi.fn(async () => {}),
+    createBufferSource: () => {
+      const source = { ...node(), playbackRate: param(), detune: param(), start: vi.fn(), stop: vi.fn() };
+      sources.push(source);
+      return source;
+    },
+    createGain: () => ({ ...node(), gain: param() }),
+    createBiquadFilter: () => ({ ...node(), frequency: param(), Q: param() }),
+  };
+  engine.master = node();
+  engine.reverbWet = 0;
+  engine.tone = 'piano';
+  engine.pianoBank.touch = () => ({ duration: 2 });
+  for (let midi = 40; midi < 87; midi += 1) engine.noteOn(midi, 90);
+  expect(engine.availableSampledVoices(10)).toBe(engine.maxSampledVoices - 47);
+  sources.forEach(source => source.onended());
+  expect(engine.availableSampledVoices(10)).toBe(engine.maxSampledVoices);
+});
