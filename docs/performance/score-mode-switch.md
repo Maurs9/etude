@@ -28,6 +28,23 @@ Measured on a synthetic presto with 4,800 notes and 150 bars, similar to Moonlig
 
 The remaining cost of a cached switch is mostly layout of the reattached SVG (`scrollTo` forcing a reflow, 76 ms in the profile). The first visit to a mode still loads a renderer (about 0.35 s, 0.28 s of it parsing the XML), draws progressively (about 0.43 s) and corrects pedal and fingering marks (about 0.40 s).
 
+## Background preparation
+
+The first visit to each mode still drew the whole score while the user waited. When the score is idle, the views it is not showing are now drawn one at a time on a hidden copy of the panel, which has the same classes, width and look. They are stored with the cached views, up to the cache limit, so the first switch is a swap. The work starts 1.2 s after the visible layout finishes. It also waits for 1.5 s without a tap, key or wheel, and runs in idle callbacks. Its steps stop as soon as playback or practice starts, the view or panel size changes, the zoom or look changes, a new score opens, or the visible layout redraws. A view that cannot be prepared, for example one with an unplaced pedal mark, is left to the visible switch, which reports the error as before.
+
+The prepared views were compared with views drawn by a visible switch on the pedal, Für Elise, Sur le fil and Bach fixtures and on the synthetic presto, in Fit width, Continuous and Page, on paper and at night. The SVG markup was identical once the auto-generated `vf-auto` and cursor-image ids were normalized. The note bindings, geometry, symbols, pedal state and layout signature matched too.
+
+On the synthetic presto, the page was left idle after opening in Page until both other views were ready, about 15 s without throttling and 45 s at 4× CPU. The table then shows the first switch to each mode. The reference values are the visible switches from the table above.
+
+| First switch | Reference, no throttling | Prepared, no throttling | Reference, 4× CPU | Prepared, 4× CPU |
+| --- | ---: | ---: | ---: | ---: |
+| Fit width | 1.45 s | 0.18 s | 8.21 s | 0.74 s |
+| Continuous | 1.31 s | 0.19 s | 6.72 s | 0.83 s |
+
+Preparing both views cost 2.2 s of main-thread work in 10 long tasks without throttling and 9.9 s in 16 long tasks at 4× CPU. The longest tasks were 0.30 s and 1.29 s. These are loads of the new renderer, which OSMD cannot split. This is why the work waits for a pause in input. A tap that arrives during such a task still waits for it to finish.
+
+While a view is being prepared, a thin bar along the top of the stage still shows any visible engraving. It appears after 0.3 s, so swaps never flash, and animates only `transform` and `opacity`. With reduced motion it stays still.
+
 ## Separate measurements
 
 - The sticky header blur A/B produced the same 16.7 ms median frame interval in both states during the scroll probe.

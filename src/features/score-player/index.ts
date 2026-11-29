@@ -1003,6 +1003,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       scrollLeft: number;
       pedalUnresolved?: string;
       namesSignature: string | null;
+      // Drawn in the background on a hidden copy of the panel rather than taken off the desk.
+      prewarmed?: boolean;
       presentation: Pick<ScoreState, 'geo' | 'heads' | 'headSpell' | 'syms' | 'pedalsOk' | 'xLineSignature' | 'fit' | 'hasPaint'>;
   };
   let scoreLayoutGeneration = 0;
@@ -1040,6 +1042,157 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   function scoreClearCachedLayouts() {
       scoreCachedLayouts.clear();
       scoreOutgoingLayout = null;
+      scorePrewarmFailed.clear();
+  }
+
+  // Hidden views drawn for another score, look or zoom are of no further use.
+  function scorePruneCachedLayouts() {
+      for (const [key, entry] of scoreCachedLayouts) {
+          if (entry.version !== SCORE.version || entry.look !== SCORE.look || entry.zoom !== SCORE.zoom)
+              scoreTakeCachedLayout(key);
+      }
+  }
+
+  /* Background preparation. While the score sits idle, the views it is not showing are drawn one at a time on a hidden copy
+     of the panel and kept with the cached ones, so the first switch to each is a swap rather than a full engraving. The work
+     runs in idle periods and stops at the next step as soon as anything changes: playback or practice, another view, zoom,
+     look, size, a new score or a layout of the visible one. */
+  const SCORE_PREWARM_ORDER: readonly notationApi.ScoreLayoutMode[] = ['fit', 'page', 'cont'];
+  const SCORE_PREWARM_DELAY = 1200, SCORE_PREWARM_RETRY = 2000, SCORE_PREWARM_QUIET = 1500;
+  // Last tap, key or wheel anywhere: a step that blocks the page waits until the user has paused.
+  let scoreLastInput = -Infinity;
+  let scorePrewarmTimer = 0;
+  let scorePrewarmGeneration = 0;
+  let scorePrewarmRunning = false;
+  // Views that could not be prepared for a given score, look and zoom; the visible switch then draws them as before.
+  const scorePrewarmFailed = new Set<string>();
+
+  function scorePrewarmKey(layout: notationApi.ScoreLayoutMode) {
+      return [SCORE.version, SCORE.look, SCORE.zoom, layout].join('|');
+  }
+
+  function scorePrewarmReady() {
+      const box = byId('an-roll');
+      return !!SCORE.engine && !!SCORE.renderedSig && !!SCORE.renderedLayout && !SCORE.stale && !SCORE.playing && !PRAC.active && !AN.loading
+          && !scorePendingSignature && !scoreLayoutPending && FALL.mode === 'score' && pinchBaseZoom === null
+          && view0() === 'analysis' && !box.hidden && box.clientWidth > 0 && document.visibilityState === 'visible';
+  }
+
+  function scorePrewarmTarget(): notationApi.ScoreLayoutMode | null {
+      const width = byId('an-roll').clientWidth;
+      for (const [key, entry] of scoreCachedLayouts) {
+          if (entry.width !== width) scoreTakeCachedLayout(key);
+      }
+      if (scoreCachedLayouts.size >= scoreCacheLimit()) return null;
+      return SCORE_PREWARM_ORDER.find(layout => layout !== SCORE.renderedLayout && !scoreCachedLayouts.has(layout)
+          && !scorePrewarmFailed.has(scorePrewarmKey(layout))) ?? null;
+  }
+
+  function scoreSchedulePrewarm(delay = SCORE_PREWARM_DELAY) {
+      if (!scorePrewarmEnabled) return;
+      clearTimeout(scorePrewarmTimer);
+      scorePrewarmTimer = window.setTimeout(scorePrewarmTick, delay);
+  }
+
+  function scorePrewarmTick() {
+      scorePrewarmTimer = 0;
+      if (!scorePrewarmEnabled || !SCORE.engine || scorePrewarmRunning) return;
+      if (!scorePrewarmReady()) {
+          scoreSchedulePrewarm(SCORE_PREWARM_RETRY);
+          return;
+      }
+      scorePruneCachedLayouts();
+      const layout = scorePrewarmTarget();
+      if (!layout) return;
+      scorePrewarmRunning = true;
+      void scorePrewarm(layout).then(result => {
+          scorePrewarmRunning = false;
+          scoreSchedulePrewarm(result === 'done' ? 0 : SCORE_PREWARM_RETRY);
+      });
+  }
+
+  function scorePrewarmIdle() {
+      return new Promise<void>(resolve => {
+          if (typeof requestIdleCallback === 'function') requestIdleCallback(() => resolve(), { timeout: 500 });
+          else setTimeout(resolve, 16);
+      });
+  }
+
+  async function scorePrewarmQuiet(current: () => boolean) {
+      do {
+          const wait = SCORE_PREWARM_QUIET - (performance.now() - scoreLastInput);
+          if (wait > 0) await new Promise<void>(resolve => setTimeout(resolve, wait));
+          await scorePrewarmIdle();
+      } while (current() && performance.now() - scoreLastInput < SCORE_PREWARM_QUIET);
+  }
+
+  async function scorePrewarm(layout: notationApi.ScoreLayoutMode): Promise<'done' | 'cancelled' | 'failed'> {
+      const generation = ++scorePrewarmGeneration, key = scorePrewarmKey(layout);
+      const { version, look, zoom, renderedSig } = SCORE, box = byId('an-roll'), stage = box.parentElement;
+      const current = () => generation === scorePrewarmGeneration && SCORE.version === version && SCORE.look === look && SCORE.zoom === zoom
+          && SCORE.renderedSig === renderedSig && scorePrewarmReady();
+      if (!stage) return 'failed';
+      // Same classes as the panel, so padding, scrollbar gutter and look match the view it will replace.
+      const host = document.createElement('div');
+      host.className = 'an-score';
+      host.dataset.layout = layout;
+      host.dataset.look = look;
+      host.setAttribute('aria-hidden', 'true');
+      host.inert = true;
+      Object.assign(host.style, {
+          position: 'absolute', left: '0', top: '0', width: box.offsetWidth + 'px', height: box.offsetHeight + 'px',
+          visibility: 'hidden', pointerEvents: 'none', contain: 'layout paint style', zIndex: '-1',
+      });
+      const container = document.createElement('div');
+      container.className = 'an-sheet';
+      const state: ScoreDrawState = { fit: null, xLineSignature: undefined };
+      const fail = () => {
+          scorePrewarmFailed.add(key);
+          return 'failed' as const;
+      };
+      try {
+          await scorePrewarmQuiet(current);
+          if (!current()) return 'cancelled';
+          const engine = await scoreLoadRenderer(container, current);
+          if (!engine || !current()) return 'cancelled';
+          await scorePrewarmQuiet(current);
+          if (!current()) return 'cancelled';
+          host.appendChild(container);
+          stage.appendChild(host);
+          const plan = scoreLayoutPlan(host, layout);
+          container.style.width = plan.cont ? '' : plan.sheetW + 'px';
+          scoreConfigureEngine(engine, plan);
+          if (engine.renderProgressively) {
+              if (!await scoreFitRenderProgressively(engine, plan.xmlBreaks, plan.fittingKey, current, state))
+                  return current() ? fail() : 'cancelled';
+          } else {
+              scoreFitRender(engine, plan.xmlBreaks, plan.fittingKey, state);
+          }
+          const stages = scorePrepare({ root: host, engine, layout, state }, plan.sourceLayout, true);
+          let step: IteratorResult<void, ScorePresentation>;
+          do {
+              await scorePrewarmQuiet(current);
+              if (!current()) return 'cancelled';
+              step = stages.next();
+          } while (!step.done);
+          const presentation = step.value;
+          if (!presentation.pedalsOk || !presentation.geo) return fail();
+          rememberScorePedalLayout(host);
+          scoreCacheLayout({
+              version, layout, look, zoom, signature: plan.renderSig, engine, container, width: host.clientWidth,
+              viewport: { width: window.innerWidth, height: window.innerHeight, stage: document.body.dataset.stage },
+              scrollTop: 0, scrollLeft: 0, pedalUnresolved: host.dataset.pedalUnresolved, namesSignature: null, prewarmed: true,
+              presentation: { geo: presentation.geo, heads: presentation.heads, headSpell: presentation.headSpell, syms: presentation.syms,
+                  pedalsOk: presentation.pedalsOk, xLineSignature: state.xLineSignature, fit: state.fit, hasPaint: false },
+          });
+          return 'done';
+      } catch (error) {
+          if (!current()) return 'cancelled';
+          console.error(error);
+          return fail();
+      } finally {
+          host.remove();
+      }
   }
 
   function scoreCancelLayout() {
@@ -1098,12 +1251,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       scoreBindGen++;
       scoreNamesSig = previousNames === names ? scoreNamesKey(true) : null;
       scorePaint();
+      if (entry.prewarmed) SCORE.xLineSignature = scoreXLinesCurrentSignature();
       if (SCORE.playing) scoreCursorUpdate(true, undefined, undefined, true);
       else {
           box.scrollTo(entry.scrollLeft, entry.scrollTop);
           if (FALL.position > 0) scoreCursorUpdate(true, undefined, undefined, true);
       }
       box.setAttribute('aria-busy', 'false');
+      scoreSchedulePrewarm();
       if (focusedNote !== null && focusedNote !== undefined) {
           const head = SCORE.heads.get(Number(focusedNote))?.[0];
           if (head) {
@@ -1186,6 +1341,89 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return scoreLayoutPending;
   }
 
+  type ScoreLayoutPlan = ReturnType<typeof scoreLayoutPlan>;
+  type ScoreDrawState = Pick<ScoreState, 'fit' | 'xLineSignature'>;
+  // Where a layout is drawn: the visible score panel, or a hidden copy of it that prepares another view in the background.
+  type ScoreDrawTarget = { root: HTMLElement; engine: notationApi.ScoreRenderer; layout: notationApi.ScoreLayoutMode; state: ScoreDrawState };
+  type ScorePresentation = ScoreBindings & { pedalsOk: boolean; geo: ScoreGeometry | null; syms: ScoreSym[] };
+
+  // Measures the panel (already showing `layout`, which sets its padding) and derives the page geometry for that view.
+  function scoreLayoutPlan(root: HTMLElement, layout: notationApi.ScoreLayoutMode) {
+      const cont = layout === 'cont', fit = layout === 'fit', cs = getComputedStyle(root);
+      const avail = root.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      const sourceLayout = AN.source && AN.source.kind === 'xml' ? AN.source.layout : null, pageW = sourceLayout ? sourceLayout.width : SC_PAGE_W, base = sourceLayout ? sourceLayout.base : SC_BASE;
+      const fitParams = fit ? computeFitWidthLayout(avail, SCORE.zoom, base) : null;
+      const sheetW = fitParams ? fitParams.sheetWidth : Math.max(240, Math.round(Math.min(pageW, avail) * SCORE.zoom));
+      const landShort = !cont && !fit && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
+      const xmlBreaks = !cont && !fit && !SCORE.fixedWidth && /new-(system|page)="yes"/.test(SCORE.xml);
+      const renderSig = [SCORE.version, layout, SCORE.look, SCORE.zoom, avail, landShort ? 1 : 0, xmlBreaks ? 1 : 0].join('|');
+      return { cont, fitParams, sheetW, pageW, base, landShort, xmlBreaks, renderSig, sourceLayout, fittingKey: SCORE.zoom + '|' + avail };
+  }
+
+  function scoreConfigureEngine(engine: notationApi.ScoreRenderer, plan: ScoreLayoutPlan) {
+      const { cont, fitParams, sheetW, pageW, base, landShort, sourceLayout } = plan, look = SCORE_LOOK[SCORE.look], R: ScoreEngravingRules = {};
+      let baseMargins = SCORE_BASE_MARGINS.get(engine);
+      if (!baseMargins) {
+          const cur = engine.readRules();
+          baseMargins = {
+              top: typeof cur.PageTopMargin === 'number' ? cur.PageTopMargin : undefined,
+              title: typeof cur.TitleTopDistance === 'number' ? cur.TitleTopDistance : undefined,
+              left: typeof cur.PageLeftMargin === 'number' ? cur.PageLeftMargin : undefined,
+              right: typeof cur.PageRightMargin === 'number' ? cur.PageRightMargin : undefined,
+          };
+          SCORE_BASE_MARGINS.set(engine, baseMargins);
+      }
+      if (fitParams) {
+          engine.setOptions({ defaultColorMusic: look.ink, pageBackgroundColor: look.bg, pageFormat: fitParams.pageFormat, renderSingleHorizontalStaffline: false, drawTitle: true, drawSubtitle: true, drawComposer: true, drawLyricist: true });
+          R.PageLeftMargin = fitParams.pageMargins.left;
+          R.PageRightMargin = fitParams.pageMargins.right;
+          R.PageTopMargin = fitParams.pageMargins.top;
+          if (baseMargins.title != null) R.TitleTopDistance = baseMargins.title;
+      }
+      else {
+          engine.setOptions({ defaultColorMusic: look.ink, pageBackgroundColor: look.bg, pageFormat: cont ? 'Endless' : 'A4_P', renderSingleHorizontalStaffline: cont, drawTitle: !cont, drawSubtitle: !cont, drawComposer: !cont, drawLyricist: !cont });
+          if (!cont && sourceLayout)
+              engine.setCustomPageFormat(sourceLayout.pageWidth, sourceLayout.pageHeight);
+          if (baseMargins.left != null) R.PageLeftMargin = baseMargins.left;
+          if (baseMargins.right != null) R.PageRightMargin = baseMargins.right;
+          if (landShort) {
+              R.PageTopMargin = Math.min(baseMargins.top ?? 6, 1.5);
+              R.TitleTopDistance = Math.min(baseMargins.title ?? 4, 1.2);
+          }
+          else {
+              if (baseMargins.top != null)
+                  R.PageTopMargin = baseMargins.top;
+              if (baseMargins.title != null)
+                  R.TitleTopDistance = baseMargins.title;
+          }
+      }
+      R.StaffLineColor = look.staff;
+      R.RenderMeasureNumbersOnlyAtSystemStart = !cont;
+      R.MeasureNumberLabelOffset = cont ? 1 : 2;
+      engine.updateRules(R);
+      // A page narrower than A4 × zoom is the same A4 page scaled down: the staff space shrinks with it, so every
+      // system keeps its bars and every page its systems whatever the panel width. Fit mode instead lets OSMD wrap cleanly.
+      engine.setZoom(fitParams ? fitParams.zoom : cont ? SCORE.zoom * base : sheetW / pageW * base);
+  }
+
+  function* scorePrepare(target: ScoreDrawTarget, sourceLayout: ScoreLayoutPlan['sourceLayout'], batch: boolean): Generator<void, ScorePresentation> {
+      const { root, engine } = target, look = SCORE_LOOK[SCORE.look];
+      scoreStyleHeader(engine, sourceLayout);
+      scoreFixFingerings(root, engine);
+      if (SCORE.look === 'night') scoreNightSweep(root, look.ink);
+      yield;
+      const bindings = yield* scoreBind(engine, batch);
+      yield;
+      scoreFeature.renderScoreNoteParentheses(root, look.ink);
+      scoreXLines(bindings.heads, target);
+      yield;
+      const pedalsOk = scoreFixPedals(root);
+      yield;
+      const geo = scoreGeo(engine, root, target.layout);
+      const syms = scoreSyms(engine, geo, bindings.heads, root);
+      return { ...bindings, pedalsOk, geo, syms };
+  }
+
   function scoreLayout(useModeCache = false, reportError = true): boolean | Promise<boolean> | undefined {
       const engine = SCORE.engine, box = byId('an-roll');
       if (!engine)
@@ -1198,10 +1436,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return;
       }
       const layout = SCORE.layout, sheet = queryHtml(box, '.an-sheet'), useCache = useModeCache || scoreAlternateLoading;
-      for (const [key, entry] of scoreCachedLayouts) {
-          if (entry.version !== SCORE.version || entry.look !== SCORE.look || entry.zoom !== SCORE.zoom)
-              scoreTakeCachedLayout(key);
-      }
+      scorePruneCachedLayouts();
       const cached = scoreCachedLayouts.get(layout);
       // The cached width already includes padding and scrollbars for its own mode.
       // Avoid reflowing the outgoing engraving to measure those again if the viewport is unchanged.
@@ -1209,27 +1444,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           && cached.viewport.width === window.innerWidth && cached.viewport.height === window.innerHeight
           && cached.viewport.stage === document.body.dataset.stage)
           return scoreSwapCachedLayout(box, sheet, cached);
-      const look = SCORE_LOOK[SCORE.look], cont = layout === 'cont', fit = layout === 'fit', R: ScoreEngravingRules = {};
-      let baseMargins = SCORE_BASE_MARGINS.get(engine);
-      if (!baseMargins) {
-          const cur = engine.readRules();
-          baseMargins = {
-              top: typeof cur.PageTopMargin === 'number' ? cur.PageTopMargin : undefined,
-              title: typeof cur.TitleTopDistance === 'number' ? cur.TitleTopDistance : undefined,
-              left: typeof cur.PageLeftMargin === 'number' ? cur.PageLeftMargin : undefined,
-              right: typeof cur.PageRightMargin === 'number' ? cur.PageRightMargin : undefined,
-          };
-          SCORE_BASE_MARGINS.set(engine, baseMargins);
-      }
       box.dataset.layout = layout;
-      const cs = getComputedStyle(box);
-      const avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-      const sourceLayout = AN.source && AN.source.kind === 'xml' ? AN.source.layout : null, pageW = sourceLayout ? sourceLayout.width : SC_PAGE_W, base = sourceLayout ? sourceLayout.base : SC_BASE;
-      const fitParams = fit ? computeFitWidthLayout(avail, SCORE.zoom, base) : null;
-      const sheetW = fitParams ? fitParams.sheetWidth : Math.max(240, Math.round(Math.min(pageW, avail) * SCORE.zoom));
-      const landShort = !cont && !fit && window.innerWidth > window.innerHeight && window.innerHeight <= 560;
-      const xmlBreaks = !cont && !fit && !SCORE.fixedWidth && /new-(system|page)="yes"/.test(SCORE.xml);
-      const renderSig = [SCORE.version, layout, SCORE.look, SCORE.zoom, avail, landShort ? 1 : 0, xmlBreaks ? 1 : 0].join('|');
+      const plan = scoreLayoutPlan(box, layout), { cont, sheetW, xmlBreaks, renderSig, sourceLayout, fittingKey } = plan;
       if (scorePendingSignature === renderSig) {
           if (scoreAlternateLoading && SCORE.renderedLayout) box.dataset.layout = SCORE.renderedLayout;
           return scoreLayoutPending ?? true;
@@ -1264,37 +1480,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
           sheet.style.width = cont ? '' : sheetW + 'px';
       }
-      if (fitParams) {
-          engine.setOptions({ defaultColorMusic: look.ink, pageBackgroundColor: look.bg, pageFormat: fitParams.pageFormat, renderSingleHorizontalStaffline: false, drawTitle: true, drawSubtitle: true, drawComposer: true, drawLyricist: true });
-          R.PageLeftMargin = fitParams.pageMargins.left;
-          R.PageRightMargin = fitParams.pageMargins.right;
-          R.PageTopMargin = fitParams.pageMargins.top;
-          if (baseMargins.title != null) R.TitleTopDistance = baseMargins.title;
-      }
-      else {
-          engine.setOptions({ defaultColorMusic: look.ink, pageBackgroundColor: look.bg, pageFormat: cont ? 'Endless' : 'A4_P', renderSingleHorizontalStaffline: cont, drawTitle: !cont, drawSubtitle: !cont, drawComposer: !cont, drawLyricist: !cont });
-          if (!cont && sourceLayout)
-              engine.setCustomPageFormat(sourceLayout.pageWidth, sourceLayout.pageHeight);
-          if (baseMargins.left != null) R.PageLeftMargin = baseMargins.left;
-          if (baseMargins.right != null) R.PageRightMargin = baseMargins.right;
-          if (landShort) {
-              R.PageTopMargin = Math.min(baseMargins.top ?? 6, 1.5);
-              R.TitleTopDistance = Math.min(baseMargins.title ?? 4, 1.2);
-          }
-          else {
-              if (baseMargins.top != null)
-                  R.PageTopMargin = baseMargins.top;
-              if (baseMargins.title != null)
-                  R.TitleTopDistance = baseMargins.title;
-          }
-      }
-      R.StaffLineColor = look.staff;
-      R.RenderMeasureNumbersOnlyAtSystemStart = !cont;
-      R.MeasureNumberLabelOffset = cont ? 1 : 2;
-      engine.updateRules(R);
-      // A page narrower than A4 × zoom is the same A4 page scaled down: the staff space shrinks with it, so every
-      // system keeps its bars and every page its systems whatever the panel width. Fit mode instead lets OSMD wrap cleanly.
-      engine.setZoom(fitParams ? fitParams.zoom : cont ? SCORE.zoom * base : sheetW / pageW * base);
+      scoreConfigureEngine(engine, plan);
       scoreRingFit(engine.getZoom());
       SCORE.renderedSig = '';
       SCORE.geo = null;
@@ -1303,24 +1489,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       SCORE.syms = [];
       scoreNamesSig = null;
       box.setAttribute('aria-busy', 'true');
-      type Presentation = ScoreBindings & { pedalsOk: boolean; geo: ScoreGeometry | null; syms: ScoreSym[] };
-      function* prepare(engine: notationApi.ScoreRenderer, batch: boolean): Generator<void, Presentation> {
-          scoreStyleHeader(engine, sourceLayout);
-          scoreFixFingerings(box, engine);
-          if (SCORE.look === 'night') scoreNightSweep(box, look.ink);
-          yield;
-          const bindings = yield* scoreBind(engine, batch);
-          yield;
-          scoreFeature.renderScoreNoteParentheses(box, look.ink);
-          scoreXLines(bindings.heads);
-          yield;
-          const pedalsOk = scoreFixPedals(box);
-          yield;
-          const geo = scoreGeo(engine);
-          const syms = scoreSyms(engine, geo, bindings.heads);
-          return { ...bindings, pedalsOk, geo, syms };
-      }
-      const finish = (presentation?: Presentation) => {
+      const prepare = (engine: notationApi.ScoreRenderer, batch: boolean) => scorePrepare({ root: box, engine, layout, state: SCORE }, sourceLayout, batch);
+      const finish = (presentation?: ScorePresentation) => {
           if (!presentation || !box.clientWidth) {
               SCORE.stale = true;
               box.hidden = FALL.mode !== 'score';
@@ -1347,6 +1517,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           SCORE.xLineSignature = scoreXLinesCurrentSignature();
           rememberScorePedalLayout(box);
           box.setAttribute('aria-busy', 'false');
+          scoreSchedulePrewarm();
           if (!presentation.pedalsOk && reportError) {
               anSetLoading(false);
               anShowError('an_err_render');
@@ -1355,7 +1526,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       };
       if (sheet) sheet.inert = true;
       scoreAlternateLoading = false;
-      const fittingKey = SCORE.zoom + '|' + avail;
       const progressiveDraw = AN.notes.length > 1024 && !!engine.renderProgressively;
       const batchPreparation = progressiveDraw || (!reportError && (AN.notes.length >= 750 || SCORE.measures.length >= 80));
       if (batchPreparation) {
@@ -1405,7 +1575,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return finish(step.value);
   }
    // VexFlow spacing multiplier, addend, min note distance
-  function scoreFitRender(engine: notationApi.ScoreRenderer, xmlBreaks: boolean, key: string) {
+  function scoreFitRender(engine: notationApi.ScoreRenderer, xmlBreaks: boolean, key: string, state: Pick<ScoreState, 'fit'> = SCORE) {
       const set = (i: number, on: boolean) => {
           const f = SC_FIT[i];
           engine.updateRules({
@@ -1422,7 +1592,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           engine.render();
           return;
       }
-      const known = SCORE.fit && SCORE.fit.key === key ? SCORE.fit : null; // look changes re-render at the step already found
+      const known = state.fit && state.fit.key === key ? state.fit : null; // look changes re-render at the step already found
       if (known) {
           set(known.step, known.on);
           engine.render();
@@ -1431,7 +1601,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       set(0, true);
       engine.render();
       if (!scoreExtraBreaks(engine)) {
-          SCORE.fit = { key, step: 0, on: true };
+          state.fit = { key, step: 0, on: true };
           return;
       }
       const last = SC_FIT.length - 1;
@@ -1443,24 +1613,24 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
                   set(1, true);
                   engine.render();
                   if (!scoreExtraBreaks(engine)) {
-                      SCORE.fit = { key, step: 1, on: true };
+                      state.fit = { key, step: 1, on: true };
                       return;
                   }
                   set(last, true);
                   engine.render();
               }
-              SCORE.fit = { key, step: last, on: true };
+              state.fit = { key, step: last, on: true };
               return;
           }
       }
       set(0, false);
       engine.render();
-      SCORE.fit = { key, step: 0, on: false };
+      state.fit = { key, step: 0, on: false };
   }
-  async function scoreFitRenderProgressively(engine: notationApi.ScoreRenderer, xmlBreaks: boolean, key: string, current: () => boolean): Promise<boolean> {
+  async function scoreFitRenderProgressively(engine: notationApi.ScoreRenderer, xmlBreaks: boolean, key: string, current: () => boolean, state: Pick<ScoreState, 'fit'> = SCORE): Promise<boolean> {
       const render = engine.renderProgressively;
       if (!render) return false;
-      const known = SCORE.fit?.key === key ? SCORE.fit : null;
+      const known = state.fit?.key === key ? state.fit : null;
       const steps = !xmlBreaks ? [{ step: 0, on: false }] : known ? [known] : [...SC_FIT.map((_, step) => ({ step, on: true })), { step: 0, on: false }];
       const setRules = (candidate: { step: number; on: boolean }) => {
           const f = SC_FIT[candidate.step];
@@ -1481,7 +1651,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (!current()) return false;
           setRules(chosen);
           if (!await render.call(engine, current)) return false;
-          SCORE.fit = { key, ...chosen };
+          state.fit = { key, ...chosen };
           return true;
       }
       for (const candidate of steps) {
@@ -1489,7 +1659,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           setRules(candidate);
           if (!await render.call(engine, current)) return false;
           if (!candidate.on || !scoreExtraBreaks(engine)) {
-              SCORE.fit = { key, ...candidate };
+              state.fit = { key, ...candidate };
               return true;
           }
       }
@@ -1746,24 +1916,26 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // Text-pedal skylines can miss ledger notes, and a release with no staff entry can land on its press glyph.
   // Place actual glyph ink without changing event timing. Recompute from native positions on every call.
   // One property of an OSMD object (Étude doesn't type the engraver's internals); callers narrow what comes back.
+  // Browser tests that count renderers or time a visible switch turn background preparation off.
+  let scorePrewarmEnabled = true;
   let scoreFixPedals: typeof scoreFixPedalsDefault = (box, reportTiming) => scoreFixPedalsDefault(box, reportTiming);
   // Lines between the hands that OSMD leaves out: cross-staff slurs, glissandi and slides, dashed voice-leading lines.
-  function scoreXLinesCurrentSignature(): string {
+  function scoreXLinesCurrentSignature(root = byId('an-roll'), engine = SCORE.engine, layout = SCORE.layout): string {
       if (AN.source?.kind !== 'xml' || !AN.source.links.length) return '';
-      return [SCORE.version, SCORE.look, SCORE.layout, SCORE.zoom, SCORE.engine?.getZoom(), ...[...byId('an-roll').querySelectorAll('svg')].map(svg => svg.childElementCount)].join('|');
+      return [SCORE.version, SCORE.look, layout, SCORE.zoom, engine?.getZoom(), ...[...root.querySelectorAll('svg')].map(svg => svg.childElementCount)].join('|');
   }
-  function scoreXLines(heads = SCORE.heads) {
-      if (!scoreHasKey(SCORE_LOOK, SCORE.look))
+  function scoreXLines(heads = SCORE.heads, target: ScoreDrawTarget | null = SCORE.engine ? { root: byId('an-roll'), engine: SCORE.engine, layout: SCORE.layout, state: SCORE } : null) {
+      if (!target || !scoreHasKey(SCORE_LOOK, SCORE.look))
           return;
       const links: ScoreCrossLink[] = (AN.source && AN.source.kind === 'xml' && AN.source.links) || [], ink = SCORE_LOOK[SCORE.look].ink, NS = 'http://www.w3.org/2000/svg';
       if (!links.length)
           return;
-      const sheet = SCORE.engine?.readLayout().graphicSheet;
+      const sheet = target.engine.readLayout().graphicSheet;
       if (!isScoreOsmdSheet(sheet))
           return;
-      const svgs = [...byId('an-roll').querySelectorAll('svg')];
-      const signature = scoreXLinesCurrentSignature;
-      if (SCORE.xLineSignature === signature()) return;
+      const svgs = [...target.root.querySelectorAll('svg')];
+      const signature = () => scoreXLinesCurrentSignature(target.root, target.engine, target.layout);
+      if (target.state.xLineSignature === signature()) return;
       svgs.forEach((svg) => svg.querySelectorAll('.sc-xline').forEach((n) => n.remove()));
       const systems = sheet.MusicPages.flatMap((page, pi) => page.MusicSystems.map((sys) => ({ sys, svg: svgs[pi] })));
       const systemOf = (note: AnNote) => sheet.MeasureList.find((list) => list.some((gm) => gm && note.start >= gm.parentSourceMeasure.AbsoluteTimestamp.RealValue * 4 - .001 && note.start < (gm.parentSourceMeasure.AbsoluteTimestamp.RealValue + gm.parentSourceMeasure.Duration.RealValue) * 4 - .001))?.find(Boolean)?.ParentMusicSystem;
@@ -1835,11 +2007,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               svg.appendChild(el);
           }
       });
-      SCORE.xLineSignature = signature();
+      target.state.xLineSignature = signature();
   }
-  function scoreSyms(engine: notationApi.ScoreRenderer, geometry: ScoreGeometry | null, heads: ScoreState['heads']) {
-      scoreTip(null);
-      return scoreFeature.scoreSymbols(byId('an-roll'), engine.readLayout().graphicSheet, {
+  function scoreSyms(engine: notationApi.ScoreRenderer, geometry: ScoreGeometry | null, heads: ScoreState['heads'], root = byId('an-roll')) {
+      if (root === byId('an-roll')) scoreTip(null);
+      return scoreFeature.scoreSymbols(root, engine.readLayout().graphicSheet, {
           geometry, notes: AN.notes, heads, measures: anMeasures(),
           tempoWords: AN.source?.kind === 'xml' ? AN.source.tempoWords : null,
           keyNameAt: beat => anKeyName(anKeyAt(beat)), language: host.i18n.lang(), t,
@@ -1900,13 +2072,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       tip.style.top = Math.round(top) + 'px';
   }
   // Geometry in OSMD units (one staff space) relative to each page: systems, measures and the onset anchors the cursor moves between.
-  function scoreGeo(engine: notationApi.ScoreRenderer): ScoreGeometry | null {
+  function scoreGeo(engine: notationApi.ScoreRenderer, root: HTMLElement = byId('an-roll'), layout = SCORE.layout): ScoreGeometry | null {
       const sheet = engine.readLayout().graphicSheet;
       if (!isScoreOsmdSheet(sheet))
           return null;
       const gs = sheet, geo: ScoreGeometry = { scale: 10 * engine.getZoom(), pages: [], systems: [], measures: [], measureOrder: [], anchors: [] }, sysIdx = new Map<unknown, number>();
       gs.MusicPages.forEach((pg, pi) => {
-          geo.pages[pi] = (document).getElementById('osmdCanvasPage' + pg.PageNumber);
+          // Scoped to this engraving: a view prepared in the background carries the same page ids.
+          geo.pages[pi] = root.querySelector<HTMLElement>('#osmdCanvasPage' + pg.PageNumber);
           pg.MusicSystems.forEach((sys) => {
               const lines = sys.StaffLines;
               if (!lines || !lines.length)
@@ -1985,7 +2158,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       geo.measures.forEach((m, mi) => { const n = geo.measures[mi + 1]; if (m && !(n && n.sys === m.sys && onsetX.has(m.sys + ':' + Math.round(m.b1 * 960))))
           geo.anchors.push({ beat: m.b1, x: m.x1 - 0.9, sys: m.sys, end: true }); });
       geo.anchors.sort((a, b) => a.beat - b.beat || (a.end ? 0 : 1) - (b.end ? 0 : 1));
-      if (SCORE.layout !== 'cont')
+      if (layout !== 'cont')
           geo.pages.forEach((el, i) => { if (!el || !i)
               return; const n = (document).createElement('span'); n.className = 'sc-pnum' + (i % 2 ? ' is-left' : ''); n.textContent = String(i + 1); n.style.fontSize = (1.7 * geo.scale).toFixed(1) + 'px'; n.setAttribute('aria-hidden', 'true'); el.appendChild(n); });
       return geo;
@@ -6627,6 +6800,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       new ResizeObserver((entries) => { const r = entries[0].contentRect, w = Math.round(r.width), h = Math.round(r.height); if (w === lastW && h === lastH)
           return; lastW = w; lastH = h; anStageFit(); }).observe(byId('an-stage'));
       window.addEventListener('scroll', anPinToolbarLater, { passive: true });
+      const markInput = () => { scoreLastInput = performance.now(); };
+      for (const type of ['pointerdown', 'keydown', 'wheel'] as const) document.addEventListener(type, markInput, { capture: true, passive: true });
       window.addEventListener('scroll', pcFabLater, { passive: true });
       window.addEventListener('resize', pcFabLater);
       // details toggle events do not bubble; the capture phase still sees them
@@ -7020,6 +7195,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
         "scoreBeams": { get: () => scoreBeams },
         "scoreBeatAt": { get: () => scoreBeatAt },
         "scoreBind": { get: () => scoreBind },
+        "scoreCachedLayouts": { get: () => scoreCachedLayouts },
         "scoreCoralBars": { get: () => scoreCoralBars },
         "scoreCursorAt": { get: () => scoreCursorAt },
         "scoreCursorEl": { get: () => scoreCursorEl },
@@ -7047,6 +7223,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
         "scorePaintIdx": { get: () => scorePaintIdx },
         "scorePause": { get: () => scorePause },
         "scorePlay": { get: () => scorePlay },
+        "scorePrewarmReady": { get: () => scorePrewarmReady },
         "scorePointer": { get: () => scorePointer },
         "scoreRender": { get: () => scoreRender },
         "scoreRingFit": { get: () => scoreRingFit },
@@ -7085,6 +7262,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       // Intentionally mutable: browser regressions replace these dependencies in place and verify the caller's behaviour.
       registry.defineMutable('anInflatedSize', () => anInflatedSize, (value) => { anInflatedSize = value; });
       registry.defineMutable('scoreFixPedals', () => scoreFixPedals, (value) => { scoreFixPedals = value; });
+      registry.defineMutable('scorePrewarmEnabled', () => scorePrewarmEnabled, (value) => {
+          scorePrewarmEnabled = value === true;
+          if (scorePrewarmEnabled) scoreSchedulePrewarm(0);
+          else {
+              scorePrewarmGeneration++;
+              clearTimeout(scorePrewarmTimer);
+          }
+      });
   }
 
   return {
