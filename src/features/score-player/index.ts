@@ -776,11 +776,15 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const beat = hasNotes ? scoreBeatAt(FALL.position) : 0;
       const beatA = hasNotes && PRAC.A != null ? scoreBeatAt(PRAC.A) : null;
       const beatB = hasNotes && PRAC.B != null ? scoreBeatAt(PRAC.B) : null;
+      const pass = hasNotes && !SCORE.playing ? performanceAt(performancePlan(), performanceRead().position).index : null;
       scoreSetTempos(SCORE.tempos);
       if (hasNotes) {
           FALL.position = scoreSeconds(beat);
           if (beatA != null) PRAC.A = scoreSeconds(beatA);
           if (beatB != null) PRAC.B = scoreSeconds(beatB);
+          // Stay in the same pass of a repeat: a rebuilt timeline would otherwise go back to the first one.
+          const range = pass != null ? performancePlan().ranges[pass] : undefined;
+          if (range) performanceSeek(range.offset + Math.max(0, Math.min(range.b - range.a, FALL.position - range.a)));
       }
   }
   function scoreSeconds(beat: number) {
