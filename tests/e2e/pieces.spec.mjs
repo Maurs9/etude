@@ -257,10 +257,18 @@ test('Metronome only plays accented beats without score notes and keeps the tran
     window.__etude.previewNote = () => { window.__scoreNotes++; };
   });
   await page.locator('#pr-opt').click();
+  // Metronome and tempo live only in Study tools; the Practice panel keeps the session settings.
+  await expect(page.locator('#an-pt').getByRole('checkbox', { name: 'Metronome', exact: true })).toHaveCount(0);
+  await expect(page.locator('#an-pt select')).toHaveCount(0);
   await page.locator('#pt-wait').check();
-  await page.getByRole('checkbox', { name: 'Metronome only' }).check();
+  await page.locator('#an-tools-btn').click();
+  await page.locator('#an-tools-pop').getByRole('checkbox', { name: 'Metronome only' }).check();
+  await expect(page.locator('#an-metro')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#an-metro')).toBeDisabled();
+  await page.locator('#an-tools-btn').click();
+  await expect(page.locator('#an-tools-pop')).toBeHidden();
   await expect(page.locator('#pt-wait')).not.toBeChecked();
-  await expect(page.locator('#pt-metro')).toBeChecked();
+  await expect(page.locator('#pt-wait')).toBeDisabled();
   await page.locator('#pt-start').click();
 
   await expect.poll(() => page.evaluate(() => window.__metronomeClicks.slice(0, 2))).toEqual([2100, 1350]);
@@ -280,11 +288,13 @@ test('Metronome only plays accented beats without score notes and keeps the tran
     scoreNotes: window.__scoreNotes,
   }))).toEqual({ downbeats: 2, scoreNotes: 0 });
   await page.evaluate(() => window.__etude.scoreStop());
+  await page.locator('#an-tools-btn').click();
+  await page.locator('#an-tools-pop').getByRole('checkbox', { name: 'Metronome only' }).uncheck();
+  await expect(page.locator('#an-metro')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('#an-tools-btn').click();
   if (await page.locator('#an-pt').isHidden())
     await page.locator('#pr-opt').click();
-  await page.getByRole('checkbox', { name: 'Metronome only' }).uncheck();
   await expect(page.locator('#pt-wait')).toBeChecked();
-  await expect(page.locator('#pt-metro')).not.toBeChecked();
 });
 
 test('a whole run paused and resumed still saves a best, but only when every note of the piece was judged', async ({ app, page }) => {
