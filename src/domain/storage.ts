@@ -1,4 +1,7 @@
 import { SRT_LEDGER_SCHEMA, isFutureSightLedgerStorage, isSightReadingLedger, srtImportLedgerTransaction, srtReplaceLedgerTransaction, type SightReadingLedger, type SightReadingStorage } from '../sight-reading/ledger.js';
+import { isSafeRecordKey, parseJson } from '../core/safe-json.js';
+
+export { isSafeRecordKey, parseJson };
 
 export const PTT_KEY = 'ptt-v3' as const;
 
@@ -150,16 +153,6 @@ export function isImportableBackup(value: unknown): value is PttV3Payload {
       mapOf(reading.nt, row => numericRecord(row, ['n', 'ok', 'ms', 'e', 't'])) &&
       (reading.tot === undefined || numericRecord(reading.tot, ['n', 'ok', 'ms', 'sess'])) &&
       ['prefs', 'book'].every(key => reading[key] === undefined || isRecord(reading[key]))));
-}
-
-export function isSafeRecordKey(key: string): boolean {
-  return key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
-}
-
-const parseUnknown: (text: string, reviver: (key: string, value: unknown) => unknown) => unknown = JSON.parse;
-
-export function parseJson(text: string): unknown {
-  return parseUnknown(text, (key, value) => isSafeRecordKey(key) ? value : undefined);
 }
 
 export function parsePttV3(raw: string | null): PttV3Payload | null {
