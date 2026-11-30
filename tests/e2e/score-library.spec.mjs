@@ -650,3 +650,26 @@ test('row action menu (⋯) supports keyboard navigation and Escape return focus
   await expect(row(page, 'Menu Study').locator('.score-library-secondary')).toBeHidden();
   await expect(more).toBeFocused();
 });
+
+test('typing in search keeps the shown rows and their current state', async ({ app }) => {
+  const page = await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles([
+    file('prelude.xml', score('Prelude', 'J. S. Bach', 'C')),
+    file('waltz.xml', score('Waltz', 'F. Chopin', 'E')),
+  ]);
+  await expect(rows(page)).toHaveCount(2);
+  await settled(page);
+  await row(page, 'Waltz').locator('[data-library-action=favorite]').click();
+  await settled(page);
+  const search = page.locator('#score-library input[type=search]');
+  const kept = await row(page, 'Waltz').elementHandle();
+  await search.fill('Walt');
+  await expect(rows(page)).toHaveCount(1);
+  expect(await kept.evaluate(node => node.isConnected)).toBe(true);
+  await expect(row(page, 'Waltz').locator('[data-library-action=favorite]')).toHaveAttribute('aria-pressed', 'true');
+  await search.fill('');
+  await expect(rows(page)).toHaveCount(2);
+  await expect(row(page, 'Prelude').locator('[data-library-action=favorite]')).toHaveAttribute('aria-pressed', 'false');
+  await expect(row(page, 'Prelude')).toContainText('J. S. Bach');
+});
