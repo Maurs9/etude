@@ -803,7 +803,8 @@ test('desktop toolbar stays on one row, Tempo adjusts in 5% steps with click res
   await expect(tempoReset).toContainText('· 100%');
   await expect(tempoReset).toBeDisabled();
   await page.locator('#sc-speed-down').click();
-  await expect(tempoReset).toContainText('BPM · 95%');
+  // A built-in piece prints its tempo in quarter notes, so the readout counts quarters.
+  await expect(tempoReset).toHaveText(/^♩ \d+ · 95%$/);
   await expect(tempoReset).toBeEnabled();
   await tempoReset.click();
   await expect(tempoReset).toContainText('· 100%');
@@ -815,6 +816,42 @@ test('desktop toolbar stays on one row, Tempo adjusts in 5% steps with click res
   await expect(page.locator('#an-prac-line')).toContainText(/right hand/i);
   await page.locator('#an-study-mode button[data-study="listen"]').click();
   await expect(page.locator('#an-prac-line')).toBeHidden();
+});
+
+test('tempo readout counts in the unit the score prints, else in the meter beat', async ({ app, page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await app.open({ hash: 'analysis' });
+  const bar = (direction) => `<measure>${direction}<note><pitch><step>C</step><octave>4</octave></pitch><duration>6</duration><type>half</type><dot/></note></measure>`;
+  const mark = (unit, perMinute, dot = '') => `<direction placement="above"><direction-type><metronome><beat-unit>${unit}</beat-unit>${dot}<per-minute>${perMinute}</per-minute></metronome></direction-type></direction>`;
+  const xml = (bars) => '<?xml version="1.0"?><score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">'
+    + bars.map((b, i) => bar(b).replace('<measure>', `<measure number="${i + 1}">${i ? '' : '<attributes><divisions>2</divisions><time><beats>6</beats><beat-type>8</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}`)).join('')
+    + '</part></score-partwise>';
+  const load = async (name, bars) => {
+    await page.locator('#an-file').setInputFiles({ name, mimeType: 'application/xml', buffer: Buffer.from(xml(bars)) });
+    await page.waitForFunction((title) => !window.__etude.AN.loading && !!window.__etude.SCORE.geo && window.__etude.AN.source?.label === title, name);
+  };
+  const seekBar = (index) => page.evaluate((i) => {
+    const E = window.__etude;
+    E.scoreSeekTo(E.scoreSeconds(E.SCORE.measures[i].start));
+  }, index);
+  const tempoReset = page.locator('#sc-speed-reset');
+
+  // ♪ = 194 in 6/8 is 97 quarter notes a minute: the readout keeps the printed ♪ 194.
+  await load('campanella.musicxml', [mark('eighth', 194), mark('quarter', 60, '<beat-unit-dot/>'), '']);
+  await expect(tempoReset).toHaveText('♪ 194 · 100%');
+  await expect(page.locator('#st-tempo')).toHaveText('♪ = 194');
+  await page.locator('#sc-speed-down').click();
+  await expect(tempoReset).toHaveText('♪ 184 · 95%');
+  await tempoReset.click();
+  await seekBar(1);
+  await expect(tempoReset).toHaveText('♩. 60 · 100%');
+  await expect(page.locator('#st-tempo')).toHaveText('♩. = 60');
+
+  // No printed mark: a 6/8 tempo of 90 quarter notes counts in its dotted-quarter beat.
+  await load('unmarked.musicxml', ['<direction><sound tempo="90"/></direction>', '', '']);
+  await expect(tempoReset).toHaveText('♩. 60 · 100%');
+  expect(errors).toEqual([]);
 });
 
 test('narrow mobile viewports upgrade legacy Page defaults and remember an explicit Page choice', async ({ app, page }) => {

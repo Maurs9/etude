@@ -127,12 +127,14 @@ export interface ScoreXmlLayout {
     titleRuns?: { text: string | null; style: string; weight: string }[];
     staffGap?: number | null; systemGap?: number | null;
 }
+/** A printed metronome mark: its MusicXML beat-unit (`quarter`, `eighth`, …) and dots, at a beat counted in quarter notes. */
+export interface ScoreTempoMark { beat: number; unit: string; dots: number; }
 export interface ScoreMeasure { number: string; start: number; end: number; num: number; den: number; groups?: number[]; clefChanges?: number; pedalChanges?: number; }
 export interface ScoreXmlKey { beat: number; fifths: number; mode: 'major' | 'minor' | null; }
 export interface ScoreXmlHarmony { beat: number; root: number; kind: string; bass: number | null; text: string; }
 export interface ScoreXmlLink { kind: string; a: number; b: number; style: string; }
 export type AnSource =
-    | { kind: 'xml'; title: string; label: string; xml: string; layout: ScoreXmlLayout | null; notes: ScoreXmlNote[]; difficultyRests?: ScoreXmlRest[]; tempos: { beat: number; bpm: number }[]; measures: ScoreMeasure[]; keys: ScoreXmlKey[]; harmonies?: ScoreXmlHarmony[]; links: ScoreXmlLink[]; tempoWords: ReadonlySet<string>; expression?: ScoreXmlExpression; sustain?: ScoreSustainEvent[] }
+    | { kind: 'xml'; title: string; label: string; xml: string; layout: ScoreXmlLayout | null; notes: ScoreXmlNote[]; difficultyRests?: ScoreXmlRest[]; tempos: { beat: number; bpm: number }[]; tempoMarks?: ScoreTempoMark[]; measures: ScoreMeasure[]; keys: ScoreXmlKey[]; harmonies?: ScoreXmlHarmony[]; links: ScoreXmlLink[]; tempoWords: ReadonlySet<string>; expression?: ScoreXmlExpression; sustain?: ScoreSustainEvent[] }
     | { kind: 'midi'; title: string; label: string; parsed: AnParsedMidi; comp?: undefined }
     | { kind: 'example'; id: string; title: string; label: string; comp: string; parsed: AnParsedMidi };
 export type AnHandAssignment =

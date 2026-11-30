@@ -2,7 +2,7 @@ import * as theory from '../../domain/theory.js';
 import type { TimedSustain } from '../../domain/practice-scoring.js';
 import type { MeasureMistakeGroup, PracticeMistakeEvent } from '../../domain/practice-mistakes.js';
 import type * as notationApi from '../../domain/notation.js';
-import { type AnHand, type AnHandAssignment, type AnNote, type AnParsedMidi, type AnParsedNote, type AnSource, type ScoreMeasure } from '../../domain/score-types.js';
+import { type AnHand, type AnHandAssignment, type AnNote, type AnParsedMidi, type AnParsedNote, type AnSource, type ScoreMeasure, type ScoreTempoMark } from '../../domain/score-types.js';
 import type { AnHarmonySeg, AnMotif } from '../../domain/score-harmony.js';
 import type { ScoreGeometry, ScoreSym } from '../../domain/score-symbols.js';
 import { PIECES } from '../../domain/repertoire-data.js';
@@ -77,7 +77,7 @@ export interface ScoreCursorStyleState { w: string; h: string; transform: string
 export interface ScoreState {
     xml: string; engine: notationApi.ScoreRenderer | null; version: number; playGen: number; timers: ReturnType<typeof setTimeout>[]; playing: boolean; sel: boolean; loop: ScoreLoopState | null;
     tempos: { beat: number; bpm: number; }[]; tempoList: { beat: number; bpm: number; }[]; tempoTimes?: number[]; tempoTimesFor?: readonly { beat: number; bpm: number; }[] | null;
-    tempoFromFile: boolean; measures: ScoreMeasure[]; midiGrid: number; lit: Set<number>;
+    tempoFromFile: boolean; tempoMarks: ScoreTempoMark[]; measures: ScoreMeasure[]; midiGrid: number; lit: Set<number>;
     heads: Map<number, SVGElement[]>; headSpell?: WeakMap<SVGElement, { letter: number; alter: number }>; followRaf: number; zoom: number; look: 'paper' | 'night'; layout: notationApi.ScoreLayoutMode; stale: boolean; layoutWidth: number;
     geo: ScoreGeometry | null; mrange: { anchor: number; a: number; b: number; sig: string; } | null; resume: { sel: boolean; run?: PracticeCarry | null; } | null; paused: boolean; cursorEl: HTMLDivElement | null;
     followSys: number; followCheckedAt: number; panAt: number; hl: boolean; run?: PracticeRun | null; syms?: ScoreSym[]; fixedWidth?: boolean; fit?: { key: string; step: number; on: boolean; } | null;
@@ -241,7 +241,7 @@ export function createAnState(): AnState {
       index: new Map(), version: 0, cache: new Map(), view: null, wsSig: '', rove: 0, playSeg: -1, playSig: '', kbCenter: false, kbApplied: new Map(), error: null, loading: false, loadToken: 0 };
 }
 export function createScoreState(viewportWidth: number, layout: notationApi.ScoreLayoutMode): ScoreState {
-    return { xml: '', engine: null, version: 0, playGen: 0, timers: [], playing: false, sel: false, loop: null, tempos: [{ beat: 0, bpm: 120 }], tempoList: [{ beat: 0, bpm: 120 }], tempoFromFile: false,
+    return { xml: '', engine: null, version: 0, playGen: 0, timers: [], playing: false, sel: false, loop: null, tempos: [{ beat: 0, bpm: 120 }], tempoList: [{ beat: 0, bpm: 120 }], tempoFromFile: false, tempoMarks: [],
       measures: [], midiGrid: 0, lit: new Set(), heads: new Map(), followRaf: 0, zoom: viewportWidth < 560 ? 0.9 : 1, look: 'paper', layout: layout, stale: false, layoutWidth: 0,
       geo: null, mrange: null, resume: null, paused: false, cursorEl: null, followSys: -1, followCheckedAt: -Infinity, panAt: 0, hl: false };
 }
