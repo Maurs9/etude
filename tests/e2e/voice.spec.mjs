@@ -303,6 +303,41 @@ test.describe('Voice screen', () => {
     await expect.poll(() => micLive(page)).toBe(false);
   });
 
+  // A disconnect during the count-in of a second take. `announced` is the usual case; a track can also end with no event.
+  for (const announced of [true, false]) {
+    test(`a mic lost during the count-in keeps the previous take (${announced ? 'ended event' : 'no event'})`, async ({ app }) => {
+      await fakeMic(app.page);
+      const page = await app.open({ hash: 'transcribe' });
+      const take = page.locator('#tr-out .tr-note');
+      // A slow count-in shows that the event ends it at once; a fast one reaches its end quickly without the event.
+      // Set before the first take: changing the tempo redraws a transcription with other note values.
+      await page.locator('#tr-bpm').fill(announced ? '40' : '200');
+      await page.locator('#tr-countin').uncheck();
+      await page.locator('#tr-rec').click();
+      await page.waitForFunction(() => window.__etude.trx.curMidi != null);
+      await page.waitForFunction(since => performance.now() - since > 300, await page.evaluate(() => performance.now()));
+      await page.locator('#tr-rec').click();
+      await expect(take).not.toHaveCount(0);
+      const before = await take.allTextContents();
+
+      await page.locator('#tr-countin').check();
+      await page.locator('#tr-rec').click();
+      await expect(page.locator('#tr-msg')).not.toHaveText('');
+      await page.evaluate(announced => {
+        for (const track of window.__micStreams.at(-1).getTracks()) {
+          track.stop();
+          if (announced) track.dispatchEvent(new Event('ended'));
+        }
+      }, announced);
+
+      await expect(page.locator('#tr-msg')).toHaveText('The microphone disconnected. Press Record to try again.', { timeout: announced ? 1000 : 5000 });
+      await expect(page.locator('#tr-rec')).toHaveText(/Record/);
+      await expect(page.locator('#tr-actions')).toBeVisible();
+      expect(await take.allTextContents()).toEqual(before);
+      expect(await page.evaluate(() => ({ on: window.__etude.trx.on, pending: window.__etude.trx.pending }))).toEqual({ on: false, pending: false });
+    });
+  }
+
   test('a mic request that answers after the switch does not start recording', async ({ app }) => {
     await app.page.addInitScript(() => {
       window.__micStreams = [];

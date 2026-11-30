@@ -315,6 +315,17 @@ export function createTranscribeController(
       byId('tr-msg').textContent = host.i18n.t('tr_micfail');
       return;
     }
+    const live = (): boolean => tap.stream.getAudioTracks().some((track) => track.readyState === 'live');
+    const lost = (): void => {
+      trxStop();
+      byId('tr-msg').textContent = host.i18n.t('tr_micended');
+    };
+    // Heard during the count-in as well as while recording; a stop or a later take moves the request number on.
+    for (const track of tap.stream.getAudioTracks()) {
+      track.addEventListener('ended', () => {
+        if (request === trx.micRequest && !live()) lost();
+      }, { once: true });
+    }
     const wantCountIn = maybeById('tr-countin') instanceof HTMLInputElement && inputById('tr-countin').checked;
     if (wantCountIn) {
       const ctx = host.audio.ensure();
@@ -342,6 +353,12 @@ export function createTranscribeController(
         return;
       }
     }
+    // A track can end without its event having arrived: look again before the previous take is cleared.
+    if (!live()) {
+      micClose(tap.src, tap.stream);
+      lost();
+      return;
+    }
     trx.pending = false;
     byId('tr-msg').textContent = '';
     trx.stream = tap.stream;
@@ -359,13 +376,6 @@ export function createTranscribeController(
     byId('tr-live').classList.add('rec');
     byId('tr-actions').style.display = 'none';
     byId('tr-out').innerHTML = '';
-    for (const track of tap.stream.getAudioTracks()) {
-      track.addEventListener('ended', () => {
-        if (trx.stream !== tap.stream || tap.stream.getAudioTracks().some((input) => input.readyState === 'live')) return;
-        trxStop();
-        byId('tr-msg').textContent = host.i18n.t('tr_micended');
-      }, { once: true });
-    }
     trxLoop();
   }
 
