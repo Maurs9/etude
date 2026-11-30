@@ -183,6 +183,10 @@ test('the installed site opens offline under /etude/, with its manifest and icon
     await page.locator('#practiceHintsList [data-hint-family="all"]').click();
     await expect(page.locator('#practiceHintsList [data-hint]')).toHaveCount(21);
     for (const url of urls) expect(await page.evaluate(u => fetch(u).then(r => r.status, () => 'failed'), url), url).toBe(200);
+    const privacy = await context.newPage();
+    await privacy.goto(site + 'privacy.html');
+    await expect(privacy).toHaveTitle(/Privacy Policy/);
+    await privacy.close();
     await page.goto(site);   // the folder URL too: the worker answers it with the app
     await booted(page);
     expect(errors).toEqual([]);
