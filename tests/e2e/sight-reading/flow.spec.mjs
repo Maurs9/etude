@@ -59,3 +59,36 @@ test.describe('Sight-Reading browser flow', () => {
     await expect.poll(() => page.evaluate(() => ['completed', 'saved', 'pendingSave'].includes(window.__etude.SR.srtState.name))).toBe(true);
   });
 });
+
+test.describe('Sight-Reading result marks', () => {
+  test('marks the missed left-hand note on a two-hand drill, not a right-hand one', async ({ app }) => {
+    const page = await app.open({ hash: 'read' });
+    await page.evaluate(() => {
+      const api = window.__etude;
+      api.RD.L = api.RD_LV.sr8;
+      api.rdSightStart('test', 11);
+    });
+    await page.clock.install();
+    await page.locator('#rd-go').click();
+    await page.locator('#rd-srt-start').click();
+    await page.clock.runFor(5000);
+    await expect.poll(() => page.evaluate(() => window.__etude.SR.srtState.name)).toBe('playing');
+    const { missed, marked } = await page.evaluate(() => {
+      const api = window.__etude;
+      const expected = api.srtBuildExpected(api.SR.srtPiece, { bpm: api.SR.bpm });
+      const skipped = expected.find(note => note.hand === 'lh');
+      // Every other note is played on time.
+      for (const note of expected) {
+        if (note === skipped) continue;
+        api.srtRecorder.record('on', note.midi, 'test', null, note.onMs);
+        api.srtRecorder.record('off', note.midi, 'test', null, note.offMs);
+      }
+      api.srAssessFinish();
+      return {
+        missed: [{ hand: skipped.hand, midi: skipped.midi }],
+        marked: api.SR.notes.filter(note => api.SR.results[note.nid] === 'bad').map(note => ({ hand: note.hand, midi: note.midi })),
+      };
+    });
+    expect(marked).toEqual(missed);
+  });
+});

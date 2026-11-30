@@ -10,7 +10,7 @@ import { type CoachTip } from '../../domain/views.js';
 import { inputTime, inputTimeForRelease } from '../../domain/midi-timing.js';
 import { evaluateWaitChord, WAIT_CHORD_WINDOW } from '../../domain/wait-chord.js';
 import { srtEvaluate, type SightReadingPerformed } from '../../sight-reading/evaluate.js';
-import { srtBuildExpected, type SightReadingExpected } from '../../sight-reading/model.js';
+import { srtBuildExpected, srtPairDrawn, type SightReadingExpected } from '../../sight-reading/model.js';
 import { srtLevelClicks, srtLevelDurationMs, srtLevelExpected } from '../../sight-reading/score.js';
 import type { GeneratedPiece } from '../../sight-reading/rules.js';
 import { SightReadingRecorder, srtInputFamily } from '../../sight-reading/recorder.js';
@@ -1426,10 +1426,10 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const evaluated = srtEvaluate(expected, performed, { restWindows, anyOctave: !!deps.SR.anyOctave, ...(lvPiece ? { chordWindowMs: deps.RDN_CHORD_WINDOW_MS } : {}) });
       if (evaluated) {
           const renderedNotes = srHandNotes(deps.SR.notes, srActiveHands());
-          // A level piece lists the right hand first and may start both hands together: its results find their notes by id.
-          const idMap = lvPiece ? deps.rdnDrawnIds(lvPiece, expected) : null;
-          evaluated.noteResults.forEach((result, index) => {
-              const nid = idMap ? idMap.get(result.expectedId) : renderedNotes[index]?.nid ?? Number(result.expectedId);
+          // The staves list the right hand first and the expected notes need not: results find their notes by what they are.
+          const idMap = lvPiece ? deps.rdnDrawnIds(lvPiece, expected) : srtPairDrawn(expected, renderedNotes, deps.SR.bpm);
+          evaluated.noteResults.forEach((result) => {
+              const nid = idMap.get(result.expectedId);
               if (nid === undefined)
                   return;
               deps.SR.results[nid] = result.classification === 'good' || result.classification === 'near'

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { srtCanonicalString, srtFingerprint } from '../../src/sight-reading/fingerprint.ts';
 import { srtEvaluate } from '../../src/sight-reading/evaluate.ts';
 import { srtGenerate } from '../../src/sight-reading/generator.ts';
-import { srtBuildExpected, srtToLegacyPiece, srtValidatePiece } from '../../src/sight-reading/model.ts';
+import { srtBuildExpected, srtPairDrawn, srtToLegacyPiece, srtValidatePiece } from '../../src/sight-reading/model.ts';
+import { srtNotationSegments } from '../../src/sight-reading/notation.ts';
+import { renderGrandStaff } from '../../src/domain/grand-staff.ts';
 
 const referencePiece = (events) => ({
   schemaVersion: 1,
@@ -425,5 +427,29 @@ describe('sight-reading expected events', () => {
       }
     }
     expect(sawLeadingTone).toBe(true);
+  });
+});
+
+describe('sight-reading result marks', () => {
+  it('pairs each expected note of a two-hand piece with its own drawn note', () => {
+    const piece = srtGenerate('P3.c', 11, 'rh');
+    const bpm = 64;
+    // The staves as the Read engine draws them: right hand first, ties as extra written notes.
+    const voice = hand => srtNotationSegments(piece, hand).map(({ event, durationTick, tied }) => {
+      const sound = event.pitches.length ? event.pitches.map(pitch => pitch.spelling) : 'R';
+      return tied ? [sound, durationTick / 480, 'tied'] : [sound, durationTick / 480];
+    });
+    const drawn = renderGrandStaff(
+      { keyN: piece.key.keyN, ts: [piece.meter.num, 4], rh: voice('rh'), lh: voice('lh') },
+      undefined, { namesVisible: false, notation: 'en', proportional: true },
+    ).notes;
+    const expected = srtBuildExpected(piece, { bpm });
+    const pairs = srtPairDrawn(expected, drawn, bpm);
+    expect(expected.some(note => note.hand === 'lh') && expected.some(note => note.hand === 'rh')).toBe(true);
+    expect(new Set(pairs.values()).size).toBe(expected.length);
+    for (const note of expected) {
+      const target = drawn.find(item => item.nid === pairs.get(note.id));
+      expect([target.hand, target.midi, Math.round(target.beat * 60000 / bpm)]).toEqual([note.hand, note.midi, expect.closeTo(note.onMs, -1)]);
+    }
   });
 });
