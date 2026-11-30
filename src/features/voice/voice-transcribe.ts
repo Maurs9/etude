@@ -126,8 +126,11 @@ export function createTranscribeController(
   };
 
   const trxCountTimers: number[] = [];
+  let trxCountDone: ((ok: boolean) => void) | null = null;
   function clearCountTimers(): void {
     while (trxCountTimers.length) clearTimeout(trxCountTimers.pop());
+    trxCountDone?.(false); // a cancelled count-in settles, so its microphone is closed
+    trxCountDone = null;
   }
 
   function clearHighlightTimers(): void {
@@ -225,10 +228,11 @@ export function createTranscribeController(
   function trxStop(): void {
     trx.micRequest++;
     clearCountTimers();
+    const wasPending = trx.pending;
     trx.pending = false;
     byId('tr-rec').textContent = host.i18n.t('tr_rec');
     if (!trx.on) {
-      if (!trx.notes.length) byId('tr-msg').textContent = '';
+      if (wasPending || !trx.notes.length) byId('tr-msg').textContent = '';
       return;
     }
     trx.on = false;
@@ -302,12 +306,33 @@ export function createTranscribeController(
     const request = ++trx.micRequest;
     trx.pending = true;
     byId('tr-rec').textContent = host.i18n.t('tr_stop');
+    // The microphone opens first: a permission prompt or a slow device must not eat the first beat after the count-in.
+    const tap = await micOpen(host, () => request === trx.micRequest && isHumActive());
+    if (tap === 'stale') return;
+    if (tap === 'fail') {
+      trx.pending = false;
+      byId('tr-rec').textContent = host.i18n.t('tr_rec');
+      byId('tr-msg').textContent = host.i18n.t('tr_micfail');
+      return;
+    }
+    const live = (): boolean => tap.stream.getAudioTracks().some((track) => track.readyState === 'live');
+    const lost = (): void => {
+      trxStop();
+      byId('tr-msg').textContent = host.i18n.t('tr_micended');
+    };
+    // Heard during the count-in as well as while recording; a stop or a later take moves the request number on.
+    for (const track of tap.stream.getAudioTracks()) {
+      track.addEventListener('ended', () => {
+        if (request === trx.micRequest && !live()) lost();
+      }, { once: true });
+    }
     const wantCountIn = maybeById('tr-countin') instanceof HTMLInputElement && inputById('tr-countin').checked;
     if (wantCountIn) {
       const ctx = host.audio.ensure();
       const bpm = +(inputById('tr-bpm').value || 90);
       const beatSec = 60 / Math.max(40, bpm);
-      const countPromise = new Promise<boolean>((resolve) => {
+      const ok = await new Promise<boolean>((resolve) => {
+        trxCountDone = resolve;
         for (let b = 0; b < 4; b++) {
           trxCountTimers.push(window.setTimeout(() => {
             if (request !== trx.micRequest || !trx.pending) {
@@ -322,17 +347,19 @@ export function createTranscribeController(
           resolve(request === trx.micRequest && trx.pending);
         }, 4 * beatSec * 1000));
       });
-      const ok = await countPromise;
-      if (!ok) return;
+      trxCountDone = null;
+      if (!ok) {
+        micClose(tap.src, tap.stream);
+        return;
+      }
     }
-    const tap = await micOpen(host, () => request === trx.micRequest && isHumActive());
-    if (tap === 'stale') return;
-    trx.pending = false;
-    if (tap === 'fail') {
-      byId('tr-rec').textContent = host.i18n.t('tr_rec');
-      byId('tr-msg').textContent = host.i18n.t('tr_micfail');
+    // A track can end without its event having arrived: look again before the previous take is cleared.
+    if (!live()) {
+      micClose(tap.src, tap.stream);
+      lost();
       return;
     }
+    trx.pending = false;
     byId('tr-msg').textContent = '';
     trx.stream = tap.stream;
     trx.src = tap.src;
@@ -349,13 +376,6 @@ export function createTranscribeController(
     byId('tr-live').classList.add('rec');
     byId('tr-actions').style.display = 'none';
     byId('tr-out').innerHTML = '';
-    for (const track of tap.stream.getAudioTracks()) {
-      track.addEventListener('ended', () => {
-        if (trx.stream !== tap.stream || tap.stream.getAudioTracks().some((input) => input.readyState === 'live')) return;
-        trxStop();
-        byId('tr-msg').textContent = host.i18n.t('tr_micended');
-      }, { once: true });
-    }
     trxLoop();
   }
 
