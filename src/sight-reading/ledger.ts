@@ -1,4 +1,5 @@
 import type { SightReadingEvaluation } from './evaluate.js';
+import { parseJson } from '../core/safe-json.js';
 
 export const SRT_LEDGER_KEY = 'etude-sight-v1' as const;
 export const SRT_LEDGER_SCHEMA = 1 as const;
@@ -185,12 +186,6 @@ function isLedger(value: unknown): value is SightReadingLedger {
 export function isSightReadingLedger(value: unknown): value is SightReadingLedger {
   return isLedger(value);
 }
-
-const parseUnknownJson: (text: string, reviver: (key: string, value: unknown) => unknown) => unknown = JSON.parse;
-const parseJson = (text: string): unknown => parseUnknownJson(
-  text,
-  (key, value) => (key === '__proto__' || key === 'constructor' || key === 'prototype' ? undefined : value),
-);
 
 function readRaw(storage: SightReadingStorage): unknown {
   let raw: string | null;
