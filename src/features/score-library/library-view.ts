@@ -258,6 +258,8 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
   let openTempoForId: string | null = null;
   const selectedIds = new Set<string>();
   const rows = new Map<string, Row>();
+  // Set while a search keystroke renders: it changes which rows show, not what a shown row says.
+  let searching = false;
   const estimates = new Map<string, LibraryEstimate>();
 
   const statusLabel = (value: LibraryStudyStatus | undefined): string => {
@@ -822,6 +824,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     let previousGroup: string | null = null;
     for (const item of shown) {
       let row = rows.get(item.id);
+      const kept = searching && row !== undefined;
       if (!row) {
         row = createRow(item.id);
         rows.set(item.id, row);
@@ -837,6 +840,11 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
         }
       } else {
         row.groupHeading.hidden = true;
+      }
+      if (kept) {
+        if (list.children[index] !== row.node) list.insertBefore(row.node, list.children[index] ?? null);
+        index++;
+        continue;
       }
       const title = item.title || item.name;
       row.select.checked = selectedIds.has(item.id);
@@ -1030,7 +1038,10 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       localize();
     });
   };
-  search.addEventListener('input', render);
+  search.addEventListener('input', () => {
+    searching = true;
+    try { render(); } finally { searching = false; }
+  });
   sort.addEventListener('change', render);
   difficultySort.addEventListener('click', () => {
     if (busy) return;
