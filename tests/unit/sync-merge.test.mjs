@@ -165,3 +165,17 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
     expect(({}).polluted).toBeUndefined();
   });
 });
+
+describe('sync-merge: the piece to resume', () => {
+  it('takes the newer record whole instead of mixing two pieces', () => {
+    const base = { lastBuiltinPiece: { id: 'minuet', at: 1000, measure: '4', speed: 100, elapsed: 10 } };
+    const newer = { id: 'minuet', at: 2500, measure: '8', speed: 100, elapsed: 25 };
+    const other = { id: 'prelude', at: 2000, measure: '12', speed: 80, elapsed: 40 };
+    const local = { lastBuiltinPiece: { ...newer } };
+    syncData(base, local, { lastBuiltinPiece: { ...other } });
+    expect(local.lastBuiltinPiece).toEqual(newer);
+    const behind = { lastBuiltinPiece: { ...other } };
+    syncData(base, behind, { lastBuiltinPiece: { ...newer } });
+    expect(behind.lastBuiltinPiece).toEqual(newer);
+  });
+});
