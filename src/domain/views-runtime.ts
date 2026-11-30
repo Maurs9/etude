@@ -1866,7 +1866,7 @@ async function storeApplyBackup(
         await appAlert(scoresAdded ? `${t(key)} ${t('import_library_added')}` : t(key));
     };
     const assertWritable = () => {
-        if (storeBackupBlocked() || STORE.blocked === 'upgrade')
+        if (storeBackupBlocked() || STORE.blocked === 'upgrade' || STORE.blocked === 'quarantine')
             throw new Error('Progress is protected');
     };
     try {
@@ -1876,6 +1876,10 @@ async function storeApplyBackup(
         }
         if (STORE.blocked === 'upgrade') {
             await appAlert(t('store_upgrade_stuck'));
+            return;
+        }
+        if (STORE.blocked === 'quarantine') { // the stored record has no other copy
+            await appAlert(t('store_stuck'));
             return;
         }
         if (!await storeSnapshot(reason, backupJson()) && !await appConfirm(t('store_copy_failed')))
@@ -1906,7 +1910,7 @@ async function storeApplyBackup(
     }
     catch (_) {
         reloadingForRestore = false;
-        await reportFailure(STORE.blocked === 'too-new' ? 'store_too_new' : STORE.blocked === 'upgrade' ? 'store_upgrade_stuck' : 'import_storage');
+        await reportFailure(STORE.blocked === 'too-new' ? 'store_too_new' : STORE.blocked === 'upgrade' ? 'store_upgrade_stuck' : STORE.blocked === 'quarantine' ? 'store_stuck' : 'import_storage');
     }
 }
 /* boot */
