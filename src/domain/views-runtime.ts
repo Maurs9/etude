@@ -1698,6 +1698,7 @@ function showImpl(
         if (opts.readingDrillId) featureParams.readingDrillId = opts.readingDrillId;
         if (opts.practiceMode) featureParams.practiceMode = opts.practiceMode;
         if (opts.practiceKey) featureParams.practiceKey = opts.practiceKey;
+        if (opts.practiceScale) featureParams.practiceScale = opts.practiceScale;
         if (v === 'analysis') {
             if (opts.pieceId) featureParams.pieceId = opts.pieceId;
             featureParams.analysisRoute = requestedAnRoute ?? { kind: 'catalog' };

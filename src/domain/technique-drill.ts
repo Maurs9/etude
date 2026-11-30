@@ -213,6 +213,11 @@ function onClick(host: TechniqueHost, event: Event): void {
   restart(host, spec);
 }
 
+/** Sets the scale the next exercise opens with (a link from another screen). */
+export function techniquePrefer(kind: string): void {
+  if (isKind(kind)) preferred = { ...preferred, kind };
+}
+
 /** Opens the next exercise: the same kind, octaves and hands as last time (or explicit Read warm-up overrides), in the Practice key or, for all keys, a new one. */
 export function techniquePresent(host: TechniqueHost, keyChoice: string, overrideKind?: TechniqueKind, overrideOctaves?: 1 | 2): void {
   const previous = state;

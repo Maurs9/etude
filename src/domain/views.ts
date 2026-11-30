@@ -259,6 +259,8 @@ export interface ShowOptions {
   readonly practiceTopic?: string;
   readonly practiceMode?: PracticeModePref;
   readonly practiceKey?: string;
+  /** Pre-selects the scale of the Technique drill. */
+  readonly practiceScale?: 'major' | 'minor' | 'naturalMinor' | 'melodicMinor';
   /** Pre-selects a Reading key when navigating into `#read`. */
   readonly readingKeyId?: string;
   /** Opens a specific Reading Drill level ID in `#read`. */
