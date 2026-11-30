@@ -75,6 +75,8 @@ test('a verified starting tempo replaces a provisional star rating', async ({ ap
   await page.reload();
   await openLib(page);
   await expect(item.locator('.score-library-rating')).toHaveAttribute('data-provisional', 'false');
+  // The list renders before boot publishes the test surface.
+  await page.waitForFunction(() => window.__etude?.scoreLibraryStore);
   const [saved] = await page.evaluate(() => window.__etude.scoreLibraryStore.libraryList());
   expect(saved.difficultyRating.startingBpm).toBe(84.5);
 });
