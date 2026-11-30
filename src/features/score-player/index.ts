@@ -16,6 +16,7 @@ import type { ScoreOsmdSystem } from '../../domain/score-svg-post.js';
 import type { ScoreMidiNote } from '../../domain/score-midi.js';
 import type { LibraryController, LibraryItem, LibraryMetadata, LibraryResume } from '../../domain/score-library-types.js';
 import type { ImportedScoreDifficultyOptions } from '../../domain/score-difficulty-import.js';
+import { SCORE_QUARTER_UNIT, scoreTempoLabel, scoreTempoUnitAt, scoreTempoValue } from '../../domain/score-tempo-unit.js';
 import { byId, maybeById, inputById, selectById, buttonById, eventElement, eventClosest, queryHtml, queryAllHtml } from '../../domain/dom.js';
 import { inputLag } from '../../domain/midi-timing.js';
 import type { PerformanceRange, PerformanceTimeline } from '../../domain/performance-timeline.js';
@@ -833,6 +834,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const res = scoreMidiToXml(parsed, title, opt, t('sc_part'));
       SCORE.midiGrid = res.midiGrid;
       SCORE.measures = res.measures;
+      // The generated score prints its tempo marks in quarter notes, so the readout does too.
+      SCORE.tempoMarks = [{ beat: 0, unit: 'quarter', dots: 0 }];
       scoreSetTempos(res.tempos);
       SCORE.tempoFromFile = res.tempoFromFile;
       return res.xml;
@@ -3834,11 +3837,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const pct = +(sel.value || 100);
       const b = beat != null ? beat : (has ? scoreBeatAt(fallTime()) : 0);
       const baseBpm = has ? anTempoAt(b) : 120;
-      const effBpm = Math.max(1, Math.round(baseBpm * pct / 100));
       const reset = maybeById('sc-speed-reset') as HTMLButtonElement | null;
       // Runs every playback frame: write only on change, since each text write restyles the page.
       if (reset) {
-          const label = `${effBpm} BPM · ${pct}%`;
+          // Count in the score's unit (♪ = 194 reads ♪ 194, not 97 quarter-note BPM).
+          const label = scoreTempoLabel(baseBpm, pct, has ? scoreTempoUnitAt(b, SCORE.tempoMarks, SCORE.measures) : SCORE_QUARTER_UNIT);
           if (reset.textContent !== label) reset.textContent = label;
           const off = !has || pct === 100;
           if (reset.disabled !== off) reset.disabled = off;
@@ -3878,7 +3881,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       set('st-beat', t('st_beat', bt));
       const clock = performanceDisplay();
       set('st-time', anClock(clock.elapsed) + ' / ' + anClock(clock.total));
-      set('st-tempo', '♩ = ' + Math.round(anTempoAt(beat)));
+      const tempoUnit = scoreTempoUnitAt(beat, SCORE.tempoMarks, SCORE.measures);
+      set('st-tempo', tempoUnit.symbol + ' = ' + scoreTempoValue(anTempoAt(beat), tempoUnit));
       anTempoWidgetSync(beat);
       const fsBar = maybeById('an-fs-bar');
       const fsText = t('st_bar', m.number);
@@ -4841,6 +4845,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       scoreClearCachedLayouts();
       SCORE.xml = '';
       SCORE.measures = [];
+      SCORE.tempoMarks = [];
       SCORE.engine = null;
       SCORE.geo = null;
       SCORE.mrange = null;
@@ -5090,6 +5095,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           SCORE.xml = src.xml;
           SCORE.midiGrid = 0;
           SCORE.measures = src.measures;
+          SCORE.tempoMarks = src.tempoMarks ?? [];
           SCORE.tempoFromFile = src.tempos.length > 0;
           scoreSetTempos(src.tempos);
           AN.hands = null;

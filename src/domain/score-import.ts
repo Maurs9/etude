@@ -14,6 +14,7 @@ import {
   type ScoreOrnamentKind,
   type ScoreSlurSpan,
   type ScoreSustainEvent,
+  type ScoreTempoMark,
   type ScoreTempoModifier,
   type ScoreTextDynamic,
   type ScoreXmlExpression,
@@ -273,7 +274,7 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
             return notes[i]; return undefined; };
     const DYN: Record<string, number> = { ppp: 28, pp: 42, p: 56, mp: 70, mf: 84, f: 98, ff: 112, fff: 122, sfz: 115, fz: 115, rfz: 115 };
     const direct = (node: Element, name: string) => [...node.children].filter((c) => c.localName === name), child = (node: Element, name: string): Element | null => direct(node, name)[0] || null;
-    const writtenTempos: { beat: number; bpm: number }[] = [], tempoWords = new Set<string>();
+    const writtenTempos: { beat: number; bpm: number }[] = [], tempoMarks: ScoreTempoMark[] = [], tempoWords = new Set<string>();
     const metronomeTempo = (mark: Element) => {
         const perMinute = positiveTempo(child(mark, 'per-minute')?.textContent ?? null);
         const unit = BEAT_UNIT_QUARTERS.get(child(mark, 'beat-unit')?.textContent?.trim() ?? '');
@@ -397,6 +398,9 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
                         for (const mark of direct(dt, 'metronome')) {
                             const bpm = metronomeTempo(mark);
                             if (bpm !== null) writtenTempos.push({ beat: Math.max(0, beat), bpm });
+                            // The note value a printed mark counts in, so the tempo readout speaks the score's unit.
+                            if (bpm !== null && mark.getAttribute('print-object') !== 'no')
+                                tempoMarks.push({ beat: Math.max(0, beat), unit: child(mark, 'beat-unit')?.textContent?.trim() ?? '', dots: direct(mark, 'beat-unit-dot').length });
                         }
                         for (const word of direct(dt, 'words')) {
                             const text = word.textContent?.trim() ?? '';
@@ -800,7 +804,7 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
         ...(release ? [{ beat, down: false }] : []),
         ...(press ? [{ beat, down: true }] : []),
     ]);
-    return { notes: sorted, tempos: tempos.filter(e => Number.isFinite(e.beat)), measures, keys, harmonies, links, tempoWords, expression, sustain: sustainTransitions(pedal), ...(captureDifficulty ? { difficultyRests } : {}) };
+    return { notes: sorted, tempos: tempos.filter(e => Number.isFinite(e.beat)), tempoMarks: tempoMarks.filter(e => Number.isFinite(e.beat)).sort((a, b) => a.beat - b.beat), measures, keys, harmonies, links, tempoWords, expression, sustain: sustainTransitions(pedal), ...(captureDifficulty ? { difficultyRests } : {}) };
 }
 
 interface AnZipEntry { method: number; C: number; U: number; off: number; }
