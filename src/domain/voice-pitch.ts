@@ -28,22 +28,22 @@ export function detectVoicePitch(samples: Float32Array, sampleRate: number): num
   if (yinBuffer.length < maxLag + 2) yinBuffer = new Float32Array(maxLag + 2);
   yinBuffer[0] = 1;
   let runningSum = 0;
-  for (let tau = 1; tau <= maxLag + 1; tau++) {
+  // The answer is the first dip under the threshold, followed down to its local minimum. The interpolation
+  // reads one lag past it, so the sweep stops there instead of computing every longer lag.
+  let tau = -1;
+  for (let lag = 1; lag <= maxLag + 1; lag++) {
     let diff = 0;
     for (let i = 0; i < windowLength; i++) {
-      const delta = samples[i] - samples[i + tau];
+      const delta = samples[i] - samples[i + lag];
       diff += delta * delta;
     }
     runningSum += diff;
-    yinBuffer[tau] = runningSum > 0 ? (diff * tau) / runningSum : 1;
-  }
-
-  let tau = -1;
-  for (let lag = minLag; lag <= maxLag; lag++) {
-    if (yinBuffer[lag] < YIN_THRESHOLD) {
-      while (lag + 1 <= maxLag && yinBuffer[lag + 1] < yinBuffer[lag]) lag++;
+    yinBuffer[lag] = runningSum > 0 ? (diff * lag) / runningSum : 1;
+    if (tau >= 0) {
+      if (lag > maxLag || !(yinBuffer[lag] < yinBuffer[tau])) break;
       tau = lag;
-      break;
+    } else if (lag >= minLag && lag <= maxLag && yinBuffer[lag] < YIN_THRESHOLD) {
+      tau = lag;
     }
   }
   if (tau < 0) {
