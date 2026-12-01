@@ -1065,7 +1065,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
      of the panel and kept with the cached ones, so the first switch to each is a swap rather than a full engraving. The work
      runs in idle periods and stops at the next step as soon as anything changes: playback or practice, another view, zoom,
      look, size, a new score or a layout of the visible one. */
-  const SCORE_PREWARM_ORDER: readonly notationApi.ScoreLayoutMode[] = ['fit', 'page', 'cont'];
+  // What to prepare first from each view while the user has not chosen another one in this session. Fit width opens on
+  // narrow screens, where a printed page is hard to read, so Continuous comes first there. With room for a single
+  // prepared view (low device memory) only the first entry is ever ready.
+  const SCORE_PREWARM_ORDER: Readonly<Record<notationApi.ScoreLayoutMode, readonly notationApi.ScoreLayoutMode[]>> = {
+      fit: ['cont', 'page'], page: ['fit', 'cont'], cont: ['fit', 'page'],
+  };
+  // Views chosen with the mode buttons in this session, most recent first. Not saved: a new session starts from the order above.
+  const scoreRecentLayouts: notationApi.ScoreLayoutMode[] = [];
   const SCORE_PREWARM_DELAY = 1200, SCORE_PREWARM_RETRY = 2000, SCORE_PREWARM_QUIET = 1500;
   // Last tap, key or wheel anywhere: a step that blocks the page waits until the user has paused.
   let scoreLastInput = -Infinity;
@@ -1109,8 +1116,25 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (entry.width !== width || (entry.layout === 'page' && scoreShortWindow(entry.viewport) !== short)) scoreTakeCachedLayout(key);
       }
       if (scoreCachedLayouts.size >= scoreCacheLimit()) return null;
-      return SCORE_PREWARM_ORDER.find(layout => layout !== SCORE.renderedLayout && !scoreCachedLayouts.has(layout)
+      return scorePrewarmOrder(SCORE.renderedLayout).find(layout => !scoreCachedLayouts.has(layout)
           && !scorePrewarmFailed.has(scorePrewarmKey(layout))) ?? null;
+  }
+
+  // The views the user went to most recently come first, then the default order for the view on screen.
+  function scorePrewarmOrder(shown: notationApi.ScoreLayoutMode | undefined): notationApi.ScoreLayoutMode[] {
+      if (!shown) return [];
+      const order = [...scoreRecentLayouts, ...SCORE_PREWARM_ORDER[shown]];
+      return order.filter((layout, index) => layout !== shown && order.indexOf(layout) === index);
+  }
+
+  // A mode button was used: the view left and the view chosen both count as used, the chosen one most recently.
+  function scoreRememberLayout(from: notationApi.ScoreLayoutMode | undefined, to: notationApi.ScoreLayoutMode) {
+      for (const layout of [from, to]) {
+          if (!layout) continue;
+          const index = scoreRecentLayouts.indexOf(layout);
+          if (index >= 0) scoreRecentLayouts.splice(index, 1);
+          scoreRecentLayouts.unshift(layout);
+      }
   }
 
   function scoreSchedulePrewarm(delay = SCORE_PREWARM_DELAY) {
@@ -6602,7 +6626,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       });
       queryAllHtml(document, '[data-score-mode]').forEach((b) => b.addEventListener('click', () => { if (!(b instanceof HTMLButtonElement && b.disabled)) {
           scoreLayoutExplicit = true;
-          scoreSetView(b.dataset.scoreMode);
+          const mode = b.dataset.scoreMode;
+          if (mode === 'fit' || mode === 'page' || mode === 'cont') scoreRememberLayout(SCORE.renderedLayout ?? SCORE.layout, mode);
+          scoreSetView(mode);
       } }));
       byId('sc-zoom-out').addEventListener('click', () => { cancelScoreGesture?.(); scoreZoom(anZoomNow() - 0.1); });
       byId('sc-zoom-in').addEventListener('click', () => { cancelScoreGesture?.(); scoreZoom(anZoomNow() + 0.1); });
