@@ -217,7 +217,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (want && !anLibraryPlayTimer) {
           anLibraryPlayTimer = setInterval(() => {
               if (SCORE.playing && (anLibraryActive || anLibraryDirty.size))
-                  void anLibraryFlush(true, true).catch(() => {});
+                  void anLibraryFlush().catch(() => {});
               else
                   anLibrarySyncPlayTimer();
           }, 3000);
@@ -256,11 +256,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLibraryTimer = setTimeout(() => { void anLibraryFlush().catch(() => {}); }, 350);
   }
   /**
-   * Saves the pending checkpoints. A checkpoint taken while playing (`playing`) does not redraw the library when the
-   * catalog is hidden: with hundreds of pieces that redraw blocked the main thread mid-playback every few seconds. The
-   * library redraws when the catalog is shown again.
+   * Saves the pending checkpoints. While a score plays this does not redraw the library when the catalog is hidden, no
+   * matter what queued the save (the play timer, or a delayed one after a tap or a setting change): with hundreds of
+   * pieces that redraw blocked the main thread mid-playback. The library redraws when the catalog is shown again.
    */
-  async function anLibraryFlush(capture = true, playing = false): Promise<void> {
+  async function anLibraryFlush(capture = true): Promise<void> {
       clearTimeout(anLibraryTimer);
       if (capture)
           anLibraryCapture();
@@ -280,7 +280,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLibraryWrites = operation.catch(() => {});
       try {
           await operation;
-          if (pending.length && playing && anScreen !== 'catalog')
+          if (pending.length && SCORE.playing && anScreen !== 'catalog')
               anLibraryStale = true;
           else if (pending.length) {
               anLibraryStale = false;
