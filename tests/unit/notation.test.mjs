@@ -1,7 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { diffEngravingRules, inspectOsmdBundle } from '../../scripts/update-osmd.mjs';
-import { computeFitWidthLayout, defaultScoreLayoutForViewport, notationReloadMessage, patchOsmdPedals } from '../../src/domain/notation.ts';
+import { computeFitWidthLayout, defaultScoreLayoutForViewport, notationReloadMessage, patchOsmdPedals, systemDrawWindows } from '../../src/domain/notation.ts';
 
 describe('OSMD notation adapter', () => {
   it('patches pedal drawing once and groups each pedal mark while preserving staffLine identity', () => {
@@ -127,5 +127,23 @@ describe('OSMD notation adapter', () => {
 
     const upperClamped = computeFitWidthLayout(900, 2, 1.0);
     expect(upperClamped.zoom).toBe(1.6);
+  });
+});
+
+describe('Continuous drawing windows', () => {
+  const system = rights => ({ StaffLines: [{ Measures: rights.map(right => ({ PositionAndShape: { AbsolutePosition: { x: right - 10 }, BorderRight: 10 } })) }] });
+  it('groups measures and bounds each window just past a measure end', () => {
+    expect(systemDrawWindows(system([10, 20, 30, 40, 50]), 2)).toEqual([
+      { fromX: -Infinity, toX: 20.0001 },
+      { fromX: 20.0001, toX: 40.0001 },
+      { fromX: 40.0001, toX: Infinity },
+    ]);
+    expect(systemDrawWindows(system([10, 20]), 4)).toEqual([{ fromX: -Infinity, toX: Infinity }]);
+  });
+  it('draws the whole system at once when its measures cannot be read', () => {
+    const whole = [{ fromX: -Infinity, toX: Infinity }];
+    expect(systemDrawWindows({}, 4)).toEqual(whole);
+    expect(systemDrawWindows(system([10, Number.NaN, 30]), 1)).toEqual(whole);
+    expect(systemDrawWindows(system([30, 20]), 1)).toEqual(whole);
   });
 });
