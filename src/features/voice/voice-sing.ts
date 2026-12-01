@@ -529,7 +529,7 @@ export function createSightSingController(
       byId('si-hint').textContent = host.i18n.t('si_hi_syl', syl);
       const ctx = host.audio.ensure();
       if (ctx) {
-        host.audio.previewNote(cur.midi, ctx.currentTime + 0.02, 0.6, 80);
+        host.audio.previewNote(cur.midi + ssTonicShift(), ctx.currentTime + 0.02, 0.6, 80);
         sing.muteUntil = performance.now() + 780;
         sing.holdT = 0;
         sing.wrongT = 0;
