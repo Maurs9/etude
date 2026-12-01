@@ -49,6 +49,92 @@ export function rememberScorePedalLayout(box: HTMLElement): void {
         if (pedalLayouts.has(svg)) pedalLayouts.set(svg, pedalLayoutSignature(svg));
     });
 }
+// Index of the arrays in `order` (sorted by `value`) from the first whose value is at least `min`.
+function lowerBound(order: readonly number[], value: (index: number) => number, min: number): number {
+    let lo = 0, hi = order.length;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (value(order[mid]) < min) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo;
+}
+
+// Finds pedal obstacles by position. A query returns the positions (in `boxes`) a full scan would select, in ascending
+// order, so the search that uses it places every mark exactly where the scan did. Continuous view puts a whole piece on
+// one SVG, where scanning every obstacle for each mark and each candidate row was most of the cost.
+export class PedalObstacleIndex {
+    // Longer obstacles (titles, tempo words) are few and are always checked; the rest are found by their left edge.
+    private static readonly WIDE = 64;
+    private readonly byLeft: number[] = [];
+    private readonly wide: number[] = [];
+    private readonly byBottom: number[];
+    private readonly byTop: number[];
+    private readonly narrowWidth: number;
+
+    constructor(private readonly boxes: readonly ScorePedalBox[]) {
+        let narrowWidth = 0;
+        boxes.forEach((box, index) => {
+            const width = box.right - box.left;
+            if (width > PedalObstacleIndex.WIDE || !Number.isFinite(width)) this.wide.push(index);
+            else {
+                this.byLeft.push(index);
+                narrowWidth = Math.max(narrowWidth, width);
+            }
+        });
+        this.narrowWidth = narrowWidth;
+        this.byLeft.sort((a, b) => boxes[a].left - boxes[b].left);
+        const all = boxes.map((_, index) => index);
+        this.byBottom = [...all].sort((a, b) => boxes[a].bottom - boxes[b].bottom);
+        this.byTop = all.sort((a, b) => boxes[a].top - boxes[b].top);
+    }
+
+    // Boxes with right >= left and left <= right.
+    near(left: number, right: number): number[] {
+        const boxes = this.boxes, out = this.wide.filter(index => boxes[index].right >= left && boxes[index].left <= right);
+        // A narrow box that reaches `left` starts at most narrowWidth before it. NaN edges fail the test below, as in a scan.
+        const from = lowerBound(this.byLeft, index => boxes[index].left, left - this.narrowWidth - 1);
+        for (let at = from; at < this.byLeft.length; at++) {
+            const box = boxes[this.byLeft[at]];
+            if (box.left > right) break;
+            if (box.right >= left) out.push(this.byLeft[at]);
+        }
+        return out.sort((a, b) => a - b);
+    }
+
+    // Boxes whose bottom (or top) may lie in [min, max]: a superset by a margin, which the caller narrows with the exact
+    // test it applies to the value it derives from the edge.
+    bottomsNear(min: number, max: number): number[] { return this.edgesNear(this.byBottom, index => this.boxes[index].bottom, min, max); }
+    topsNear(min: number, max: number): number[] { return this.edgesNear(this.byTop, index => this.boxes[index].top, min, max); }
+
+    private edgesNear(order: readonly number[], edge: (index: number) => number, min: number, max: number): number[] {
+        const margin = 1e-6 * Math.max(1, Math.abs(min), Math.abs(max)), out: number[] = [];
+        for (let at = lowerBound(order, edge, min - margin); at < order.length && edge(order[at]) <= max + margin; at++) out.push(order[at]);
+        return out;
+    }
+}
+
+// The vertical offsets a pedal mark may take, nearest the preferred offset first: the preferred offset, no shift, the
+// limits, and each offset that puts the mark just below or above an obstacle or a placed mark. Equal distances keep that
+// order. Same result as building the full list for every obstacle, filtering it to [minY, maxY] and sorting it.
+export function pedalRowOffsets(index: PedalObstacleIndex, obstacles: readonly ScorePedalBox[], placed: readonly ScorePedalBox[],
+    mark: { top: number; bottom: number }, pad: number, preferred: number, minY: number, maxY: number): number[] {
+    const rank = new Map<number, number>();
+    const add = (y: number, order: number) => { if (!rank.has(y)) rank.set(y, order); else if (order < (rank.get(y) ?? order)) rank.set(y, order); };
+    [preferred, 0, minY, maxY].forEach(add);
+    const below = (o: ScorePedalBox) => o.bottom + pad - mark.top, above = (o: ScorePedalBox) => o.top - pad - mark.bottom;
+    for (const at of index.bottomsNear(minY - pad + mark.top, maxY - pad + mark.top)) add(below(obstacles[at]), 4 + 2 * at);
+    for (const at of index.topsNear(minY + pad + mark.bottom, maxY + pad + mark.bottom)) add(above(obstacles[at]), 5 + 2 * at);
+    placed.forEach((o, at) => {
+        const order = 4 + 2 * (obstacles.length + at);
+        add(below(o), order);
+        add(above(o), order + 1);
+    });
+    return [...rank].filter(([y]) => y >= minY && y <= maxY)
+        .sort((a, b) => (Math.abs(a[0] - preferred) - Math.abs(b[0] - preferred)) || a[1] - b[1])
+        .map(([y]) => y);
+}
+
 export function scoreFixPedalsDefault(box: HTMLElement, reportTiming?: (timing: { obstaclesMs: number; placementMs: number }) => void) {
     let unresolved = 0;
     let obstaclesMs = 0, placementMs = 0;
@@ -121,6 +207,7 @@ export function scoreFixPedalsDefault(box: HTMLElement, reportTiming?: (timing: 
             return [{ left: r.left - pad, right: r.right + pad, top: r.top - pad, bottom: r.bottom + pad }];
         });
         const placementStart = reportTiming ? performance.now() : 0;
+        const obstacleIndex = new PedalObstacleIndex(obstacles);
         obstaclesMs += placementStart - obstaclesStart;
         const inkBottoms = new Map<unknown, number>();
         marks.forEach((p) => {
@@ -159,7 +246,6 @@ export function scoreFixPedalsDefault(box: HTMLElement, reportTiming?: (timing: 
             // OSMD uses one skyline for the entire system, even when a low fingering is in another bar.
             // Anchor each endpoint to its own bass ink instead of preserving that unnecessarily distant row.
             // Keep the native press/release baseline difference and search only below the owning staff.
-            const all = obstacles.concat(placed);
             let found = false;
             const tryPlace = (vLimit: number, hLimit: number, pad: number) => {
                 const preferred = inkBottom == null ? 0 : inkBottom + pad + (release ? Math.abs(ctm.d) * 3 : 0) - r.top;
@@ -171,9 +257,9 @@ export function scoreFixPedalsDefault(box: HTMLElement, reportTiming?: (timing: 
                 // Distant obstacles still contribute vertical candidates, but cannot collide or
                 // contribute a legal horizontal shift inside the search window.
                 const left = r.left - hLimit - pad, right = r.right + hLimit + pad;
-                const nearby = all.filter(o => o.right >= left && o.left <= right);
+                const nearby = [...obstacleIndex.near(left, right).map(at => obstacles[at]), ...placed.filter(o => o.right >= left && o.left <= right)];
                 const overlapsRow = (o: ScorePedalBox, y: number) => r.bottom + y + pad > o.top && r.top + y - pad < o.bottom;
-                const ys = [...new Set([preferred, 0, minY, maxY, ...all.flatMap((o) => [o.bottom + pad - r.top, o.top - pad - r.bottom])])].filter((y) => y >= minY && y <= maxY).sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred));
+                const ys = pedalRowOffsets(obstacleIndex, obstacles, placed, r, pad, preferred, minY, maxY);
                 for (const y of ys) {
                     const row = nearby.filter(o => overlapsRow(o, y));
                     const afterPress = release && placed.some(o => o.group === group && o.press && overlapsRow(o, y));
