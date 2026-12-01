@@ -2720,7 +2720,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       pracHoldNext = now + PRAC_HOLD_EVERY;
       const limit = Math.min(s.t1, s.t0 + Math.max(0, now + PRAC_HOLD_AHEAD - s.a0) * s.f);
       const upcoming: PracticeTimedNote[] = [];
-      for (let i = R.ni; i < R.notes.length && R.notes[i].start < limit; i++) upcoming.push(R.notes[i]);
+      for (let i = R.ni; i < R.notes.length && R.notes[i].start < limit; i++) {
+          const note = R.notes[i];
+          if (note.start < s.t0 - 1e-6 && (!s.first || (note.sound ?? note.finish) <= s.t0 + .05)) continue;
+          upcoming.push(note);
+      }
       void shell.audioEngine.pianoHold(pracSoundMidis(upcoming));
   }
 
@@ -3235,6 +3239,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const sel = R.sel, a = R.a, end = R.b;
       clearInterval(R.timer);
       SCORE.run = null;
+      pracHoldNext = -Infinity;
+      shell.audioEngine.pianoRelease();
       PRAC.bar = null;
       SCORE.playing = false;
       anLibrarySyncPlayTimer();

@@ -475,6 +475,31 @@ test('a playing score keeps the recordings of its next notes and lets them go on
   expect(await page.evaluate(() => window.__etude.pianoBank.heldKeys().size)).toBe(0);
 });
 
+test('starting mid-piece skips earlier recordings and finishing naturally releases held keys', async ({ app, page }) => {
+  const xml = `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>Two Bars</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>2</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction placement="above"><sound tempo="240"/></direction><note><pitch><step>C</step><octave>2</octave></pitch><duration>2</duration><type>half</type></note></measure><measure number="2"><note><pitch><step>C</step><octave>6</octave></pitch><duration>2</duration><type>half</type></note></measure></part></score-partwise>`;
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; });
+  await page.locator('#an-file').setInputFiles({ name: 'two-bars.xml', mimeType: 'application/xml', buffer: Buffer.from(xml) });
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo && window.__etude.AN.notes.length === 2);
+  await expect(page.locator('#an-roll')).toHaveAttribute('aria-busy', 'false');
+  const started = await page.evaluate(async () => {
+    const e = window.__etude, keys = e.pianoBank.keys;
+    const nearest = midi => keys.reduce((best, key) => Math.abs(key - midi) < Math.abs(best - midi) ? key : best, keys[0]);
+    const notes = e.fallData().slice().sort((a, b) => a.start - b.start);
+    const firstMidi = notes[0].n.midi, second = notes[notes.length - 1];
+    await e.scorePlay(false, second.start);
+    const kept = [...e.pianoBank.heldKeys()];
+    return {
+      playing: e.SCORE.playing,
+      holdsEarly: kept.includes(nearest(firstMidi)),
+      holdsUpcoming: kept.includes(nearest(second.n.midi)),
+    };
+  });
+  expect(started).toEqual({ playing: true, holdsEarly: false, holdsUpcoming: true });
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing), { timeout: 10_000 }).toBe(false);
+  expect(await page.evaluate(() => window.__etude.pianoBank.heldKeys().size)).toBe(0);
+});
+
 test('Continuous drawn a few measures at a time matches a drawing of the whole system', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; });
