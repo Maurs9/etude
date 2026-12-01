@@ -442,6 +442,22 @@ test('background preparation starts with the view the user is likely to open nex
   await expect.poll(cached, { timeout: 30_000 }).toEqual(['page']);
 });
 
+test('leaving the view a score opened in does not make it the next one prepared', async ({ app, page }) => {
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'deviceMemory', { configurable: true, get: () => 2 }));
+  await app.open({ hash: 'analysis' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });
+  const roll = page.locator('#an-roll');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await expect(roll).toHaveAttribute('data-layout', 'page');
+  await page.locator('#an-disp-btn').click();
+  await page.locator('#an-disp-pop [data-score-mode="fit"]').click();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe('fit');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await page.evaluate(() => { window.__etude.scoreClearCachedLayouts(); window.__etude.scorePrewarmEnabled = true; });
+  await expect.poll(() => page.evaluate(() => [...window.__etude.scoreCachedLayouts.keys()]), { timeout: 30_000 }).toEqual(['cont']);
+});
+
 test('a playing score keeps the recordings of its next notes and lets them go on stop', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });

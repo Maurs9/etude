@@ -1127,14 +1127,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return order.filter((layout, index) => layout !== shown && order.indexOf(layout) === index);
   }
 
-  // A mode button was used: the view left and the view chosen both count as used, the chosen one most recently.
-  function scoreRememberLayout(from: notationApi.ScoreLayoutMode | undefined, to: notationApi.ScoreLayoutMode) {
-      for (const layout of [from, to]) {
-          if (!layout) continue;
-          const index = scoreRecentLayouts.indexOf(layout);
-          if (index >= 0) scoreRecentLayouts.splice(index, 1);
-          scoreRecentLayouts.unshift(layout);
-      }
+  // A mode button chose `layout`. Only chosen views count: leaving the view a score opened in says nothing in its favour.
+  function scoreRememberLayout(layout: notationApi.ScoreLayoutMode) {
+      const index = scoreRecentLayouts.indexOf(layout);
+      if (index >= 0) scoreRecentLayouts.splice(index, 1);
+      scoreRecentLayouts.unshift(layout);
   }
 
   function scoreSchedulePrewarm(delay = SCORE_PREWARM_DELAY) {
@@ -6649,7 +6646,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       queryAllHtml(document, '[data-score-mode]').forEach((b) => b.addEventListener('click', () => { if (!(b instanceof HTMLButtonElement && b.disabled)) {
           scoreLayoutExplicit = true;
           const mode = b.dataset.scoreMode;
-          if (mode === 'fit' || mode === 'page' || mode === 'cont') scoreRememberLayout(SCORE.renderedLayout ?? SCORE.layout, mode);
+          if (mode === 'fit' || mode === 'page' || mode === 'cont') scoreRememberLayout(mode);
           scoreSetView(mode);
       } }));
       byId('sc-zoom-out').addEventListener('click', () => { cancelScoreGesture?.(); scoreZoom(anZoomNow() - 0.1); });
