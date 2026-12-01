@@ -45,6 +45,30 @@ Preparing both views cost 2.2 s of main-thread work in 10 long tasks without thr
 
 While a view is being prepared, a thin bar along the top of the stage still shows any visible engraving. It appears after 0.3 s, so swaps never flash, and animates only `transform` and `opacity`. With reduced motion it stays still.
 
+## Switching while a score plays
+
+A follow-up looked at the switch from Fit width to Continuous during Listen. It is measured with `npm run perf:score-mode` (see [README.md](./README.md)), which separates a first visit without a prepared view, a first visit after the score sat idle and a return to a visited mode. Reference: `62ee75b` (the benchmark alone). Updated: `f3cb80f`. Chromium 158 headless at 1440 × 900, three fresh contexts per row, no throttling unless stated. The result files list every sample. Their `dirty` flag counts only the untracked result files of the earlier run.
+
+| Switch to Continuous | Score | Reference, usable / longest frame gap | Updated, usable / longest frame gap |
+| --- | --- | ---: | ---: |
+| First visit while playing | Für Elise, 901 notes | 447 / 257 ms | 382 / 177 ms |
+| First visit while playing | Dense study, 1,600 notes | 347 / 143 ms | 431 / 75 ms |
+| First visit while playing | Mary Had a Little Lamb | 54 / 28 ms | 80 / 20 ms |
+| After 12 s idle in Fit width, 2 GB reported | Für Elise | 423 / 222 ms | 47 / 31 ms |
+| After 12 s idle in Fit width, 2 GB reported | Dense study | 354 / 129 ms | 64 / 44 ms |
+| After 12 s idle in Fit width, 8 GB reported | Für Elise | 47 / 33 ms | 52 / 32 ms |
+| First visit while playing, 4× CPU | Für Elise | 2,531 / 1,504 ms, 8–11 attacks late by up to 1.29 s | 2,408 / 1,088 ms, no late attacks |
+
+Medians; ranges are in the [reference](./score-mode-2026-12-01T08-40-26-752Z-before.md), [updated](./score-mode-2026-12-01T08-51-02-399Z-after.md), [reference at 4×](./score-mode-2026-12-01T08-59-56-204Z-before-cpu4.md) and [updated at 4×](./score-mode-2026-12-01T08-58-58-716Z-after-cpu4.md) files. Returns to a visited mode stayed at 45–65 ms. Without throttling, no sample of either build delayed an attack by more than 10 ms. A first run of the reference showed two such delays (up to 310 ms) in the 2 GB idle case, but a type check ran alongside it, so it is left out.
+
+What changed:
+
+- **Preparation order.** Background preparation went Fit width, Page, Continuous. With room for one prepared view, a score in Fit width only ever had Page ready, so the first Continuous switch drew the score even after a long pause. Views chosen with the mode buttons in the session now come first. Without a choice, Continuous comes first from Fit width, and Fit width first from Page or Continuous. A user who goes to Page first on a single-slot device now waits for Page instead.
+- **A frame between loading and drawing.** A first visit loaded the MusicXML into a second renderer and drew it in the same task, because the load resolved in a microtask. It now waits a frame after loading while the old score is still shown. Input and the audio scheduler run in between. This is most of the gain on Für Elise and at 4×. A small score takes one frame longer (Mary, +26 ms).
+- **Continuous drawn in windows.** Continuous is one system, so progressive drawing (scores over 1,024 notes) had a single job and could not give way. The system is now drawn four measures at a time through OSMD's horizontal drawing window. The longest gap on the dense study halved, but the switch took about 80 ms longer: the browser renders frames of the partly drawn SVG in between. A `MessageChannel` yield instead of `setTimeout` made no difference (418–427 ms). A test compares the drawing with a whole-system drawing, after pedal placement, element for element. Only the `osmd-staffline` wrapper groups differ, one per window.
+- **Pedal placement.** Each mark scanned every obstacle on the SVG for nearby ink and candidate rows. An index now returns the same obstacles and rows in the same order. On Für Elise in Continuous, placement went from about 87 to 19 ms. The transforms matched the previous code on the four pedal fixtures in all three views.
+- **Recordings of the next notes.** The piano bank trims decoded recordings to 64 MB, bass keys below the warm range first. A trimmed recording delays its note and stops the lookahead that queues two seconds of notes before a long layout. A playing score now keeps the recordings of its next four seconds and decodes any that were trimmed. Physical output still needs the device check in [device-smoke.md](../runbooks/device-smoke.md).
+
 ## Separate measurements
 
 - The sticky header blur A/B produced the same 16.7 ms median frame interval in both states during the scroll probe.
