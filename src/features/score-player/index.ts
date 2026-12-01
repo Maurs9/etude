@@ -210,12 +210,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   let anLibraryWrites: Promise<void> = Promise.resolve();
   const anLibraryDirty = new Map<string, LibraryResume>();
   const anLibrarySaved = new Map<string, string>();
+  // A checkpoint saved during playback that the hidden library list has not redrawn yet.
+  let anLibraryStale = false;
   function anLibrarySyncPlayTimer() {
       const want = SCORE.playing && !!anLibraryActive && anLibraryActive.source === AN.source && !anLibrarySuspended;
       if (want && !anLibraryPlayTimer) {
           anLibraryPlayTimer = setInterval(() => {
               if (SCORE.playing && (anLibraryActive || anLibraryDirty.size))
-                  void anLibraryFlush().catch(() => {});
+                  void anLibraryFlush(true, true).catch(() => {});
               else
                   anLibrarySyncPlayTimer();
           }, 3000);
@@ -253,7 +255,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       clearTimeout(anLibraryTimer);
       anLibraryTimer = setTimeout(() => { void anLibraryFlush().catch(() => {}); }, 350);
   }
-  async function anLibraryFlush(capture = true): Promise<void> {
+  /**
+   * Saves the pending checkpoints. A checkpoint taken while playing (`playing`) does not redraw the library when the
+   * catalog is hidden: with hundreds of pieces that redraw blocked the main thread mid-playback every few seconds. The
+   * library redraws when the catalog is shown again.
+   */
+  async function anLibraryFlush(capture = true, playing = false): Promise<void> {
       clearTimeout(anLibraryTimer);
       if (capture)
           anLibraryCapture();
@@ -273,8 +280,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLibraryWrites = operation.catch(() => {});
       try {
           await operation;
-          if (pending.length)
+          if (pending.length && playing && anScreen !== 'catalog')
+              anLibraryStale = true;
+          else if (pending.length) {
+              anLibraryStale = false;
               await scoreLibrary?.refresh();
+          }
       }
       catch (error) {
           scoreLibrary?.notice('save_failed');
@@ -499,6 +510,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       });
   }
   function anSetScreen(screen: AnScreen) {
+      if (screen === 'catalog' && anLibraryStale) {
+          anLibraryStale = false;
+          void scoreLibrary?.refresh().catch(() => {});
+      }
       if (anScreen === screen && maybeById('view-analysis')?.dataset.anScreen === screen) {
           const cat = maybeById('an-catalog'), panel = maybeById('an-panel');
           if (cat) cat.hidden = screen !== 'catalog';

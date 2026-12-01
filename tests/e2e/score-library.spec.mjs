@@ -673,3 +673,26 @@ test('typing in search keeps the shown rows and their current state', async ({ a
   await expect(row(page, 'Prelude').locator('[data-library-action=favorite]')).toHaveAttribute('aria-pressed', 'false');
   await expect(row(page, 'Prelude')).toContainText('J. S. Bach');
 });
+
+test('a checkpoint during playback saves without redrawing the hidden library, which shows it back in the catalog', async ({ app, page }) => {
+  const bars = Array.from({ length: 24 }, (_, bar) => `<measure number="${bar + 1}">${bar ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}${'<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>'.repeat(4)}</measure>`).join('');
+  const long = `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>Library Long</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${bars}</part></score-partwise>`;
+  await app.open({ hash: 'analysis' });
+  await page.locator('#an-file').setInputFiles(file('long.xml', long));
+  await expect(rows(page)).toHaveCount(1);
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
+  await expect(page.locator('#an-catalog')).toBeHidden();
+  await expect(page.locator('#library-items [data-rated="true"]')).toHaveCount(1);
+  await page.evaluate(async () => {
+    window.libraryWrites = 0;
+    new MutationObserver(records => { window.libraryWrites += records.length; })
+      .observe(document.getElementById('library-items'), { subtree: true, childList: true, characterData: true, attributes: true });
+    await window.__etude.scorePlay(false, 0);
+  });
+  await expect.poll(() => page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList())[0].resume?.position ?? 0), { timeout: 10_000 }).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.__etude.SCORE.playing)).toBe(true);
+  expect(await page.evaluate(() => window.libraryWrites)).toBe(0);
+  await library(page);
+  const { measure } = await page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList())[0].resume);
+  await expect(row(page, 'Library Long')).toContainText(`Resume: bar ${measure},`);
+});
