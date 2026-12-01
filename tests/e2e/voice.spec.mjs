@@ -448,3 +448,22 @@ test('Open in Pieces sends the hummed melody into Pieces for notation and harmon
   await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo && window.__etude.AN.source?.kind === 'midi' && window.__etude.AN.notes.length >= 2);
   expect(await page.evaluate(() => window.__etude.AN.notes.map(n => n.midi))).toEqual([60, 64]);
 });
+
+test('the second Sing hint sounds in the tenor singing octave', async ({ app }) => {
+  // No microphone: only the keys answer, so no live pitch can add a hint of its own.
+  await app.page.addInitScript(() => { if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('denied', 'NotAllowedError')); });
+  const page = await app.open({ hash: 'sing' });
+  await page.locator('#si-range').selectOption('tenor');
+  await page.locator('#si-go').click();
+  const result = await page.evaluate(() => {
+    const api = window.__etude, original = api.previewNote, played = [];
+    api.previewNote = (midi, ...rest) => { played.push(midi); return original(midi, ...rest); };
+    const target = api.ssCurNote().midi;
+    // Two wrong keys: the first hint is text, the second sounds the note.
+    for (let i = 0; i < 2; i++) { api.handleNoteOn(target + 1, 90, 'test'); api.handleNoteOff(target + 1, 'test'); }
+    api.previewNote = original;
+    return { played, target };
+  });
+  // A tenor sings an octave below the treble staff, as the tonic and Play it for me already do.
+  expect(result.played).toEqual([result.target - 12]);
+});
