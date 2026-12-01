@@ -99,6 +99,6 @@ first visit after the score sat idle with background preparation on (`idle`, onc
 reported device memory, 2 and 8 GB by default), and a return to a visited mode. Each
 row gives the time until the new mode is usable, the longest gap between animation
 frames, and note attacks that start more than 10 ms later than in the same playback
-without a switch. The scores are *Mary Had a Little Lamb*, the *Für Elise* fixture and
+without a switch, plus attacks that playback missed or added. The scores are *Mary Had a Little Lamb*, the *Für Elise* fixture and
 a generated 1,600-note study. Results go to `docs/performance/score-mode-<timestamp>.{json,md}`;
 the Markdown lists the exact definitions and limits.
