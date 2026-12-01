@@ -22,6 +22,17 @@ import {
 
 const controllers = new WeakMap<HTMLElement, LibraryController>();
 
+// `toLocaleDateString(locale, options)` builds a new ICU formatter per call; a render formats a date on every row.
+const dayFormats = new Map<string, Intl.DateTimeFormat>();
+function formatDay(locale: string, day: number): string {
+  let format = dayFormats.get(locale);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { timeZone: 'UTC' });
+    dayFormats.set(locale, format);
+  }
+  return format.format(day * 86_400_000);
+}
+
 type Row = {
   node: HTMLLIElement;
   groupHeading: HTMLElement;
@@ -244,6 +255,8 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
   root.append(details);
 
   let items: LibraryItem[] = [];
+  // Rendering looks a row's item up once per row; with hundreds of rows a linear search dominates.
+  let itemsById = new Map<string, LibraryItem>();
   let loaded = false;
   let needsRefresh = false;
   let busy = false;
@@ -320,8 +333,8 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       const next = await libraryList((count) => { corrupt = count; });
       if (sequence !== readSequence) return;
       items = next;
-      const ids = new Set(next.map((item) => item.id));
-      for (const id of estimates.keys()) if (!ids.has(id)) estimates.delete(id);
+      itemsById = new Map(next.map((item) => [item.id, item]));
+      for (const id of estimates.keys()) if (!itemsById.has(id)) estimates.delete(id);
       corruptCount = corrupt;
       if (editingId !== null && !items.some((item) => item.id === editingId)) editingId = null;
       loaded = true;
@@ -357,7 +370,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
 
   function updateRowRating(id: string): void {
     const row = rows.get(id);
-    const item = items.find((it) => it.id === id);
+    const item = itemsById.get(id);
     if (!row || !item) return;
     const locale = host.language();
     const result = currentEstimateFor(estimates, id, item)?.result;
@@ -612,7 +625,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
         more.focus();
         return;
       }
-      if (currentEstimateFor(estimates, id, items.find((it) => it.id === id))?.result === null) estimates.delete(id);
+      if (currentEstimateFor(estimates, id, itemsById.get(id))?.result === null) estimates.delete(id);
       updateRowRating(id);
       ratingDetails.focus({ preventScroll: true });
     });
@@ -635,7 +648,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     statusBtn.addEventListener('click', () => {
       toggleMore(false, false);
       void run(async () => {
-        const current = items.find((item) => item.id === id);
+        const current = itemsById.get(id);
         if (!current) throw new Error('missing');
         const updated = await libraryUpdate(id, { status: nextStudyStatus(current.status) });
         if (!updated) { await refresh(); throw new Error('missing'); }
@@ -645,7 +658,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     });
     favorite.addEventListener('click', () => {
       void run(async () => {
-        const current = items.find((item) => item.id === id);
+        const current = itemsById.get(id);
         if (!current) throw new Error('missing');
         const updated = await libraryUpdate(id, { favorite: !current.favorite });
         if (!updated) { await refresh(); throw new Error('missing'); }
@@ -674,7 +687,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     const confirmAction = (message: string): Promise<boolean> =>
       host.confirm ? host.confirm(message) : Promise.resolve(window.confirm(message));
     remove.addEventListener('click', async () => {
-      const current = items.find((item) => item.id === id);
+      const current = itemsById.get(id);
       if (!current || busy) return;
       toggleMore(false, false);
       if (!await confirmAction(t('delete_confirm', { title: current.title || current.name }))) {
@@ -893,7 +906,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       if (item.best !== undefined) progressParts.push(t('best', { best: item.best }));
       if (item.lastPlayedDay !== undefined) {
         progressParts.push(t('last_played', {
-          date: new Date(item.lastPlayedDay * 86_400_000).toLocaleDateString(locale, { timeZone: 'UTC' }),
+          date: formatDay(locale, item.lastPlayedDay),
         }));
       }
       row.progress.hidden = !progressParts.length;

@@ -4,6 +4,22 @@ import type {
   LibraryDifficultyRating, LibraryItem, LibraryResume, LibraryStudyStatus,
 } from '../../domain/score-library-types.js';
 
+const collators = new Map<string, Intl.Collator>();
+
+/**
+ * `a.localeCompare(b, locale, options)` builds a new ICU collator on every call, and sorting a large library compares
+ * thousands of pairs. One collator per locale and option set gives the same order.
+ */
+export function libraryCollator(locale: string, numeric: boolean): Intl.Collator {
+  const key = `${numeric ? 'numeric' : 'plain'}:${locale}`;
+  let collator = collators.get(key);
+  if (!collator) {
+    collator = new Intl.Collator(locale, numeric ? { numeric: true } : undefined);
+    collators.set(key, collator);
+  }
+  return collator;
+}
+
 export const AXES: readonly DifficultyAxis[] = ['motor', 'rhythm', 'bimanual', 'texture', 'reading'];
 
 export const VIEW_KEYS = ['all', 'in_progress', 'mastered', 'favorites', 'recent'] as const;
@@ -156,9 +172,9 @@ export function collectFilterFacetValues(items: readonly LibraryItem[], locale: 
     }
   }
   return {
-    composers: [...composers].sort((a, b) => a.localeCompare(b, locale)),
+    composers: [...composers].sort(libraryCollator(locale, false).compare),
     hasEmptyComposer,
-    tags: [...tags].sort((a, b) => a.localeCompare(b, locale)),
+    tags: [...tags].sort(libraryCollator(locale, false).compare),
     hasEmptyTag,
   };
 }
@@ -215,9 +231,9 @@ export function filterAndSortLibraryItems(
     return true;
   });
 
-  const { locale } = state;
+  const { compare } = libraryCollator(state.locale, true);
   const compareByTitle = (a: LibraryItem, b: LibraryItem): number =>
-    (a.title || a.name).localeCompare(b.title || b.name, locale, { numeric: true }) || a.id.localeCompare(b.id);
+    compare(a.title || a.name, b.title || b.name) || a.id.localeCompare(b.id);
   const effectiveSort: LibrarySortKey = state.filter === 'recent' && state.sort === 'added' ? 'recent' : state.sort;
 
   const compareItems = (a: LibraryItem, b: LibraryItem): number => {
@@ -229,7 +245,7 @@ export function filterAndSortLibraryItems(
       const ca = a.composer.trim();
       const cb = b.composer.trim();
       if (!ca !== !cb) return ca ? -1 : 1;
-      return ca.localeCompare(cb, locale, { numeric: true }) || compareByTitle(a, b);
+      return compare(ca, cb) || compareByTitle(a, b);
     }
     if (effectiveSort === 'difficulty') {
       return (displayedStarsFor(estimates, a) ?? Infinity) - (displayedStarsFor(estimates, b) ?? Infinity) || compareByTitle(a, b);
@@ -261,7 +277,7 @@ export function filterAndSortLibraryItems(
         return compareItems(a, b);
       }
       if (ga.empty !== gb.empty) return ga.empty ? 1 : -1;
-      const labelCmp = ga.label.localeCompare(gb.label, locale, { numeric: true });
+      const labelCmp = compare(ga.label, gb.label);
       if (labelCmp !== 0) return labelCmp;
       return compareItems(a, b);
     });

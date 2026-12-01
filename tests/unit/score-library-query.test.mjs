@@ -5,6 +5,7 @@ import {
   computeGroupCounts,
   filterAndSortLibraryItems,
   formatResumeTime,
+  libraryCollator,
   makeRating,
   needsRating,
   nextStudyStatus,
@@ -138,5 +139,30 @@ describe('score-library query helpers', () => {
     expect(nextStudyStatus('mastered')).toBeNull();
 
     expect(formatResumeTime({ position: 90, speed: 100, elapsed: 125 })).toBe('2:05');
+  });
+});
+
+describe('score-library collation', () => {
+  const titles = ['Op. 10 No. 12', 'op. 10 no. 2', 'Étude', 'etude', 'Ärger', 'Zebra', 'a10', 'a2', 'Sonata No. 9', 'Sonata No. 10'];
+
+  it('reuses one collator per locale and option set', () => {
+    expect(libraryCollator('en', true)).toBe(libraryCollator('en', true));
+    expect(libraryCollator('en', true)).not.toBe(libraryCollator('en', false));
+    expect(libraryCollator('en', true)).not.toBe(libraryCollator('de', true));
+  });
+
+  it('orders titles, composers, groups and facets exactly as localeCompare did', () => {
+    for (const locale of ['en', 'ro', 'de', 'es', 'fr', 'it', 'pt-BR']) {
+      const items = titles.map((title, i) => item({ id: `id-${i}`, title, composer: titles[(i + 3) % titles.length], tags: [titles[(i + 5) % titles.length]] }));
+      const byTitle = filterAndSortLibraryItems(items, new Map(), { ...baseFilter, sort: 'title', locale }, labels);
+      expect(byTitle.map((it) => it.title)).toEqual([...titles].sort((a, b) => a.localeCompare(b, locale, { numeric: true })));
+      const byComposer = filterAndSortLibraryItems(items, new Map(), { ...baseFilter, sort: 'composer', locale }, labels);
+      expect(byComposer.map((it) => it.composer)).toEqual(items.map((it) => it.composer).sort((a, b) => a.localeCompare(b, locale, { numeric: true })));
+      const grouped = filterAndSortLibraryItems(items, new Map(), { ...baseFilter, group: 'tag', locale }, labels);
+      expect(grouped.map((it) => it.tags[0])).toEqual(items.map((it) => it.tags[0]).sort((a, b) => a.localeCompare(b, locale, { numeric: true })));
+      const facets = collectFilterFacetValues(items, locale);
+      expect(facets.composers).toEqual([...new Set(items.map((it) => it.composer))].sort((a, b) => a.localeCompare(b, locale)));
+      expect(facets.tags).toEqual([...new Set(items.map((it) => it.tags[0]))].sort((a, b) => a.localeCompare(b, locale)));
+    }
   });
 });
