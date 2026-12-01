@@ -1,5 +1,7 @@
 // The numbered book of each reading level, the runs in one key, and the daily set
 // (section 7 of docs/plans/2026-11-13-read-redesign-spec.md). Nothing here is stored: every piece is generated.
+// Only the fingerprints of the low books are written ahead of time (book-prints.ts).
+import { SRT_BOOK_PRINTS } from './book-prints.js';
 import { srtLevelFingerprint } from './fingerprint.js';
 import { srtDegreePitch, srtKeyPool, srtLevel, srtReadingKey, type ReadingKey, type ReadingKeyId } from './levels.js';
 import { srtGenerateLevelPiece, srtHashText, srtTransposeLevelPiece } from './melody.js';
@@ -17,7 +19,7 @@ export const SRT_SECURE_SCORE = 85;
  * Up to this level a new piece is also compared with every piece of the level's book. The lower levels have few
  * possible pieces, so a chance repeat is real there. Above it the number of possible pieces makes one negligible.
  */
-const SMALL_LEVELS = 3;
+export const SRT_SMALL_LEVELS = 3;
 
 /** easy: the three easiest keys. newKey: one key that is new at the level. mix: every key met so far. check: the whole pool. */
 export type BookUnitKind = 'easy' | 'newKey' | 'mix' | 'check';
@@ -170,9 +172,14 @@ export function srtBookPiece(levelId: number, number: number): GeneratedPiece {
   return bookUpTo(entry.level, entry.number).pieces[entry.number - 1];
 }
 
-/** The fingerprints of a level's book, for the levels where a chance repeat is real. */
+const BOOK_PRINTS: readonly ReadonlySet<string>[] = SRT_BOOK_PRINTS.map((prints) => new Set(prints));
+
+/**
+ * The fingerprints of a level's book, for the levels where a chance repeat is real. They are read from a generated
+ * table (scripts/generate-book-prints.mjs): building 96 pieces to learn them held up the first screen of a day.
+ */
 export function srtBookPrints(levelId: number): ReadonlySet<string> {
-  return levelId <= SMALL_LEVELS ? bookUpTo(levelId, SRT_BOOK_PIECES).seen : new Set<string>();
+  return BOOK_PRINTS[levelId - 1] ?? new Set<string>();
 }
 
 function runUpTo(levelId: number, key: ReadingKeyId, number: number): Shelf {

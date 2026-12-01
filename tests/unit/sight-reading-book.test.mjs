@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SRT_BOOK_PIECES, SRT_FOCUS_PIECES, srtBook, srtBookEntry, srtBookPiece, srtBookUnits, srtDailyPiece, srtDailyPlan,
-  srtFocusPiece, srtFocusRun,
+  SRT_BOOK_PIECES, SRT_FOCUS_PIECES, SRT_SMALL_LEVELS, srtBook, srtBookEntry, srtBookPiece, srtBookPrints, srtBookUnits,
+  srtDailyPiece, srtDailyPlan, srtFocusPiece, srtFocusRun,
 } from '../../src/sight-reading/book.ts';
+import { SRT_BOOK_PRINTS } from '../../src/sight-reading/book-prints.ts';
 import { srtFingerprint, srtLevelFingerprint } from '../../src/sight-reading/fingerprint.ts';
 import { srtGenerate } from '../../src/sight-reading/generator.ts';
 import { srtKeyPool, srtLevel, srtReadingKey } from '../../src/sight-reading/levels.ts';
@@ -31,6 +32,14 @@ describe('the book of a level', () => {
     }
     expect(() => srtBookUnits(9)).toThrow(RangeError);
   });
+
+  it('has the fingerprints of the low books written down, in step with the generator', () => {
+    expect(SRT_BOOK_PRINTS).toHaveLength(SRT_SMALL_LEVELS);
+    for (const level of LEVEL_IDS) {
+      const built = level <= SRT_SMALL_LEVELS ? srtBook(level).map(srtLevelFingerprint) : [];
+      expect([...srtBookPrints(level)], `level ${level}: run node scripts/generate-book-prints.mjs`).toEqual(built);
+    }
+  }, LONG);
 
   it('places each number in a unit, a key and a third of the difficulty band', () => {
     expect(srtBookEntry(1, 1)).toMatchObject({ level: 1, number: 1, position: 0, key: 'C', third: 0, twinOf: null });
