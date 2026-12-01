@@ -2798,8 +2798,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           R.origin = c.origin;
           R.judged = new Map(c.judged);
           R.mistakes = [...(c.mistakes ?? [])];
-          const earliest = R.pass === 1 ? c.origin : -Infinity;
-          const next = mine.findIndex((d) => d.start >= earliest - 1e-6 && !R.judged.has(d.i));
+          // Not from the top of the piece: a repeat clears the judgements, so bars already played would count as missed.
+          const next = mine.findIndex((d) => d.start >= c.due - 1e-6 && !R.judged.has(d.i));
           R.mi = next < 0 ? mine.length : next;
       }
       if (resumed && c)
@@ -2846,7 +2846,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!R || R.loop || R.sel || !st)
           return null;
       const index = Math.max(0, R.segs.indexOf(pracSegAt(R, shell.audioEngine.context?.currentTime ?? 0)));
-      return { pass: R.pass + R.segs.slice(1, index + 1).filter((s, i) => s.t0 < R.segs[i].t1 - 1e-6).length, notes: AN.notes, src: AN.source, at, origin: R.origin ?? R.from, hands: PRAC.hands, wait: pracWait(), f: R.segs[0].f, judged: new Map(R.judged), mistakes: [...R.mistakes], stats: { ...st }, active: PRAC.active, res: new Map(PRAC.res), completed: R.completed ? new Set(R.completed) : undefined, route: R.route ? [{ a: at, b: R.segs[index].t1 }, ...R.segs.slice(index + 1).map(s => ({ a: s.t0, b: s.t1 })), ...R.route] : undefined, sustain: R.sustain };
+      // A segment the audio clock has entered but pracTick has not: nothing in it is decided yet.
+      const due = index ? R.segs[index].t0 : R.mine[R.mi]?.start ?? Infinity;
+      return { due, pass: R.pass + R.segs.slice(1, index + 1).filter((s, i) => s.t0 < R.segs[i].t1 - 1e-6).length, notes: AN.notes, src: AN.source, at, origin: R.origin ?? R.from, hands: PRAC.hands, wait: pracWait(), f: R.segs[0].f, judged: new Map(R.judged), mistakes: [...R.mistakes], stats: { ...st }, active: PRAC.active, res: new Map(PRAC.res), completed: R.completed ? new Set(R.completed) : undefined, route: R.route ? [{ a: at, b: R.segs[index].t1 }, ...R.segs.slice(index + 1).map(s => ({ a: s.t0, b: s.t1 })), ...R.route] : undefined, sustain: R.sustain };
   }
   type ScoreAttack = [midi: number, when: number, duration: number, velocity: number, options: audio.PianoVoiceOptions];
   const previewNote = (...attack: ScoreAttack) => host.audio.previewNote(...attack);

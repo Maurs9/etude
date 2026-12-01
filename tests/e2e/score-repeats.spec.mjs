@@ -242,3 +242,29 @@ for (const playing of [false, true]) test(`changing a practice option keeps the 
   await expect.poll(() => page.evaluate(() => !!window.__etude.SCORE.playing)).toBe(true);
   expect(await page.evaluate(() => window.__etude.SCORE.run.route.length)).toBe(0);
 });
+
+test('resuming in a second ending does not mark the played pass missed', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  const volta = xml.replace('<repeat direction="backward"/>', '<ending number="1" type="start"/><ending number="1" type="stop"/><repeat direction="backward"/>')
+    .replace('<measure number="3">', '<measure number="3"><barline location="left"><ending number="2" type="start"/></barline>');
+  await page.locator('#an-file').setInputFiles({ name: 'volta.musicxml', mimeType: 'application/xml', buffer: Buffer.from(volta) });
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
+  await page.evaluate(async () => { const a = window.__etude; a.pracSet('countIn', false); a.pracSet('wait', false); await a.scorePlay(false, 0); });
+  // Bars 1 and 2, bar 1 again, then the second ending: every note played on time.
+  for (const [start, end, at] of [[0, 4, 0], [0, 4, 2], [0, 2, 0], [4, 6, 4]]) {
+    await page.waitForFunction(([start, end, at]) => {
+      const a = window.__etude, segment = a.SCORE.run.segs[0];
+      if (segment.t0 !== start || segment.t1 !== end || a.actx.currentTime < segment.a0 || a.fallTime() < at) return false;
+      a.handleNoteOn(60, 100); a.handleNoteOff(60);
+      return true;
+    }, [start, end, at]);
+  }
+  const result = await page.evaluate(async () => {
+    const a = window.__etude, read = () => ({ hits: a.PRAC.stats.perfect + a.PRAC.stats.good, misses: a.PRAC.stats.miss });
+    const before = read();
+    a.scorePause();
+    await a.scorePlay(false, a.FALL.position, a.SCORE.resume.run);
+    return { before, after: read(), mistakes: a.SCORE.run.mistakes.map(m => `${m.kind} bar ${m.measureNumber}`) };
+  });
+  expect(result).toEqual({ before: { hits: 4, misses: 0 }, after: { hits: 4, misses: 0 }, mistakes: [] });
+});
