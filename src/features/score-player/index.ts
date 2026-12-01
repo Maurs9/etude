@@ -7227,6 +7227,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
         "scoreBeatAt": { get: () => scoreBeatAt },
         "scoreBind": { get: () => scoreBind },
         "scoreCachedLayouts": { get: () => scoreCachedLayouts },
+        "scoreClearCachedLayouts": { get: () => scoreClearCachedLayouts },
         "scoreCoralBars": { get: () => scoreCoralBars },
         "scoreCursorAt": { get: () => scoreCursorAt },
         "scoreCursorEl": { get: () => scoreCursorEl },
