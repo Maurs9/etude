@@ -1305,6 +1305,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return true;
   }
 
+  // Resolves in the task after the next frame: the browser paints, and input and the audio scheduler get their turn.
+  function scoreYieldFrame() {
+      return new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  }
+
   function scoreLoadAlternate(box: HTMLElement, signature: string, layout: notationApi.ScoreLayoutMode) {
       const generation = ++scoreLayoutGeneration, version = SCORE.version;
       const current = () => generation === scoreLayoutGeneration && SCORE.version === version;
@@ -1318,11 +1323,15 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           let drawGeneration = generation;
           try {
               // Leave time for the browser to acknowledge the mode button before loading the score.
-              await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+              await scoreYieldFrame();
               if (!current()) return false;
               pracReserveLayoutAudio();
               const engine = await scoreLoadRenderer(container, current);
               if (!engine || !current()) return false;
+              // Loading and drawing are each a long task. Break between them while the old score is still shown, so
+              // a tap or Stop is handled and the audio scheduler queues notes before the drawing starts.
+              await scoreYieldFrame();
+              if (!current()) return false;
               previous = scoreCaptureLayout(box, queryHtml(box, '.an-sheet'));
               scoreCacheLayout(previous);
               scoreOutgoingLayout = previous?.layout ?? null;
