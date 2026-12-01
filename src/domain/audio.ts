@@ -92,6 +92,8 @@ export class PianoBank {
   idle: number | ReturnType<typeof setTimeout> = 0;
   maxPcmBytes = 64 * 1024 * 1024;
   warmRange: readonly [number, number] = [48, 75];
+  // Recordings the playing score needs within the next seconds: trimming to the memory budget removes them last.
+  private held = new Set<number>();
   private idleMode: 'ric' | 'timeout' | null = null;
   private idleGeneration = 0;
   private visibilityBound = false;
@@ -129,19 +131,38 @@ export class PianoBank {
     return existing;
   }
 
+  // Keeps the recordings for notes a playback reaches soon (see hold) and drops any others kept before.
+  // Missing ones are decoded; resolves false if one of them cannot be.
+  hold(midis: readonly number[], nearest = nearestPianoKey): Promise<boolean> {
+    if (!this.keys.length) return Promise.resolve(false);
+    this.held = new Set(midis.map(midi => nearest(midi, this.keys)));
+    const missing = [...this.held].filter(key => !this.buffers.has(key));
+    if (!missing.length) return Promise.resolve(true);
+    return Promise.all(missing.map(key => this.decode(key))).then(() => true, () => false);
+  }
+
+  release(): void {
+    this.held = new Set();
+  }
+
+  heldKeys(): ReadonlySet<number> {
+    return this.held;
+  }
+
   trimBuffers(protectedKeys: ReadonlySet<number> = new Set()): void {
     const [warmLow, warmHigh] = this.warmRange;
+    const kept = (key: number) => protectedKeys.has(key) || this.held.has(key);
     while (this.pcmBytes() > this.maxPcmBytes && this.buffers.size > 1) {
       let victim: number | undefined;
       for (const key of this.buffers.keys()) {
-        if (!protectedKeys.has(key) && (key < warmLow || key > warmHigh)) {
+        if (!kept(key) && (key < warmLow || key > warmHigh)) {
           victim = key;
           break;
         }
       }
       if (victim === undefined) {
         for (const key of this.buffers.keys()) {
-          if (!protectedKeys.has(key)) {
+          if (!kept(key)) {
             victim = key;
             break;
           }
@@ -494,6 +515,16 @@ export class AudioEngine {
   pianoEnsure(midis: readonly number[]): Promise<boolean> {
     if (!this.context) return Promise.resolve(false);
     return this.pianoBank.ensure(midis);
+  }
+
+  // A score keeps the recordings of its next few seconds of notes ready (decoding any that were trimmed) until release.
+  pianoHold(midis: readonly number[]): Promise<boolean> {
+    if (!this.context) return Promise.resolve(false);
+    return this.pianoBank.hold(midis);
+  }
+
+  pianoRelease(): void {
+    this.pianoBank.release();
   }
 
   preparePiano(): Promise<boolean> {

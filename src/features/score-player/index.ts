@@ -1080,7 +1080,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
      of the panel and kept with the cached ones, so the first switch to each is a swap rather than a full engraving. The work
      runs in idle periods and stops at the next step as soon as anything changes: playback or practice, another view, zoom,
      look, size, a new score or a layout of the visible one. */
-  const SCORE_PREWARM_ORDER: readonly notationApi.ScoreLayoutMode[] = ['fit', 'page', 'cont'];
+  // What to prepare first from each view while the user has not chosen another one in this session. Fit width opens on
+  // narrow screens, where a printed page is hard to read, so Continuous comes first there. With room for a single
+  // prepared view (low device memory) only the first entry is ever ready.
+  const SCORE_PREWARM_ORDER: Readonly<Record<notationApi.ScoreLayoutMode, readonly notationApi.ScoreLayoutMode[]>> = {
+      fit: ['cont', 'page'], page: ['fit', 'cont'], cont: ['fit', 'page'],
+  };
+  // Views chosen with the mode buttons in this session, most recent first. Not saved: a new session starts from the order above.
+  const scoreRecentLayouts: notationApi.ScoreLayoutMode[] = [];
   const SCORE_PREWARM_DELAY = 1200, SCORE_PREWARM_RETRY = 2000, SCORE_PREWARM_QUIET = 1500;
   // Last tap, key or wheel anywhere: a step that blocks the page waits until the user has paused.
   let scoreLastInput = -Infinity;
@@ -1124,8 +1131,22 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (entry.width !== width || (entry.layout === 'page' && scoreShortWindow(entry.viewport) !== short)) scoreTakeCachedLayout(key);
       }
       if (scoreCachedLayouts.size >= scoreCacheLimit()) return null;
-      return SCORE_PREWARM_ORDER.find(layout => layout !== SCORE.renderedLayout && !scoreCachedLayouts.has(layout)
+      return scorePrewarmOrder(SCORE.renderedLayout).find(layout => !scoreCachedLayouts.has(layout)
           && !scorePrewarmFailed.has(scorePrewarmKey(layout))) ?? null;
+  }
+
+  // The views the user went to most recently come first, then the default order for the view on screen.
+  function scorePrewarmOrder(shown: notationApi.ScoreLayoutMode | undefined): notationApi.ScoreLayoutMode[] {
+      if (!shown) return [];
+      const order = [...scoreRecentLayouts, ...SCORE_PREWARM_ORDER[shown]];
+      return order.filter((layout, index) => layout !== shown && order.indexOf(layout) === index);
+  }
+
+  // A mode button chose `layout`. Only chosen views count: leaving the view a score opened in says nothing in its favour.
+  function scoreRememberLayout(layout: notationApi.ScoreLayoutMode) {
+      const index = scoreRecentLayouts.indexOf(layout);
+      if (index >= 0) scoreRecentLayouts.splice(index, 1);
+      scoreRecentLayouts.unshift(layout);
   }
 
   function scoreSchedulePrewarm(delay = SCORE_PREWARM_DELAY) {
@@ -1320,6 +1341,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return true;
   }
 
+  // Resolves in the task after the next frame: the browser paints, and input and the audio scheduler get their turn.
+  function scoreYieldFrame() {
+      return new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+  }
+
   function scoreLoadAlternate(box: HTMLElement, signature: string, layout: notationApi.ScoreLayoutMode) {
       const generation = ++scoreLayoutGeneration, version = SCORE.version;
       const current = () => generation === scoreLayoutGeneration && SCORE.version === version;
@@ -1333,11 +1359,15 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           let drawGeneration = generation;
           try {
               // Leave time for the browser to acknowledge the mode button before loading the score.
-              await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+              await scoreYieldFrame();
               if (!current()) return false;
               pracReserveLayoutAudio();
               const engine = await scoreLoadRenderer(container, current);
               if (!engine || !current()) return false;
+              // Loading and drawing are each a long task. Break between them while the old score is still shown, so
+              // a tap or Stop is handled and the audio scheduler queues notes before the drawing starts.
+              await scoreYieldFrame();
+              if (!current()) return false;
               previous = scoreCaptureLayout(box, queryHtml(box, '.an-sheet'));
               scoreCacheLayout(previous);
               scoreOutgoingLayout = previous?.layout ?? null;
@@ -2439,6 +2469,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           clearInterval(SCORE.run.timer);
           SCORE.run = null;
       }
+      pracHoldNext = -Infinity;
+      shell.audioEngine.pianoRelease();
       PRAC.bar = null;
       byId('pr-count').hidden = true;
       byId('pr-hud').hidden = true;
@@ -2678,16 +2710,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const p = performanceRead(), end = performancePlan().duration;
       return { ...p, end, total: p.elapsed + Math.max(0, end - p.position) / f };
   }
-  async function pracStart(o: PracticeStartOptions)  {
-      scoreHalt();
-      SCORE.resume = null;
-      ensureAudio();
-      if (!scoreModulesReady())
-          await ensureModules();
-      const gen = SCORE.playGen;
-      FALL.position = o.from;
-      scoreIdle();
-      const soundMidis = [...new Set(o.notes.flatMap((d) => {
+  // Every pitch the notes can sound: each note, its grace notes and, for an ornament, the neighbours it may use.
+  function pracSoundMidis(notes: readonly PracticeTimedNote[]) {
+      return [...new Set(notes.flatMap((d) => {
           const list = [d.n.midi, ...(d.n.graces || []).map((g) => g.midi)];
           if (d.n.ornament) {
               for (const offset of [-2, -1, 1, 2]) {
@@ -2697,7 +2722,37 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
           return list;
       }))];
-      if (!await pianoEnsure(soundMidis) || gen !== SCORE.playGen || !shell.audioEngine.context)
+  }
+
+  // The recordings of the next seconds of notes stay decoded while a score plays: the piano bank trims itself to a memory
+  // budget, and a note whose recording was trimmed starts late, or stops the lookahead before a long layout
+  // (pracReserveLayoutAudio). Four seconds cover that two-second lookahead and the time between checks.
+  const PRAC_HOLD_AHEAD = 4, PRAC_HOLD_EVERY = .5;
+  let pracHoldNext = -Infinity;
+
+  function pracHoldUpcoming(R: PracticeRun, s: PracticeSegment, now: number) {
+      if (now < pracHoldNext) return;
+      pracHoldNext = now + PRAC_HOLD_EVERY;
+      const limit = Math.min(s.t1, s.t0 + Math.max(0, now + PRAC_HOLD_AHEAD - s.a0) * s.f);
+      const upcoming: PracticeTimedNote[] = [];
+      for (let i = R.ni; i < R.notes.length && R.notes[i].start < limit; i++) {
+          const note = R.notes[i];
+          if (note.start < s.t0 - 1e-6 && (!s.first || (note.sound ?? note.finish) <= s.t0 + .05)) continue;
+          upcoming.push(note);
+      }
+      void shell.audioEngine.pianoHold(pracSoundMidis(upcoming));
+  }
+
+  async function pracStart(o: PracticeStartOptions)  {
+      scoreHalt();
+      SCORE.resume = null;
+      ensureAudio();
+      if (!scoreModulesReady())
+          await ensureModules();
+      const gen = SCORE.playGen;
+      FALL.position = o.from;
+      scoreIdle();
+      if (!await pianoEnsure(pracSoundMidis(o.notes)) || gen !== SCORE.playGen || !shell.audioEngine.context)
           return;
       const f = pracFactor(), now = shell.audioEngine.context.currentTime + .1;
       let a0 = now, ci: PracticeCountIn | null = null;
@@ -2885,6 +2940,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!R || !SCORE.playing || !shell.audioEngine.context || R.gen !== SCORE.playGen)
           return;
       const now = shell.audioEngine.context.currentTime, H = now + .3;
+      pracHoldUpcoming(R, R.segs[R.segs.length - 1], now);
       for (let guard = 0; guard < 4; guard++) {
           const s = R.segs[R.segs.length - 1];
           // A queued pass still shares the previous pass's judgements. Wait until
@@ -3198,6 +3254,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const sel = R.sel, a = R.a, end = R.b;
       clearInterval(R.timer);
       SCORE.run = null;
+      pracHoldNext = -Infinity;
+      shell.audioEngine.pianoRelease();
       PRAC.bar = null;
       SCORE.playing = false;
       anLibrarySyncPlayTimer();
@@ -6608,7 +6666,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       });
       queryAllHtml(document, '[data-score-mode]').forEach((b) => b.addEventListener('click', () => { if (!(b instanceof HTMLButtonElement && b.disabled)) {
           scoreLayoutExplicit = true;
-          scoreSetView(b.dataset.scoreMode);
+          const mode = b.dataset.scoreMode;
+          if (mode === 'fit' || mode === 'page' || mode === 'cont') scoreRememberLayout(mode);
+          scoreSetView(mode);
       } }));
       byId('sc-zoom-out').addEventListener('click', () => { cancelScoreGesture?.(); scoreZoom(anZoomNow() - 0.1); });
       byId('sc-zoom-in').addEventListener('click', () => { cancelScoreGesture?.(); scoreZoom(anZoomNow() + 0.1); });
@@ -7242,6 +7302,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
         "scoreBeatAt": { get: () => scoreBeatAt },
         "scoreBind": { get: () => scoreBind },
         "scoreCachedLayouts": { get: () => scoreCachedLayouts },
+        "scoreClearCachedLayouts": { get: () => scoreClearCachedLayouts },
         "scoreCoralBars": { get: () => scoreCoralBars },
         "scoreCursorAt": { get: () => scoreCursorAt },
         "scoreCursorEl": { get: () => scoreCursorEl },

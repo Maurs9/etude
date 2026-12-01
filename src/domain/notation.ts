@@ -1,12 +1,14 @@
 type PedalLine = { Pedals?: readonly unknown[] };
 type PedalContext = {
-  openGroup?: (name: string) => { scPedalOwner?: { staffLine: PedalLine; pedal: unknown } } | null;
+  openGroup?: (name: string) => { scPedalOwner?: { staffLine: PedalLine; pedal: unknown }; firstChild?: unknown; remove?: () => void } | null;
   closeGroup?: () => void;
 };
 type Drawer = {
   backend?: { getContext?: () => PedalContext | null };
   drawPedals?: (line: PedalLine) => void;
   scPedalGroups?: boolean;
+  LazyDrawFromXUnits?: number;
+  LazyDrawToXUnits?: number;
 };
 type PedalCalculator = {
   calculatePedalSkyBottomLine?: (pedal: unknown, line: PedalLine) => void;
@@ -38,7 +40,13 @@ type VendorRenderer = {
   setCustomPageFormat(width: number, height: number): void;
   render(): void;
   createOrRefreshRenderBackend?(): void;
-  Drawer?: { drawPage(page: unknown): void; drawMusicSystem(system: unknown): void };
+  Drawer?: {
+    drawPage(page: unknown): void;
+    drawMusicSystem(system: unknown): void;
+    // Horizontal drawing window in OSMD units (OSMD 3): only what lies in it is drawn, left-edge items in the first one.
+    LazyDrawFromXUnits?: number;
+    LazyDrawToXUnits?: number;
+  };
   Zoom: number;
 };
 type VendorCursor = {
@@ -144,6 +152,29 @@ export interface ScoreRenderer {
   forEachRenderedNote(callback: (note: RenderedNote) => void): void;
 }
 
+const CONTINUOUS_WINDOW_MEASURES = 4;
+
+// Drawing windows of `size` measures each across a system, bounded at measure right edges as OSMD's
+// renderAppendGrowingHorizontal bounds them. A system whose measures cannot be read is drawn in one window.
+export function systemDrawWindows(system: unknown, size: number): { fromX: number; toX: number }[] {
+  const whole = [{ fromX: -Infinity, toX: Infinity }];
+  const measures = asArray(asRecord(asArray(asRecord(system).StaffLines)[0]).Measures);
+  const rightEdges = measures.map(measure => {
+    const shape = asRecord(asRecord(measure).PositionAndShape);
+    return Number(asRecord(shape.AbsolutePosition).x) + Number(shape.BorderRight);
+  });
+  if (!rightEdges.length || rightEdges.some((x, index) => !Number.isFinite(x) || (index > 0 && x < rightEdges[index - 1]))) return whole;
+  const windows: { fromX: number; toX: number }[] = [];
+  for (let start = 0; start < rightEdges.length; start += size) {
+    const end = Math.min(start + size, rightEdges.length);
+    windows.push({
+      fromX: start === 0 ? -Infinity : rightEdges[start - 1] + 1e-4,
+      toX: end === rightEdges.length ? Infinity : rightEdges[end - 1] + 1e-4,
+    });
+  }
+  return windows;
+}
+
 class OsmdScoreRenderer implements ScoreRenderer {
   private renderGeneration = 0;
   private restoreDrawer: (() => void) | null = null;
@@ -222,8 +253,22 @@ class OsmdScoreRenderer implements ScoreRenderer {
       if (!drawer) return;
       const continuous = this.vendor.EngravingRules.RenderSingleHorizontalStaffline === true;
       if (continuous) {
-        const draw = drawer.drawMusicSystem;
-        drawer.drawMusicSystem = system => { jobs.push(() => draw.call(drawer, system)); };
+        // Continuous view is a single system. Draw it a few measures at a time through the drawing window OSMD's own
+        // horizontal lazy rendering uses, so each job stays short enough for the deadline below to give way.
+        const draw = drawer.drawMusicSystem, windowed = 'LazyDrawFromXUnits' in drawer && 'LazyDrawToXUnits' in drawer;
+        drawer.drawMusicSystem = system => {
+          for (const { fromX, toX } of windowed ? systemDrawWindows(system, CONTINUOUS_WINDOW_MEASURES) : [{ fromX: -Infinity, toX: Infinity }]) {
+            jobs.push(() => {
+              drawer.LazyDrawFromXUnits = fromX;
+              drawer.LazyDrawToXUnits = toX;
+              try { draw.call(drawer, system); }
+              finally {
+                drawer.LazyDrawFromXUnits = -Infinity;
+                drawer.LazyDrawToXUnits = Infinity;
+              }
+            });
+          }
+        };
         restore.push(() => { drawer.drawMusicSystem = draw; });
       } else {
         const draw = drawer.drawPage;
@@ -424,6 +469,8 @@ export function patchOsmdPedals(osmd: unknown): void {
         return;
       }
       const allPedals = line.Pedals;
+      // Drawing a window of the system (Continuous, drawn in parts) skips the pedals outside it; drop their empty groups.
+      const windowed = (this.LazyDrawFromXUnits ?? -Infinity) !== -Infinity || (this.LazyDrawToXUnits ?? Infinity) !== Infinity;
       try {
         for (const pedal of allPedals) {
           const group = context.openGroup('sc-pedal');
@@ -434,6 +481,7 @@ export function patchOsmdPedals(osmd: unknown): void {
           } finally {
             context.closeGroup();
           }
+          if (windowed && group && !group.firstChild) group.remove?.();
         }
       } finally {
         line.Pedals = allPedals;

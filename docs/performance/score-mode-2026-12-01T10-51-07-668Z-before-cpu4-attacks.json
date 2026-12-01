@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-01T10:51:07.668Z",
+  "options": {
+    "samples": 3,
+    "cpu": 4,
+    "scores": [
+      "elise"
+    ],
+    "cases": [
+      "playing"
+    ],
+    "memory": [
+      2,
+      8
+    ],
+    "idleMs": 12000,
+    "label": "before-cpu4-attacks"
+  },
+  "git": {
+    "commit": "62ee75ba1e6847120984ab7315e6804371a7a669",
+    "dirty": true,
+    "status": "M scripts/perf-score-mode.mjs"
+  },
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26200",
+    "arch": "x64",
+    "node": "v22.23.2",
+    "cpuModel": "AMD Ryzen 7 4800H with Radeon Graphics         ",
+    "logicalCpuCount": 16,
+    "channel": "bundled-chromium",
+    "browserVersion": "158.0.8127.18"
+  },
+  "definitions": [
+    "Each sample is a fresh browser context at 1440 × 900 with service workers blocked. Times come from `performance.now()` in the page.",
+    "`playing`: background preparation off. Fit width is shown, the cache is emptied, Listen starts from the beginning, and 1.5 s of audio later the mode buttons switch Continuous (first visit), Fit width (return) and Continuous (return), 1 s of audio apart.",
+    "`idle`: the score sits in Fit width with background preparation on for the idle time (12 s by default) before Listen starts; 1.5 s of audio later Continuous is chosen. It runs once per reported device memory.",
+    "Usable: the time from the click to the second animation frame after the new mode has its geometry, bound note heads, an interactive sheet and `aria-busy=\"false\"`. Longest frame gap: the longest interval between animation frames (or from the click to the first) until then.",
+    "Late attacks compare each note attack (matched by pitch and occurrence) with the same playback repeated without switching in that context, with expressive timing off. Delays above 10 ms are counted. A control attack the trial never played is missing and a trial attack beyond the control count for its pitch is extra; both are reported apart from the delays. This is Web Audio scheduling, not the speaker output, and the signal itself is not captured.",
+    "Headless desktop Chromium on this host. Not a phone: a device-memory value only changes how many views the app keeps."
+  ],
+  "samples": [
+    {
+      "index": 1,
+      "score": "elise",
+      "case": "playing",
+      "memory": null,
+      "notes": 901,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 4187.5,
+          "maxFrameGapMs": 2546.7999999821186
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 338.09999999403954,
+          "maxFrameGapMs": 233.90000000596046
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 289.09999999403954,
+          "maxFrameGapMs": 220.69999998807907
+        }
+      ],
+      "attacks": {
+        "compared": 52,
+        "late": 14,
+        "missing": 0,
+        "extra": 0,
+        "maxMs": 1388.6666666666674,
+        "clamped": 14,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "elise",
+      "case": "playing",
+      "memory": null,
+      "notes": 901,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 3725.9000000059605,
+          "maxFrameGapMs": 2241.5
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 305.09999999403954,
+          "maxFrameGapMs": 219.59999999403954
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 270.60000002384186,
+          "maxFrameGapMs": 202.5
+        }
+      ],
+      "attacks": {
+        "compared": 48,
+        "late": 10,
+        "missing": 0,
+        "extra": 0,
+        "maxMs": 1079.333333333334,
+        "clamped": 10,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "elise",
+      "case": "playing",
+      "memory": null,
+      "notes": 901,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 3695.800000011921,
+          "maxFrameGapMs": 2212.5
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 311.09999999403954,
+          "maxFrameGapMs": 217.80000001192093
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 257.59999999403954,
+          "maxFrameGapMs": 191.69999998807907
+        }
+      ],
+      "attacks": {
+        "compared": 48,
+        "late": 13,
+        "missing": 0,
+        "extra": 0,
+        "maxMs": 1859.3333333333323,
+        "clamped": 13,
+        "controlClamped": 0
+      },
+      "errors": []
+    }
+  ],
+  "rows": [
+    {
+      "score": "elise",
+      "notes": 901,
+      "label": "first visit",
+      "samples": 3,
+      "cached": 0,
+      "usableMedianMs": 3725.9000000059605,
+      "usableRange": "3696–4188",
+      "maxFrameGapMedianMs": 2241.5,
+      "maxFrameGapRange": "2213–2547",
+      "lateAttacks": "14, 10, 13",
+      "missingExtra": "0/0, 0/0, 0/0",
+      "maxDelayMs": 1859
+    },
+    {
+      "score": "elise",
+      "notes": 901,
+      "label": "return to Fit",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 311.09999999403954,
+      "usableRange": "305–338",
+      "maxFrameGapMedianMs": 219.59999999403954,
+      "maxFrameGapRange": "218–234",
+      "lateAttacks": "",
+      "missingExtra": "",
+      "maxDelayMs": null
+    },
+    {
+      "score": "elise",
+      "notes": 901,
+      "label": "return to Continuous",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 270.60000002384186,
+      "usableRange": "258–289",
+      "maxFrameGapMedianMs": 202.5,
+      "maxFrameGapRange": "192–221",
+      "lateAttacks": "",
+      "missingExtra": "",
+      "maxDelayMs": null
+    }
+  ],
+  "finishedAt": "2026-12-01T10:52:19.790Z"
+}

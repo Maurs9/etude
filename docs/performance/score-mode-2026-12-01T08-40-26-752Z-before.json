@@ -1,0 +1,1065 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-12-01T08:40:26.752Z",
+  "options": {
+    "samples": 3,
+    "cpu": 1,
+    "scores": [
+      "mary",
+      "elise",
+      "dense"
+    ],
+    "cases": [
+      "playing",
+      "idle"
+    ],
+    "memory": [
+      2,
+      8
+    ],
+    "idleMs": 12000,
+    "label": "before"
+  },
+  "git": {
+    "commit": "62ee75ba1e6847120984ab7315e6804371a7a669",
+    "dirty": true,
+    "status": "?? docs/performance/score-mode-2026-12-01T08-32-39-179Z-after.json\n?? docs/performance/score-mode-2026-12-01T08-32-39-179Z-after.md"
+  },
+  "environment": {
+    "platform": "win32",
+    "release": "10.0.26200",
+    "arch": "x64",
+    "node": "v22.23.2",
+    "cpuModel": "AMD Ryzen 7 4800H with Radeon Graphics         ",
+    "logicalCpuCount": 16,
+    "channel": "bundled-chromium",
+    "browserVersion": "158.0.8127.18"
+  },
+  "definitions": [
+    "Each sample is a fresh browser context at 1440 × 900 with service workers blocked. Times come from `performance.now()` in the page.",
+    "`playing`: background preparation off. Fit width is shown, the cache is emptied, Listen starts from the beginning, and 1.5 s of audio later the mode buttons switch Continuous (first visit), Fit width (return) and Continuous (return), 1 s of audio apart.",
+    "`idle`: the score sits in Fit width with background preparation on for the idle time (12 s by default) before Listen starts; 1.5 s of audio later Continuous is chosen. It runs once per reported device memory.",
+    "Usable: the time from the click to the second animation frame after the new mode has its geometry, bound note heads, an interactive sheet and `aria-busy=\"false\"`. Longest frame gap: the longest interval between animation frames (or from the click to the first) until then.",
+    "Late attacks compare each note attack (matched by pitch and occurrence) with the same playback repeated without switching in that context, with expressive timing off. Delays above 10 ms are counted. This is Web Audio scheduling, not the speaker output, and the signal itself is not captured.",
+    "Headless desktop Chromium on this host. Not a phone: a device-memory value only changes how many views the app keeps."
+  ],
+  "samples": [
+    {
+      "index": 1,
+      "score": "mary",
+      "case": "playing",
+      "memory": null,
+      "notes": 41,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 53.599999994039536,
+          "maxFrameGapMs": 28.599999994039536
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 38.19999998807907,
+          "maxFrameGapMs": 16.599999994039536
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 46.69999998807907,
+          "maxFrameGapMs": 17.5
+        }
+      ],
+      "attacks": {
+        "compared": 11,
+        "late": 0,
+        "maxMs": 8.881784197001252e-13,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "mary",
+      "case": "playing",
+      "memory": null,
+      "notes": 41,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 63.20000001788139,
+          "maxFrameGapMs": 27.900000005960464
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 47.900000005960464,
+          "maxFrameGapMs": 17.5
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 42.19999998807907,
+          "maxFrameGapMs": 17
+        }
+      ],
+      "attacks": {
+        "compared": 11,
+        "late": 0,
+        "maxMs": 4.440892098500626e-13,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "mary",
+      "case": "playing",
+      "memory": null,
+      "notes": 41,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 54.30000001192093,
+          "maxFrameGapMs": 27.099999994039536
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 45.80000001192093,
+          "maxFrameGapMs": 17.400000005960464
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 50,
+          "maxFrameGapMs": 17.19999998807907
+        }
+      ],
+      "attacks": {
+        "compared": 11,
+        "late": 0,
+        "maxMs": 8.881784197001252e-13,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 1,
+      "score": "mary",
+      "case": "idle",
+      "memory": 2,
+      "notes": 41,
+      "preparedMs": {
+        "page": 113
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 64.40000000596046,
+          "maxFrameGapMs": 25.19999998807907
+        }
+      ],
+      "attacks": {
+        "compared": 8,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "mary",
+      "case": "idle",
+      "memory": 2,
+      "notes": 41,
+      "preparedMs": {
+        "page": 222
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 54.599999994039536,
+          "maxFrameGapMs": 26.099999994039536
+        }
+      ],
+      "attacks": {
+        "compared": 8,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "mary",
+      "case": "idle",
+      "memory": 2,
+      "notes": 41,
+      "preparedMs": {
+        "page": 229
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 64,
+          "maxFrameGapMs": 27.400000005960464
+        }
+      ],
+      "attacks": {
+        "compared": 8,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 1,
+      "score": "mary",
+      "case": "idle",
+      "memory": 8,
+      "notes": 41,
+      "preparedMs": {
+        "page": 228,
+        "cont": 332
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 35.29999998211861,
+          "maxFrameGapMs": 15.699999988079071
+        }
+      ],
+      "attacks": {
+        "compared": 6,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "mary",
+      "case": "idle",
+      "memory": 8,
+      "notes": 41,
+      "preparedMs": {
+        "page": 234,
+        "cont": 343
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 35.80000001192093,
+          "maxFrameGapMs": 16.599999994039536
+        }
+      ],
+      "attacks": {
+        "compared": 8,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "mary",
+      "case": "idle",
+      "memory": 8,
+      "notes": 41,
+      "preparedMs": {
+        "page": 111,
+        "cont": 221
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 39.900000005960464,
+          "maxFrameGapMs": 16.799999982118607
+        }
+      ],
+      "attacks": {
+        "compared": 8,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 1,
+      "score": "elise",
+      "case": "playing",
+      "memory": null,
+      "notes": 901,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 446.90000000596046,
+          "maxFrameGapMs": 257.69999998807907
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 46.60000002384186,
+          "maxFrameGapMs": 26.700000017881393
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 49.70000001788139,
+          "maxFrameGapMs": 25.30000001192093
+        }
+      ],
+      "attacks": {
+        "compared": 28,
+        "late": 0,
+        "maxMs": 8.881784197001252e-13,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "elise",
+      "case": "playing",
+      "memory": null,
+      "notes": 901,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 448.60000002384186,
+          "maxFrameGapMs": 257.40000000596046
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 53.30000001192093,
+          "maxFrameGapMs": 28.80000001192093
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 45.099999994039536,
+          "maxFrameGapMs": 27.69999998807907
+        }
+      ],
+      "attacks": {
+        "compared": 28,
+        "late": 0,
+        "maxMs": 8.881784197001252e-13,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "elise",
+      "case": "playing",
+      "memory": null,
+      "notes": 901,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 447.09999999403954,
+          "maxFrameGapMs": 255.39999997615814
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 47.19999998807907,
+          "maxFrameGapMs": 28.30000001192093
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 46.900000005960464,
+          "maxFrameGapMs": 27.5
+        }
+      ],
+      "attacks": {
+        "compared": 28,
+        "late": 0,
+        "maxMs": 4.440892098500626e-13,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 1,
+      "score": "elise",
+      "case": "idle",
+      "memory": 2,
+      "notes": 901,
+      "preparedMs": {
+        "page": 743
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 423.2000000178814,
+          "maxFrameGapMs": 222.19999998807907
+        }
+      ],
+      "attacks": {
+        "compared": 17,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "elise",
+      "case": "idle",
+      "memory": 2,
+      "notes": 901,
+      "preparedMs": {
+        "page": 610
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 465.30000001192093,
+          "maxFrameGapMs": 262.09999999403954
+        }
+      ],
+      "attacks": {
+        "compared": 17,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "elise",
+      "case": "idle",
+      "memory": 2,
+      "notes": 901,
+      "preparedMs": {
+        "page": 618
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 415.5,
+          "maxFrameGapMs": 218.09999999403954
+        }
+      ],
+      "attacks": {
+        "compared": 17,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 1,
+      "score": "elise",
+      "case": "idle",
+      "memory": 8,
+      "notes": 901,
+      "preparedMs": {
+        "page": 753,
+        "cont": 1172
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 47.19999998807907,
+          "maxFrameGapMs": 32.5
+        }
+      ],
+      "attacks": {
+        "compared": 14,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "elise",
+      "case": "idle",
+      "memory": 8,
+      "notes": 901,
+      "preparedMs": {
+        "page": 660,
+        "cont": 1079
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 46.5,
+          "maxFrameGapMs": 31.600000023841858
+        }
+      ],
+      "attacks": {
+        "compared": 14,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "elise",
+      "case": "idle",
+      "memory": 8,
+      "notes": 901,
+      "preparedMs": {
+        "page": 635,
+        "cont": 1099
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 57.5,
+          "maxFrameGapMs": 33.400000005960464
+        }
+      ],
+      "attacks": {
+        "compared": 14,
+        "late": 0,
+        "maxMs": 1.7763568394002505e-12,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 1,
+      "score": "dense",
+      "case": "playing",
+      "memory": null,
+      "notes": 1600,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 392.39999997615814,
+          "maxFrameGapMs": 142.5
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 64,
+          "maxFrameGapMs": 38.70000001788139
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 57.19999998807907,
+          "maxFrameGapMs": 42.79999998211861
+        }
+      ],
+      "attacks": {
+        "compared": 21,
+        "late": 0,
+        "maxMs": 0,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "dense",
+      "case": "playing",
+      "memory": null,
+      "notes": 1600,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 341.59999999403954,
+          "maxFrameGapMs": 143.39999997615814
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 64,
+          "maxFrameGapMs": 39.20000001788139
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 68.09999999403954,
+          "maxFrameGapMs": 42.79999998211861
+        }
+      ],
+      "attacks": {
+        "compared": 21,
+        "late": 0,
+        "maxMs": 0,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "dense",
+      "case": "playing",
+      "memory": null,
+      "notes": 1600,
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 347.10000002384186,
+          "maxFrameGapMs": 142.19999998807907
+        },
+        {
+          "mode": "fit",
+          "cached": true,
+          "usableMs": 57.599999994039536,
+          "maxFrameGapMs": 39.69999998807907
+        },
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 63.89999997615814,
+          "maxFrameGapMs": 45.099999994039536
+        }
+      ],
+      "attacks": {
+        "compared": 21,
+        "late": 0,
+        "maxMs": 4.440892098500626e-13,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 1,
+      "score": "dense",
+      "case": "idle",
+      "memory": 2,
+      "notes": 1600,
+      "preparedMs": {
+        "page": 352
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 334.7999999821186,
+          "maxFrameGapMs": 127.2999999821186
+        }
+      ],
+      "attacks": {
+        "compared": 12,
+        "late": 0,
+        "maxMs": 0,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "dense",
+      "case": "idle",
+      "memory": 2,
+      "notes": 1600,
+      "preparedMs": {
+        "page": 491
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 353.69999998807907,
+          "maxFrameGapMs": 128.59999999403954
+        }
+      ],
+      "attacks": {
+        "compared": 12,
+        "late": 0,
+        "maxMs": 0,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "dense",
+      "case": "idle",
+      "memory": 2,
+      "notes": 1600,
+      "preparedMs": {
+        "page": 474
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": false,
+          "usableMs": 356,
+          "maxFrameGapMs": 134.40000000596046
+        }
+      ],
+      "attacks": {
+        "compared": 12,
+        "late": 0,
+        "maxMs": 0,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 1,
+      "score": "dense",
+      "case": "idle",
+      "memory": 8,
+      "notes": 1600,
+      "preparedMs": {
+        "page": 528,
+        "cont": 870
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 72.7999999821186,
+          "maxFrameGapMs": 47
+        }
+      ],
+      "attacks": {
+        "compared": 11,
+        "late": 0,
+        "maxMs": 0,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 2,
+      "score": "dense",
+      "case": "idle",
+      "memory": 8,
+      "notes": 1600,
+      "preparedMs": {
+        "page": 509,
+        "cont": 887
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 64.80000001192093,
+          "maxFrameGapMs": 44.20000001788139
+        }
+      ],
+      "attacks": {
+        "compared": 11,
+        "late": 0,
+        "maxMs": 0,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    },
+    {
+      "index": 3,
+      "score": "dense",
+      "case": "idle",
+      "memory": 8,
+      "notes": 1600,
+      "preparedMs": {
+        "page": 533,
+        "cont": 871
+      },
+      "audioState": "running",
+      "switches": [
+        {
+          "mode": "cont",
+          "cached": true,
+          "usableMs": 60.19999998807907,
+          "maxFrameGapMs": 43.79999998211861
+        }
+      ],
+      "attacks": {
+        "compared": 11,
+        "late": 0,
+        "maxMs": 0,
+        "clamped": 0,
+        "controlClamped": 0
+      },
+      "errors": []
+    }
+  ],
+  "rows": [
+    {
+      "score": "mary",
+      "notes": 41,
+      "label": "first visit",
+      "samples": 3,
+      "cached": 0,
+      "usableMedianMs": 54.30000001192093,
+      "usableRange": "54–63",
+      "maxFrameGapMedianMs": 27.900000005960464,
+      "maxFrameGapRange": "27–29",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    },
+    {
+      "score": "mary",
+      "notes": 41,
+      "label": "return to Fit",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 45.80000001192093,
+      "usableRange": "38–48",
+      "maxFrameGapMedianMs": 17.400000005960464,
+      "maxFrameGapRange": "17–18",
+      "lateAttacks": "",
+      "maxDelayMs": null
+    },
+    {
+      "score": "mary",
+      "notes": 41,
+      "label": "return to Continuous",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 46.69999998807907,
+      "usableRange": "42–50",
+      "maxFrameGapMedianMs": 17.19999998807907,
+      "maxFrameGapRange": "17–18",
+      "lateAttacks": "",
+      "maxDelayMs": null
+    },
+    {
+      "score": "mary",
+      "notes": 41,
+      "label": "after idle, 2 GB",
+      "samples": 3,
+      "cached": 0,
+      "usableMedianMs": 64,
+      "usableRange": "55–64",
+      "maxFrameGapMedianMs": 26.099999994039536,
+      "maxFrameGapRange": "25–27",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    },
+    {
+      "score": "mary",
+      "notes": 41,
+      "label": "after idle, 8 GB",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 35.80000001192093,
+      "usableRange": "35–40",
+      "maxFrameGapMedianMs": 16.599999994039536,
+      "maxFrameGapRange": "16–17",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    },
+    {
+      "score": "elise",
+      "notes": 901,
+      "label": "first visit",
+      "samples": 3,
+      "cached": 0,
+      "usableMedianMs": 447.09999999403954,
+      "usableRange": "447–449",
+      "maxFrameGapMedianMs": 257.40000000596046,
+      "maxFrameGapRange": "255–258",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    },
+    {
+      "score": "elise",
+      "notes": 901,
+      "label": "return to Fit",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 47.19999998807907,
+      "usableRange": "47–53",
+      "maxFrameGapMedianMs": 28.30000001192093,
+      "maxFrameGapRange": "27–29",
+      "lateAttacks": "",
+      "maxDelayMs": null
+    },
+    {
+      "score": "elise",
+      "notes": 901,
+      "label": "return to Continuous",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 46.900000005960464,
+      "usableRange": "45–50",
+      "maxFrameGapMedianMs": 27.5,
+      "maxFrameGapRange": "25–28",
+      "lateAttacks": "",
+      "maxDelayMs": null
+    },
+    {
+      "score": "elise",
+      "notes": 901,
+      "label": "after idle, 2 GB",
+      "samples": 3,
+      "cached": 0,
+      "usableMedianMs": 423.2000000178814,
+      "usableRange": "416–465",
+      "maxFrameGapMedianMs": 222.19999998807907,
+      "maxFrameGapRange": "218–262",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    },
+    {
+      "score": "elise",
+      "notes": 901,
+      "label": "after idle, 8 GB",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 47.19999998807907,
+      "usableRange": "47–58",
+      "maxFrameGapMedianMs": 32.5,
+      "maxFrameGapRange": "32–33",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    },
+    {
+      "score": "dense",
+      "notes": 1600,
+      "label": "first visit",
+      "samples": 3,
+      "cached": 0,
+      "usableMedianMs": 347.10000002384186,
+      "usableRange": "342–392",
+      "maxFrameGapMedianMs": 142.5,
+      "maxFrameGapRange": "142–143",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    },
+    {
+      "score": "dense",
+      "notes": 1600,
+      "label": "return to Fit",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 64,
+      "usableRange": "58–64",
+      "maxFrameGapMedianMs": 39.20000001788139,
+      "maxFrameGapRange": "39–40",
+      "lateAttacks": "",
+      "maxDelayMs": null
+    },
+    {
+      "score": "dense",
+      "notes": 1600,
+      "label": "return to Continuous",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 63.89999997615814,
+      "usableRange": "57–68",
+      "maxFrameGapMedianMs": 42.79999998211861,
+      "maxFrameGapRange": "43–45",
+      "lateAttacks": "",
+      "maxDelayMs": null
+    },
+    {
+      "score": "dense",
+      "notes": 1600,
+      "label": "after idle, 2 GB",
+      "samples": 3,
+      "cached": 0,
+      "usableMedianMs": 353.69999998807907,
+      "usableRange": "335–356",
+      "maxFrameGapMedianMs": 128.59999999403954,
+      "maxFrameGapRange": "127–134",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    },
+    {
+      "score": "dense",
+      "notes": 1600,
+      "label": "after idle, 8 GB",
+      "samples": 3,
+      "cached": 3,
+      "usableMedianMs": 64.80000001192093,
+      "usableRange": "60–73",
+      "maxFrameGapMedianMs": 44.20000001788139,
+      "maxFrameGapRange": "44–47",
+      "lateAttacks": "0, 0, 0",
+      "maxDelayMs": 0
+    }
+  ],
+  "finishedAt": "2026-12-01T08:48:12.727Z"
+}

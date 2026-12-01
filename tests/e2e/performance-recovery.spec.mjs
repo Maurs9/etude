@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '../helpers/fixtures.mjs';
 
 test('a pending score-tools import does not show a false startup failure', async ({ page }) => {
@@ -388,4 +389,163 @@ test('progressive fitting yields between layout passes and stops when superseded
     return { done, calls };
   });
   expect(result).toEqual({ done: false, calls: ['yield', 'rules', 'layout', 'yield'] });
+});
+
+test('a first switch lets the browser paint between loading the new view and drawing it', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });
+  const roll = page.locator('#an-roll');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await expect(roll).toHaveAttribute('data-layout', 'page');
+  await page.evaluate(() => {
+    const events = window.switchEvents = [];
+    const parse = DOMParser.prototype.parseFromString;
+    DOMParser.prototype.parseFromString = function (...args) { events.push('parse'); return parse.apply(this, args); };
+    new MutationObserver(records => {
+      if (records.some(record => [...record.addedNodes].some(node => node.classList?.contains('an-sheet')))) events.push('replace');
+    }).observe(document.querySelector('#an-roll'), { childList: true });
+    const frame = () => { events.push('frame'); if (!events.includes('replace')) requestAnimationFrame(frame); };
+    requestAnimationFrame(frame);
+  });
+  await page.locator('#an-disp-btn').click();
+  await page.locator('#an-disp-pop [data-score-mode="cont"]').click();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe('cont');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  const events = await page.evaluate(() => window.switchEvents);
+  const replaced = events.indexOf('replace'), loaded = events.lastIndexOf('parse', replaced);
+  expect(loaded).toBeGreaterThanOrEqual(0);
+  expect(events.slice(loaded, replaced)).toContain('frame');
+});
+
+test('background preparation starts with the view the user is likely to open next', async ({ app, page }) => {
+  // Room for one prepared view, as on a phone that reports less than 4 GB.
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'deviceMemory', { configurable: true, get: () => 2 }));
+  await app.open({ hash: 'analysis' });
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.evaluate(() => window.__etude.pcOpen('mary'));
+  const roll = page.locator('#an-roll');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await expect(roll).toHaveAttribute('data-layout', 'fit');
+  const cached = () => page.evaluate(() => [...window.__etude.scoreCachedLayouts.keys()]);
+  // Nothing chosen yet: from Fit width, Continuous.
+  await expect.poll(cached, { timeout: 30_000 }).toEqual(['cont']);
+  // After the user went to Page and back, Page.
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; });
+  for (const mode of ['page', 'fit']) {
+    const popover = page.locator('#an-disp-pop');
+    if (!await popover.isVisible()) await page.locator('#an-disp-btn').click();
+    await popover.locator(`[data-score-mode="${mode}"]`).click();
+    await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe(mode);
+    await expect(roll).toHaveAttribute('aria-busy', 'false');
+  }
+  await page.evaluate(() => { window.__etude.scoreClearCachedLayouts(); window.__etude.scorePrewarmEnabled = true; });
+  await expect.poll(cached, { timeout: 30_000 }).toEqual(['page']);
+});
+
+test('leaving the view a score opened in does not make it the next one prepared', async ({ app, page }) => {
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'deviceMemory', { configurable: true, get: () => 2 }));
+  await app.open({ hash: 'analysis' });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });
+  const roll = page.locator('#an-roll');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await expect(roll).toHaveAttribute('data-layout', 'page');
+  await page.locator('#an-disp-btn').click();
+  await page.locator('#an-disp-pop [data-score-mode="fit"]').click();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe('fit');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await page.evaluate(() => { window.__etude.scoreClearCachedLayouts(); window.__etude.scorePrewarmEnabled = true; });
+  await expect.poll(() => page.evaluate(() => [...window.__etude.scoreCachedLayouts.keys()]), { timeout: 30_000 }).toEqual(['cont']);
+});
+
+test('a playing score keeps the recordings of its next notes and lets them go on stop', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; window.__etude.pcOpen('mary'); });
+  await expect(page.locator('#an-roll')).toHaveAttribute('aria-busy', 'false');
+  await page.evaluate(() => window.__etude.scorePlay(false, 0));
+  const held = () => page.evaluate(() => {
+    const e = window.__etude, keys = e.pianoBank.keys;
+    const nearest = midi => keys.reduce((best, key) => Math.abs(key - midi) < Math.abs(best - midi) ? key : best, keys[0]);
+    const first = e.SCORE.run?.notes[0]?.n.midi;
+    const kept = [...e.pianoBank.heldKeys()];
+    return { first: first != null && kept.includes(nearest(first)), decoded: kept.length > 0 && kept.every(key => e.pianoBank.buffers.has(key)) };
+  });
+  await expect.poll(held).toEqual({ first: true, decoded: true });
+  await page.evaluate(() => window.__etude.scoreStop());
+  expect(await page.evaluate(() => window.__etude.pianoBank.heldKeys().size)).toBe(0);
+});
+
+test('starting mid-piece skips earlier recordings and finishing naturally releases held keys', async ({ app, page }) => {
+  const xml = `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>Two Bars</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>2</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction placement="above"><sound tempo="240"/></direction><note><pitch><step>C</step><octave>2</octave></pitch><duration>2</duration><type>half</type></note></measure><measure number="2"><note><pitch><step>C</step><octave>6</octave></pitch><duration>2</duration><type>half</type></note></measure></part></score-partwise>`;
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; });
+  await page.locator('#an-file').setInputFiles({ name: 'two-bars.xml', mimeType: 'application/xml', buffer: Buffer.from(xml) });
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo && window.__etude.AN.notes.length === 2);
+  await expect(page.locator('#an-roll')).toHaveAttribute('aria-busy', 'false');
+  const started = await page.evaluate(async () => {
+    const e = window.__etude, keys = e.pianoBank.keys;
+    const nearest = midi => keys.reduce((best, key) => Math.abs(key - midi) < Math.abs(best - midi) ? key : best, keys[0]);
+    const notes = e.fallData().slice().sort((a, b) => a.start - b.start);
+    const firstMidi = notes[0].n.midi, second = notes[notes.length - 1];
+    await e.scorePlay(false, second.start);
+    const kept = [...e.pianoBank.heldKeys()];
+    return {
+      playing: e.SCORE.playing,
+      holdsEarly: kept.includes(nearest(firstMidi)),
+      holdsUpcoming: kept.includes(nearest(second.n.midi)),
+    };
+  });
+  expect(started).toEqual({ playing: true, holdsEarly: false, holdsUpcoming: true });
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing), { timeout: 10_000 }).toBe(false);
+  expect(await page.evaluate(() => window.__etude.pianoBank.heldKeys().size)).toBe(0);
+});
+
+test('Continuous drawn a few measures at a time matches a drawing of the whole system', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => { window.__etude.scorePrewarmEnabled = false; });
+  await page.locator('#an-file').setInputFiles({ name: 'fur-elise-beethoven.mxl', mimeType: 'application/vnd.recordare.musicxml', buffer: readFileSync(new URL('../fixtures/fur-elise-beethoven.mxl', import.meta.url)) });
+  const roll = page.locator('#an-roll');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  await page.locator('#an-disp-btn').click();
+  await page.locator('#an-disp-pop [data-score-mode="cont"]').click();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.renderedLayout)).toBe('cont');
+  await expect(roll).toHaveAttribute('aria-busy', 'false');
+  const result = await page.evaluate(async () => {
+    const e = window.__etude, engine = e.SCORE.engine, box = document.querySelector('#an-roll');
+    // Every element with its attributes and own text, after the pedal marks are placed. Windows change the order elements
+    // are added in, and each window wraps a staff's part in its own osmd-staffline group; neither is read by the app.
+    const drawing = () => {
+      e.scoreFixPedals(box);
+      return [...box.querySelectorAll('.an-sheet svg *')].filter(element => !element.matches('g.osmd-staffline')).map(element => [element.localName,
+        ...[...element.attributes].filter(attribute => attribute.name !== 'id').map(attribute => `${attribute.name}=${attribute.value}`).sort(),
+        [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join('')].join(' ')).sort();
+    };
+    let batches = 0;
+    engine.render();
+    const whole = drawing();
+    const done = await engine.renderProgressively(() => true, async () => { batches++; });
+    const windowed = drawing();
+    // Pair the elements of the two drawings: names, attributes and text must match exactly, and every number in them
+    // within 0.05 SVG units, since a window can round a coordinate differently (0.01 on Linux for a dotted line).
+    const NUMBER = /-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi, TOLERANCE = .05;
+    const parse = entry => ({ entry, shape: entry.replace(NUMBER, '#'), numbers: (entry.match(NUMBER) ?? []).map(Number) });
+    const pool = new Map();
+    for (const item of windowed.map(parse)) {
+      if (!pool.has(item.shape)) pool.set(item.shape, []);
+      pool.get(item.shape).push(item);
+    }
+    for (const items of pool.values()) items.sort((a, b) => (a.numbers[0] ?? 0) - (b.numbers[0] ?? 0));
+    const close = (a, b) => a.numbers.every((value, index) => Math.abs(value - b.numbers[index]) <= TOLERANCE);
+    const onlyWhole = [];
+    for (const item of whole.map(parse)) {
+      const items = pool.get(item.shape) ?? [], first = item.numbers[0] ?? 0;
+      const at = items.findIndex(other => (other.numbers[0] ?? 0) >= first - TOLERANCE && close(item, other));
+      if (at < 0) onlyWhole.push(item.entry);
+      else items.splice(at, 1);
+    }
+    const onlyWindowed = [...pool.values()].flat().map(item => item.entry);
+    return { done, batches: batches > 1, pedals: box.querySelectorAll('.vf-sc-pedal path').length > 0, count: windowed.length === whole.length,
+      onlyWhole: onlyWhole.slice(0, 12), onlyWindowed: onlyWindowed.slice(0, 12) };
+  });
+  expect(result).toEqual({ done: true, batches: true, pedals: true, count: true, onlyWhole: [], onlyWindowed: [] });
 });

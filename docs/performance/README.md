@@ -80,3 +80,25 @@ or browser compilation cache. Compare only like-for-like environments/profiles.
 Unit helpers were developed in separate RED → GREEN cycles for percentile,
 aggregation, CLI validation, JS resource totals, and navigation-reset CDP
 accounting. The complete benchmark is exercised against the real production build.
+
+## Score display modes during playback
+
+`npm run perf:score-mode` measures switching between Fit width and Continuous while
+a score plays. It builds the app with its test surface into a temporary folder
+(not `dist/`), serves it on loopback and removes it afterwards.
+
+```sh
+PW_CHANNEL='' npm run perf:score-mode
+# One score, the idle case only, at 4× CPU slowdown:
+PW_CHANNEL='' npm run perf:score-mode -- --scores elise --cases idle --cpu 4
+```
+
+It reports three situations separately, because they differ by an order of magnitude
+on the same score: a first visit to a mode without a prepared view (`playing`), the
+first visit after the score sat idle with background preparation on (`idle`, once per
+reported device memory, 2 and 8 GB by default), and a return to a visited mode. Each
+row gives the time until the new mode is usable, the longest gap between animation
+frames, and note attacks that start more than 10 ms later than in the same playback
+without a switch, plus attacks that playback missed or added. The scores are *Mary Had a Little Lamb*, the *Für Elise* fixture and
+a generated 1,600-note study. Results go to `docs/performance/score-mode-<timestamp>.{json,md}`;
+the Markdown lists the exact definitions and limits.
