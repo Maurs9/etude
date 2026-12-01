@@ -249,18 +249,25 @@ test('resuming in a second ending does not mark the played pass missed', async (
     .replace('<measure number="3">', '<measure number="3"><barline location="left"><ending number="2" type="start"/></barline>');
   await page.locator('#an-file').setInputFiles({ name: 'volta.musicxml', mimeType: 'application/xml', buffer: Buffer.from(volta) });
   await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
-  await page.evaluate(async () => { const a = window.__etude; a.pracSet('countIn', false); a.pracSet('wait', false); await a.scorePlay(false, 0); });
-  // Bars 1 and 2, bar 1 again, then the second ending: every note played on time.
-  for (const [start, end, at] of [[0, 4, 0], [0, 4, 2], [0, 2, 0], [4, 6, 4]]) {
-    await page.waitForFunction(([start, end, at]) => {
-      const a = window.__etude, segment = a.SCORE.run.segs[0];
-      if (segment.t0 !== start || segment.t1 !== end || a.actx.currentTime < segment.a0 || a.fallTime() < at) return false;
-      a.handleNoteOn(60, 100); a.handleNoteOff(60);
-      return true;
-    }, [start, end, at]);
-  }
   const result = await page.evaluate(async () => {
     const a = window.__etude, read = () => ({ hits: a.PRAC.stats.perfect + a.PRAC.stats.good, misses: a.PRAC.stats.miss });
+    a.pracSet('countIn', false);
+    a.pracSet('wait', false);
+    await a.scorePlay(false, 0);
+    // The test drives the scheduler and the clock, so every note is played exactly on time however busy the machine is.
+    const run = () => a.SCORE.run;
+    clearInterval(run().timer);
+    const seek = time => { const s = run().segs[0]; s.a0 = a.actx.currentTime - (time - s.t0) / s.f; };
+    const play = time => { seek(time); a.pracTick(); a.handleNoteOn(60, 100); a.handleNoteOff(60); };
+    // The audio clock enters the queued next segment, and the scheduler follows.
+    const enter = time => { seek(time); a.pracTick(); run().segs[1].a0 = a.actx.currentTime - .01; a.pracTick(); };
+    // Bars 1 and 2, bar 1 again, then the second ending: every note played on time.
+    play(0);
+    play(2);
+    enter(3.9);
+    play(.01);
+    enter(1.9);
+    play(4.01);
     const before = read();
     a.scorePause();
     await a.scorePlay(false, a.FALL.position, a.SCORE.resume.run);
