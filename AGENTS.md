@@ -36,6 +36,7 @@ Run commands from the repository root.
 | Run E2E with bundled browser | `PW_CHANNEL='' npm test` |
 | Regenerate locale modules | `node scripts/split-locales.mjs` |
 | Verify generated locale modules | `node scripts/split-locales.mjs --check` |
+| Regenerate book fingerprints after a level-generator change | `node scripts/generate-book-prints.mjs` |
 | Check dependency versions | `npm run deps:check` |
 | Verify OSMD contract and check updates | `npm run osmd:check` |
 | Measure production performance | `PW_CHANNEL='' npm run perf:baseline` |
@@ -72,7 +73,7 @@ Use a full-history checkout for unit tests: `tests/unit/split-etude.test.mjs` re
 | `src/domain/notation.ts`, `score-*-markings.ts` | OSMD adapter, score conversion, and notation-specific processing. |
 | `src/domain/midi-timing.ts` | Input timestamps and latency calibration. |
 | `src/domain/technique*.ts`, `feedback.ts` | Technique exercises and answer-aware feedback. |
-| `src/sight-reading/` | Generators, levels, patterns, evaluation, recording, attempt ledger, progression, books, and warm-ups. |
+| `src/sight-reading/` | Generators, levels, patterns, evaluation, recording, attempt ledger, progression, books, and warm-ups. `book-prints.ts` is generated. |
 | `src/types/`, `src/vite-env.d.ts` | Shared architecture types and Vite declarations. |
 | `src/locales/index.js`, `content.ts`, `score-library.ts` | Authoritative locale aggregates; edit these before regenerating payloads. |
 | `src/locales/ui-*.ts`, `learn-*.ts`, `catalog.ts` | Generated locale payloads and lightweight lesson catalog. |
