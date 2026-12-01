@@ -103,6 +103,32 @@ describe('sight-reading ledger lifecycle', () => {
     expect(srtReadLedger(storage).exposures.piece.reason).toBe('listen');
   });
 
+  it('writes the ledger on orphan recovery only when a claim was orphaned', async () => {
+    const initial = claimedLedger(), generation = initial.generation;
+    const storage = storageWith(initial);
+    const setItem = vi.spyOn(storage, 'setItem');
+    let held = true;
+    vi.stubGlobal('navigator', {
+      locks: {
+        // The ledger lock is always granted; the attempt's lease only once its tab let go of it.
+        request: async (_name, opts, cb) => (typeof opts === 'function' ? opts({}) : cb(opts.ifAvailable && held ? null : {})),
+      },
+    });
+    try {
+      expect(await srtLedgerUpdate(storage, { type: 'recoverOrphanClaims', generation })).toMatchObject({ ok: true });
+      expect(setItem).not.toHaveBeenCalled();
+      held = false;
+      expect(await srtLedgerUpdate(storage, { type: 'recoverOrphanClaims', generation })).toMatchObject({ ok: true });
+      expect(setItem).toHaveBeenCalledTimes(1);
+      expect(srtReadLedger(storage).attempts['attempt-1'].status).toBe('abandoned');
+      expect(srtReadLedger(storage).revision).toBe(initial.revision + 1);
+      expect(await srtLedgerUpdate(storage, { type: 'recoverOrphanClaims', generation })).toMatchObject({ ok: true });
+      expect(setItem).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('preserves newer ledger bytes and disables only unsupported operations', async () => {
     const newer = JSON.stringify({ schemaVersion: 2, marker: 'keep-me', exposures: { future: true } });
     const storage = storageWith(JSON.parse(newer));
