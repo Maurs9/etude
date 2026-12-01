@@ -466,6 +466,8 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
         };
         exposures[fingerprint] = { firstSeenAt: exposure.firstSeenAt, reason: exposure.reason };
       }
+      // This runs on every piece open: with no orphan, rewriting the whole ledger would only cost time.
+      if (Object.keys(attempts).length === Object.keys(ledger.attempts).length) return { ok: true, ledger };
       return saveLedger(storage, { ...ledger, revision: ledger.revision + 1, exposures, attempts: trimAttempts(attempts) });
     }
     if (operation.type === 'importLedger') {
