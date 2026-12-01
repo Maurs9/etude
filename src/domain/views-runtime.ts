@@ -1255,7 +1255,7 @@ const appHost: AppHost = {
             return () => { inputBusListeners.delete(listener); };
         },
         heldMidis,
-        heldPcs: () => [...new Set(heldMidis().map((m) => pc(m)))],
+        heldPcs, // sorted: chord grading compares it with a sorted target
         isMidiLive: midiLive,
         releaseLiveInput,
         releaseFocusInput,
