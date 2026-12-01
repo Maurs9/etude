@@ -2457,6 +2457,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           clearInterval(SCORE.run.timer);
           SCORE.run = null;
       }
+      pracHoldNext = -Infinity;
+      shell.audioEngine.pianoRelease();
       PRAC.bar = null;
       byId('pr-count').hidden = true;
       byId('pr-hud').hidden = true;
@@ -2696,16 +2698,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const p = performanceRead(), end = performancePlan().duration;
       return { ...p, end, total: p.elapsed + Math.max(0, end - p.position) / f };
   }
-  async function pracStart(o: PracticeStartOptions)  {
-      scoreHalt();
-      SCORE.resume = null;
-      ensureAudio();
-      if (!scoreModulesReady())
-          await ensureModules();
-      const gen = SCORE.playGen;
-      FALL.position = o.from;
-      scoreIdle();
-      const soundMidis = [...new Set(o.notes.flatMap((d) => {
+  // Every pitch the notes can sound: each note, its grace notes and, for an ornament, the neighbours it may use.
+  function pracSoundMidis(notes: readonly PracticeTimedNote[]) {
+      return [...new Set(notes.flatMap((d) => {
           const list = [d.n.midi, ...(d.n.graces || []).map((g) => g.midi)];
           if (d.n.ornament) {
               for (const offset of [-2, -1, 1, 2]) {
@@ -2715,7 +2710,33 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
           return list;
       }))];
-      if (!await pianoEnsure(soundMidis) || gen !== SCORE.playGen || !shell.audioEngine.context)
+  }
+
+  // The recordings of the next seconds of notes stay decoded while a score plays: the piano bank trims itself to a memory
+  // budget, and a note whose recording was trimmed starts late, or stops the lookahead before a long layout
+  // (pracReserveLayoutAudio). Four seconds cover that two-second lookahead and the time between checks.
+  const PRAC_HOLD_AHEAD = 4, PRAC_HOLD_EVERY = .5;
+  let pracHoldNext = -Infinity;
+
+  function pracHoldUpcoming(R: PracticeRun, s: PracticeSegment, now: number) {
+      if (now < pracHoldNext) return;
+      pracHoldNext = now + PRAC_HOLD_EVERY;
+      const limit = Math.min(s.t1, s.t0 + Math.max(0, now + PRAC_HOLD_AHEAD - s.a0) * s.f);
+      const upcoming: PracticeTimedNote[] = [];
+      for (let i = R.ni; i < R.notes.length && R.notes[i].start < limit; i++) upcoming.push(R.notes[i]);
+      void shell.audioEngine.pianoHold(pracSoundMidis(upcoming));
+  }
+
+  async function pracStart(o: PracticeStartOptions)  {
+      scoreHalt();
+      SCORE.resume = null;
+      ensureAudio();
+      if (!scoreModulesReady())
+          await ensureModules();
+      const gen = SCORE.playGen;
+      FALL.position = o.from;
+      scoreIdle();
+      if (!await pianoEnsure(pracSoundMidis(o.notes)) || gen !== SCORE.playGen || !shell.audioEngine.context)
           return;
       const f = pracFactor(), now = shell.audioEngine.context.currentTime + .1;
       let a0 = now, ci: PracticeCountIn | null = null;
@@ -2903,6 +2924,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!R || !SCORE.playing || !shell.audioEngine.context || R.gen !== SCORE.playGen)
           return;
       const now = shell.audioEngine.context.currentTime, H = now + .3;
+      pracHoldUpcoming(R, R.segs[R.segs.length - 1], now);
       for (let guard = 0; guard < 4; guard++) {
           const s = R.segs[R.segs.length - 1];
           // A queued pass still shares the previous pass's judgements. Wait until

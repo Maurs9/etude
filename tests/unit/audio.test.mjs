@@ -154,6 +154,57 @@ describe('piano audio domain', () => {
     expect(bank.buffers.has(60) || bank.buffers.has(72)).toBe(true);
   });
 
+  it('keeps held recordings through trimming, decodes trimmed ones again and lets go on release', async () => {
+    const context = {
+      decodeAudioData: async (data) => ({ length: data.byteLength, numberOfChannels: 2, duration: 1 }),
+    };
+    const keys = [36, 45, 48, 60, 72];
+    const urls = Object.fromEntries(keys.map(k => [k, `/piano/${k}.mp3`]));
+    const fetchMock = vi.fn(async () => ({ ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(100) }));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      const bank = new PianoBank(keys, urls, () => context);
+      bank.maxPcmBytes = 2000; // two 800 B buffers
+      bank.warmRange = [48, 72];
+      // A bass note outside the warm range is trimmed first.
+      expect(await bank.ensure([45, 60, 72])).toBe(true);
+      expect(bank.buffers.has(45)).toBe(false);
+      // Held: it is decoded again and survives the next trim.
+      expect(await bank.hold([44, 46])).toBe(true);
+      expect([...bank.heldKeys()]).toEqual([45]);
+      expect(bank.buffers.has(45)).toBe(true);
+      await bank.decode(48);
+      expect(bank.buffers.has(45)).toBe(true);
+      expect(bank.pcmBytes()).toBeLessThanOrEqual(bank.maxPcmBytes);
+      // Nothing new to fetch when the held recordings are present.
+      const calls = fetchMock.mock.calls.length;
+      expect(await bank.hold([45])).toBe(true);
+      expect(fetchMock.mock.calls.length).toBe(calls);
+      bank.release();
+      expect(bank.heldKeys().size).toBe(0);
+      bank.trimBuffers();
+      await bank.decode(36);
+      expect(bank.buffers.has(45)).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('reports a held recording that cannot be decoded without failing the bank', async () => {
+    const context = { decodeAudioData: async () => ({ length: 10, numberOfChannels: 1, duration: 1 }) };
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404, arrayBuffer: async () => new ArrayBuffer(0) })));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const bank = new PianoBank([60], { 60: '/60.mp3' }, () => context);
+      expect(await bank.hold([60])).toBe(false);
+      expect(bank.status).toBe('idle');
+      expect(await new PianoBank([], {}, () => context).hold([60])).toBe(false);
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('keeps an existing decode through prepare and preserves the bank after an optional warm-up failure', async () => {
     vi.useFakeTimers();
     const context = { decodeAudioData: async () => ({ length: 10, numberOfChannels: 1, duration: 1 }) };
