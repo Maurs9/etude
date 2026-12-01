@@ -17,7 +17,14 @@ describe('score display mode benchmark helpers', () => {
     expect(result.compared).toBe(3);
     expect(result.late).toBe(1);
     expect(result.maxMs).toBeCloseTo(50);
+    expect(result).toMatchObject({ missing: 0, extra: 0 });
     expect(attackDelays([], []).maxMs).toBe(0);
+  });
+
+  it('counts attacks the trial dropped or added instead of treating them as on time', () => {
+    const control = [{ midi: 60, when: 1 }, { midi: 60, when: 2 }, { midi: 60, when: 3 }, { midi: 62, when: 1.5 }, { midi: 65, when: 9 }];
+    const trial = [{ midi: 60, when: 1 }, { midi: 60, when: 2 }, { midi: 62, when: 1.5 }, { midi: 62, when: 2.5 }, { midi: 64, when: 2 }, { midi: 64, when: 8 }];
+    expect(attackDelays(control, trial, 4)).toEqual({ compared: 3, late: 0, missing: 1, extra: 2, maxMs: 0 });
   });
 
   it('builds a dense study above the progressive drawing threshold', () => {

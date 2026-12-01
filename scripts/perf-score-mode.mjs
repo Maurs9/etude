@@ -22,7 +22,7 @@ const LIMITS = [
   '`playing`: background preparation off. Fit width is shown, the cache is emptied, Listen starts from the beginning, and 1.5 s of audio later the mode buttons switch Continuous (first visit), Fit width (return) and Continuous (return), 1 s of audio apart.',
   '`idle`: the score sits in Fit width with background preparation on for the idle time (12 s by default) before Listen starts; 1.5 s of audio later Continuous is chosen. It runs once per reported device memory.',
   'Usable: the time from the click to the second animation frame after the new mode has its geometry, bound note heads, an interactive sheet and `aria-busy="false"`. Longest frame gap: the longest interval between animation frames (or from the click to the first) until then.',
-  'Late attacks compare each note attack (matched by pitch and occurrence) with the same playback repeated without switching in that context, with expressive timing off. Delays above 10 ms are counted. This is Web Audio scheduling, not the speaker output, and the signal itself is not captured.',
+  'Late attacks compare each note attack (matched by pitch and occurrence) with the same playback repeated without switching in that context, with expressive timing off. Delays above 10 ms are counted. A control attack the trial never played is missing and a trial attack beyond the control count for its pitch is extra; both are reported apart from the delays. This is Web Audio scheduling, not the speaker output, and the signal itself is not captured.',
   'Headless desktop Chromium on this host. Not a phone: a device-memory value only changes how many views the app keeps.',
 ];
 
@@ -70,7 +70,8 @@ export function denseScoreXml(measures = 200) {
 }
 
 // Attacks are { midi, when } in seconds from the start of playback. The k-th attack of a pitch in the trial is compared
-// with the k-th attack of that pitch in the control, for control attacks before `until`.
+// with the k-th attack of that pitch in the control, for control attacks before `until`. A control attack with no k-th
+// trial attack is missing, and a trial attack before `until` beyond the control's count is extra; neither is a delay.
 export function attackDelays(control, trial, until = Infinity) {
   const byPitch = list => {
     const map = new Map();
@@ -81,12 +82,21 @@ export function attackDelays(control, trial, until = Infinity) {
     return map;
   };
   const expected = byPitch(control), actual = byPitch(trial), delays = [];
+  let missing = 0, extra = 0;
   for (const [midi, times] of expected) {
     const got = actual.get(midi) ?? [];
-    times.forEach((when, index) => { if (when < until && index < got.length) delays.push((got[index] - when) * 1000); });
+    times.forEach((when, index) => {
+      if (when >= until) return;
+      if (index < got.length) delays.push((got[index] - when) * 1000);
+      else missing++;
+    });
+  }
+  for (const [midi, times] of actual) {
+    const due = (expected.get(midi) ?? []).length;
+    extra += times.filter((when, index) => index >= due && when < until).length;
   }
   const late = delays.filter(delay => delay > LATE_MS);
-  return { compared: delays.length, late: late.length, maxMs: delays.length ? Math.max(0, ...delays) : 0 };
+  return { compared: delays.length, late: late.length, missing, extra, maxMs: delays.length ? Math.max(0, ...delays) : 0 };
 }
 
 export function median(values) {
@@ -258,6 +268,7 @@ function aggregate(samples) {
       cached: group.entries.filter(entry => entry.cached).length, usableMedianMs: median(usable), usableRange: range(usable),
       maxFrameGapMedianMs: median(gaps), maxFrameGapRange: range(gaps),
       lateAttacks: group.attacks.length ? group.attacks.map(attack => attack.late).join(', ') : '',
+      missingExtra: group.attacks.length ? group.attacks.map(attack => `${attack.missing}/${attack.extra}`).join(', ') : '',
       maxDelayMs: group.attacks.length ? Math.round(Math.max(...group.attacks.map(attack => attack.maxMs))) : null });
   }
   return rows;
@@ -265,8 +276,8 @@ function aggregate(samples) {
 
 function report(result, jsonName) {
   const names = { mary: '*Mary Had a Little Lamb*', elise: '*Für Elise* (MusicXML import)', dense: 'Dense synthetic study' };
-  const rows = result.rows.map(row => `| ${names[row.score]} | ${row.notes} | ${row.label} | ${row.cached}/${row.samples} | ${Math.round(row.usableMedianMs)} (${row.usableRange}) | ${Math.round(row.maxFrameGapMedianMs)} (${row.maxFrameGapRange}) | ${row.lateAttacks || '–'} | ${row.maxDelayMs ?? '–'} |`);
-  return `# Score display mode switch during playback\n\nCaptured: ${result.startedAt}. Commit: \`${result.git.commit}\`; dirty: **${result.git.dirty}**.\nBrowser: ${result.environment.browserVersion}; ${result.environment.platform} ${result.environment.release}; Node ${result.environment.node}. CPU slowdown: ${result.options.cpu}×. Samples per row: ${result.options.samples}.\nRaw samples: [${jsonName}](./${jsonName}).\n\n| Score | Notes | Switch to | From cache | Usable, median (min–max) ms | Longest frame gap, median (min–max) ms | Attacks > ${LATE_MS} ms late, per sample | Largest delay ms |\n|---|---:|---|---:|---:|---:|---|---:|\n${rows.join('\n')}\n\nLate attacks and the largest delay cover the whole switching sequence of a sample, so they are listed on its first row.\n\n## Definitions and limits\n\n${LIMITS.map(limit => `- ${limit}`).join('\n')}\n`;
+  const rows = result.rows.map(row => `| ${names[row.score]} | ${row.notes} | ${row.label} | ${row.cached}/${row.samples} | ${Math.round(row.usableMedianMs)} (${row.usableRange}) | ${Math.round(row.maxFrameGapMedianMs)} (${row.maxFrameGapRange}) | ${row.lateAttacks || '–'} | ${row.missingExtra || '–'} | ${row.maxDelayMs ?? '–'} |`);
+  return `# Score display mode switch during playback\n\nCaptured: ${result.startedAt}. Commit: \`${result.git.commit}\`; dirty: **${result.git.dirty}**.\nBrowser: ${result.environment.browserVersion}; ${result.environment.platform} ${result.environment.release}; Node ${result.environment.node}. CPU slowdown: ${result.options.cpu}×. Samples per row: ${result.options.samples}.\nRaw samples: [${jsonName}](./${jsonName}).\n\n| Score | Notes | Switch to | From cache | Usable, median (min–max) ms | Longest frame gap, median (min–max) ms | Attacks > ${LATE_MS} ms late, per sample | Missing/extra attacks, per sample | Largest delay ms |\n|---|---:|---|---:|---:|---:|---|---|---:|\n${rows.join('\n')}\n\nLate, missing and extra attacks and the largest delay cover the whole switching sequence of a sample, so they are listed on its first row.\n\n## Definitions and limits\n\n${LIMITS.map(limit => `- ${limit}`).join('\n')}\n`;
 }
 
 export async function main(args = process.argv.slice(2)) {
@@ -297,7 +308,7 @@ export async function main(args = process.argv.slice(2)) {
         for (let index = 0; index < options.samples; index++) {
           const sample = await runSample(browser, url, options, score, name, memory);
           result.samples.push({ index: index + 1, ...sample });
-          console.log(`${score} ${name}${memory ? ` ${memory} GB` : ''} ${index + 1}/${options.samples}: ${sample.switches.map(entry => `${entry.mode}${entry.cached ? '*' : ''}=${Math.round(entry.usableMs)} ms (gap ${Math.round(entry.maxFrameGapMs)})`).join(', ')}; late attacks ${sample.attacks.late}, max ${Math.round(sample.attacks.maxMs)} ms`);
+          console.log(`${score} ${name}${memory ? ` ${memory} GB` : ''} ${index + 1}/${options.samples}: ${sample.switches.map(entry => `${entry.mode}${entry.cached ? '*' : ''}=${Math.round(entry.usableMs)} ms (gap ${Math.round(entry.maxFrameGapMs)})`).join(', ')}; late attacks ${sample.attacks.late}, missing ${sample.attacks.missing}, extra ${sample.attacks.extra}, max ${Math.round(sample.attacks.maxMs)} ms`);
         }
       }
     }

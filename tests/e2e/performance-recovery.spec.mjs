@@ -500,7 +500,27 @@ test('Continuous drawn a few measures at a time matches a drawing of the whole s
     const whole = drawing();
     const done = await engine.renderProgressively(() => true, async () => { batches++; });
     const windowed = drawing();
-    return { done, batches: batches > 1, pedals: box.querySelectorAll('.vf-sc-pedal path').length > 0, same: JSON.stringify(whole) === JSON.stringify(windowed) };
+    // Pair the elements of the two drawings: names, attributes and text must match exactly, and every number in them
+    // within 0.05 SVG units, since a window can round a coordinate differently (0.01 on Linux for a dotted line).
+    const NUMBER = /-?\d+(?:\.\d+)?(?:e[-+]?\d+)?/gi, TOLERANCE = .05;
+    const parse = entry => ({ entry, shape: entry.replace(NUMBER, '#'), numbers: (entry.match(NUMBER) ?? []).map(Number) });
+    const pool = new Map();
+    for (const item of windowed.map(parse)) {
+      if (!pool.has(item.shape)) pool.set(item.shape, []);
+      pool.get(item.shape).push(item);
+    }
+    for (const items of pool.values()) items.sort((a, b) => (a.numbers[0] ?? 0) - (b.numbers[0] ?? 0));
+    const close = (a, b) => a.numbers.every((value, index) => Math.abs(value - b.numbers[index]) <= TOLERANCE);
+    const onlyWhole = [];
+    for (const item of whole.map(parse)) {
+      const items = pool.get(item.shape) ?? [], first = item.numbers[0] ?? 0;
+      const at = items.findIndex(other => (other.numbers[0] ?? 0) >= first - TOLERANCE && close(item, other));
+      if (at < 0) onlyWhole.push(item.entry);
+      else items.splice(at, 1);
+    }
+    const onlyWindowed = [...pool.values()].flat().map(item => item.entry);
+    return { done, batches: batches > 1, pedals: box.querySelectorAll('.vf-sc-pedal path').length > 0, count: windowed.length === whole.length,
+      onlyWhole: onlyWhole.slice(0, 12), onlyWindowed: onlyWindowed.slice(0, 12) };
   });
-  expect(result).toEqual({ done: true, batches: true, pedals: true, same: true });
+  expect(result).toEqual({ done: true, batches: true, pedals: true, count: true, onlyWhole: [], onlyWindowed: [] });
 });
