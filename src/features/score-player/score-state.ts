@@ -156,6 +156,7 @@ export interface PracticeCarry {
     pass?: number;
     completed?: Set<number>;
     route?: { a: number; b: number }[];
+    due: number; // score time of my first note the pause left undecided
     notes: AnNote[]; src: AnSource | null; at: number; origin: number; hands: string; wait: boolean; f: number;
     judged: Map<number, string>; mistakes: PracticeMistakeEvent[]; stats: PracticeStats; active: boolean; res: Map<number, string>;
 }

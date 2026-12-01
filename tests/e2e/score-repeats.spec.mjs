@@ -242,3 +242,92 @@ for (const playing of [false, true]) test(`changing a practice option keeps the 
   await expect.poll(() => page.evaluate(() => !!window.__etude.SCORE.playing)).toBe(true);
   expect(await page.evaluate(() => window.__etude.SCORE.run.route.length)).toBe(0);
 });
+
+test('resuming in a second ending does not mark the played pass missed', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  const volta = xml.replace('<repeat direction="backward"/>', '<ending number="1" type="start"/><ending number="1" type="stop"/><repeat direction="backward"/>')
+    .replace('<measure number="3">', '<measure number="3"><barline location="left"><ending number="2" type="start"/></barline>');
+  await page.locator('#an-file').setInputFiles({ name: 'volta.musicxml', mimeType: 'application/xml', buffer: Buffer.from(volta) });
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
+  const result = await page.evaluate(async () => {
+    const a = window.__etude, read = () => ({ hits: a.PRAC.stats.perfect + a.PRAC.stats.good, misses: a.PRAC.stats.miss });
+    a.pracSet('countIn', false);
+    a.pracSet('wait', false);
+    await a.scorePlay(false, 0);
+    // The test drives the scheduler and the clock, so every note is played exactly on time however busy the machine is.
+    const run = () => a.SCORE.run;
+    clearInterval(run().timer);
+    const seek = time => { const s = run().segs[0]; s.a0 = a.actx.currentTime - (time - s.t0) / s.f; };
+    const play = time => { seek(time); a.pracTick(); a.handleNoteOn(60, 100); a.handleNoteOff(60); };
+    // The audio clock enters the queued next segment, and the scheduler follows.
+    const enter = time => { seek(time); a.pracTick(); run().segs[1].a0 = a.actx.currentTime - .01; a.pracTick(); };
+    // Bars 1 and 2, bar 1 again, then the second ending: every note played on time.
+    play(0);
+    play(2);
+    enter(3.9);
+    play(.01);
+    enter(1.9);
+    play(4.01);
+    const before = read();
+    a.scorePause();
+    await a.scorePlay(false, a.FALL.position, a.SCORE.resume.run);
+    return { before, after: read(), mistakes: a.SCORE.run.mistakes.map(m => `${m.kind} bar ${m.measureNumber}`) };
+  });
+  expect(result).toEqual({ before: { hits: 4, misses: 0 }, after: { hits: 4, misses: 0 }, mistakes: [] });
+});
+
+// The pause lands after the audio clock has entered the next pass and before the scheduler has noticed.
+for (const [boundary, jump] of [['the jump to the second ending', true], ['the repeat', false]]) {
+  test(`a note skipped just before ${boundary} stays missed when the pause beats the scheduler`, async ({ app, page }) => {
+    await app.open({ hash: 'analysis' });
+    // Bars 1 and 2 end on a sixteenth, closer to the barline than the 220 ms judging tolerance.
+    const n = (duration, type) => `<note><pitch><step>C</step><octave>4</octave></pitch><duration>${duration}</duration><type>${type}</type></note>`;
+    const short = n(16, 'half') + n(8, 'quarter') + n(4, 'eighth') + n(2, '16th') + n(2, '16th');
+    const volta = xml.replace('<divisions>1</divisions>', '<divisions>8</divisions>')
+      .replace(note, short).replace(note, short)
+      .replace('<measure number="2">', '<measure number="2"><barline location="left"><ending number="1" type="start"/></barline>')
+      .replace('<repeat direction="backward"/>', '<ending number="1" type="stop"/><repeat direction="backward"/>')
+      .replace('<measure number="3">', '<measure number="3"><barline location="left"><ending number="2" type="start"/></barline>')
+      .replace(note, n(32, 'whole'));
+    await page.locator('#an-file').setInputFiles({ name: 'volta.musicxml', mimeType: 'application/xml', buffer: Buffer.from(volta) });
+    await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
+    const result = await page.evaluate(async jump => {
+      const a = window.__etude;
+      a.pracSet('countIn', false);
+      a.pracSet('wait', false);
+      await a.scorePlay(false, 0);
+      const run = () => a.SCORE.run;
+      // The test drives the scheduler and the clock itself.
+      clearInterval(run().timer);
+      a.PRAC.active = true;
+      const seek = time => { const s = run().segs[0]; s.a0 = a.actx.currentTime - (time - s.t0) / s.f; };
+      const hit = filter => { for (const d of run().mine.filter(filter)) run().judged.set(d.i, 'perfect'); };
+      if (jump) { // pass 1 played in full, on to bar 1 again
+        hit(() => true);
+        seek(3.9);
+        a.pracTick();
+        seek(4.01);
+        run().segs[1].a0 = a.actx.currentTime - .01;
+        a.pracTick();
+      }
+      const end = run().segs[0].t1, last = run().mine.filter(d => d.start < end - 1e-6).at(-1);
+      hit(d => d.start < last.start - 1e-6); // everything in this pass but its last note
+      seek(end - .1);
+      a.pracTick(); // queues the next segment
+      const early = run().segs[1].a0 - a.actx.currentTime + .005;
+      for (const s of run().segs) s.a0 -= early; // the clock is in it; pracTick has not run
+      a.scorePause();
+      const carry = a.SCORE.resume.run;
+      await a.scorePlay(false, a.FALL.position, carry);
+      clearInterval(run().timer);
+      seek(run().segs[0].t0 + .6);
+      a.pracTick();
+      const first = run().mine.find(d => d.start >= carry.due - 1e-6);
+      return { pass: carry.pass, due: carry.due, carried: carry.judged.size,
+        skipped: run().mistakes.filter(m => m.noteIndex === last.i).length,
+        first: run().mistakes.filter(m => m.noteIndex === first.i && m.pass === 2).length };
+    }, jump);
+    // The skipped note is missed once, and the notes of the new pass are judged afresh.
+    expect(result).toEqual({ pass: 2, due: jump ? 4 : 0, carried: 0, skipped: 1, first: 1 });
+  });
+}

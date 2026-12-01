@@ -2798,8 +2798,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           R.origin = c.origin;
           R.judged = new Map(c.judged);
           R.mistakes = [...(c.mistakes ?? [])];
-          const earliest = R.pass === 1 ? c.origin : -Infinity;
-          const next = mine.findIndex((d) => d.start >= earliest - 1e-6 && !R.judged.has(d.i));
+          // Not from the top of the piece: a repeat clears the judgements, so bars already played would count as missed.
+          const next = mine.findIndex((d) => d.start >= c.due - 1e-6 && !R.judged.has(d.i));
           R.mi = next < 0 ? mine.length : next;
       }
       if (resumed && c)
@@ -2845,8 +2845,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const R = SCORE.run, st = PRAC.stats;
       if (!R || R.loop || R.sel || !st)
           return null;
-      const index = Math.max(0, R.segs.indexOf(pracSegAt(R, shell.audioEngine.context?.currentTime ?? 0)));
-      return { pass: R.pass + R.segs.slice(1, index + 1).filter((s, i) => s.t0 < R.segs[i].t1 - 1e-6).length, notes: AN.notes, src: AN.source, at, origin: R.origin ?? R.from, hands: PRAC.hands, wait: pracWait(), f: R.segs[0].f, judged: new Map(R.judged), mistakes: [...R.mistakes], stats: { ...st }, active: PRAC.active, res: new Map(PRAC.res), completed: R.completed ? new Set(R.completed) : undefined, route: R.route ? [{ a: at, b: R.segs[index].t1 }, ...R.segs.slice(index + 1).map(s => ({ a: s.t0, b: s.t1 })), ...R.route] : undefined, sustain: R.sustain };
+      // The audio clock may be in the next segment before pracTick ran: close the one left, as pracTick would.
+      if (shell.audioEngine.context) pracAdvance(R, shell.audioEngine.context.currentTime);
+      const due = R.mine[R.mi]?.start ?? Infinity;
+      return { due, pass: R.pass, notes: AN.notes, src: AN.source, at, origin: R.origin ?? R.from, hands: PRAC.hands, wait: pracWait(), f: R.segs[0].f, judged: new Map(R.judged), mistakes: [...R.mistakes], stats: { ...st }, active: PRAC.active, res: new Map(PRAC.res), completed: R.completed ? new Set(R.completed) : undefined, route: R.route ? [{ a: at, b: R.segs[0].t1 }, ...R.segs.slice(1).map(s => ({ a: s.t0, b: s.t1 })), ...R.route] : undefined, sustain: R.sustain };
   }
   type ScoreAttack = [midi: number, when: number, duration: number, velocity: number, options: audio.PianoVoiceOptions];
   const previewNote = (...attack: ScoreAttack) => host.audio.previewNote(...attack);
@@ -2991,6 +2993,20 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
           break;
       }
+      pracAdvance(R, now);
+      if (pracWait() && R.segs.length === 1 && !PRAC.bar && R.wt !== Infinity) pracNextBar(R, R.segs[0]);
+      const time = fallTime();
+      if (PRAC.active && !pracWait())
+          pracMisses(R, time);
+      const s0 = R.segs[0];
+      if (!R.loop && !R.route?.length && R.segs.length === 1 && time >= R.b - 1e-6 && now >= s0.a0 + (R.b - s0.t0) / s0.f + .3) {
+          if (PRAC.active && !pracWait())
+              pracMisses(R, Infinity); // the end of the piece: a note still not played is missed, however short
+          pracFinish(R);
+      }
+  }
+  // Closes every segment the audio clock has left and starts the one it is in.
+  function pracAdvance(R: PracticeRun, now: number) {
       while (R.segs.length > 1 && R.segs[1].a0 <= now) {
           if (R.route) {
               if (PRAC.active && !pracWait()) pracMisses(R, R.segs[0].t1 + .3);
@@ -3008,16 +3024,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           pracPassEnd(R, !!R.loop || R.segs[0].t0 < (previous?.t1 ?? 0) - 1e-6);
           if (pracWait()) R.wt = R.segs[0].t0;
           if (R.route) { const i = R.mine.findIndex(d => d.start >= R.segs[0].t0 - 1e-6); R.mi = i < 0 ? R.mine.length : i; }
-      }
-      if (pracWait() && R.segs.length === 1 && !PRAC.bar && R.wt !== Infinity) pracNextBar(R, R.segs[0]);
-      const time = fallTime();
-      if (PRAC.active && !pracWait())
-          pracMisses(R, time);
-      const s0 = R.segs[0];
-      if (!R.loop && !R.route?.length && R.segs.length === 1 && time >= R.b - 1e-6 && now >= s0.a0 + (R.b - s0.t0) / s0.f + .3) {
-          if (PRAC.active && !pracWait())
-              pracMisses(R, Infinity); // the end of the piece: a note still not played is missed, however short
-          pracFinish(R);
       }
   }
   // Loop: the next pass is 1 step faster (up to 100%) when the pass was clean, or always when no one is playing along.
