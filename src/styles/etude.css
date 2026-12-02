@@ -429,15 +429,22 @@
       linear-gradient(180deg,#505050 0,#525252 calc(var(--u) * 8.5),#303030 calc(var(--u) * 13),#393939 calc(var(--u) * 24.5),#000 calc(var(--u) * 26)) right 1px top 0 / 1px 100% no-repeat,
       linear-gradient(180deg,#525252 0,#525252 calc(var(--u) * 17),#3f3f3f calc(var(--u) * 20),#1e1e1e calc(var(--u) * 24),#000 calc(var(--u) * 26)) right 0 top 0 / 1px 100% no-repeat,
       linear-gradient(180deg,#424242 0,#424242 calc(var(--u) * .5),#3e3e3e calc(var(--u) * 8.5),#393939 calc(var(--u) * 17.5),#121212 calc(var(--u) * 18.5),#000 calc(var(--u) * 19.5),#000 100%) center top calc(var(--u) * 7.5) / calc(100% - 4px) calc(100% - var(--u) * 7.5) no-repeat}
-  .black[data-s]::before{background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.04) 65%,rgba(255,255,255,.18) 92%,rgba(255,255,255,.42) 98%,rgba(255,255,255,.2) 100%);
-    box-shadow:-1px 0 0 rgba(0,0,0,.35), 1px 0 0 rgba(0,0,0,.35), 0 1px 1px rgba(0,0,0,.45)}
-  .black[data-s]::after{background:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(0,0,0,.2) 35%,rgba(0,0,0,.42) 100%) center top calc(var(--u) * 3) / 100% calc(100% - var(--u) * 3) no-repeat}
+  .black[data-s]::before{left:0; right:0; background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.04) 65%,rgba(255,255,255,.18) 92%,rgba(255,255,255,.42) 98%,rgba(255,255,255,.2) 100%)}
+  /* a coloured key keeps the face's outline: rounded shoulders with a thin lit edge, shaded towards the bottom */
+  .black[data-s]::after{left:2px; right:2px; height:calc(var(--u) * 23); border-radius:35% 35% 1px 1px / 30% 30% 1px 1px;
+    border-top:1px solid rgba(255,255,255,.38); background:linear-gradient(180deg,rgba(0,0,0,.04) 0%,rgba(0,0,0,.18) 55%,rgba(0,0,0,.34) 100%)}
   .key.pressed{transition:transform .03s cubic-bezier(0,0,.2,1), box-shadow .03s cubic-bezier(0,0,.2,1), background .03s ease, border-color .03s ease}
   .white.pressed{transform:translateY(2.5px); background:linear-gradient(180deg,#f2ebd2 0%,#e9dfc2 65%,#dfd2b0 100%);
     box-shadow:inset 0 3px 4px rgba(0,0,0,.22), inset 1px 0 2px rgba(0,0,0,.12), inset -1px 0 2px rgba(0,0,0,.12), 0 1px 1px rgba(0,0,0,.4)}
-  .black.pressed{transform:translateY(2.5px);
+  .black.pressed{transform:none; /* seen from above a pressed key keeps its length: only its front face drops out of sight */
     box-shadow:-.5px 0 .5px rgba(0,0,0,.2), 1px 0 0 rgba(0,0,0,.45), 2px 0 2px rgba(40,32,18,.26)}
-  .black:not([data-s]).pressed::before{background:linear-gradient(180deg,#0e0e0e 0%,#0e0e0e 34%,#111 45%,#151515 58%,#1b1b1b 67%,#222 72%,#252525 100%)}
+  /* a pressed black key sinks: its front face drops out of sight, the top and rims darken down to the end, and only a
+     thin lit edge curving near the end is left (coloured keys keep their colour and get the same edge) */
+  .black:not([data-s]).pressed{background:linear-gradient(90deg,#000 0,#000 .5px,#262626 .5px,#262626 1.5px,#121212 1.5px,#121212 calc(100% - 1.5px),#2a2a2a calc(100% - 1.5px),#2a2a2a calc(100% - .5px),#000 calc(100% - .5px))}
+  .black:not([data-s]).pressed::before{background:linear-gradient(180deg,#121212 0%,#111 50%,#0d0d0d 85%,#0a0a0a 100%)}
+  .black.pressed::after{left:2px; right:2px; bottom:calc(var(--u) * 3); height:calc(var(--u) * 6); background:none; border-radius:0 0 40% 40% / 0 0 100% 100%;
+    border-top:none; border-bottom:1px solid rgba(159,159,159,.45)}
+  .black[data-s].pressed::after{border-bottom-color:rgba(255,255,255,.4)}
   .white[data-s=active]{border-color:#cca02d; background:linear-gradient(180deg,#fff8e2 0%,#fde492 35%,#f4c450 78%,#df9f20 100%);
     box-shadow:inset 1px 0 0 rgba(255,255,255,.9), inset -1px 0 0 rgba(160,110,15,.25), inset 0 -1px 1px rgba(255,255,255,.9), inset 0 -6px 8px -2px rgba(180,120,20,.4), 0 2px 4px rgba(0,0,0,.18), 0 1px 1px rgba(0,0,0,.1)}
   .white[data-s=active] .lbl{color:#523502; font-weight:800; text-shadow:0 1px 0 rgba(255,255,255,.6)}
