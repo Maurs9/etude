@@ -3081,6 +3081,31 @@ test('the computer-keyboard piano follows physical key positions, whatever the l
   expect(r).toEqual({ qwertzZ: [68], released: [], octave: 48, azertyQ: [48], azertyA: [], typingInField: [], restored: 60 });
 });
 
+test.describe('piano keys on touch screens', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('play without the browser tap highlight covering adjacent keys', async ({ app, context }) => {
+    const page = await app.open({ dock: true });
+    const touch = await context.newCDPSession(page);
+    const keys = page.locator('#keys .key');
+
+    for (const midi of [57, 58]) {
+      const key = keys.and(page.locator(`[data-midi="${midi}"]`));
+      await expect(key).toBeVisible();
+      await expect(key).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)');
+      const box = await key.boundingBox();
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height * 0.75 }],
+      });
+      await expect(key).toHaveClass(/\bpressed\b/);
+      await expect(page.locator('#keys .key.pressed')).toHaveCount(1);
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await expect(page.locator('#keys .key.pressed')).toHaveCount(0);
+    }
+  });
+});
+
 test('computer keyboard keys A and K always light up distinct keys and never collide into the same key', async ({ app }) => {
   const page = await app.open({ hash: 'explore' });
   const check = await page.evaluate(async () => {
