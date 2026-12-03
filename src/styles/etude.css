@@ -1094,8 +1094,9 @@
     #an-kb .tb-kb-label{display:inline}
     #sc-hl .tb-hl-label{display:inline}
   }
-  /* the floating Analysis button and the bottom sheet replace the side panel below 1000px */
-  .an-fab{position:fixed; right:max(14px, env(safe-area-inset-right, 0px)); bottom:calc(var(--dock-h) + var(--an-sb-h) + 12px); z-index:var(--z-nav); display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:0 16px 0 13px; border:1px solid var(--line2); border-radius:999px; background:var(--card); color:var(--ink); font:700 13.5px var(--sans); box-shadow:0 12px 28px -12px rgba(0,0,0,.5); cursor:pointer}
+  /* the floating Analysis button and the bottom sheet replace the side panel below 1000px.
+     It sits above the status bar and the 40px timeline (score-toolbar.css has the compact landscape sizes) */
+  .an-fab{position:fixed; right:max(14px, env(safe-area-inset-right, 0px)); bottom:calc(var(--dock-h) + var(--an-sb-h) + 40px + 10px); z-index:var(--z-nav); display:inline-flex; align-items:center; gap:7px; min-height:42px; padding:0 16px 0 13px; border:1px solid var(--line2); border-radius:999px; background:var(--card); color:var(--ink); font:700 13.5px var(--sans); box-shadow:0 12px 28px -12px rgba(0,0,0,.5); cursor:pointer}
   .an-fab svg{width:16px; height:16px; flex:none; color:var(--accent)}
   .an-fab:hover{border-color:var(--accent); color:var(--accent)}
   @media (min-width:1000px){ .an-fab{display:none!important} }

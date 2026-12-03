@@ -559,6 +559,22 @@ test('on a phone the Analysis button stays in player and never overlaps catalog 
   await expect(fab).toBeVisible();
 });
 
+// The button floats over the score, never over the timeline under it, whose right end is where the piece ends.
+for (const [width, height] of [[360, 740], [800, 1180], [740, 360]]) {
+  test(`the Analysis button leaves the timeline free at ${width}x${height}`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height });
+    await app.open({ hash: 'analysis' });
+    await openPiece(page, 'twinkle');
+    await expect.poll(() => page.evaluate(() => {
+      // The player in place: its status bar resting on the dock.
+      const rect = id => document.getElementById(id).getBoundingClientRect();
+      window.scrollBy(0, rect('an-status').bottom - document.querySelector('.dock').getBoundingClientRect().top);
+      const fab = rect('an-fab'), line = rect('an-tl');
+      return { shown: fab.height > 0 && line.height > 0, over: Math.max(0, Math.round(Math.min(fab.bottom, line.bottom) - Math.max(fab.top, line.top))) };
+    })).toEqual({ shown: true, over: 0 });
+  });
+}
+
 const xmlScore = (title) => `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>${title}</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${Array.from({ length: 2 }, (_, bar) => `<measure number="${bar + 1}">${bar ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}${Array.from({ length: 4 }, () => '<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>').join('')}</measure>`).join('')}</part></score-partwise>`;
 const libraryRow = (page, title) => page.locator('#library-items > li').filter({ has: page.locator('h3', { hasText: title }) });
 async function openLibrary(page) {
