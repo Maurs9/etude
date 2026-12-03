@@ -24,6 +24,26 @@ test('Practice > Progressions: arrow keys, Home and End move between Exercise an
   await expect(drill).toHaveAttribute('aria-selected', 'true');
 });
 
+for (const [hash, start] of [['today', '#startBtn'], ['practice', '#pr-start']]) {
+  test(`${hash}: starting a drill and Next keep the keyboard on the question`, async ({ app }) => {
+    const page = await app.open({ hash });
+    await page.locator(start).focus();
+    await page.keyboard.press('Enter');
+    const prompt = page.locator('#q-prompt');
+    await expect(page.locator('#session')).toBeVisible();
+    await expect(prompt).toBeFocused();
+    await page.locator('#q-reveal').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#q-next')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#q-next')).toBeHidden();
+    await expect(prompt).toBeFocused();
+    // The next Tab goes on inside the drill instead of starting over at the keys.
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.getElementById('session').contains(document.activeElement))).toBe(true);
+  });
+}
+
 test('the tab title names the screen in the interface language', async ({ app }) => {
   const page = await app.open({ hash: 'learn' });
   await expect(page).toHaveTitle(`${STRINGS.en.nav_learn} — Étude`);
