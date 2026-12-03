@@ -1,0 +1,30 @@
+/* ---------- Touch sizes and the system's accessibility preferences (loaded last) ---------- */
+
+/* Touch: the header, Settings, help and score menu controls are at least 44px, like the rest of the app. */
+@media (pointer:coarse){
+  header .midi-chip{min-width:44px; min-height:44px; justify-content:center}
+  header .iconbtn,#drawer .iconbtn{min-width:44px; min-height:44px}
+  #drawer .btn.sm,#drawer select,#drawer input[type=range],#helpClose{min-height:44px}
+  #drawer .seg button{min-width:44px; min-height:44px}
+  #an-disp-pop button,#an-tools-pop button{min-width:44px; min-height:44px}
+  #an-tools-pop select,#an-tools-pop label.chk{min-height:44px}
+  /* The taller menus end above the keyboard and scroll. */
+  #an-disp-pop,#an-tools-pop{max-height:max(150px,calc(100dvh - var(--hdr-h,0px) - var(--dock-h,0px) - 72px)); overflow-y:auto; overscroll-behavior:contain}
+  #an-disp-pop > *,#an-tools-pop > *{flex-shrink:0}
+}
+/* The floating Analysis button sat on top of an open menu. */
+body:has(#an-disp-pop:not([hidden]),#an-tools-pop:not([hidden])) #an-fab{visibility:hidden}
+
+/* More contrast: rules, boundaries and secondary text take the stronger ink. */
+@media (prefers-contrast:more){
+  :root,:root[data-theme]{--ctl-line:var(--ink2); --line:var(--ctl-line); --line2:var(--ctl-line); --muted:var(--ink2); --faint:var(--ink2); --switch-off:var(--muted)}
+}
+
+/* Forced colours (Windows contrast themes) drop backgrounds. A keyboard, a switch and the practice charts are told apart
+   by their own colours, so those keep them; a chosen option is drawn in the system's selection colours. */
+@media (forced-colors:active){
+  .dock,.bottomnav{background:Canvas}
+  #keys,.switch .track,.heatmap,.hm-key,.grid-items{forced-color-adjust:none}
+  button[aria-pressed="true"],[role="tab"][aria-selected="true"],button[aria-current="page"],a[aria-current="page"]{forced-color-adjust:none; background:Highlight !important; border-color:Highlight !important; color:HighlightText !important}
+  button[aria-pressed="true"] *,[role="tab"][aria-selected="true"] *,[aria-current="page"] *{color:HighlightText !important}
+}
