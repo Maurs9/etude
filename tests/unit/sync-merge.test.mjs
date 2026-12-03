@@ -99,6 +99,17 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
     expect(syncSrs(SYNC_NONE, { reps: 4, last: 101 }, { reps: 4, last: 105 })).toEqual({ reps: 4, last: 105 });
   });
 
+  it('keeps the new-card count of today when the other copy introduced the same card on an earlier day', () => {
+    const card = (last) => ({ box: 1, ease: 2.35, due: last + 1, reps: 1, lapses: 0, last });
+    const base = { todayDay: 20500, todayCount: 0, newToday: 0, srs: {} };
+    // The stale copy introduced the card yesterday; the current one introduced it today.
+    const stale = { todayDay: 20500, todayCount: 1, newToday: 1, srs: { 'iv:7': card(20500) } };
+    const current = { todayDay: 20501, todayCount: 1, newToday: 1, srs: { 'iv:7': card(20501) } };
+    expect(syncNewCollisions(base, stale, current, () => 20501)).toEqual([]);
+    syncData(base, stale, current, () => 20501);
+    expect(stale.newToday).toBe(1);
+  });
+
   it('merges daily counters, deduplicates repeated new-card introductions, and protects prototype keys', () => {
     const base = {
       todayDay: 20500,
