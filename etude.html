@@ -678,8 +678,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
             <label class="field"><span data-i18n="si_level">Level</span> <select id="si-level"></select></label>
             <label class="field"><span data-i18n="si_range">Voice</span> <select id="si-range"><option value="soprano" data-i18n="si_r_soprano">Soprano / Alto</option><option value="tenor" data-i18n="si_r_tenor">Tenor</option><option value="bass" data-i18n="si_r_bass">Baritone / Bass</option></select></label>
             <label class="field"><span data-i18n="si_clef">Clef</span> <select id="si-clef"><option value="treble" data-i18n="si_treble">Treble</option><option value="bass" data-i18n="si_bass">Bass</option></select></label>
-            <label class="field"><span data-i18n="si_lbl_mode">Labels</span> <select id="si-lbl-mode"><option value="solfege" data-i18n="si_lbl_solf">Solfège</option><option value="degree" data-i18n="si_lbl_deg">Degrees (1–7)</option><option value="note" data-i18n="si_lbl_note">Note names</option></select></label>
-            <label class="switch-inline"><input type="checkbox" id="si-solf" checked> <span data-i18n="si_solfege">Show labels</span></label>
+            <span class="field si-labels"><label class="switch-inline"><input type="checkbox" id="si-solf" checked> <span data-i18n="si_solfege">Show labels</span></label> <select id="si-lbl-mode" aria-label="Labels" data-i18n-aria="si_lbl_mode"><option value="solfege" data-i18n="si_lbl_solf">Solfège</option><option value="degree" data-i18n="si_lbl_deg">Degrees (1–7)</option><option value="note" data-i18n="si_lbl_note">Note names</option></select></span>
           </div>
           <div class="ss-wrap" id="si-staff" role="img" aria-label="Music staff" data-i18n-aria="aria_staff"></div>
           <div id="si-verdict" class="verdict neutral" style="margin-top:6px" role="status" aria-live="polite"></div>

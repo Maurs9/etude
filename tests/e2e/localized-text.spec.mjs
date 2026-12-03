@@ -46,6 +46,15 @@ test.describe('localized text', () => {
     expect(STRINGS.en.si_solfege).not.toBe(STRINGS.en.si_lbl_solf);
   });
 
+  test('the longer checkbox label does not break the sight-singing settings on a laptop', async ({ app }) => {
+    const page = await app.open();
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await app.open({ hash: 'sing' });
+    const row = page.locator('#vo-sing .vo-sing-panel > .row').first();
+    await expect.poll(async () => (await row.boundingBox()).height).toBeLessThan(60);
+    await expect(page.getByRole('combobox', { name: STRINGS.en.si_lbl_mode })).toHaveId('si-lbl-mode');
+  });
+
   test('a session summary follows a change of language', async ({ app }) => {
     const page = await app.open();
     await page.evaluate(() => { window.__etude.ensureFeature?.('practice'); });
