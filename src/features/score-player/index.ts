@@ -6190,7 +6190,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       FALL.resume = SCORE.loop ? null : { sel: SCORE.sel };
       scoreHalt();
   } SCORE.resume = null; if (expanded) performanceSeek(pos); else { FALL.position = pos; performanceSeekScore(pos); } scoreIdle(); }
-  function fallSeekEnd() { const r = FALL.resume; FALL.resume = null; if (r)
+  // Released at the very end there is nothing left to play: scorePlay would take it for a replay and start over.
+  function fallSeekEnd() { const r = FALL.resume; FALL.resume = null; if (r && (r.sel || performanceRead().position < performancePlan().duration - .05))
       scorePlay(r.sel, FALL.position); }
   function fallHit(e: MouseEvent) { if (!(e.currentTarget instanceof Element))
       return undefined; const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return [...FALL.hits].reverse().find((h) => x >= h.x - 2 && x <= h.x + h.w + 2 && y >= h.y && y <= h.y + h.h); }
@@ -6379,7 +6380,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // Seek to a time (keeps playing if it was playing) and step bar by bar.
   function scoreSeekTo(x: number) {
       x = Math.max(0, Math.min(fallEnd(), x));
-      if (SCORE.playing && !SCORE.loop) {
+      // A whole run sent to the end stops there, like a stopped score: scorePlay would start it over.
+      if (SCORE.playing && !SCORE.loop && (SCORE.sel || x < fallEnd() - .05)) {
           scorePlay(SCORE.sel, x);
           return;
       }
