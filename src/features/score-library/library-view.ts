@@ -496,14 +496,23 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       if (restoreFocus) more.focus({ preventScroll: true });
       return;
     }
+    // The menu stays clear of the open difficulty guide; the bare column heading may be covered.
+    const guideOpen = !axesInfoPanel.hidden;
+    const ceiling = guideOpen ? top : headerHeight + margin;
     const below = Math.max(0, bottom - anchor.bottom - gap);
-    const above = Math.max(0, anchor.top - top - gap);
+    const above = Math.max(0, anchor.top - ceiling - gap);
     const fullHeight = secondary.scrollHeight + secondary.offsetHeight - secondary.clientHeight;
+    // When neither side holds it (short screens), it opens beside the button and may use all the height there is.
+    const beside = !guideOpen && fullHeight > below && fullHeight > above;
     const opensAbove = fullHeight > below && above > below;
-    secondary.style.maxHeight = `${Math.floor(opensAbove ? above : below)}px`;
+    secondary.style.maxHeight = `${Math.floor(beside ? Math.max(0, bottom - ceiling) : opensAbove ? above : below)}px`;
     const menu = secondary.getBoundingClientRect();
-    secondary.style.top = `${opensAbove ? anchor.top - gap - menu.height : anchor.bottom + gap}px`;
-    secondary.style.left = `${Math.max(margin, Math.min(anchor.right - menu.width, docRoot.clientWidth - menu.width - margin))}px`;
+    const menuTop = beside
+      ? Math.max(ceiling, Math.min(anchor.top, bottom - menu.height))
+      : opensAbove ? anchor.top - gap - menu.height : anchor.bottom + gap;
+    const menuRight = beside && anchor.left - gap - menu.width >= margin ? anchor.left - gap : anchor.right;
+    secondary.style.top = `${menuTop}px`;
+    secondary.style.left = `${Math.max(margin, Math.min(menuRight - menu.width, docRoot.clientWidth - menu.width - margin))}px`;
   }
 
   function createRow(id: string): Row {

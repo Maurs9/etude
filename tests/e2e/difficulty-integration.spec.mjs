@@ -271,6 +271,41 @@ test('the row menu stays clear of the sticky difficulty guide and remains usable
   await expect(menu).toBeHidden();
 });
 
+// A row just under the column heading, or on a short screen, has little room under it: the menu takes the room elsewhere.
+for (const [width, height] of [[1440, 900], [740, 360]]) {
+  test(`the row menu shows its actions at ${width}x${height} with the guide closed`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height });
+    await app.open({ hash: 'today' });
+    await page.evaluate(async () => {
+      const store = window.__etude.scoreLibraryStore;
+      for (let i = 0; i < 8; i++) {
+        const title = `Score ${i}`;
+        await store.librarySave(new File([title], `${title}.musicxml`), { title, composer: '' });
+      }
+      await window.__etude.show('analysis');
+    });
+    await openLib(page);
+    const rows = page.locator('#library-items > li');
+    await expect(rows).toHaveCount(8);
+    // The first row, with the list low enough on the page that little room is left under its button.
+    const more = rows.nth(0).locator('[data-library-action=more]');
+    await more.evaluate(button => scrollBy(0, button.getBoundingClientRect().bottom - (innerHeight - 130)));
+    await more.click();
+    const menu = rows.nth(0).locator('.score-library-secondary');
+    await expect(menu).toBeVisible();
+    const room = await menu.evaluate(node => {
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hdr-h')) || 0;
+      const dock = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dock-h')) || 0;
+      const r = node.getBoundingClientRect();
+      return { shown: r.height, full: node.scrollHeight, available: innerHeight - header - dock - 16, top: r.top - header, bottom: innerHeight - dock - r.bottom };
+    });
+    // All of it, or all the height between the header and the keys (borders aside).
+    expect(room.shown).toBeGreaterThanOrEqual(Math.min(room.full, room.available) - 1);
+    expect(room.top).toBeGreaterThanOrEqual(0);
+    expect(room.bottom).toBeGreaterThanOrEqual(0);
+  });
+}
+
 test('Difficulty orders older and newly opened scores by their automatic star ratings', async ({ app, page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await app.open({ hash: 'today' });
