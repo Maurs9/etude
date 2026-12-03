@@ -467,3 +467,23 @@ test('the second Sing hint sounds in the tenor singing octave', async ({ app }) 
   // A tenor sings an octave below the treble staff, as the tonic and Play it for me already do.
   expect(result.played).toEqual([result.target - 12]);
 });
+
+for (const dock of [false, true]) {
+  test(`on a phone Listen & sing stays above the keys, dock ${dock ? 'open' : 'closed'}`, async ({ app, page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await app.open({ hash: 'sing', dock });
+    // Whether the middle of a control is hidden behind something else.
+    const covered = id => page.evaluate(control => {
+      const node = document.getElementById(control), r = node.getBoundingClientRect();
+      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !top || !node.contains(top);
+    }, id);
+    await expect(page.locator('#si-go')).toBeVisible();
+    expect(await covered('si-go')).toBe(false);
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+    expect(await covered('si-go')).toBe(false);
+    // The rest of the controls can be scrolled clear of it.
+    await page.locator('#si-new').evaluate(node => node.scrollIntoView({ block: 'end' }));
+    expect(await covered('si-new')).toBe(false);
+  });
+}
