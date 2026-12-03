@@ -1592,6 +1592,9 @@
     .prompt{font-size:22px; margin:6px 0}
     .tool, .plan-item, .focus{scroll-margin-top:calc(var(--hdr-h, 46px) + 10px)}
     details.osmd-lic, footer{display:none}
+    /* Learn's chapter picker and glossary button are how you move between chapters: keep them above the dock */
+    #view-learn .lede{display:none}
+    #view-learn .section-head h1{font-size:30px; margin:0}
   }
   /* ---------- foldables: dual-screen / tabletop posture ---------- */
   @media (orientation: landscape) and (max-height: 560px) and (min-width: 700px){
