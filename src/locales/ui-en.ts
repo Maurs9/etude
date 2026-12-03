@@ -782,7 +782,7 @@ const payload: UIPayload = {
       "piano_info": "Stereo piano recordings included in this file. Works offline.",
       "piano_loading": "Loading piano…",
       "piano_ready": "Examples: real grand piano · stereo recordings",
-      "piano_error": "Piano recordings could not be loaded. Reload the page to retry.",
+      "piano_error": "Piano recordings could not be loaded. Play a note to try again.",
       "piano_adapted": "Recordings embedded; pitch, dynamics and release adapted during playback.",
       "audio_locked": "Sound is off: the browser keeps audio locked until you click or press a key on this page. Notes from a MIDI or Bluetooth keyboard do not unlock it.",
       "audio_unlock": "Turn sound on",

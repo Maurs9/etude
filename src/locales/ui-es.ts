@@ -2021,7 +2021,7 @@ const payload: UIPayload = {
       "piano_info": "Grabaciones estéreo de piano incluidas en este archivo. Funciona sin conexión.",
       "piano_loading": "Cargando piano…",
       "piano_ready": "Ejemplos: piano de cola real · grabaciones estéreo",
-      "piano_error": "No se pudieron cargar las grabaciones del piano. Recarga la página para intentarlo de nuevo.",
+      "piano_error": "No se pudieron cargar las grabaciones del piano. Toca una nota para intentarlo de nuevo.",
       "piano_adapted": "Grabaciones integradas; afinación, dinámica y liberación adaptadas durante la reproducción.",
       "audio_locked": "El sonido está desactivado: el navegador bloquea el audio hasta que hagas clic o pulses una tecla en esta página. Las notas de un teclado MIDI o Bluetooth no lo desbloquean.",
       "audio_unlock": "Activar sonido",

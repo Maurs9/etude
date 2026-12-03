@@ -1838,7 +1838,7 @@ const payload: UIPayload = {
       "piano_info": "Stereo-Klavieraufnahmen in dieser Datei enthalten. Funktioniert offline.",
       "piano_loading": "Klavier wird geladen…",
       "piano_ready": "Beispiele: echter Konzertflügel · Stereo-Aufnahmen",
-      "piano_error": "Klavieraufnahmen konnten nicht geladen werden. Seite neu laden, um es erneut zu versuchen.",
+      "piano_error": "Klavieraufnahmen konnten nicht geladen werden. Spiele eine Note, um es erneut zu versuchen.",
       "piano_adapted": "Aufnahmen eingebettet; Tonhöhe, Dynamik und Ausklang werden bei der Wiedergabe angepasst.",
       "audio_locked": "Der Ton ist aus: Der Browser sperrt Audio, bis du auf diese Seite klickst oder eine Taste drückst. Töne von einem MIDI- oder Bluetooth-Keyboard heben die Sperre nicht auf.",
       "sync_replaced": "Der Fortschritt wurde in einem anderen Tab zurückgesetzt oder wiederhergestellt, daher übernimmt dieser Tab jetzt diesen Stand. Alles, was du hier gerade tust, läuft weiter.",

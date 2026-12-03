@@ -18,6 +18,19 @@ const fakeMic = (page, cents) => page.addInitScript(cents => {
 }, cents);
 const micLive = page => page.evaluate(() => window.__micStreams.some(s => s.getTracks().some(t => t.readyState === 'live')));
 
+// A phrase counts a note as sung only as close as note by note asks for it.
+for (const { cents, verdict } of [{ cents: 30, verdict: 'good' }, { cents: 47, verdict: 'bad' }]) {
+  test(`phrase mode grades a first note sung ${cents} cents sharp as ${verdict}`, async ({ app, page }) => {
+    await fakeMic(page, cents);
+    await app.open({ hash: 'sing' });
+    await page.locator('#si-mode button[data-v="phrase"]').click();
+    await page.locator('#si-bpm').fill('120');
+    await page.locator('#si-go').click();
+    await expect.poll(() => page.evaluate(() => !window.__etude.sing.active && window.__etude.sing.results.length > 0), { timeout: 30000 }).toBe(true);
+    expect(await page.evaluate(() => window.__etude.sing.results[0])).toBe(verdict);
+  });
+}
+
 test.describe('Voice screen', () => {
   test('the switch is a tab list that shows one activity at a time, by click and by keyboard', async ({ app }) => {
     const page = await app.open({ hash: 'sing' });

@@ -2021,7 +2021,7 @@ const payload: UIPayload = {
       "piano_info": "Enregistrements stéréo de piano intégrés à ce fichier. Fonctionne hors ligne.",
       "piano_loading": "Chargement du piano…",
       "piano_ready": "Exemples : vrai piano à queue · enregistrements stéréo",
-      "piano_error": "Impossible de charger les enregistrements de piano. Rechargez la page pour réessayer.",
+      "piano_error": "Impossible de charger les enregistrements de piano. Jouez une note pour réessayer.",
       "piano_adapted": "Enregistrements intégrés ; hauteur, dynamique et relâchement adaptés lors de la lecture.",
       "audio_locked": "Le son est désactivé : le navigateur bloque l’audio jusqu’à ce que vous cliquiez ou appuyiez sur une touche de cette page. Les notes d’un clavier MIDI ou Bluetooth ne le débloquent pas.",
       "audio_unlock": "Activer le son",

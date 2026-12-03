@@ -1693,7 +1693,7 @@ const payload: UIPayload = {
       "piano_info": "Campioni stereo di pianoforte inclusi in questo file. Funziona offline.",
       "piano_loading": "Caricamento pianoforte in corso…",
       "piano_ready": "Campioni: gran coda da concerto · registrazioni stereo",
-      "piano_error": "Impossibile caricare i campioni del pianoforte. Ricarica la pagina per riprovare.",
+      "piano_error": "Impossibile caricare i campioni del pianoforte. Suona una nota per riprovare.",
       "piano_adapted": "Campioni incorporati; altezza, dinamica e rilascio adattati durante la riproduzione.",
       "audio_locked": "Audio disattivato: il browser blocca l'audio finché non fai clic su questa pagina o premi un tasto. L'input MIDI o Bluetooth non sblocca l'audio.",
       "audio_unlock": "Attiva audio",

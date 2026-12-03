@@ -706,3 +706,81 @@ describe('polyphony cap for notes scheduled ahead', () => {
     expect(engine.liveVoices.has(60)).toBe(true);
   });
 });
+
+describe('a scheduled note whose recording is still loading', () => {
+  function coldEngine({ buffers = [] } = {}) {
+    const engine = new AudioEngine({ pianoKeys: [60], pianoUrls: {}, warmRange: [60, 60] });
+    const context = { state: 'running', currentTime: 0, sampleRate: 48000, resume: vi.fn(async () => {}) };
+    const sources = [];
+    const param = () => ({ value: 0, setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() });
+    const node = () => ({ connect: vi.fn(target => target), disconnect: vi.fn() });
+    context.createBufferSource = () => {
+      const source = { ...node(), playbackRate: param(), detune: param(), start: vi.fn(), stop: vi.fn() };
+      sources.push(source);
+      return source;
+    };
+    context.createGain = () => ({ ...node(), gain: param() });
+    context.createBiquadFilter = () => ({ ...node(), frequency: param(), Q: param() });
+    engine.context = context;
+    engine.master = node();
+    engine.reverbWet = 0;
+    for (const key of buffers) engine.pianoBank.buffers.set(key, { duration: 3 });
+    const synths = [];
+    let arrive;
+    const hooks = {
+      decode: () => new Promise(resolve => { arrive = resolve; }),
+      fallbackVoice: (frequency, velocity, when, duration) => { synths.push({ when, duration }); return { stop: vi.fn(), setBend: vi.fn() }; },
+    };
+    const advance = async seconds => { context.currentTime += seconds; await vi.advanceTimersByTimeAsync(seconds * 1000); };
+    const play = (when, duration) => engine.sampledPianoVoice(261.63, 90, when, duration, {}, hooks);
+    return { sources, synths, advance, play, arrive: async buffer => { arrive(buffer); await vi.advanceTimersByTimeAsync(0); } };
+  }
+
+  it('plays the recording alone when it arrives before the note starts', async () => {
+    vi.useFakeTimers();
+    try {
+      const cold = coldEngine();
+      cold.play(1, 0.5);
+      await cold.arrive({ duration: 3 });
+      await cold.advance(2);
+      expect(cold.sources).toHaveLength(1);
+      expect(cold.synths).toEqual([]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('sounds on the synth for the time left, and ignores the recording that comes after', async () => {
+    vi.useFakeTimers();
+    try {
+      const cold = coldEngine();
+      cold.play(0.2, 0.6);
+      await cold.advance(0.35);
+      expect(cold.synths).toHaveLength(1);
+      expect(cold.synths[0].when).toBeCloseTo(0.35);
+      expect(cold.synths[0].duration).toBeCloseTo(0.45);
+      await cold.arrive({ duration: 3 });
+      expect(cold.sources).toHaveLength(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('uses a decoded recording within an octave before the synth', async () => {
+    vi.useFakeTimers();
+    try {
+      const cold = coldEngine({ buffers: [64] });
+      cold.play(0.1, 1);
+      await cold.advance(0.25);
+      expect(cold.sources).toHaveLength(1);
+      expect(cold.synths).toEqual([]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('stays silent once it has been stopped', async () => {
+    vi.useFakeTimers();
+    try {
+      const cold = coldEngine();
+      cold.play(0.1, 1).stop();
+      await cold.advance(1.5);
+      expect(cold.synths).toEqual([]);
+      expect(cold.sources).toHaveLength(0);
+    } finally { vi.useRealTimers(); }
+  });
+});
