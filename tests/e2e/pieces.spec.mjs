@@ -559,6 +559,24 @@ test('on a phone the Analysis button stays in player and never overlaps catalog 
   await expect(fab).toBeVisible();
 });
 
+// The status line under the score is longer than a phone in several languages: it wraps instead of widening the page.
+for (const [width, lang] of [[320, 'en'], [360, 'it'], [360, 'ro'], [390, 'pt-BR']]) {
+  test(`the status bar under a piece stays inside the page (${lang}, ${width}px)`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await app.open({ hash: 'analysis', lang });
+    await openPiece(page, 'twinkle');
+    await expect(page.locator('#st-key')).not.toBeEmpty();
+    await expect.poll(() => page.evaluate(async () => {
+      await document.fonts.ready;
+      const right = document.getElementById('an-status').getBoundingClientRect().right;
+      return {
+        past: [...document.querySelectorAll('#st-pos > span')].filter(n => n.getClientRects().length && n.getBoundingClientRect().right > right).map(n => n.id),
+        sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    })).toEqual({ past: [], sideways: 0 });
+  });
+}
+
 // The button floats over the score, never over the timeline under it, whose right end is where the piece ends.
 for (const [width, height] of [[360, 740], [800, 1180], [740, 360]]) {
   test(`the Analysis button leaves the timeline free at ${width}x${height}`, async ({ app, page }) => {
