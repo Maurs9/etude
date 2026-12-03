@@ -36,7 +36,7 @@ Run commands from the repository root.
 | Run E2E with bundled browser | `PW_CHANNEL='' npm test` |
 | Regenerate locale modules | `node scripts/split-locales.mjs` |
 | Verify generated locale modules | `node scripts/split-locales.mjs --check` |
-| Regenerate book fingerprints after a level-generator change | `node scripts/generate-book-prints.mjs` |
+| Regenerate book fingerprints and salts after a level-generator change | `node scripts/generate-book-prints.mjs` |
 | Check dependency versions | `npm run deps:check` |
 | Verify OSMD contract and check updates | `npm run osmd:check` |
 | Measure production performance | `PW_CHANNEL='' npm run perf:baseline` |
