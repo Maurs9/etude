@@ -315,8 +315,13 @@ test.describe('data safety', () => {
     expect(review.due).toBe(review.last + 4);
   });
 
-  test('Settings shows storage protection and when the last export happened', async ({ app, page }) => {
-    await app.open({ saved });
+  test('Settings records a complete backup separately from a progress export', async ({ app, page }) => {
+    await app.open({ saved, hash: 'progress' });
+    const progressDownload = page.waitForEvent('download');
+    await page.locator('#prog-export').click();
+    const progress = JSON.parse(await readFile(await (await progressDownload).path(), 'utf8'));
+    expect(progress.data.totalReviews).toBe(7);
+    expect(progress).not.toHaveProperty('library');
     await page.locator('#settingsBtn').click();
     await expect(page.locator('#set-storage-status')).toHaveText(/Protected|Not protected|can't protect/);
     await expect(page.locator('#set-backup-age')).toHaveText('Not exported yet.');

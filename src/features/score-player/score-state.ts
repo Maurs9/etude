@@ -79,7 +79,7 @@ export interface ScoreState {
     tempos: { beat: number; bpm: number; }[]; tempoList: { beat: number; bpm: number; }[]; tempoTimes?: number[]; tempoTimesFor?: readonly { beat: number; bpm: number; }[] | null;
     tempoFromFile: boolean; tempoMarks: ScoreTempoMark[]; measures: ScoreMeasure[]; midiGrid: number; lit: Set<number>;
     heads: Map<number, SVGElement[]>; headSpell?: WeakMap<SVGElement, { letter: number; alter: number }>; followRaf: number; zoom: number; look: 'paper' | 'night'; layout: notationApi.ScoreLayoutMode; stale: boolean; layoutWidth: number;
-    geo: ScoreGeometry | null; mrange: { anchor: number; a: number; b: number; sig: string; } | null; resume: { sel: boolean; run?: PracticeCarry | null; } | null; paused: boolean; cursorEl: HTMLDivElement | null;
+    geo: ScoreGeometry | null; mrange: { anchor: number; a: number; b: number; sig: string; } | null; resume: { sel: boolean; run: PracticeCarry | null; loop: 'ab' | 'selection' | null; } | null; paused: boolean; cursorEl: HTMLDivElement | null;
     followSys: number; followCheckedAt: number; panAt: number; hl: boolean; run?: PracticeRun | null; syms?: ScoreSym[]; fixedWidth?: boolean; fit?: { key: string; step: number; on: boolean; } | null;
     renderedLayout?: notationApi.ScoreLayoutMode; renderedLook?: ScoreState['look']; renderedZoom?: number; xLineSignature?: string;
     renderedViewport?: { width: number; height: number; stage: string | undefined };

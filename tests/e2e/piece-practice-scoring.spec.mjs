@@ -190,4 +190,9 @@ test('See mistakes lists measure-grouped errors, jumps to the measure with symbo
   // Bar 2 (index 1) passage with +-1 context -> Bars 1..3 (indices 0..2)
   expect(ab[0]).toBeCloseTo(ab[2], 3);
   expect(ab[1]).toBeCloseTo(ab[3], 3);
+  const loop = page.locator('#an-loop');
+  await expect(loop).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(loop).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => window.__etude.SCORE.loop.ab)).toBe(true);
 });

@@ -434,7 +434,6 @@ export function createShellControls(deps: ShellControlsDeps) {
       const exportBackup = (blob: Blob) => {
           const d = new Date(), p2 = (n: number) => String(n).padStart(2, '0');
           downloadBlob('etude-backup-' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '.json', blob);
-          deps.storeExported();
       };
       let exportingBackup = false;
       byId('exportBtn').addEventListener('click', async () => {
@@ -452,6 +451,7 @@ export function createShellControls(deps: ShellControlsDeps) {
                   if (!await appConfirm(deps.t('backup_progress_only'))) return;
               }
               exportBackup(createBackupFile(deps.backupJson(), library?.count ? library.blob : undefined));
+              if (library && !library.skipped) deps.storeExported();
               if (library?.skipped)
                   await appAlert(libraryText(deps.lang, 'lib_export_skipped', { count: library.skipped }));
           } catch {

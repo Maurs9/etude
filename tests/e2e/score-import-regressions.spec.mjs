@@ -32,6 +32,58 @@ async function openScore(page, name, bytes) {
   await expect(page.locator('#score-play')).toBeEnabled();
 }
 
+test('compact score controls keep their localized accessible names', async ({ app, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await app.open({ hash: 'analysis', lang: 'ro' });
+  await openScore(page, 'toolbar.musicxml', xmlScore(2));
+  for (const [id, name] of [
+    ['an-prac-btn', 'Exersează'], ['an-disp-btn', 'Afișare'], ['an-tools-btn', 'Instrumente de studiu'],
+  ]) {
+    const button = page.locator('#' + id);
+    await expect(button).toBeVisible();
+    await expect(button).toHaveAccessibleName(name);
+  }
+});
+
+test('pausing and resuming an A–B loop keeps its bounds and current position', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await openScore(page, 'pause-loop.musicxml', xmlScore(4));
+  await page.keyboard.press('[');
+  await page.keyboard.press(']');
+  await page.keyboard.press('l');
+  const loop = page.locator('#an-loop');
+  const play = page.locator('#score-play');
+  await expect(page.locator('#score-state')).toHaveText('Looping A–B');
+  const bounds = await page.evaluate(() => {
+    const api = window.__etude;
+    const { a, b } = api.SCORE.loop;
+    const segment = api.SCORE.run.segs[0];
+    Object.defineProperty(api.actx, 'currentTime', { configurable: true, value: segment.a0 + .5 / segment.f });
+    return { a, b };
+  });
+  try {
+    await play.click();
+    await expect(page.locator('#score-state')).toHaveText('Paused');
+    await expect(loop).toHaveAttribute('aria-pressed', 'true');
+    const pausedAt = await page.evaluate(() => window.__etude.FALL.position);
+    expect(pausedAt).toBeCloseTo(bounds.a + .5);
+
+    await play.click();
+    await expect(page.locator('#score-state')).toHaveText('Looping A–B');
+    const resumed = await page.evaluate(() => {
+      const { SCORE } = window.__etude;
+      return { a: SCORE.loop.a, b: SCORE.loop.b, from: SCORE.run.segs[0].t0 };
+    });
+    expect(resumed).toEqual({ ...bounds, from: pausedAt });
+
+    await play.click();
+    await page.keyboard.press('l');
+    await expect(loop).toHaveAttribute('aria-pressed', 'false');
+  } finally {
+    await page.evaluate(() => Reflect.deleteProperty(window.__etude.actx, 'currentTime'));
+  }
+});
+
 test('MusicXML playback uses printed beat units and offsets, with explicit sound tempo taking precedence', async ({ app }) => {
   const page = await app.open({ hash: 'analysis' });
   const dotted = mark('eighth', 120, '<beat-unit-dot/>').replace('</direction>', '<offset>1</offset></direction>');

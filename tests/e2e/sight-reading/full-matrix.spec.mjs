@@ -71,6 +71,16 @@ function attempt(overrides = {}) {
 }
 
 test.describe('Sight-Reading iteration 5 browser matrices', () => {
+  test('reselecting Assessment leaves the initial first-sight preview active', async ({ app }) => {
+    const page = await openAssessGenerator(app);
+    await page.clock.install();
+    await page.locator('#rd-go').click();
+    await expect(page.locator('#rd-srt-preview')).toBeVisible();
+    await page.locator('#rd-mode button[data-v="assess"]').click();
+    await expect(page.locator('#rd-srt-preview')).toBeVisible();
+    expect(await page.evaluate(() => window.__etude.SR.srtState.name)).toBe('preview');
+  });
+
   test('records keyboard, pointer, MIDI and BLE input without duplicate or focus-finalized attacks', async ({ app }) => {
     const page = await startPracticeAssess(app);
     await page.keyboard.down('a');

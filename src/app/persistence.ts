@@ -311,7 +311,8 @@ export function createPersistence(deps: PersistenceDeps) {
    // for sliders — avoid a localStorage write per pixel
   // Data safety: storage the browser keeps, a visible save failure, rolling copies, and records this build must not overwrite.
   const STORE = { blocked: '' as '' | 'too-new' | 'quarantine' | 'upgrade', failed: false, unreadable: false, persist: 'unsupported' as safety.PersistState, usage: null as { usage: number; quota: number } | null, snaps: [] as safety.SnapshotInfo[], snapDay: -1, snapPending: false };
-  const STORE_LAST_EXPORT = 'etude-last-export', STORE_SNAPSHOTS_CHANGED = 'etude-snapshots-changed', STORE_UNREADABLE = KEY + '-unreadable', STORE_EXPORT_DUE_MS = 14 * 864e5;
+  // The old timestamp could be set by progress-only exports.
+  const STORE_LAST_EXPORT = 'etude-last-complete-export', STORE_SNAPSHOTS_CHANGED = 'etude-snapshots-changed', STORE_UNREADABLE = KEY + '-unreadable', STORE_EXPORT_DUE_MS = 14 * 864e5;
   /** The Export file: the saved record plus the sight-reading ledger. Uses memory when the last save failed. */
   function backupJson(): string {
       let current: storage.ReadPttResult | null = null;
@@ -765,10 +766,13 @@ export function createPersistence(deps: PersistenceDeps) {
                   deps.data.srs[id] = { box, ease: 2.3, reps: seen, lapses: misses, due: deps.todayN() + (box >= 3 ? 4 : 1), last: deps.todayN() };
               } }); });
           }
-          if (navigator.language && /^ro/i.test(navigator.language)) {
-              deps.lang = 'ro'; // first-time Romanian browser → Romanian UI + Do-Re-Mi default
-              if (!v2Notation)
-                  deps.notation = 'solfege'; // a notation chosen in the old v2 settings wins
+          for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+              const primary = tag?.toLowerCase().split('-')[0];
+              const language = primary === 'pt' ? 'pt-BR' : primary;
+              if (!syncIsLang(language)) continue;
+              deps.lang = language;
+              if (language === 'ro' && !v2Notation) deps.notation = 'solfege';
+              break;
           }
           syncInitial();
       }
