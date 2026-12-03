@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { audioPresentationTime, AudioEngine, fetchPianoAudio, nearestPianoKey, PianoBank } from '../../src/domain/audio.ts';
+import { ACCOMP_PROGS } from '../../src/domain/repertoire-data.ts';
+import { buildAccompEvents } from '../../src/features/practice/accompaniment.ts';
 
 describe('audio presentation clock', () => {
   it('projects the output timestamp onto the current display frame and bounds it by render time', () => {
@@ -656,4 +658,51 @@ it('stops counting a held sampled voice once its recording has finished', () => 
   expect(engine.availableSampledVoices(10)).toBe(engine.maxSampledVoices - 47);
   sources.forEach(source => source.onended());
   expect(engine.availableSampledVoices(10)).toBe(engine.maxSampledVoices);
+});
+
+describe('polyphony cap for notes scheduled ahead', () => {
+  function pianoEngine() {
+    const engine = new AudioEngine({ pianoKeys: [], pianoUrls: {}, warmRange: [60, 60] });
+    const context = { state: 'running', currentTime: 0, resume: vi.fn(async () => {}) };
+    engine.context = context;
+    engine.master = {};
+    engine.tone = 'piano';
+    const voices = [];
+    engine.sampledPianoVoice = () => {
+      const voice = { stoppedAt: null, voiceKind: 'sampled', released: false, setBend: vi.fn() };
+      voice.stop = vi.fn(at => { voice.released = true; voice.stoppedAt = at ?? context.currentTime; });
+      voices.push(voice);
+      return voice;
+    };
+    return { engine, context, voices };
+  }
+
+  it('keeps every note of an accompaniment loop that is longer than the cap', () => {
+    const { engine, voices } = pianoEngine();
+    const blues = ACCOMP_PROGS.findIndex(progression => progression.name === '12-bar blues');
+    const { events } = buildAccompEvents(blues, 0, 'boomchick');
+    expect(events.length).toBeGreaterThan(engine.maxSampledVoices);
+    const beat = 60 / 90;
+    for (const event of events) engine.preview(event.midi, 0.1 + event.beat * beat, event.durB * beat * 0.95);
+    expect(voices.filter(voice => voice.stoppedAt !== null)).toEqual([]);
+  });
+
+  it('makes room among the notes still sounding when a new one starts, at that moment', () => {
+    const { engine, voices } = pianoEngine();
+    for (let i = 0; i < engine.maxSampledVoices; i += 1) engine.preview(40 + (i % 40), 10, 2);
+    engine.preview(72, 11, 1);
+    expect(voices.filter(voice => voice.stoppedAt !== null)).toEqual([voices[0]]);
+    expect(voices[0].stoppedAt).toBe(11);
+    // Stopping the demo before then silences the cut note at once.
+    engine.stopPreviews();
+    expect(voices[0].stoppedAt).toBe(0);
+  });
+
+  it('does not take a note scheduled for later when a key is pressed now', () => {
+    const { engine, voices } = pianoEngine();
+    for (let i = 0; i < engine.maxSampledVoices; i += 1) engine.preview(40 + (i % 40), 10 + i, 0.5);
+    engine.noteOn(60, 90);
+    expect(voices.filter(voice => voice.stoppedAt !== null)).toEqual([]);
+    expect(engine.liveVoices.has(60)).toBe(true);
+  });
 });

@@ -27,6 +27,7 @@ export function audioPresentationTime(context: OutputClock, frameTime: number): 
 export interface AudioVoice {
   stop(when?: number): void;
   setBend(): void;
+  previewStart?: number;
   previewEnd?: number;
   voiceKind?: 'sampled' | 'synth';
   oscs?: OscillatorNode[];
@@ -359,6 +360,8 @@ export class AudioEngine {
   readonly maxSampledVoices = 48;
   readonly maxSynthVoices = 20;
   previewVoices: AudioVoice[] = [];
+  /** Voices already told to stop when a later note starts; `stopPreviews` can still silence them sooner. */
+  private cutVoices: AudioVoice[] = [];
   tone: AudioTone = 'piano';
   localSynth = true;
   muted = false;
@@ -406,6 +409,7 @@ export class AudioEngine {
     if (this.context?.state === 'closed') {
       this.liveVoices.clear();
       this.previewVoices = [];
+      this.cutVoices = [];
       this.droneVoices.length = 0;
       this.noiseBuffer = null;
       this.reverbPreparing = null;
@@ -936,10 +940,11 @@ export class AudioEngine {
     return Math.max(0, this.maxSampledVoices - this.countVoices('sampled', now));
   }
 
-  private countVoices(kind: 'sampled' | 'synth', now: number): number {
+  private countVoices(kind: 'sampled' | 'synth', now: number, startedBy = Infinity): number {
     let count = 0;
     for (const voice of this.previewVoices) {
-      if (!voice.released && (voice.previewEnd ?? 0) > now && (voice.voiceKind ?? 'sampled') === kind) count++;
+      if (!voice.released && (voice.previewEnd ?? 0) > now && (voice.previewStart ?? 0) <= startedBy &&
+        (voice.voiceKind ?? 'sampled') === kind) count++;
     }
     for (const voice of this.liveVoices.values()) {
       if (!voice.released && (voice.voiceKind ?? 'sampled') === kind) count++;
@@ -947,17 +952,24 @@ export class AudioEngine {
     return count;
   }
 
-  private enforcePolyphonyCap(kind: 'sampled' | 'synth', now: number): void {
+  /** Makes room for a voice starting at `at`: only voices sounding then compete with it, not later scheduled ones. */
+  private enforcePolyphonyCap(kind: 'sampled' | 'synth', now: number, at = now): void {
     this.previewVoices = this.previewVoices.filter(
       voice => !voice.released && (voice.previewEnd ?? 0) > now,
     );
+    this.cutVoices = this.cutVoices.filter(voice => (voice.previewEnd ?? 0) > now);
     const limit = kind === 'synth' ? this.maxSynthVoices : this.maxSampledVoices;
     const isKind = (voice: AudioVoice): boolean => (voice.voiceKind ?? 'sampled') === kind;
-    while (this.countVoices(kind, now) >= limit) {
-      const previewIndex = this.previewVoices.findIndex(voice => !voice.released && isKind(voice));
+    while (this.countVoices(kind, at, at) >= limit) {
+      const previewIndex = this.previewVoices.findIndex(voice => !voice.released && isKind(voice) &&
+        (voice.previewEnd ?? 0) > at && (voice.previewStart ?? 0) <= at);
       if (previewIndex >= 0) {
         const [victim] = this.previewVoices.splice(previewIndex, 1);
-        victim.stop(now);
+        victim.stop(at);
+        if (at > now) {
+          victim.previewEnd = at;
+          this.cutVoices.push(victim);
+        }
         continue;
       }
       let stolen = false;
@@ -1005,16 +1017,19 @@ export class AudioEngine {
   preview(note: number, when?: number, duration = 0.8, velocity = 96, options: PianoVoiceOptions = {}): void {
     const context = this.ensureAudio();
     if (!context) return;
-    this.enforcePolyphonyCap('sampled', context.currentTime);
+    const startAt = Math.max(context.currentTime, when ?? context.currentTime);
+    this.enforcePolyphonyCap('sampled', context.currentTime, startAt);
     const voice = this.sampledPianoVoice(midiToFrequency(note), velocity, when, duration, options);
+    voice.previewStart = startAt;
     voice.previewEnd = (when ?? context.currentTime) + duration + (options.hold ? 0.8 : 0.45);
     this.previewVoices.push(voice);
   }
 
   stopPreviews(): void {
     const now = this.context?.currentTime ?? 0;
-    this.previewVoices.forEach(voice => voice.stop(now));
+    for (const voice of [...this.previewVoices, ...this.cutVoices]) voice.stop(now);
     this.previewVoices = [];
+    this.cutVoices = [];
   }
 
   setBendFromValue(value: number): void {
