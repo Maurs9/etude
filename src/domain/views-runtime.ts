@@ -52,6 +52,7 @@ import '../styles/score-fullscreen.css';
 import '../styles/layout.css';
 import { srtAcquireAttemptLease, srtCreateLedger, srtLedgerReadStatus, srtLedgerUpdate, srtReadLedger } from '../sight-reading/ledger.js';
 import '../styles/sight-rhythm.css';
+import '../styles/a11y.css';
 
 
 function runtimeErrorName(value: unknown): string {

@@ -4904,7 +4904,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const esc = xmlEsc, cur = AN.source && AN.source.kind === 'example' ? AN.source.id : '', busy = AN.loading;
       const focused = document.activeElement instanceof HTMLElement && list.contains(document.activeElement) ? document.activeElement.dataset.piece : undefined;
       const levels = [...new Set(PIECES.map((p) => p.level))].sort((a, b) => a - b);
-      list.innerHTML = levels.map((L) => `<div class="pc-level"><h3 class="pc-level-h" id="pc-lv-${L}">${esc(t('rd_level') + ' ' + L)}</h3><ul class="pc-items" aria-labelledby="pc-lv-${L}">${PIECES.filter((p) => p.level === L).map((p) => {
+      list.innerHTML = levels.map((L) => `<div class="pc-level"><h2 class="pc-level-h" id="pc-lv-${L}">${esc(t('rd_level') + ' ' + L)}</h2><ul class="pc-items" aria-labelledby="pc-lv-${L}">${PIECES.filter((p) => p.level === L).map((p) => {
           const rec = host.store.data().sheet[p.id], best = rec && rec.best ? rec.best : 0, learned = !!(rec && rec.learned);
           const status = learned || best ? `<span class="pc-s">${learned ? `<span class="pc-ok"><span aria-hidden="true">✓</span><span class="visually-hidden">${esc(t('rd_learned'))}</span></span>` : ''}${best ? `<span class="pc-best">${esc(t('rd_best', best))}</span>` : ''}</span>` : '';
           return `<li><button type="button" class="pc-item" data-piece="${p.id}" aria-current="${p.id === cur ? 'true' : 'false'}"${busy ? ' disabled' : ''}><span class="pc-t">${esc(srPieceTitle(p))}</span><span class="pc-m">${esc(anPieceMeta(p))}</span>${status}</button></li>`;
