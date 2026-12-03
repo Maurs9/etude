@@ -142,3 +142,21 @@ test('long lists are one Tab stop with arrow keys inside: Learn chapters, the ci
     expect(await page.evaluate((sel) => document.activeElement === [...document.querySelectorAll(sel)].find((el) => el.getClientRects().length), items), items).toBe(true);
   }
 });
+
+test('a 320px phone holds the German answer switch of an ear drill', async ({ app, page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await app.open({ hash: 'practice', lang: 'de' });
+  await page.locator('#pr-t-interval').click();
+  await page.locator('#pr-mode button[data-v="ear"]').click();
+  await page.locator('#pr-mobile-start').click();
+  await expect(page.locator('#q-ansmode')).toBeVisible();
+  const fit = await page.evaluate(() => {
+    const box = document.getElementById('q-ansmode').getBoundingClientRect();
+    return { left: box.left, right: box.right, width: document.documentElement.clientWidth, page: document.documentElement.scrollWidth,
+      clipped: [...document.querySelectorAll('#q-ansmode button')].filter(b => b.scrollWidth > b.clientWidth).map(b => b.textContent) };
+  });
+  expect(fit.left).toBeGreaterThanOrEqual(0);
+  expect(fit.right).toBeLessThanOrEqual(fit.width);
+  expect(fit.page).toBeLessThanOrEqual(fit.width);
+  expect(fit.clipped).toEqual([]);
+});

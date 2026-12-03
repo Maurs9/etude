@@ -1536,6 +1536,8 @@
   /* ---------- answering by ear on the keys ---------- */
   .q-ansmode{margin-top:12px}
   .q-ansmode button{padding:6px 12px; font-size:12.5px}
+  /* Narrow phones: long labels wrap inside the screen instead of widening the page. */
+  @media (max-width:680px){ .q-ansmode{max-width:100%} .q-ansmode button{min-width:0; white-space:normal; line-height:1.25} }
   .ek-hint{max-width:540px; margin:8px auto 0; font-size:13px; color:var(--muted)}
   .ek-hint:empty,.ek-prog:empty{display:none}
   .ek-prog{display:flex; gap:7px; justify-content:center; margin-top:12px}
