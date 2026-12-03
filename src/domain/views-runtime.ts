@@ -1411,6 +1411,7 @@ const todayShell: TodayShell = {
     catLabel,
     learnPlanItems,
     sesActive: () => !!practice?.sesActive(),
+    placementPending: () => !!practice?.placementPending(),
     startReview,
     earCheck: () => withPractice((p) => p.earCheck()),
 };
@@ -1546,7 +1547,7 @@ function teardownView(prev: string, next: string) {
     if (prev === 'read' && next !== 'read')
         read?.stopForNavigation();
     if (practice?.sesActive() && next !== practice.sesHome()) { /* leaving mid-session */
-        practice.endSession(false);
+        practice.leaveSession();
     }
 }
 function showImpl(

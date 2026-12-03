@@ -3912,6 +3912,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           tb.style.setProperty('--an-pin-w', Math.round(r.width) + 'px');
       }
       tb.classList.toggle('is-floating', pin);
+      anFitToolbarMenu();
   }
   function anPinToolbarLater() { if (!AN.pinRaf)
       AN.pinRaf = requestAnimationFrame(anPinToolbar); }
@@ -6432,6 +6433,19 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       i = Math.max(0, Math.min(ms.length - 1, i + d));
       scoreSeekTo(scoreSeconds(ms[i].start));
   }
+  function anFitToolbarMenu() {
+      const toolbar = byId('an-tbwrap');
+      const menu = queryHtml(toolbar, '.an-disp-pop:not([hidden]), .an-tools-pop:not([hidden]), .tb-prac.is-prac-open');
+      if (!menu) return;
+      const top = menu.getBoundingClientRect().top;
+      const viewport = window.visualViewport;
+      const bottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+      const dock = byId('dock').getBoundingClientRect();
+      const dockTop = dock.height ? Math.min(dock.top, bottom) : bottom;
+      // On very short screens, allow room for controls to scroll in front of the dock.
+      const room = Math.max(0, Math.min(bottom - top - 8, Math.max(dockTop - top - 8, 96)));
+      toolbar.style.setProperty('--an-menu-room', room + 'px');
+  }
   function anPracPopSet(open: boolean, focusBack = false) {
       const btn = byId('an-prac-btn'), prac = byId('tb-prac');
       if (open) {
@@ -6441,6 +6455,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       prac.classList.toggle('is-prac-open', open);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) {
+          anFitToolbarMenu();
           const first = queryHtml(prac, 'button,select,input');
           first?.focus({ preventScroll: true });
       } else if (focusBack) {
@@ -6463,6 +6478,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           const host = p.offsetParent || p.parentElement || p, hr = host.getBoundingClientRect(), br = b.getBoundingClientRect(), w = p.offsetWidth;
           p.style.left = Math.max(8, Math.min(hr.width - w - 8, br.left - hr.left + br.width / 2 - w / 2)) + 'px';
           p.style.right = 'auto';
+          anFitToolbarMenu();
       }
       if (open) {
           const f = queryHtml(p, 'input,select,button');

@@ -37,6 +37,16 @@
   @media (max-width:340px){
     #an-toolbar .tb-tempo .btn.tb-tempo-step{min-width:28px; padding-inline:0}
   }
+  @media (orientation: landscape) and (max-height: 560px) and (max-width: 1020px){
+    body:not([data-stage="pieces"], [data-score-focus="analysis"]) #an-tbwrap:has(.an-disp-pop:not([hidden]), .an-tools-pop:not([hidden]), .tb-prac.is-prac-open){
+      z-index:var(--z-menu)
+    }
+    body:not([data-stage="pieces"], [data-score-focus="analysis"]) #an-tbwrap :is(.an-disp-pop,.an-tools-pop,.tb-prac.is-prac-open){
+      max-height:var(--an-menu-room, 50dvh);
+      overflow-y:auto;
+      overscroll-behavior:contain
+    }
+  }
   @media (orientation: landscape) and (max-height: 560px){
     body[data-view="analysis"] #keys{height:clamp(60px, 18dvh, 76px)}
     .an-tb{padding:3px 6px; min-height:40px}

@@ -922,7 +922,7 @@
   .st-keys:hover{color:var(--ink); border-color:var(--line2)}
   /* status bar */
   .an-status{display:flex; flex-wrap:nowrap; align-items:center; gap:3px 14px; min-height:33px; padding:6px 14px; border-top:1px solid var(--line); border-radius:0 0 14px 14px; background:var(--paper2); color:var(--muted); font-size:12px; line-height:1.4; font-variant-numeric:tabular-nums}
-  .st-pos{display:inline-flex; flex:none; flex-wrap:wrap; align-items:center; gap:0 7px; color:var(--ink2)}
+  .st-pos{display:inline-flex; flex:none; flex-wrap:wrap; max-width:100%; align-items:center; gap:0 7px; color:var(--ink2)}
   .st-pos > span+span::before{content:"·"; margin-right:7px; color:var(--faint)}
   .st-state:empty,.st-sel:empty{display:none}
   .st-state{padding:1px 8px; border-radius:999px; background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent); font-weight:700}
