@@ -256,6 +256,14 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           if (toSummary) byId(wasPlacement ? 'placeBtn' : 'startBtn').focus();
       }
   }
+  // Starting a drill and Next hide the control that was used. The question then takes the focus, so keyboard and
+  // screen-reader users keep their place; a control that stays in view keeps it.
+  function sesKeepFocus() {
+      const a = document.activeElement;
+      if (a && a !== document.body && a.getClientRects().length)
+          return;
+      byId('q-prompt').focus({ preventScroll: true });
+  }
   function nextQuestion() {
       if ((!SES.targeted && SES.idx >= SES.queue.length) || (SES.contrast && SES.total >= SES.contrast.order.length)) {
           endSession(true);
@@ -275,6 +283,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           SES.targeted.techOctaves = undefined;
           techniquePresent(techniqueHost, SES.targeted.key, techKind, techOctaves);
           dockSync();
+          sesKeepFocus();
           return;
       }
       techniqueStop(techniqueHost);
@@ -297,6 +306,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       byId('q-answers').hidden = true;
       byId('q-answers').innerHTML = '';
       presentQuestion(q);
+      sesKeepFocus();
   }
   /* Scale and arpeggio drill (technique-drill.ts): a targeted topic, so no review, daily-goal or streak change. */
   const TECHNIQUE_ITEM: ScaleTrainerItem = { id: TECHNIQUE_TOPIC, cat: 'scale', label: '', short: '', intro: 0, name: 'Major (Ionian)' };

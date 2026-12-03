@@ -115,7 +115,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
         <div class="qcat" id="q-cat">Interval</div>
         <div class="qmode" id="q-mode">play it</div>
         <div class="seg q-ansmode" id="q-ansmode" role="group" aria-label="Answer with" data-i18n-aria="ek_aria" hidden><button type="button" data-v="buttons" data-i18n="ek_buttons" aria-pressed="true">Pick on screen</button><button type="button" data-v="keys" data-i18n="ek_keys" aria-pressed="false">Answer on keys</button></div>
-        <div class="prompt" id="q-prompt">—</div>
+        <div class="prompt" id="q-prompt" tabindex="-1" aria-describedby="q-cat q-mode">—</div>
         <p class="ek-hint" id="q-ekhint"></p>
         <div class="ek-prog" id="q-ekprog" aria-hidden="true"></div>
         <div class="answers" id="q-answers" hidden></div>
