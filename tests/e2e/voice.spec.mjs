@@ -487,3 +487,17 @@ for (const dock of [false, true]) {
     expect(await covered('si-new')).toBe(false);
   });
 }
+
+for (const [width, height, lang] of [[320, 568, 'de'], [320, 568, 'fr'], [360, 568, 'en'], [320, 640, 'fr']]) {
+  test(`on a short phone the mode, Level and Range are above Listen & sing (${lang}, ${width}x${height})`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height });
+    await app.open({ hash: 'sing', lang });
+    await expect(page.locator('#si-level option').first()).toBeAttached();
+    // Without scrolling: the controls that end below the button's top edge.
+    expect(await page.evaluate(async () => {
+      await document.fonts.ready;
+      const top = document.getElementById('si-go').getBoundingClientRect().top;
+      return ['si-mode', 'si-level', 'si-range'].filter(id => document.getElementById(id).getBoundingClientRect().bottom > top);
+    })).toEqual([]);
+  });
+}
