@@ -8,6 +8,12 @@ import {
   srtReplaceLedgerTransaction,
 } from '../../src/sight-reading/ledger.ts';
 
+const parses = vi.hoisted(() => ({ count: 0 }));
+vi.mock('../../src/core/safe-json.ts', async (importOriginal) => {
+  const real = await importOriginal();
+  return { ...real, parseJson: (text) => { parses.count += 1; return real.parseJson(text); } };
+});
+
 function storageWith(value) {
   const values = new Map([[SRT_LEDGER_KEY, JSON.stringify(value)]]);
   return {
@@ -124,6 +130,32 @@ describe('sight-reading ledger lifecycle', () => {
       expect(srtReadLedger(storage).revision).toBe(initial.revision + 1);
       expect(await srtLedgerUpdate(storage, { type: 'recoverOrphanClaims', generation })).toMatchObject({ ok: true });
       expect(setItem).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('parses the stored ledger once to update it, and again only when its text changed meanwhile', async () => {
+    const initial = claimedLedger(), generation = initial.generation;
+    const storage = storageWith(initial);
+    let during = () => {};
+    vi.stubGlobal('navigator', {
+      locks: {
+        // The attempt's lease is asked for with ifAvailable, after the ledger was read.
+        request: async (_name, opts, cb) => {
+          if (opts.ifAvailable) during();
+          return cb({});
+        },
+      },
+    });
+    try {
+      parses.count = 0;
+      expect(await srtLedgerUpdate(storage, { type: 'recordListen', fingerprint: 'piece', generation })).toMatchObject({ ok: true });
+      expect(parses.count).toBe(1);
+      // Text written while an orphaned claim was checked is read again before it is replaced.
+      during = () => storage.setItem(SRT_LEDGER_KEY, '{broken');
+      expect(await srtLedgerUpdate(storage, { type: 'recoverOrphanClaims', generation })).toMatchObject({ ok: true });
+      expect(storage.getItem(SRT_LEDGER_KEY + '-unreadable')).toBe('{broken');
     } finally {
       vi.unstubAllGlobals();
     }

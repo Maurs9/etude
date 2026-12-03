@@ -187,19 +187,24 @@ export function isSightReadingLedger(value: unknown): value is SightReadingLedge
   return isLedger(value);
 }
 
+/** The stored text of the ledger and what it parses to: null when there is none or it cannot be read. */
+function readStored(storage: SightReadingStorage): { readonly text: string | null; readonly value: unknown } {
+  let text: string | null;
+  try {
+    text = storage.getItem(SRT_LEDGER_KEY);
+  } catch {
+    return { text: null, value: null };
+  }
+  if (!text) return { text, value: null };
+  try {
+    return { text, value: parseJson(text) };
+  } catch {
+    return { text, value: null };
+  }
+}
+
 function readRaw(storage: SightReadingStorage): unknown {
-  let raw: string | null;
-  try {
-    raw = storage.getItem(SRT_LEDGER_KEY);
-  } catch {
-    return null;
-  }
-  if (!raw) return null;
-  try {
-    return parseJson(raw);
-  } catch {
-    return null;
-  }
+  return readStored(storage).value;
 }
 
 export type SightReadingLedgerReadStatus = 'missing' | 'supported' | 'unsupported';
@@ -245,10 +250,13 @@ function normalizeLedger(ledger: SightReadingLedger): SightReadingLedger {
   };
 }
 
-function saveLedger(storage: SightReadingStorage, ledger: SightReadingLedger): SightReadingLedgerResult {
+/** A stored text that was already checked, so that saving over the same text need not parse it again. */
+type CheckedText = { readonly text: string | null; readonly valid: boolean };
+
+function saveLedger(storage: SightReadingStorage, ledger: SightReadingLedger, checked?: CheckedText): SightReadingLedgerResult {
   try {
     const previous = storage.getItem(SRT_LEDGER_KEY);
-    if (previous !== null && !isLedger(readRaw(storage))) {
+    if (previous !== null && !(checked && checked.text === previous ? checked.valid : isLedger(readRaw(storage)))) {
       storage.setItem(SRT_LEDGER_KEY + '-unreadable', previous);
     }
     storage.setItem(SRT_LEDGER_KEY, JSON.stringify(ledger));
@@ -386,13 +394,16 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
   if ((operation.type === 'claimExposure' || operation.type === 'recoverOrphanClaims') && !hasWebLocks()) return { ok: false, reason: 'unsupported' };
   return withLedgerLock(async () => {
     if (!canWrite()) return { ok: false, reason: "unsupported" };
-    const raw = readRaw(storage);
+    // The record is large: it is parsed and checked once here, and saveLedger relies on that while the text is the same.
+    const { text, value: raw } = readStored(storage);
     if (isRecord(raw) && typeof raw.schemaVersion === 'number' && raw.schemaVersion > SRT_LEDGER_SCHEMA)
       return { ok: false, reason: 'unsupported' };
-    const ledger = srtReadLedger(storage);
-    if (operation.type === 'resetLedger') return saveLedger(storage, srtCreateLedger());
+    const valid = isLedger(raw);
+    const ledger = valid ? normalizeLedger(raw) : { ...srtCreateLedger(), generation: EMPTY_GENERATION };
+    const save = (next: SightReadingLedger): SightReadingLedgerResult => saveLedger(storage, next, { text, valid });
+    if (operation.type === 'resetLedger') return save(srtCreateLedger());
     if (operation.generation !== ledger.generation) return { ok: false, reason: 'stale_generation' };
-    if (operation.type === 'recoverOrphanClaims' && !isLedger(raw)) {
+    if (operation.type === 'recoverOrphanClaims' && !valid) {
       return { ok: true, ledger };
     }
     if (operation.type === 'claimExposure') {
@@ -406,7 +417,7 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
           claim: { attemptId: operation.attemptId, ownerTabId: operation.ownerTabId, generation: ledger.generation },
         },
       };
-      return saveLedger(storage, { ...ledger, revision: ledger.revision + 1, exposures });
+      return save({ ...ledger, revision: ledger.revision + 1, exposures });
     }
     if (operation.type === 'recordExposure' || operation.type === 'recordListen') {
       if (Object.keys(ledger.exposures).length >= SRT_MAX_EXPOSURES && !ledger.exposures[operation.fingerprint]) return { ok: false, reason: 'quota' };
@@ -419,7 +430,7 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
           reason: operation.type === 'recordListen' ? 'listen' : operation.reason,
         },
       };
-      return saveLedger(storage, { ...ledger, revision: ledger.revision + 1, exposures });
+      return save({ ...ledger, revision: ledger.revision + 1, exposures });
     }
     if (operation.type === 'finishAttempt') {
       const attempt = normalizeAttempt(operation.attempt);
@@ -433,7 +444,7 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
           ? [fingerprint, { firstSeenAt: exposure.firstSeenAt, reason: exposure.reason }]
           : [fingerprint, exposure]
       )));
-      return saveLedger(storage, { ...ledger, revision: ledger.revision + 1, exposures, attempts });
+      return save({ ...ledger, revision: ledger.revision + 1, exposures, attempts });
     }
     if (operation.type === 'abandonAttempt') {
       if (!hasAttemptOwner(ledger, operation.attemptId, operation.ownerTabId)) return { ok: false, reason: 'owner_mismatch' };
@@ -448,7 +459,7 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
         mixedInput: operation.mixedInput === true,
       };
       const exposures = { ...ledger.exposures, [fingerprint]: { firstSeenAt: ledger.exposures[fingerprint].firstSeenAt, reason: ledger.exposures[fingerprint].reason } };
-      return saveLedger(storage, { ...ledger, revision: ledger.revision + 1, exposures, attempts: trimAttempts({ ...ledger.attempts, [operation.attemptId]: attempt }) });
+      return save({ ...ledger, revision: ledger.revision + 1, exposures, attempts: trimAttempts({ ...ledger.attempts, [operation.attemptId]: attempt }) });
     }
     if (operation.type === 'recoverOrphanClaims') {
       const attempts = { ...ledger.attempts };
@@ -468,15 +479,15 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
       }
       // This runs on every piece open: with no orphan, rewriting the whole ledger would only cost time.
       if (Object.keys(attempts).length === Object.keys(ledger.attempts).length) return { ok: true, ledger };
-      return saveLedger(storage, { ...ledger, revision: ledger.revision + 1, exposures, attempts: trimAttempts(attempts) });
+      return save({ ...ledger, revision: ledger.revision + 1, exposures, attempts: trimAttempts(attempts) });
     }
     if (operation.type === 'importLedger') {
       const imported = mergeImported(ledger, operation.imported);
       if (!imported.ok) return imported;
-      return saveLedger(storage, imported.ledger);
+      return save(imported.ledger);
     }
     if (operation.type === 'updatePrefs') {
-      return saveLedger(storage, { ...ledger, revision: ledger.revision + 1, prefs: { ...ledger.prefs, ...operation.prefs } });
+      return save({ ...ledger, revision: ledger.revision + 1, prefs: { ...ledger.prefs, ...operation.prefs } });
     }
     return { ok: false, reason: 'unsupported' };
   });
@@ -558,15 +569,16 @@ async function writeLedgerTransaction(
   } catch {
     return { ok: false, reason: 'storage' };
   }
-  const raw = readRaw(storage);
+  const { text, value: raw } = readStored(storage);
   if (isRecord(raw) && typeof raw.schemaVersion === 'number' && raw.schemaVersion > SRT_LEDGER_SCHEMA)
     return { ok: false, reason: 'unsupported' };
-  const ledger = isLedger(raw)
+  const valid = isLedger(raw);
+  const ledger = valid
     ? normalizeLedger(raw)
     : { ...srtCreateLedger(), generation: EMPTY_GENERATION };
   const update = next(ledger);
   if (!update.ok) return update;
-  const saved = saveLedger(storage, update.ledger);
+  const saved = saveLedger(storage, update.ledger, { text, valid });
   if (!saved.ok) return saved;
   try {
     await commit();
