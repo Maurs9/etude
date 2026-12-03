@@ -263,7 +263,7 @@ export function createLibraryEditor(
   notesInput.value = item.notes ?? '';
   notesInput.disabled = ctx.isBusy();
   const notesText = makeLabel(notesInput);
-  const editorActions = element('div', 'score-library-editor-actions');
+  const editorActions = element('div', 'score-library-editor-actions score-library-editor-commit');
   const save = element('button');
   save.type = 'submit';
   save.dataset.libraryAction = 'save-edit';
@@ -280,6 +280,13 @@ export function createLibraryEditor(
     ctx.closeEditor();
     ctx.render();
     returnFocus.focus();
+  });
+  // Escape leaves the editor like Cancel does.
+  form.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    cancel.click();
   });
   form.addEventListener('submit', (event) => {
     event.preventDefault();

@@ -205,6 +205,21 @@
   .elab b{color:var(--ink); font-weight:600}
   .ses-actions{display:flex; gap:10px; justify-content:center; margin-top:20px; flex-wrap:wrap}
   .ses-keys-hint{font-size:12px; margin:14px 0 0}
+  /* Short windows (a phone on its side, zoomed pages): the question closes up so its answer button stays above the keys. */
+  @media (max-height:480px){
+    #session .ses-stage{padding-block:4px}
+    #session #q-cat,#session #q-mode{display:inline-block; vertical-align:baseline; margin:0 6px}
+    #session #q-verdict:empty{min-height:0; margin:0}
+    #session #q-elab:empty{margin:0; padding:0}
+    #session .ses-actions{margin-top:8px}
+  }
+  /* The licence line peeked out under the keys during a drill. */
+  body:has(#session.on) details.osmd-lic,body:has(#session.on) footer{display:none}
+  /* Phones: a shorter introduction leaves the first chapter's title on the first screen. */
+  @media (max-width:680px){ #view-learn .lede{margin:2px 0 6px; font-size:13.5px; line-height:1.35} }
+  /* A message from the header's MIDI button, where the header has no room for its text. */
+  .chip-note{position:fixed; top:calc(var(--hdr-h,56px) + 8px); left:12px; right:12px; z-index:var(--z-toast); max-width:420px; margin-inline:auto; padding:10px 14px; border:1px solid var(--bad); border-radius:var(--rad-md); background:var(--card); color:var(--ink); font-size:14px; box-shadow:var(--shadow); cursor:pointer}
+  .chip-note:empty{display:none}
 
   /* ---------- summary ---------- */
   .summary{text-align:center; padding:20px 0}
