@@ -30,7 +30,12 @@
     .an-tb .btn.tb-b{min-width:40px; padding:0 4px}
     .an-tb .btn.tb-play{min-width:42px}
     .an-tb .tb-tempo .tb-tempo-step{min-width:30px; padding:0 2px}
-    .an-tb .tb-tempo .tb-tempo-val{font-size:11.5px; padding:0 4px}
+    /* the readout gets what the buttons leave: "♩ 120 · 100%" takes two lines rather than running under − and + */
+    .an-tb .tb-tempo .tb-tempo-val{font-size:11px; white-space:normal; line-height:1.15; text-wrap:balance}
+    #an-toolbar .tb-tempo .btn.tb-tempo-val{padding-inline:1px}
+  }
+  @media (max-width:340px){
+    #an-toolbar .tb-tempo .btn.tb-tempo-step{min-width:28px; padding-inline:0}
   }
   @media (orientation: landscape) and (max-height: 560px){
     body[data-view="analysis"] #keys{height:clamp(60px, 18dvh, 76px)}

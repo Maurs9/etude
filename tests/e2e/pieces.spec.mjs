@@ -844,6 +844,26 @@ test('desktop toolbar stays on one row, Tempo adjusts in 5% steps with click res
   await expect(page.locator('#an-prac-line')).toBeHidden();
 });
 
+// At 100% there is nothing to reset, so the readout is disabled, but it is still where the tempo is read.
+for (const width of [320, 360]) {
+  test(`the tempo at 100% is shown at full strength between − and + at ${width}px`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height: 740 });
+    await app.open({ hash: 'analysis' });
+    await openPiece(page, 'twinkle');
+    const readout = page.locator('#sc-speed-reset');
+    await expect(readout).toContainText('· 100%');
+    await expect(readout).toBeDisabled();
+    await expect(readout).toHaveCSS('opacity', '1');
+    const spill = await readout.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const box = node.getBoundingClientRect(), lines = [...range.getClientRects()];
+      return Math.max(0, ...lines.map(line => Math.max(box.left - line.left, line.right - box.right)));
+    });
+    expect(spill).toBeLessThan(0.5);
+  });
+}
+
 test('tempo readout counts in the unit the score prints, else in the meter beat', async ({ app, page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
