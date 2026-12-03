@@ -159,3 +159,18 @@ test('the Learn circle gives all 15 staves room at mobile and desktop widths', a
     }
   }
 });
+
+test('the chapter picker and the glossary button stay above the dock on a phone on its side', async ({ app }) => {
+  const page = app.page;
+  await page.setViewportSize({ width: 740, height: 360 });
+  await app.open({ hash: 'learn' });
+  await expect(page.locator('#learnBody .learn-content')).toBeVisible();
+  for (const id of ['learnPick', 'learnGlossBtn']) {
+    // Nothing is scrolled: the control has to be reachable as the view opens.
+    await expect.poll(() => page.evaluate(id => {
+      const node = document.getElementById(id), r = node.getBoundingClientRect();
+      return node.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+        && r.bottom <= document.querySelector('.dock').getBoundingClientRect().top;
+    }, id), id).toBe(true);
+  }
+});
