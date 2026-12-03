@@ -237,6 +237,13 @@
   #set-lang{display:flex; flex-wrap:wrap; gap:6px; width:100%; border:none; background:none; overflow:visible}
   #set-lang button,#set-lang button:first-of-type,#set-lang button:last-of-type{border:1px solid var(--line); border-radius:var(--rad-sm); background:var(--card); padding:6px 11px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap}
   #set-lang button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  /* A language being downloaded, and the page before the app runs: a moving bar says something is happening. */
+  #set-lang button[aria-busy="true"]{position:relative; overflow:hidden; color:var(--ink); border-color:var(--accent); cursor:progress}
+  #set-lang button[aria-busy="true"]::after,.boot-wait::after{content:""; position:absolute; bottom:0; left:0; width:40%; height:3px; background:var(--accent); animation:wait-run 1.1s ease-in-out infinite alternate}
+  .boot-wait{position:fixed; top:0; left:0; right:0; height:3px; z-index:9998; overflow:hidden; background:var(--line); pointer-events:none}
+  @keyframes wait-run{to{transform:translateX(150%)}}
+  /* What Today only fills in once it has read the save stays unseen until then, so nothing visible jumps under the eye. */
+  html[data-boot] #view-today .hero-why,html[data-boot] #today-plan,html[data-boot] .today-overview ~ *,html[data-boot] #view-today ~ footer{visibility:hidden}
   body[data-view="analysis"] #keys{height:clamp(124px, 17dvh, 148px)}
   label.field, .field{display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); max-width:100%}
   label.field select, .field select{min-width:0; max-width:100%}

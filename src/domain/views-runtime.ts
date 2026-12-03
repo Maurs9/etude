@@ -111,6 +111,7 @@ let I18N_MUSIC: MusicTranslations = { intervals: {}, scales: {}, chords: {}, cat
 let STEP_LABELS: StepLabels = {};
 let LOCALE_TAGS: Record<string, string> = {};
 let localeRequest = 0;
+let localeBusy = 0; // the request whose language button shows as busy
 function installUI(payload: UIPayload) {
     ({ STRINGS, I18N_MUSIC, STEP_LABELS, LOCALE_TAGS } = payload);
     installLibraryCopy(payload.LIBRARY);
@@ -264,6 +265,10 @@ async function setLang(l: string|undefined, synchronized = false): Promise<void>
     if (!synchronized) delete SYNC.pend.lang;
     const pending = synchronized ? SYNC.pend.lang : undefined;
     const request = ++localeRequest;
+    // The pack can take seconds on a slow line: the chosen button says it is on its way.
+    const markBusy = (busy: boolean) => queryAllHtml(document, '#set-lang button').forEach((b) => { if (busy && b.dataset.v === l) b.setAttribute('aria-busy', 'true'); else b.removeAttribute('aria-busy'); });
+    localeBusy = request;
+    markBusy(true);
     try {
         const payload = await loadUI(l);
         if (request !== localeRequest) return;
@@ -289,6 +294,9 @@ async function setLang(l: string|undefined, synchronized = false): Promise<void>
             });
         }
         return;
+    }
+    finally {
+        if (localeBusy === request) markBusy(false);
     }
     lang = l;
     viewState.language = lang;
@@ -1051,7 +1059,9 @@ function setViewLoading(viewId: string, loading: boolean) {
     note.setAttribute('aria-live', 'polite');
     note.dataset.lazyLoading = '';
     note.textContent = localize('loading', 'Loading…');
-    host.prepend(note);
+    // While the app starts, the view already shows its page: a note above it would push everything down and back.
+    if (document.documentElement.hasAttribute('data-app-pending')) host.append(note);
+    else host.prepend(note);
 }
 const loadedFeatures: Partial<Record<router.AppView, FeatureController>> = {};
 const featureLoadPromises: Partial<Record<router.AppView, Promise<FeatureController>>> = {};
