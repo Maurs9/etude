@@ -1081,6 +1081,10 @@
     .an-score{padding:12px 10px 18px}
     .an-sheet > div{margin-bottom:16px}
     .an-status{flex-wrap:wrap; gap:2px 10px; padding:6px 10px}
+    /* Tighter separators fit more of the position line on a phone; what still does not fit wraps inside the bar instead of
+       widening the page. */
+    .st-pos{flex:0 1 auto; min-width:0; column-gap:4px}
+    .st-pos > span+span::before{margin-right:4px}
     .st-hint{display:none}
     .an-recon{right:8px; width:calc(100% - 16px)}
     .tool{grid-template-columns:1fr auto; gap:2px 12px}
