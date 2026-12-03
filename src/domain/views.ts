@@ -656,7 +656,7 @@ export interface PracticeController extends FeatureController {
   startSession(target: TrainerSessionTarget | null): void;
   startPlacement(): void;
   placementPending(): boolean;
-  leaveSession(): void;
+  leaveSession(toSummary?: boolean): void;
   endSession(toSummary: boolean): void;
   /** Session keyboard shortcuts (digits answer, R replays, N advances); true when the key was used. */
   sessionKey(key: string, event: KeyboardEvent): boolean;
