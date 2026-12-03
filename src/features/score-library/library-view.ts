@@ -1190,14 +1190,21 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     async importFiles(selected) {
       if (busy) return false;
       await run(async () => {
-        const result = await importLibraryFiles(selected, host, (fileName) => {
+        const result = await importLibraryFiles(selected, host, (file, error, saving) => {
           const failed = element('li');
-          failed.textContent = fileName;
+          const reason = saving ? t('save_failed') : host.importFailureReason?.(file, error);
+          // Some reasons already name the file.
+          failed.textContent = !reason ? file.name : reason.includes(file.name) ? reason : `${file.name}: ${reason}`;
           failures.append(failed);
           failures.hidden = false;
         });
         await refresh();
         notice('import_result', result);
+        // On a phone the result starts under the bottom bar: a failure has to be seen.
+        if (result.errors && isVisible()) {
+          status.scrollIntoView({ block: 'nearest' });
+          failures.scrollIntoView({ block: 'nearest' });
+        }
       });
       return true;
     },

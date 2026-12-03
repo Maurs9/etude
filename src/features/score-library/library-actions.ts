@@ -26,20 +26,22 @@ export function requestStorageProtection(onResult: (granted: boolean) => void): 
 export async function importLibraryFiles(
   selected: readonly File[],
   host: LibraryHost,
-  onFailure: (fileName: string) => void,
+  onFailure: (file: File, error: unknown, saving: boolean) => void,
 ): Promise<{ added: number; duplicates: number; errors: number }> {
   let added = 0;
   let duplicates = 0;
   let errors = 0;
   for (const file of selected) {
+    let saving = false;
     try {
       const metadata = await host.inspect(file);
+      saving = true;
       const result = await librarySave(file, metadata);
       if (result.duplicate) duplicates++;
       else added++;
-    } catch {
+    } catch (error) {
       errors++;
-      onFailure(file.name);
+      onFailure(file, error, saving);
     }
   }
   return { added, duplicates, errors };
