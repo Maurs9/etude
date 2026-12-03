@@ -33,6 +33,12 @@ function formatDay(locale: string, day: number): string {
   return format.format(day * 86_400_000);
 }
 
+// A render writes every row. Assigning the text that is already there still replaces the text node, which restyles and
+// lays out a large library again for nothing.
+function setText(node: Node, value: string): void {
+  if (node.textContent !== value) node.textContent = value;
+}
+
 type Row = {
   node: HTMLLIElement;
   groupHeading: HTMLElement;
@@ -46,6 +52,7 @@ type Row = {
   toggleMore(open: boolean, restoreFocus?: boolean): void;
   composer: HTMLElement;
   badges: HTMLElement;
+  badgeSignature: string;
   name: HTMLElement;
   last: HTMLElement;
   position: HTMLElement;
@@ -705,7 +712,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     });
     return {
       node, groupHeading, select, rating, axes, ratingDetails, ratingToggle, more, secondary, toggleMore,
-      composer, badges, name, last, position, progress, metadata, userNote, open, statusBtn, favorite,
+      composer, badges, badgeSignature: '', name, last, position, progress, metadata, userNote, open, statusBtn, favorite,
       edit, download: original, remove, editor: null,
     };
   }
@@ -846,7 +853,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
         const { label } = groupMetaFor(item, groupKey, tagFilter.value, labels);
         if (label !== previousGroup) {
           row.groupHeading.hidden = false;
-          row.groupHeading.textContent = t('group_heading', { group: label, count: groupCounts.get(label) ?? 1 });
+          setText(row.groupHeading, t('group_heading', { group: label, count: groupCounts.get(label) ?? 1 }));
           previousGroup = label;
         } else {
           row.groupHeading.hidden = true;
@@ -864,43 +871,50 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       row.select.disabled = busy;
       row.select.setAttribute('aria-label', t('select_score', { title }));
       updateRowRating(item.id);
-      row.composer.textContent = item.composer;
+      setText(row.composer, item.composer);
       row.composer.hidden = !item.composer.trim();
       const statusText = statusLabel(item.status);
-      const badgeNodes: HTMLElement[] = [];
-      if (item.status) {
-        const badge = element('span', 'score-library-badge score-library-badge-status');
-        badge.dataset.status = item.status;
-        badge.textContent = statusText;
-        badgeNodes.push(badge);
+      const progressText = item.progress === undefined ? '' : t('progress_badge', { progress: item.progress });
+      // Everything the badges are built from.
+      const badgeSignature = JSON.stringify([item.status, statusText, item.progress, progressText, item.tags]);
+      const hasBadges = Boolean(item.status) || item.progress !== undefined || Boolean(item.tags?.length);
+      if (row.badgeSignature !== badgeSignature) {
+        row.badgeSignature = badgeSignature;
+        const badgeNodes: HTMLElement[] = [];
+        if (item.status) {
+          const badge = element('span', 'score-library-badge score-library-badge-status');
+          badge.dataset.status = item.status;
+          badge.textContent = statusText;
+          badgeNodes.push(badge);
+        }
+        if (item.progress !== undefined) {
+          const badge = element('span', 'score-library-badge score-library-badge-progress');
+          const textSpan = element('span');
+          textSpan.textContent = progressText;
+          const track = element('span', 'score-library-progress-bar');
+          track.setAttribute('aria-hidden', 'true');
+          const fill = element('span');
+          fill.style.width = `${item.progress}%`;
+          track.append(fill);
+          badge.append(textSpan, track);
+          badgeNodes.push(badge);
+        }
+        for (const tag of item.tags ?? []) {
+          const badge = element('span', 'score-library-badge score-library-badge-tag');
+          badge.textContent = tag;
+          badgeNodes.push(badge);
+        }
+        row.badges.replaceChildren(...badgeNodes);
       }
-      if (item.progress !== undefined) {
-        const badge = element('span', 'score-library-badge score-library-badge-progress');
-        const textSpan = element('span');
-        textSpan.textContent = t('progress_badge', { progress: item.progress });
-        const track = element('span', 'score-library-progress-bar');
-        track.setAttribute('aria-hidden', 'true');
-        const fill = element('span');
-        fill.style.width = `${item.progress}%`;
-        track.append(fill);
-        badge.append(textSpan, track);
-        badgeNodes.push(badge);
-      }
-      for (const tag of item.tags ?? []) {
-        const badge = element('span', 'score-library-badge score-library-badge-tag');
-        badge.textContent = tag;
-        badgeNodes.push(badge);
-      }
-      row.badges.replaceChildren(...badgeNodes);
-      row.badges.hidden = !badgeNodes.length;
+      row.badges.hidden = !hasBadges;
       const extension = item.name.split('.').pop()?.toUpperCase() ?? '';
-      row.name.textContent = `${item.name} · ${extension}`;
-      row.last.textContent = item.lastOpenedAt === null ? t('never_opened') : t('last_opened', {
+      setText(row.name, `${item.name} · ${extension}`);
+      setText(row.last, item.lastOpenedAt === null ? t('never_opened') : t('last_opened', {
         date: new Date(item.lastOpenedAt).toLocaleString(locale),
-      });
+      }));
       row.position.hidden = !item.resume;
       if (item.resume) {
-        row.position.textContent = t('position', { measure: item.resume.measure || '—', time: formatResumeTime(item.resume) });
+        setText(row.position, t('position', { measure: item.resume.measure || '—', time: formatResumeTime(item.resume) }));
       }
       const progressParts: string[] = [];
       if (item.best !== undefined) progressParts.push(t('best', { best: item.best }));
@@ -910,33 +924,33 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
         }));
       }
       row.progress.hidden = !progressParts.length;
-      row.progress.textContent = progressParts.join(' · ');
-      row.metadata.hidden = !item.resume && !progressParts.length && !badgeNodes.length;
+      setText(row.progress, progressParts.join(' · '));
+      row.metadata.hidden = !item.resume && !progressParts.length && !hasBadges;
       row.userNote.hidden = !item.notes;
-      if (item.notes) row.userNote.textContent = t('note_line', { notes: item.notes });
-      row.open.textContent = title;
+      if (item.notes) setText(row.userNote, t('note_line', { notes: item.notes }));
+      setText(row.open, title);
       row.open.setAttribute('aria-label', `${t(item.resume ? 'resume' : 'open')}: ${title}`);
-      row.statusBtn.textContent = t('rating_change_status', { status: statusText });
+      setText(row.statusBtn, t('rating_change_status', { status: statusText }));
       row.statusBtn.dataset.status = item.status ?? 'none';
       row.statusBtn.setAttribute('aria-pressed', String(Boolean(item.status)));
       row.statusBtn.title = t('status_cycle', { status: statusText, title });
       row.statusBtn.setAttribute('aria-label', row.statusBtn.title);
-      row.favorite.textContent = item.favorite ? '♥' : '♡';
+      setText(row.favorite, item.favorite ? '♥' : '♡');
       row.favorite.setAttribute('aria-pressed', String(item.favorite));
       row.favorite.title = t('favorite', { title });
       row.favorite.setAttribute('aria-label', row.favorite.title);
-      row.edit.textContent = t('edit');
+      setText(row.edit, t('edit'));
       row.edit.setAttribute('aria-pressed', String(editingId === item.id));
       row.edit.setAttribute('aria-label', `${t('edit')}: ${title}`);
-      row.ratingToggle.textContent = t('rating_details');
+      setText(row.ratingToggle, t('rating_details'));
       row.ratingDetails.setAttribute('role', 'region');
       row.ratingDetails.setAttribute('aria-label', `${t('rating_details')}: ${title}`);
-      row.more.textContent = '⋯';
+      setText(row.more, '⋯');
       row.more.title = t('row_more');
       row.more.setAttribute('aria-label', `${t('row_more')}: ${title}`);
-      row.download.textContent = t('download');
+      setText(row.download, t('download'));
       row.download.setAttribute('aria-label', `${t('download')}: ${item.name}`);
-      row.remove.textContent = t('delete');
+      setText(row.remove, t('delete'));
       row.remove.setAttribute('aria-label', `${t('delete')}: ${title}`);
       if (editingId === item.id) {
         if (!row.editor) {

@@ -719,3 +719,41 @@ test('the delayed checkpoint of a setting changed during playback does not redra
   expect(await page.evaluate(() => window.__etude.SCORE.playing)).toBe(true);
   expect(await page.evaluate(() => window.libraryWrites)).toBe(0);
 });
+
+test('redrawing the library replaces only the row text and badges that changed', async ({ app }) => {
+  const page = await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles([
+    file('prelude.xml', score('Prelude', 'J. S. Bach', 'C')),
+    file('waltz.xml', score('Waltz', 'F. Chopin', 'E')),
+  ]);
+  await expect(page.locator('#library-items [data-rated="true"]')).toHaveCount(2);
+  await settled(page);
+  // Replaced text and badge nodes after one synchronous redraw of the same library.
+  const redraw = () => page.evaluate(() => {
+    const observer = new MutationObserver(() => {});
+    observer.observe(document.getElementById('library-items'), { subtree: true, childList: true, characterData: true });
+    document.getElementById('library-sort').dispatchEvent(new Event('change'));
+    const replaced = observer.takeRecords().length;
+    observer.disconnect();
+    return replaced;
+  });
+  expect(await redraw()).toBe(0);
+
+  const waltz = row(page, 'Waltz');
+  const badge = waltz.locator('.score-library-badge-status');
+  await expect(badge).toHaveCount(0);
+  for (const status of ['in_progress', 'mastered']) {
+    await waltz.locator('[data-library-action=more]').click();
+    await waltz.locator('[data-library-action=status]').click();
+    await settled(page);
+    await expect(badge).toHaveAttribute('data-status', status);
+    expect(await waltz.locator('[data-library-action=status]').textContent()).toContain(await badge.textContent());
+    expect(await redraw()).toBe(0);
+  }
+  await waltz.locator('[data-library-action=more]').click();
+  await waltz.locator('[data-library-action=status]').click();
+  await settled(page);
+  await expect(badge).toHaveCount(0);
+  await expect(waltz.locator('.score-library-badges')).toBeHidden();
+});
