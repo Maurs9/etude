@@ -114,8 +114,9 @@ export function createPwaLifecycle(deps: PwaLifecycleDeps): PwaLifecycleControll
       ready: 'pwa_ready',
       error: PWA.err ? 'pwa_err' : 'pwa_install_failed',
     };
+    // Just installed from a browser tab, the app is not running as installed yet: say where to open it.
     const k = PWA.sw === 'ready' && (PWA.installed || pwaStandalone())
-      ? 'pwa_installed'
+      ? (pwaStandalone() ? 'pwa_installed' : 'pwa_installed_tab')
       : pwaLabels[PWA.sw] || 'pwa_pending';
     st.textContent = t(k, PWA.err);
     st.dataset.s = PWA.sw === 'error' ? 'err' : '';

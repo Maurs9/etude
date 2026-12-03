@@ -583,10 +583,11 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       srDraw();
       byId('rd-verdict').textContent = '';
       if (practiceOnly) {
-          const message = t('rd_srt_error_already_exposed');
-          srtNotice(message);
-          byId('rd-verdict').className = 'verdict neutral';
-          byId('rd-verdict').textContent = message;
+          srtNotice(t('rd_srt_error_already_exposed'));
+          if (SR.srtState?.name === 'abandoned' || SR.srtState?.name === 'interrupted') {
+              byId('rd-verdict').className = 'verdict neutral';
+              byId('rd-verdict').textContent = t('rd_srt_run_stopped');
+          }
       }
       byId('rd-go').focus();
   }

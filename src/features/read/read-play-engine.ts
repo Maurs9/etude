@@ -642,11 +642,10 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           deps.srtCountInAttemptId = null;
       }
       if (srtGeneratedSelected() && next.mode === 'firstSight' && (next.name === 'abandoned' || next.name === 'interrupted')) {
-          const message = deps.t('rd_srt_error_already_exposed');
-          srtNotice(message);
+          srtNotice(deps.t('rd_srt_error_already_exposed'));
           const verdict = byId('rd-verdict');
           verdict.className = 'verdict neutral';
-          verdict.textContent = message;
+          verdict.textContent = deps.t('rd_srt_run_stopped');
       }
       if (deps.SR.piece && (previous.name !== next.name || previous.mode !== next.mode))
           srDraw();
@@ -1816,11 +1815,10 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       byId('rd-verdict').textContent = '';
       srtNotice(null);
       if (!consumedForLearn && srtGeneratedSelected() && (deps.SR.srtState?.mode === 'practice' || deps.SR.srtState?.name === 'abandoned' || deps.SR.srtState?.name === 'interrupted')) {
-          const message = deps.t('rd_srt_error_already_exposed');
-          srtNotice(message);
+          srtNotice(deps.t('rd_srt_error_already_exposed'));
           if (deps.SR.srtState.name === 'abandoned' || deps.SR.srtState.name === 'interrupted') {
               byId('rd-verdict').className = 'verdict neutral';
-              byId('rd-verdict').textContent = message;
+              byId('rd-verdict').textContent = deps.t('rd_srt_run_stopped');
           }
       }
   }

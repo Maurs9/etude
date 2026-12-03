@@ -87,10 +87,12 @@ async function startPreview(app) {
 
 async function assertPracticeOnly(page) {
   const expected = await page.evaluate(() => window.__etude.t('rd_srt_error_already_exposed'));
+  const stopped = await page.evaluate(() => window.__etude.t('rd_srt_run_stopped'));
   await expect(page.locator('#rd-staff')).toHaveAttribute('aria-hidden', 'false');
   expect(await page.locator('#rd-staff .ss-n').count()).toBeGreaterThan(0);
   await expect(page.locator('#rd-srt-notice')).toHaveText(expected);
-  await expect(page.locator('#rd-verdict')).toHaveText(expected);
+  // The line under the score says what happened instead of repeating the notice.
+  await expect(page.locator('#rd-verdict')).toHaveText(stopped);
   await page.locator('#rd-go').click();
   await expect.poll(() => page.evaluate(() => ({
     name: window.__etude.SR.srtState.name,

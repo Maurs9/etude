@@ -205,6 +205,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       byId('summary').style.display = 'none';
       ses.style.display = 'block';
       ses.classList.add('on');
+      // After the caller has finished navigating, so the entry sits on the page the question is on.
+      queueMicrotask(() => { if (SES.active) shell.sessionHistory(true); });
       dockSync();
       syncMobileStartBars();
       reflowKeys();
@@ -234,6 +236,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       const contrastRun = SES.contrast;
       SES.contrast = null;
       SES.active = false;
+      shell.sessionHistory(false);
       SES.answered = true;
       SES.q = null;
       SES.placement = false;

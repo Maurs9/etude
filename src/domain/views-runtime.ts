@@ -1467,6 +1467,7 @@ const practiceShell: PracticeShell = {
     dockKeyInSight,
     syncMobileStartBars,
     refreshToday,
+    sessionHistory: (open) => { if (open) pushModalState('session'); else popModalState('session'); },
     playIvDir,
     rootName,
     ivName,
@@ -1582,11 +1583,12 @@ function showImpl(
         const prevView = _view;
         const showPendingView = !(prevView === 'read' && appHost.nav.isPendingSaveProtected());
         if (showPendingView) {
-            if (prevView !== 'analysis') teardownView(prevView, 'analysis');
             const wantHash = formatAnalysisHash(requestedAnRoute ?? { kind: 'catalog' });
+            // Settled before leaving the old view: a drill ended by this navigation must not step back in history.
+            const viaModal = _modalStack.length > 0;
+            if (location.hash !== wantHash) _modalStack.length = 0;
+            if (prevView !== 'analysis') teardownView(prevView, 'analysis');
             if (location.hash !== wantHash) {
-                const viaModal = _modalStack.length > 0;
-                _modalStack.length = 0;
                 try {
                     history[(_routed && !viaModal) ? 'pushState' : 'replaceState'](null, '', wantHash);
                 }
@@ -1781,7 +1783,7 @@ window.addEventListener('popstate', (e) => {
     }
     const modal = historyModalOf(e.state);
     _modalStack.length = 0;
-    if (modal === 'menu' || modal === 'help' || modal === 'drawer' || (modal === 'dialog' && shellControls.appDialogClose))
+    if (modal === 'menu' || modal === 'help' || modal === 'drawer' || (modal === 'dialog' && shellControls.appDialogClose) || (modal === 'session' && practice?.sesActive()))
         _modalStack.push(modal);
     if (modal !== 'dialog' && shellControls.appDialogClose)
         shellControls.appDialogClose(false, true);
@@ -1794,6 +1796,9 @@ window.addEventListener('popstate', (e) => {
     if (modal !== 'drawer' && byId('drawer').classList.contains('on'))
         openDrawer(false, true);
     const v = viewFromHash(location.hash);
+    // Back from a running drill's own entry to the page under it ends the drill, like its End button.
+    if (!modal && v === _view && practice?.sesActive())
+        practice.endSession(true);
     if (v !== _view) {
         _routed = false;
         show(v, true, true, v === 'analysis' ? (parseAnalysisHash(location.hash) ?? { kind: 'catalog' }) : undefined);
