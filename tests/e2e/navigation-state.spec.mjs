@@ -5,6 +5,13 @@ const active = page => page.evaluate(() => window.__etude.view0());
 const running = page => page.evaluate(() => !!window.__etude.SES?.active);
 const modal = page => page.evaluate(() => history.state?.modal ?? null);
 
+async function answerQuestions(page, count) {
+  for (let i = 0; i < count; i++) {
+    await page.locator('#q-reveal').click();
+    await page.locator('#q-next').click();
+  }
+}
+
 async function startTodayDrill(app) {
   const page = await app.open();
   await page.locator('#startBtn').click();
@@ -58,6 +65,43 @@ test.describe('Back during a drill', () => {
       await expect.poll(() => active(page)).toBe(view);
     });
   }
+
+  test('keeps an unfinished placement to resume', async ({ app }) => {
+    const page = await app.open();
+    await page.locator('#placeBtn').click();
+    await answerQuestions(page, 1);
+    await expect(page.locator('#ses-count')).toHaveText('2/12');
+    await expect.poll(() => modal(page)).toBe('session');
+    await page.goBack();
+    await expect(page.locator('#session')).toBeHidden();
+    const resume = page.getByRole('button', { name: STRINGS.en.place_resume });
+    await expect(resume).toBeFocused();
+    await resume.click();
+    await expect(page.locator('#ses-count')).toHaveText('2/12');
+  });
+
+  test('completes a placement whose last question is already answered', async ({ app }) => {
+    const page = await app.open();
+    await page.locator('#placeBtn').click();
+    await answerQuestions(page, 11);
+    await page.locator('#q-reveal').click();
+    await expect(page.locator('#q-next')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('#sum-title')).toHaveText(STRINGS.en.sum_place);
+    await expect(page.locator('#placeBtn')).not.toHaveText(STRINGS.en.place_resume);
+  });
+
+  test('needs one press to leave the page after a reload mid-drill', async ({ app }) => {
+    const page = await app.open({ hash: 'learn' });
+    await page.evaluate(() => window.__etude.show('today'));
+    await page.locator('#startBtn').click();
+    await expect.poll(() => modal(page)).toBe('session');
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__etude?.show === 'function');
+    await expect.poll(() => modal(page)).toBe(null);
+    await page.goBack();
+    await expect.poll(() => active(page)).toBe('learn');
+  });
 });
 
 test('after installing from a browser tab, Settings says where to open the app @sw', async ({ page }) => {

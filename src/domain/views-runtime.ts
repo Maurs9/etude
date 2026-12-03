@@ -1796,9 +1796,10 @@ window.addEventListener('popstate', (e) => {
     if (modal !== 'drawer' && byId('drawer').classList.contains('on'))
         openDrawer(false, true);
     const v = viewFromHash(location.hash);
-    // Back from a running drill's own entry to the page under it ends the drill, like its End button.
+    // Back from a running drill's own entry to the page under it ends the drill and shows where End would, but keeps
+    // an unfinished placement to resume.
     if (!modal && v === _view && practice?.sesActive())
-        practice.endSession(true);
+        practice.leaveSession(true);
     if (v !== _view) {
         _routed = false;
         show(v, true, true, v === 'analysis' ? (parseAnalysisHash(location.hash) ?? { kind: 'catalog' }) : undefined);
@@ -1963,7 +1964,9 @@ type LaunchQueue = { setConsumer(consumer: (params: { readonly targetURL?: strin
     void show(v, true, false, v === 'analysis' ? (parseAnalysisHash(hash) ?? { kind: 'catalog' }) : undefined);
 });
 const bootHistoryState: unknown = history.state;
-if (isRecord(bootHistoryState) && bootHistoryState.modal)
+if (historyModalOf(bootHistoryState) === 'session')
+    history.back(); // no drill survives a reload: drop its entry, or the next Back would seem to do nothing
+else if (isRecord(bootHistoryState) && bootHistoryState.modal)
     window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
 saveAll(); // Persist the one-time migration from legacy synthetic timbres.
 autoReconnectMidi();

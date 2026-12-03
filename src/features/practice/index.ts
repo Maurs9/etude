@@ -184,11 +184,12 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       openSessionUI();
       nextQuestion();
   }
-  function leaveSession() {
+  /** Leaving a drill any other way than End: an unfinished placement is kept to resume. `toSummary` as in endSession. */
+  function leaveSession(toSummary = false) {
       if (SES.placement && SES.total < SES.queue.length) {
           suspendedPlacement = { queue: SES.queue, correct: SES.correct, total: SES.total };
       }
-      endSession(false);
+      endSession(toSummary);
   }
   function sesHome() { return SES.targeted ? 'practice' : 'today'; }
   function openSessionUI() {
