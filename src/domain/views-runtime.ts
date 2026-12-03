@@ -1720,6 +1720,9 @@ function showImpl(
         }
         else {
             setViewLoading('view-' + v, true);
+            // The lessons' text and drawings are asked for with the Learn feature, not after it. A failure is left to the
+            // feature, which asks again.
+            if (v === 'learn') void Promise.all([loadLearn(lang), import('./learn-staves.js')]).catch(() => {});
             pendingViewLoad = ensureFeature(v).then((ctrl) => {
                 setViewLoading('view-' + v, false);
                 document.querySelector(`#locale-load-error[data-lazy-owner="${v}"]`)?.remove();
