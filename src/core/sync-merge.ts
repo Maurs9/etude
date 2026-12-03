@@ -136,7 +136,9 @@ export function syncNewCollisions(
   const rs: Record<string, unknown> = isRecord(r.srs) ? r.srs : {};
   return [...new Set([...Object.keys(ls), ...Object.keys(rs)])].flatMap((k) => {
     const pair = syncSrsPair(bs[k], ls[k], rs[k], todayDay);
-    return pair && pair.baseReps === 0 ? [pair.day] : [];
+    const introduced = (card: unknown) => isRecord(card) ? Number(card.last) || 0 : 0;
+    // Introductions on different days were counted on different days, so neither day's total holds the card twice.
+    return pair && pair.baseReps === 0 && introduced(ls[k]) === introduced(rs[k]) ? [pair.day] : [];
   });
 }
 
