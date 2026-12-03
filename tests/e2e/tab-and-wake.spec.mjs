@@ -9,30 +9,35 @@ test('another tab refreshes Learn, Read, Pieces, calibration, and backup metadat
   const other = await page.context().newPage();
   await other.goto(APP);
   await other.waitForFunction(() => window.__etude?.show);
-  const update = ({ patch, extra }) => other.evaluate(({ patch, extra }) => {
+  const update = patch => other.evaluate(patch => {
     const record = JSON.parse(localStorage.getItem('ptt-v3'));
     record.syncParent = record.syncId;
     record.syncId = Math.random().toString(36).slice(2).padEnd(15, '0');
     Object.assign(record.data, patch);
     localStorage.setItem('ptt-v3', JSON.stringify(record));
-    if (extra) localStorage.setItem('etude-last-export', String(Date.now()));
-  }, { patch, extra });
+  }, patch);
 
-  await update({ patch: { learnDone: { [id]: 1 } } });
+  await update({ learnDone: { [id]: 1 } });
   await expect(lesson.locator('.done, .due')).toHaveCount(1);
   await expect(lesson).toBeFocused();
 
   await page.evaluate(() => window.__etude.show('read'));
   await expect(page.locator('#rdn-home')).toBeVisible();
-  await update({ patch: { reading: { book: { v: 2, level: 1, pieces: { 'b1.1': { best: 88, stars: 2, tries: 1, first: 88 } } } } } });
+  await update({ reading: { book: { v: 2, level: 1, pieces: { 'b1.1': { best: 88, stars: 2, tries: 1, first: 88 } } } } });
   await expect(page.locator('.rdn-stats .count.mastered .num')).toHaveText('1');
 
   await page.evaluate(() => window.__etude.show('analysis'));
   const piece = page.locator('#pc-list [data-piece="w5rh"]');
   await expect(piece).toBeVisible();
-  await update({ patch: { sheet: { w5rh: { best: 90 } }, latency: { usb: 37 } }, extra: true });
+  await update({ sheet: { w5rh: { best: 90 } }, latency: { usb: 37 } });
   await expect(piece.locator('.pc-best')).toHaveText('Best: 90%');
   await expect(page.locator('#lat-v-usb')).toHaveText('37');
+
+  await expect(page.locator('#set-backup-age')).toHaveText('Not exported yet.');
+  await other.locator('#settingsBtn').click();
+  const download = other.waitForEvent('download');
+  await other.locator('#exportBtn').click();
+  await download;
   await expect(page.locator('#set-backup-age')).toHaveText(/Last export/i);
   await other.close();
 });
