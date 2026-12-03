@@ -35,7 +35,7 @@
   #view-sing .panel{padding:8px 10px}
   .vo-sing-panel > .row:first-child{gap:4px 8px !important}
   .vo-sing-panel > .row:first-child .field{font-size:12.5px}
-  .vo-sing-panel > .row:first-child select{padding:4px 6px; font-size:13px}
+  .vo-sing-panel > .row:first-child select{padding:4px 25px 4px 6px; font-size:13px}
   #view-sing .ss-wrap{margin-top:4px; padding:4px 8px}
   #vo-sing > .lede{display:none}
   #si-verdict,#si-live-row{margin-top:3px !important}

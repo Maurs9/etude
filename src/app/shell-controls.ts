@@ -356,6 +356,17 @@ export function createShellControls(deps: ShellControlsDeps) {
       return e.currentTarget instanceof Element ? [...e.currentTarget.children].filter((x): x is HTMLElement => x instanceof HTMLElement) : [];
   }
   function wiringDisabled(b: HTMLElement): boolean { return b instanceof HTMLButtonElement && b.disabled; }
+  let chipNoteTimer = 0;
+  // Phones show only the MIDI button's dot, so a failure to connect is also said in a note under the header.
+  async function connectFromChip(): Promise<void> {
+      await deps.connectMidi();
+      const text = byId('midiText');
+      if (!byId('midiDot').classList.contains('err') || text.offsetWidth > 1) return;
+      const note = byId('midiNote');
+      window.clearTimeout(chipNoteTimer);
+      note.textContent = text.textContent;
+      chipNoteTimer = window.setTimeout(() => { note.textContent = ''; }, 8000);
+  }
   function initControls() {
       labelSettingsControls();
       deps.initLatencyCalibration(); // Settings → MIDI keyboard → Timing
@@ -369,7 +380,8 @@ export function createShellControls(deps: ShellControlsDeps) {
           deps.show(b.dataset.view); });
       document.querySelector('.brand')?.addEventListener('click', (e) => { e.preventDefault(); deps.show('today'); });
       // midi chip + settings
-      byId('midiChip').addEventListener('click', deps.connectMidi);
+      byId('midiChip').addEventListener('click', connectFromChip);
+      byId('midiNote').addEventListener('click', () => { byId('midiNote').textContent = ''; });
       maybeById('bleChip')?.addEventListener('click', deps.bleClick);
       byId('audioLockBtn').addEventListener('click', deps.audioUnlock);
       byId('syncNoteBtn').addEventListener('click', () => deps.syncNote(false));

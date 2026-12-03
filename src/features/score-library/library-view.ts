@@ -309,6 +309,15 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     if (key === 'save_failed' || key === 'unavailable' || key === 'action_failed') details.open = true;
   }
 
+  // The editor is taller than a row: put its row at the top of the list, and the list at the top of the window.
+  function openEditorInView(id: string): void {
+    const row = rows.get(id);
+    if (!row?.editor) return;
+    row.editor.form.querySelector('input')?.focus({ preventScroll: true });
+    scroll.scrollIntoView({ block: 'start' });
+    scroll.scrollTop += row.node.getBoundingClientRect().top - scroll.getBoundingClientRect().top - columns.offsetHeight;
+  }
+
   function setBusy(value: boolean): void {
     busy = value;
     content.setAttribute('aria-busy', String(value));
@@ -692,7 +701,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       toggleMore(false, false);
       editingId = editingId === id ? null : id;
       render();
-      if (editingId === id) rows.get(id)?.editor?.form.querySelector('input')?.focus();
+      if (editingId === id) openEditorInView(id);
       else more.focus();
     });
     original.addEventListener('click', () => {

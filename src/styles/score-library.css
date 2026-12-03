@@ -224,6 +224,12 @@
 #score-library .score-library-editor-actions {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px;
 }
+/* Save and Cancel stay at the bottom edge of the list while the editor scrolls, and the list fits between the
+   header and the keyboard or bottom bar. */
+#score-library .score-library-editor-commit { position: sticky; bottom: 0; z-index: 1; padding-block: 8px; background: var(--card); }
+#score-library .score-library-scroll:has(.score-library-editor) {
+  max-height: min(560px, calc(100dvh - var(--hdr-h, 0px) - max(var(--dock-h, 0px), var(--bnav-h, 0px)) - 24px));
+}
 #score-library h3 { margin: 0; min-width: 0; font-size: .96rem; line-height: 1.25; }
 #score-library h3 button {
   max-width: 100%; padding: 4px 0; border-color: transparent; background: none;
