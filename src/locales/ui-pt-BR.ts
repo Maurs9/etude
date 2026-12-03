@@ -2022,7 +2022,7 @@ const payload: UIPayload = {
       "piano_info": "Gravações estéreo de piano incluídas neste arquivo. Funciona offline.",
       "piano_loading": "Carregando piano…",
       "piano_ready": "Exemplos: piano de cauda real · gravações estéreo",
-      "piano_error": "Não foi possível carregar as gravações de piano. Recarregue a página para tentar novamente.",
+      "piano_error": "Não foi possível carregar as gravações de piano. Toque uma nota para tentar novamente.",
       "piano_adapted": "Gravações integradas; altura, dinâmica e final da nota adaptados durante a reprodução.",
       "audio_locked": "O áudio está desativado: o navegador mantém o som bloqueado até que você clique ou pressione uma tecla nesta página. Notas de um teclado MIDI ou Bluetooth não o desbloqueiam.",
       "audio_unlock": "Ativar som",

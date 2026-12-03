@@ -59,6 +59,9 @@ interface SsSvgCacheEntry {
   trail: SVGPolylineElement | null;
 }
 
+// How far from a note a sung pitch may be and still count as that note, note by note and in a phrase.
+const ON_PITCH_CENTS = 42;
+
 export function ssNeed(targetPc: number, sungPc: number): number {
   let d = ((targetPc - sungPc) % 12 + 12) % 12;
   if (d > 6) d -= 12;
@@ -553,7 +556,7 @@ export function createSightSingController(
       const lv = byId('si-live');
       if (p) {
         livePitch(host, lv, p.midi, p.cents);
-        if (pc(p.midi) === tgt && Math.abs(p.cents) < 42) {
+        if (pc(p.midi) === tgt && Math.abs(p.cents) < ON_PITCH_CENTS) {
           if (!sing.holdT) sing.holdT = ts;
           else if (ts - sing.holdT >= 320) ssNoteCorrect();
           sing.wrongT = 0;
@@ -614,7 +617,7 @@ export function createSightSingController(
       const e = (n.tBeat + n.dur) * beatSec;
       const tpc = pc(n.midi);
       const win = sing.samples.filter((x) => x.t >= s - 0.05 && x.t <= e);
-      const onp = win.filter((x) => x.pc === tpc);
+      const onp = win.filter((x) => x.pc === tpc && Math.abs(x.cents) < ON_PITCH_CENTS);
       const frac = win.length ? onp.length / win.length : 0;
       let verdict = frac > 0.55 ? 'good' : frac > 0.18 ? 'near' : 'bad';
       if (sing.keyEvents.some((k) => pc(k.midi) === tpc && k.t >= s - 0.18 && k.t <= e + 0.05) && verdict !== 'good') {

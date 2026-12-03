@@ -783,7 +783,7 @@ const payload: UIPayload = {
       "piano_info": "Înregistrări stereo de pian incluse în fișier. Funcționează și fără internet.",
       "piano_loading": "Se încarcă pianul…",
       "piano_ready": "Exemple: pian acustic real · înregistrări stereo",
-      "piano_error": "Înregistrările de pian nu s-au încărcat. Reîncarcă pagina pentru a reîncerca.",
+      "piano_error": "Înregistrările de pian nu s-au încărcat. Cântă o notă pentru a reîncerca.",
       "piano_adapted": "Înregistrări incluse; înălțimea, dinamica și stingerea notelor sunt adaptate la redare.",
       "audio_locked": "Sunetul este oprit: browserul blochează audio până când dai clic sau apeși o tastă pe această pagină. Notele de la o claviatură MIDI sau Bluetooth nu îl deblochează.",
       "audio_unlock": "Pornește sunetul",

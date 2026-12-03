@@ -327,6 +327,9 @@ export class PianoBank {
   }
 }
 
+// How long past its start a scheduled note waits for its recording before another sound takes its place.
+const SCHEDULED_SAMPLE_GRACE_MS = 90;
+
 type OscillatorWave = 'sine' | 'square' | 'sawtooth' | 'triangle' | 'custom';
 type ToneDefinition = {
   waves: readonly OscillatorWave[];
@@ -724,12 +727,8 @@ export class AudioEngine {
     const ready = this.pianoBank.touch(nearest);
     if (ready) start(ready);
     else if (when == null) {
-      const keys = [...this.pianoBank.buffers.keys()];
-      const fallback = keys.reduce<number | null>(
-        (best, key) => best == null || Math.abs(key - midi) < Math.abs(best - midi) ? key : best,
-        null,
-      );
-      if (fallback != null && Math.abs(fallback - midi) <= 12) {
+      const fallback = this.closeRecording(midi);
+      if (fallback != null) {
         const buffer = this.pianoBank.touch(fallback);
         if (buffer) start(buffer, fallback);
       } else {
@@ -743,11 +742,45 @@ export class AudioEngine {
         if (this.context === context && this.pianoBank.ctx === context) this.pianoBank.fail(error);
       });
     } else {
-      void (hooks.decode ? hooks.decode(nearest) : this.pianoDecode(nearest)).then(start).catch(error => {
+      // A scheduled note whose recording is not decoded by its start still sounds, on a close recording or the synth,
+      // instead of being lost on a slow first load. A recording that arrives in time plays as usual.
+      let settled = false;
+      const standIn = (): void => {
+        if (settled || voice.released || context !== this.context || context.state !== 'running') return;
+        const now = context.currentTime;
+        const left = duration == null ? undefined : when + duration - now;
+        if (now < when || (left != null && left <= 0.05)) return;
+        settled = true;
+        const close = this.closeRecording(midi);
+        if (close != null) {
+          const buffer = this.pianoBank.touch(close);
+          if (buffer) { start(buffer, close); return; }
+        }
+        voice.voiceKind = 'synth';
+        this.enforcePolyphonyCap('synth', now);
+        voice.inner = hooks.fallbackVoice
+          ? hooks.fallbackVoice(frequency, velocity, now, left)
+          : this.makePianoVoice(frequency, velocity, now, left);
+      };
+      const wait = setTimeout(standIn, Math.max(0, when - context.currentTime) * 1000 + SCHEDULED_SAMPLE_GRACE_MS);
+      void (hooks.decode ? hooks.decode(nearest) : this.pianoDecode(nearest)).then(buffer => {
+        clearTimeout(wait);
+        if (settled) return;
+        settled = true;
+        start(buffer);
+      }).catch(error => {
         if (this.context === context && this.pianoBank.ctx === context) this.pianoBank.fail(error);
       });
     }
     return voice;
+  }
+
+  /** The decoded recording nearest a pitch, if one lies within an octave of it. */
+  private closeRecording(midi: number): number | null {
+    let best: number | null = null;
+    for (const key of this.pianoBank.buffers.keys())
+      if (best == null || Math.abs(key - midi) < Math.abs(best - midi)) best = key;
+    return best != null && Math.abs(best - midi) <= 12 ? best : null;
   }
 
   makePianoVoice(frequency: number, velocity: number, when?: number, duration?: number): AudioVoice {
