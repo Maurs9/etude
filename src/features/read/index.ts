@@ -568,16 +568,14 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       syncMobileStartBars();
   }
   function srSetMode(v: string) {
-      if (srtPendingSaveProtected())
+      if (srtPendingSaveProtected() || SR.modeSel === v)
           return;
-      const changed = SR.modeSel !== v;
       SR.modeSel = v;
       if (SR.lvPiece)
           RDN.playerMode = v;
       srModeUi();
       srStopAll();
-      if (changed)
-          rdnResultHide();
+      rdnResultHide();
       const practiceOnly = v === 'assess' && srtGeneratedSelected() &&
           (SR.srtState?.mode === 'practice' || SR.srtState?.name === 'abandoned' || SR.srtState?.name === 'interrupted');
       if (v === 'learn' && srtGeneratedSelected())

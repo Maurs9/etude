@@ -14,12 +14,14 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
   const show = host.nav.show;
   const todayN = shell.todayN;
   const { currentStreak, dueItems, newItemsAvail, newQuotaLeft, masteredCount, isNew, itemLabel, catLabel, learnPlanItems } = shell;
+  let renderedDay: number | undefined;
   /* ---------- TODAY ---------- */
   function greeting() { const h = new Date().getHours(); return h < 5 ? t('g_late') : h < 12 ? t('g_morning') : h < 18 ? t('g_afternoon') : t('g_evening'); }
   function refreshToday() {
       const gr = greeting();
       byId('greet-title').textContent = /[.?!…]$/.test(gr) ? gr : gr + '.';
       const tn = todayN();
+      renderedDay = tn;
       byId('streakN').textContent = String(currentStreak());
       const goal = host.store.data().settings.goal, done = Math.min(host.store.data().todayDay === tn ? host.store.data().todayCount : 0, goal);
       const gd = byId('goaldots');
@@ -105,6 +107,12 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
 
   function enter(_params: Readonly<Record<string, unknown>> | undefined, signal: AbortSignal): void {
     if (signal.aborted || shell.sesActive()) return;
+    const refreshOnDayChange = () => {
+      if (!document.hidden && !shell.sesActive() && todayN() !== renderedDay) refreshToday();
+    };
+    document.addEventListener('visibilitychange', refreshOnDayChange, { signal });
+    window.addEventListener('focus', refreshOnDayChange, { signal });
+    window.addEventListener('pageshow', refreshOnDayChange, { signal });
     byId('today-home').style.display = 'block';
     byId('summary').style.display = 'none';
     refreshToday();

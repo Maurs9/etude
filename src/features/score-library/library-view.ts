@@ -673,6 +673,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       }).then(() => { if (more.isConnected) more.focus(); });
     });
     favorite.addEventListener('click', () => {
+      const restoreFocus = document.activeElement === favorite;
       void run(async () => {
         const current = itemsById.get(id);
         if (!current) throw new Error('missing');
@@ -680,6 +681,10 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
         if (!updated) { await refresh(); throw new Error('missing'); }
         await refresh();
         if (statusCopy?.key === 'working') { statusCopy = null; status.textContent = ''; }
+      }).then(() => {
+        if (!restoreFocus || document.activeElement !== document.body || !isVisible()) return;
+        const target = list.contains(favorite) ? favorite : tabButtons.find(({ key }) => key === filter.value)?.button;
+        target?.focus({ preventScroll: true });
       });
     });
     edit.addEventListener('click', () => {

@@ -164,6 +164,26 @@ async function selectNotation(page, notation) {
 /* ========================================================================== */
 
 test.describe('Tier 1: Feature Coverage across All 7 Locales', () => {
+  for (const [locale, language] of [
+    ['de-DE', 'de'], ['es-ES', 'es'], ['fr-CA', 'fr'], ['it-IT', 'it'], ['pt-BR', 'pt-BR'],
+  ]) {
+    test.describe(`browser language ${locale}`, () => {
+      test.use({ locale });
+
+      test('sets the language on first visit', async ({ page }) => {
+        await page.goto(APP);
+        await expect(page.locator('html')).toHaveAttribute('lang', language);
+        await expect(page.locator(`#set-lang [data-v="${language}"]`)).toHaveAttribute('aria-pressed', 'true');
+      });
+    });
+  }
+
+  test('prefers a saved language to the browser language', async ({ app, page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'languages', { value: ['de-DE'] }));
+    await app.open({ lang: 'en' });
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#set-lang [data-v="en"]')).toHaveAttribute('aria-pressed', 'true');
+  });
 
   test('T1.1: language drawer displays switcher buttons for all 7 locales', async ({ app, page }) => {
     await app.open();

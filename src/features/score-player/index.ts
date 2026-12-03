@@ -2513,9 +2513,18 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       FALL.position = position;
       scoreIdle();
   }
-  function scorePause() { if (!SCORE.playing)
-      return; const at = fallTime(), sel = SCORE.sel && !SCORE.loop, run = pracCarry(at); scoreHalt(); SCORE.paused = true; SCORE.resume = { sel, run }; FALL.position = at; scoreIdle(); }
-  // Space / ▶: pause while playing, otherwise resume from the cursor (a paused selection resumes as a selection).
+  function scorePause() {
+      if (!SCORE.playing) return;
+      const at = fallTime();
+      const loop = SCORE.loop ? (SCORE.loop.ab ? 'ab' : 'selection') : null;
+      const sel = SCORE.sel && !loop, run = pracCarry(at);
+      scoreHalt();
+      SCORE.paused = true;
+      SCORE.resume = { sel, run, loop };
+      FALL.position = at;
+      scoreIdle();
+  }
+  // Space / ▶: pause while playing, otherwise resume the same playback mode from the cursor.
   function scoreToggle() {
       if (!AN.notes.length || AN.loading)
           return;
@@ -2525,6 +2534,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       const r = SCORE.resume;
       SCORE.resume = null;
+      if (r?.loop === (AN.selected.size ? 'selection' : 'ab')) {
+          void scoreLoopStart(true, FALL.position);
+          return;
+      }
       scorePlay(!!(r && r.sel && AN.selected.size), FALL.position, r ? r.run : null);
   }
   function scoreHome() {
@@ -2791,7 +2804,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
       }
       const R: PracticeRun = { ...o, carry: null, segs: [{ a0, t0: o.from, t1: o.b, f, first: true }], ni: 0, beats, bi: first(o.from), beat0: first(o.a), wt: o.from, pass: 1, mine, mi: Math.max(0, mine.findIndex((d) => d.start >= o.from - 1e-6)), judged: new Map(), mistakes: [], gen, ci, timer: 0 };
-      if (o.loop) R.segs[0].p0 = 0;
+      if (o.loop) R.segs[0].p0 = o.from - o.a;
       if (!o.loop && !o.sel) {
           const plan = performancePlan(), p = performanceRead(), at = performanceAt(plan, p.position);
           const route = resumed && c?.route ? c.route.map(r => ({ ...r })) : plan.ranges.slice(at.index).map((r, i) => ({ a: i ? r.a : o.from, b: r.b }));
@@ -2827,7 +2840,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       SCORE.playing = true;
       anLibrarySyncPlayTimer();
       SCORE.sel = o.sel;
-      const loop: ScoreLoopState | null = o.loop ? { a: o.a, b: o.b, bars: o.bars, ab: !!o.ab, pass: 1, notes: o.notes, next: a0 + (o.b - o.a) / f } : null;
+      const loop: ScoreLoopState | null = o.loop ? { a: o.a, b: o.b, bars: o.bars, ab: !!o.ab, pass: 1, notes: o.notes, next: a0 + (o.b - o.from) / f } : null;
       SCORE.loop = loop;
       FALL.origin = o.from;
       FALL.audioStart = a0;
@@ -3411,13 +3424,15 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       PRAC.B = scoreSeconds(ms[endIndex].end);
       AN.selected.clear();
       SCORE.mrange = null;
+      if (SCORE.playing) scoreHalt();
       scoreSeekTo(PRAC.A);
       anRenderPractice();
       anUpdateControls();
       scoreMarks();
       anScrollMeasureIntoView(startIndex);
       anHideMistakeBar();
-      maybeById('score-play')?.focus({ preventScroll: true });
+      anPop('an-tools-pop', true);
+      buttonById('an-loop').focus({ preventScroll: true });
   }
   function pracMistakesRender(groups: readonly MeasureMistakeGroup[]) {
       const btn = maybeById('pr-see-mistakes') as HTMLButtonElement | null;
@@ -3589,7 +3604,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anUpdateControls();
       anTlUpdate();
   }
-  function pracClearAB() { PRAC.A = PRAC.B = null; if (SCORE.loop && SCORE.loop.ab)
+  function pracClearAB() { PRAC.A = PRAC.B = null; if (SCORE.loop?.ab || SCORE.resume?.loop === 'ab')
       scoreStop(); anUpdateControls(); anTlUpdate(); }
   // `skipCountIn`: re-scheduling a run that is already playing (a setting changed) carries on without a new count-in.
   async function scorePlay(selection = false, from: number | null = null, carry: PracticeCarry | null = null, skipCountIn = false)  {
@@ -3631,7 +3646,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return notes.length ? { a, b, notes } : null;
   }
   // Loop the selected notes, else the A–B range (whole bars).
-  async function scoreLoopStart(skipCountIn = false)  {
+  async function scoreLoopStart(skipCountIn = false, resumeFrom: number | null = null) {
       if (AN.loading)
           return;
       let notes: PracticeTimedNote[] | null = null, a = 0, b = 0, bars = '', ab = false;
@@ -3652,10 +3667,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       if (!notes || !notes.length || !(b > a)) {
           if (SCORE.loop) scoreStop();
+          else if (resumeFrom !== null) await scorePlay(false, resumeFrom);
           return;
       }
       notes.sort((x, y) => x.start - y.start || x.n.midi - y.n.midi);
-      await pracStart({ notes, a, b, loop: true, sel: !ab, ab, from: a, bars, skipCountIn });
+      const from = resumeFrom !== null && resumeFrom >= a && resumeFrom < b - 1e-6 ? resumeFrom : a;
+      await pracStart({ notes, a, b, loop: true, sel: !ab, ab, from, bars, skipCountIn });
   }
   // Follow playback: move the cursor (keeping it in view), light the sounding keys (and noteheads, if asked) and refresh the status bar.
   function scoreFollow(frameTime = performance.now()) {
@@ -4143,10 +4160,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       buttonById('score-stop').disabled = !has;
       selectById('score-speed').disabled = !has;
       const canLoopAB = !busy && !sel && !!scoreABPassage();
+      const looping = !!(SCORE.loop || SCORE.resume?.loop);
       buttonById('an-play').disabled = !sel || busy;
-      buttonById('an-loop').disabled = busy || (!sel && !SCORE.loop && !canLoopAB);
+      buttonById('an-loop').disabled = busy || (!sel && !looping && !canLoopAB);
       buttonById('an-clear').disabled = !sel && !SCORE.mrange;
-      byId('an-loop').setAttribute('aria-pressed', SCORE.loop ? 'true' : 'false');
+      byId('an-loop').setAttribute('aria-pressed', String(looping));
       byId('an-roll').dataset.tool = AN.tool;
       for (const tool of ['hand', 'select'] as const) {
           const button = buttonById('an-tool-' + tool);
@@ -4237,7 +4255,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anSideSync();
       scoreNamesSync();
       scoreMarks();
-      byId('an-now-loop').setAttribute('aria-pressed', SCORE.loop ? 'true' : 'false');
+      byId('an-now-loop').setAttribute('aria-pressed', String(looping));
       byId('pt-start').textContent = t(playing ? 'pt_stop' : 'pt_start');
       buttonById('pt-start').disabled = !has || busy;
       (document).querySelectorAll('#an-roll [data-an-open],#pc-list .pc-item').forEach((b) => { if ('disabled' in b)
@@ -6646,7 +6664,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       byId('an-sel-mode').addEventListener('click', () => { cancelScoreGesture?.(); AN.selMode = AN.selMode === 'lasso' ? 'box' : 'lasso'; anUpdateControls(); });
       byId('an-clear').addEventListener('click', anClearSelection);
       byId('an-play').addEventListener('click', () => scorePlay(true));
-      byId('an-loop').addEventListener('click', () => { if (SCORE.loop)
+      byId('an-loop').addEventListener('click', () => { if (SCORE.loop || SCORE.resume?.loop)
           scoreStop();
       else
           scoreLoopStart(); });
@@ -6859,7 +6877,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       // Now: the passage actions
       byId('an-now-listen').addEventListener('click', () => { if (anCommitFocus())
           scorePlay(true); });
-      byId('an-now-loop').addEventListener('click', () => { if (SCORE.loop) {
+      byId('an-now-loop').addEventListener('click', () => { if (SCORE.loop || SCORE.resume?.loop) {
           scoreStop();
           return;
       } if (anCommitFocus())

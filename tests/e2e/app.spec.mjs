@@ -183,6 +183,20 @@ test.describe('Today counters', () => {
     await seed(page, { seen: 20, newToday: 5, day: -1 });
     await expect(page.locator('#c-new')).toHaveText('5');
   });
+
+  test('returning to Today after midnight refreshes the goal and quota in place', async ({ app, page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 3, 22));
+    await app.open();
+    await seed(page, { seen: 20, newToday: 5 });
+    await expect(page.locator('#goal-txt')).toHaveText('5 / 12 today');
+    await expect(page.locator('#c-new')).toHaveText('0');
+
+    await page.clock.setFixedTime(new Date(2026, 11, 4, 8));
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.locator('#goal-txt')).toHaveText('0 / 12 today');
+    await expect(page.locator('#c-new')).toHaveText('5');
+    await expect(page.locator('#greet-title')).toHaveText('Good morning.');
+  });
 });
 
 test.describe('Settings drawer and Help dialog', () => {
