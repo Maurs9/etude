@@ -126,6 +126,8 @@ export interface LibraryHost {
   language(): string;
   /** Parse/validate without disturbing the current score or playback. */
   inspect(file: File): Promise<LibraryMetadata>;
+  /** Why `inspect` refused a file, in the interface language. */
+  importFailureReason?(file: File, error: unknown): string;
   /** Estimate without engraving, saving, or altering the open piece. */
   difficulty(
     file: File,

@@ -300,6 +300,15 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLibraryNavigationResume = null;
       anLibrarySyncPlayTimer();
   }
+  // Why a file is refused before it is read, as a locale key.
+  function anRejectedKey(file: File) {
+      return !isScoreFileName(file.name) ? 'an_err_type' : file.size > AN_MAX_BYTES ? 'an_err_size' : !file.size ? 'an_err_empty' : null;
+  }
+  const anFileKind = (name: string) => /\.mxl$/i.test(name) ? 'mxl' : /\.(xml|musicxml)$/i.test(name) ? 'xml' : 'midi';
+  function anImportFailureReason(file: File, error: unknown): string {
+      const rejected = anRejectedKey(file);
+      return rejected ? t(rejected, file.name) : t(anErrorKey(error, anFileKind(file.name)));
+  }
   async function anLibraryInspect(file: File): Promise<LibraryMetadata> {
       if (!isScoreFileName(file.name) || !file.size || file.size > AN_MAX_BYTES)
           throw anError('type');
@@ -636,7 +645,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               if (!scoreLibrary) {
                   byId('score-library-root').replaceChildren();
                   scoreLibrary = initScoreLibrary(byId('score-library-root'), {
-                      language: () => host.i18n.lang(), inspect: anLibraryInspect, difficulty: anInspectDifficulty, open: anLibraryOpen, flush: () => anLibraryFlush(), confirm: appConfirm, onItemsChanged: anLibraryItemsChanged,
+                      language: () => host.i18n.lang(), inspect: anLibraryInspect, importFailureReason: anImportFailureReason, difficulty: anInspectDifficulty, open: anLibraryOpen, flush: () => anLibraryFlush(), confirm: appConfirm, onItemsChanged: anLibraryItemsChanged,
                   });
               }
               return scoreLibrary;
@@ -5003,8 +5012,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anRollbackOpening?.();
       const token = ++AN.loadToken;
       const name = file.name || '';
-      const rejected = !isScoreFileName(name) ? 'an_err_type'
-          : file.size > AN_MAX_BYTES ? 'an_err_size' : !file.size ? 'an_err_empty' : null;
+      const rejected = anRejectedKey(file);
       if (rejected) {
           anSetLoading(false);
           anShowError(rejected, name);
@@ -5015,7 +5023,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anHideMistakeBar();
       anLibraryCapture();
       const checkpoint = anLibraryFlush(false).catch(() => {});
-      const title = name.replace(/\.[^.]+$/, ''), kind = /\.mxl$/i.test(name) ? 'mxl' : /\.(xml|musicxml)$/i.test(name) ? 'xml' : 'midi';
+      const title = name.replace(/\.[^.]+$/, ''), kind = anFileKind(name);
       anCatalogStatus(t('an_status_opening'), 'info');
       anSetLoading(true, t('an_loading', name));
       await checkpoint;

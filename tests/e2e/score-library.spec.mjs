@@ -52,6 +52,26 @@ async function restoreLegacyLibrary(page, bytes) {
   await page.locator('#drawerClose').click();
 }
 
+test('on a phone a failed import is scrolled into view and says why each file failed', async ({ app, page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles([file('broken.mxl', 'not an archive'), file('notes.txt', 'text')]);
+  await expect(page.locator('#library-status')).toContainText('Failed: 2.');
+  await settled(page);
+  const failures = page.locator('#library-failures li');
+  await expect(failures).toHaveText([
+    'broken.mxl: This .mxl archive couldn’t be unpacked.',
+    '“notes.txt” isn’t a MIDI or MusicXML file. Use .mid, .midi, .xml, .musicxml or .mxl.',
+  ]);
+  const seen = node => {
+    const r = node.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !!top && node.contains(top);
+  };
+  await expect.poll(() => page.locator('#library-status').evaluate(seen)).toBe(true);
+  await expect.poll(() => failures.last().evaluate(seen)).toBe(true);
+});
+
 test('library multi-import is persistent, searchable, duplicate-safe, and resumes each piece after reload', async ({ app, page }) => {
   await app.open({ hash: 'analysis', lang: 'ro' });
   await expect(page.locator('#an-tab-builtin')).toHaveAttribute('aria-selected', 'true');
