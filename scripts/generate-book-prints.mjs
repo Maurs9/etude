@@ -1,4 +1,5 @@
-// Writes the fingerprints of the books that a daily set compares with, so that the app need not build those books.
+// Writes what the app would otherwise have to build whole books to learn: the fingerprints of the books that a daily set
+// compares with, and the salt that draws each piece of every book.
 // Run it after a change to the level generator; tests/unit/sight-reading-book.test.mjs fails while the file is stale.
 import { existsSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
@@ -16,10 +17,16 @@ registerHooks({
   },
 });
 
-const { SRT_SMALL_LEVELS, srtBook } = await import('../src/sight-reading/book.ts');
+const { SRT_SMALL_LEVELS, srtBuildBook } = await import('../src/sight-reading/book.ts');
 const { srtLevelFingerprint } = await import('../src/sight-reading/fingerprint.ts');
 
-const books = Array.from({ length: SRT_SMALL_LEVELS }, (_, index) => srtBook(index + 1).map(srtLevelFingerprint));
+const built = Array.from({ length: 8 }, (_, index) => srtBuildBook(index + 1));
+const books = built.slice(0, SRT_SMALL_LEVELS).map((book) => book.pieces.map(srtLevelFingerprint));
+const saltRows = (salts) => {
+  const out = [];
+  for (let i = 0; i < salts.length; i += 16) out.push('    ' + salts.slice(i, i + 16).join(', ') + ',');
+  return out.join('\n');
+};
 const rows = (prints) => {
   const out = [];
   for (let i = 0; i < prints.length; i += 4) out.push('    ' + prints.slice(i, i + 4).map((print) => `'${print}'`).join(', ') + ',');
@@ -31,5 +38,10 @@ await writeFile(new URL('src/sight-reading/book-prints.ts', root), `// Generated
 export const SRT_BOOK_PRINTS: readonly (readonly string[])[] = [
 ${books.map((prints) => `  [\n${rows(prints)}\n  ],`).join('\n')}
 ];
+
+/** How each piece of each level's book is drawn: level 1 first. A number is the salt of its seed; -1 moves the piece before it. */
+export const SRT_BOOK_SALTS: readonly (readonly number[])[] = [
+${built.map((book) => `  [\n${saltRows(book.salts)}\n  ],`).join('\n')}
+];
 `);
-console.log(`Generated the fingerprints of ${books.length} books.`);
+console.log(`Generated the fingerprints of ${books.length} books and the salts of ${built.length}.`);

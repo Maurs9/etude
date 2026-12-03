@@ -1,7 +1,7 @@
 // The numbered book of each reading level, the runs in one key, and the daily set
 // (section 7 of docs/plans/2026-11-13-read-redesign-spec.md). Nothing here is stored: every piece is generated.
-// Only the fingerprints of the low books are written ahead of time (book-prints.ts).
-import { SRT_BOOK_PRINTS } from './book-prints.js';
+// Written ahead of time (book-prints.ts): the fingerprints of the low books, and how each piece of a book is drawn.
+import { SRT_BOOK_PRINTS, SRT_BOOK_SALTS } from './book-prints.js';
 import { srtLevelFingerprint } from './fingerprint.js';
 import { srtDegreePitch, srtKeyPool, srtLevel, srtReadingKey, type ReadingKey, type ReadingKeyId } from './levels.js';
 import { srtGenerateLevelPiece, srtHashText, srtTransposeLevelPiece } from './melody.js';
@@ -131,45 +131,66 @@ function candidate(levelId: number, key: ReadingKeyId, name: string, salt: numbe
 }
 
 /** A new piece whose fingerprint is not in `seen`. The name gives the seed, and a counter is added until the piece is new. */
-function fresh(levelId: number, key: ReadingKeyId, name: string, band: readonly [number, number] | undefined, seen: ReadonlySet<string>): GeneratedPiece {
+function fresh(levelId: number, key: ReadingKeyId, name: string, band: readonly [number, number] | undefined, seen: ReadonlySet<string>): { readonly piece: GeneratedPiece; readonly salt: number } {
   for (let salt = 0; salt < 200; salt += 1) {
     const piece = candidate(levelId, key, name, salt, band);
-    if (piece && !seen.has(srtLevelFingerprint(piece))) return piece;
+    if (piece && !seen.has(srtLevelFingerprint(piece))) return { piece, salt };
   }
   throw new Error(`No new piece for ${name}`);
 }
 
 type Shelf = { readonly pieces: GeneratedPiece[]; readonly seen: Set<string> };
-const BOOKS = new Map<number, Shelf>();
+const BOOKS = new Map<number, (GeneratedPiece | undefined)[]>();
 const RUNS = new Map<string, Shelf>();
 
-/** The first pieces of a level's book, up to a number. They are built in order, so that no two are the same. */
-function bookUpTo(levelId: number, number: number): Shelf {
-  const shelf = BOOKS.get(levelId) ?? { pieces: [], seen: new Set<string>() };
-  BOOKS.set(levelId, shelf);
-  while (shelf.pieces.length < number) {
-    const entry = srtBookEntry(levelId, shelf.pieces.length + 1);
-    const twin = entry.twinOf === null ? null : srtTransposeLevelPiece(shelf.pieces[entry.twinOf - 1], entry.key);
-    const piece = twin && !shelf.seen.has(srtLevelFingerprint(twin)) ? twin
-      : fresh(levelId, entry.key, `book|${levelId}|${entry.number}`, srtSubBand(levelId, entry.third), shelf.seen);
-    shelf.seen.add(srtLevelFingerprint(piece));
-    shelf.pieces.push(piece);
-  }
-  return shelf;
-}
+/** In the salts of a book: the piece is the one before it, moved to its own key. */
+export const SRT_TWIN_SALT = -1;
 
-/** All 96 pieces of a level's book. */
-export function srtBook(levelId: number): readonly GeneratedPiece[] {
-  return bookUpTo(srtLevel(levelId).id, SRT_BOOK_PIECES).pieces;
+const bookName = (entry: BookEntry): string => `book|${entry.level}|${entry.number}`;
+
+/**
+ * A level's book built from nothing, in order, so that no two pieces are the same, with the salt that drew each one.
+ * It is slow: scripts/generate-book-prints.mjs and the tests use it, and the app opens a piece from the written salts.
+ */
+export function srtBuildBook(levelId: number): { readonly pieces: readonly GeneratedPiece[]; readonly salts: readonly number[] } {
+  const level = srtLevel(levelId).id;
+  const pieces: GeneratedPiece[] = [];
+  const salts: number[] = [];
+  const seen = new Set<string>();
+  for (let number = 1; number <= SRT_BOOK_PIECES; number += 1) {
+    const entry = srtBookEntry(level, number);
+    const twin = entry.twinOf === null ? null : srtTransposeLevelPiece(pieces[entry.twinOf - 1], entry.key);
+    const { piece, salt } = twin && !seen.has(srtLevelFingerprint(twin)) ? { piece: twin, salt: SRT_TWIN_SALT }
+      : fresh(level, entry.key, bookName(entry), srtSubBand(level, entry.third), seen);
+    seen.add(srtLevelFingerprint(piece));
+    pieces.push(piece);
+    salts.push(salt);
+  }
+  return { pieces, salts };
 }
 
 /**
  * Piece 1 to 96 of a level's book. A number always gives the same piece.
- * Only the pieces up to that number are built, so opening an early piece is quick.
+ * Only that piece is generated (and the one it repeats), so a late piece opens as fast as an early one.
  */
 export function srtBookPiece(levelId: number, number: number): GeneratedPiece {
   const entry = srtBookEntry(levelId, number);
-  return bookUpTo(entry.level, entry.number).pieces[entry.number - 1];
+  const shelf = BOOKS.get(entry.level) ?? [];
+  BOOKS.set(entry.level, shelf);
+  const known = shelf[entry.number - 1];
+  if (known) return known;
+  const salt = SRT_BOOK_SALTS[entry.level - 1][entry.number - 1];
+  const piece = salt === SRT_TWIN_SALT && entry.twinOf !== null
+    ? srtTransposeLevelPiece(srtBookPiece(entry.level, entry.twinOf), entry.key)
+    : candidate(entry.level, entry.key, bookName(entry), salt, srtSubBand(entry.level, entry.third));
+  if (!piece) throw new Error(`No piece ${bookName(entry)}`);
+  shelf[entry.number - 1] = piece;
+  return piece;
+}
+
+/** All 96 pieces of a level's book. */
+export function srtBook(levelId: number): readonly GeneratedPiece[] {
+  return Array.from({ length: SRT_BOOK_PIECES }, (_, index) => srtBookPiece(levelId, index + 1));
 }
 
 const BOOK_PRINTS: readonly ReadonlySet<string>[] = SRT_BOOK_PRINTS.map((prints) => new Set(prints));
@@ -188,7 +209,7 @@ function runUpTo(levelId: number, key: ReadingKeyId, number: number): Shelf {
   RUNS.set(name, shelf);
   while (shelf.pieces.length < number) {
     const next = shelf.pieces.length + 1;
-    const piece = fresh(levelId, key, `focus|${name}|${next}`, srtSubBand(levelId, next <= 7 ? 0 : next <= 14 ? 1 : 2), shelf.seen);
+    const { piece } = fresh(levelId, key, `focus|${name}|${next}`, srtSubBand(levelId, next <= 7 ? 0 : next <= 14 ? 1 : 2), shelf.seen);
     shelf.seen.add(srtLevelFingerprint(piece));
     shelf.pieces.push(piece);
   }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SRT_BOOK_PIECES, SRT_FOCUS_PIECES, SRT_SMALL_LEVELS, srtBook, srtBookEntry, srtBookPiece, srtBookPrints, srtBookUnits,
+  SRT_BOOK_PIECES, SRT_FOCUS_PIECES, SRT_SMALL_LEVELS, srtBook, srtBookEntry, srtBookPiece, srtBookPrints, srtBookUnits, srtBuildBook,
   srtDailyPiece, srtDailyPlan, srtFocusPiece, srtFocusRun,
 } from '../../src/sight-reading/book.ts';
-import { SRT_BOOK_PRINTS } from '../../src/sight-reading/book-prints.ts';
+import { SRT_BOOK_PRINTS, SRT_BOOK_SALTS } from '../../src/sight-reading/book-prints.ts';
 import { srtFingerprint, srtLevelFingerprint } from '../../src/sight-reading/fingerprint.ts';
 import { srtGenerate } from '../../src/sight-reading/generator.ts';
 import { srtKeyPool, srtLevel, srtReadingKey } from '../../src/sight-reading/levels.ts';
@@ -79,6 +79,18 @@ describe('the book of a level', () => {
     expect(() => srtBookEntry(1, 1.5)).toThrow(RangeError);
   });
 
+  it('opens each piece from the written salts exactly as the book built in order has it', () => {
+    expect(SRT_BOOK_SALTS).toHaveLength(LEVEL_IDS.length);
+    for (const level of LEVEL_IDS) {
+      const built = srtBuildBook(level);
+      expect([...SRT_BOOK_SALTS[level - 1]], `level ${level}: run node scripts/generate-book-prints.mjs`).toEqual(built.salts);
+      // Last piece first: no piece may lean on the ones before it having been opened.
+      for (let number = SRT_BOOK_PIECES; number >= 1; number -= 1) {
+        expect(srtBookPiece(level, number), `level ${level} number ${number}`).toEqual(built.pieces[number - 1]);
+      }
+    }
+  }, LONG);
+
   it('G15: gives 96 different pieces, each inside its rules, key and third of the band', () => {
     for (const level of LEVEL_IDS) {
       const book = srtBook(level);
@@ -145,7 +157,7 @@ describe('the book of a level', () => {
     `);
   }, LONG);
 
-  it('builds only the pieces up to the one that is asked for', () => {
+  it('keeps a piece once made, frozen', () => {
     const early = srtBookPiece(5, 3);
     expect(early.key.id).toBe(srtBookEntry(5, 3).key);
     expect(srtBook(5)[2]).toBe(early);
