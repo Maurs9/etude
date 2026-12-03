@@ -653,6 +653,8 @@ export interface PracticeController extends FeatureController {
   sesHome(): 'today' | 'practice';
   startSession(target: TrainerSessionTarget | null): void;
   startPlacement(): void;
+  placementPending(): boolean;
+  leaveSession(): void;
   endSession(toSummary: boolean): void;
   /** Session keyboard shortcuts (digits answer, R replays, N advances); true when the key was used. */
   sessionKey(key: string, event: KeyboardEvent): boolean;
@@ -699,6 +701,7 @@ export interface TodayShell {
   readonly catLabel: (cat: string) => string;
   readonly learnPlanItems: (today: number) => DailyPlanTask[];
   readonly sesActive: () => boolean;
+  readonly placementPending: () => boolean;
   readonly startReview: () => void;
   readonly earCheck: () => void;
 }

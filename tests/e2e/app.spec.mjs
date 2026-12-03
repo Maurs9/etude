@@ -175,6 +175,7 @@ test.describe('Today counters', () => {
     await seed(page, { seen: 20, newToday: 2 });
     await expect(page.locator('#c-new')).toHaveText('3');
     await expect(page.locator('#startBtn')).toHaveText('Start session');
+    await expect(page.locator('#nextup')).toHaveText(/^Example from this session: .+/);
     expect(await page.evaluate(() => window.__etude.buildQueue().filter(q => window.__etude.isNew(q.it.id)).length)).toBe(3);
   });
 
@@ -197,6 +198,37 @@ test.describe('Today counters', () => {
     await expect(page.locator('#c-new')).toHaveText('5');
     await expect(page.locator('#greet-title')).toHaveText('Good morning.');
   });
+});
+
+test('placement resumes with the answered questions after leaving Today', async ({ app, page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await app.open();
+  await page.locator('#placeBtn').click();
+  await expect(page.locator('#ses-count')).toHaveText('1/12');
+  await page.locator('#q-reveal').click();
+  await expect(page.locator('#q-next')).toBeVisible();
+
+  const nav = page.locator('#bottomNav');
+  await nav.locator('[data-view="learn"]').click();
+  await expect(page).toHaveURL(/#learn$/);
+  await page.goBack();
+  const resume = page.getByRole('button', { name: 'Resume placement' });
+  await expect(page.locator('#startBtn')).toBeVisible();
+  await resume.click();
+  await expect(page.locator('#ses-count')).toHaveText('2/12');
+  await expect(page.locator('#q-reveal')).toBeVisible();
+
+  await nav.locator('[data-view="analysis"]').click();
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await nav.locator('[data-view="today"]').click();
+  await resume.click();
+  await expect(page.locator('#ses-count')).toHaveText('2/12');
+  expect(await page.evaluate(() => window.__etude.SES.queue[0].placementKnown)).toBe(false);
+  await page.locator('#q-reveal').click();
+  await page.locator('#q-next').click();
+  await expect(page.locator('#ses-count')).toHaveText('3/12');
+  await page.locator('#ses-end').click();
+  await expect(page.locator('#placeBtn')).toHaveText('Quick placement · 2 min');
 });
 
 test.describe('Settings drawer and Help dialog', () => {

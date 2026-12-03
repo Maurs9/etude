@@ -306,7 +306,10 @@ test('Settings backup transfers progress, score originals, favorites, notes and 
     }
     await selectBackup(other, bytes);
     const reloaded = other.waitForEvent('load');
-    expect((await handleAppDialog(other, 'accept', { waitHidden: false })).type).toBe('confirm');
+    expect(await handleAppDialog(other, 'accept', { waitHidden: false })).toMatchObject({
+      type: 'confirm',
+      message: /Replace the progress and settings on this device.*add the scores/,
+    });
     await reloaded;
     await other.waitForFunction(() => !!document.querySelector('#keys .key'));
     await expect(other.locator('#drawer')).toHaveAttribute('aria-hidden', 'false');

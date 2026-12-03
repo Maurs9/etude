@@ -575,6 +575,55 @@ for (const [width, height] of [[360, 740], [800, 1180], [740, 360]]) {
   });
 }
 
+test.describe('score controls on touch screens', () => {
+  test.use({ isMobile: true, hasTouch: true });
+
+  test('the status bar fits the screen at 320px with a loaded score', async ({ app, page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await app.open({ hash: 'analysis' });
+    await openPiece(page, 'brahms');
+    await expect(page.locator('#st-meter')).toHaveText('3/4');
+    await expect.poll(() => page.evaluate(() => {
+      const status = document.getElementById('an-status').getBoundingClientRect();
+      const position = document.getElementById('st-pos').getBoundingClientRect();
+      return {
+        pageFits: document.documentElement.scrollWidth <= Math.ceil(window.visualViewport.width),
+        statusFits: position.right <= status.right,
+      };
+    })).toEqual({ pageFits: true, statusFits: true });
+  });
+
+  for (const [width, height] of [[568, 320], [667, 375]]) {
+    test(`landscape score menus stay tappable at ${width}x${height}`, async ({ app, page }) => {
+      await page.setViewportSize({ width, height });
+      await app.open({ hash: 'analysis' });
+      await openPiece(page, 'brahms');
+
+      const display = page.locator('#an-disp-btn');
+      await display.tap();
+      const zoom = page.locator('#sc-zoom-reset');
+      const previousZoom = await zoom.textContent();
+      await page.locator('#sc-zoom-in').tap();
+      await expect(zoom).not.toHaveText(previousZoom);
+      const keyboard = page.locator('#an-kb');
+      await keyboard.tap();
+      await expect(keyboard).toHaveAttribute('aria-expanded', 'true');
+
+      await display.tap();
+      await page.locator('#an-tools-btn').tap();
+      const metronome = page.locator('#pr-metro-only');
+      await metronome.tap();
+      await expect(metronome).toBeChecked();
+      const tempo = page.locator('#score-speed');
+      await tempo.scrollIntoViewIfNeeded();
+      await expect.poll(() => tempo.evaluate(node => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      })).toBe(true);
+    });
+  }
+});
+
 const xmlScore = (title) => `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>${title}</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${Array.from({ length: 2 }, (_, bar) => `<measure number="${bar + 1}">${bar ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}${Array.from({ length: 4 }, () => '<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>').join('')}</measure>`).join('')}</part></score-partwise>`;
 const libraryRow = (page, title) => page.locator('#library-items > li').filter({ has: page.locator('h3', { hasText: title }) });
 async function openLibrary(page) {

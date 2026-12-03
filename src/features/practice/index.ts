@@ -71,6 +71,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   }
   const PLACEMENT = ['iv:7', 'iv:5', 'iv:4', 'iv:3', 'iv:12', 'ch:maj', 'ch:m', 'ch:maj7', 'ch:7', 'sc:Major (Ionian)', 'sc:Aeolian (Natural minor)', 'pr:I–IV–V'];
   const SES: TrainerSessionState = { active: false, queue: [], idx: 0, correct: 0, total: 0, q: null, answered: false, targeted: null, placement: false, promptT: 0, contrast: null };
+  let suspendedPlacement: Pick<TrainerSessionState, 'queue' | 'correct' | 'total'> | null = null;
   // Which items this session took for which (kept in memory only; a new session, but not its contrast drill, starts it over).
   const confusions = new ConfusionLog();
   let sesAnswerReplay: ReturnType<typeof setTimeout> | undefined;
@@ -163,6 +164,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       nextQuestion();
   }
   function startPlacement() {
+      const saved = suspendedPlacement;
+      suspendedPlacement = null;
       ensureAudio();
       sesStopPrompt();
       sesStopAnswerReplay();
@@ -173,13 +176,19 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       SES.contrast = null;
       confusions.clear();
       contrastOfferHide();
-      SES.queue = PLACEMENT.map((id) => ITEM_BY_ID[id]).filter(Boolean).map(makeQuestion);
-      SES.idx = 0;
-      SES.correct = 0;
-      SES.total = 0;
+      SES.queue = saved?.queue ?? PLACEMENT.map((id) => ITEM_BY_ID[id]).filter(Boolean).map(makeQuestion);
+      SES.total = saved?.total ?? 0;
+      SES.idx = SES.total;
+      SES.correct = saved?.correct ?? 0;
       SES.active = true;
       openSessionUI();
       nextQuestion();
+  }
+  function leaveSession() {
+      if (SES.placement && SES.total < SES.queue.length) {
+          suspendedPlacement = { queue: SES.queue, correct: SES.correct, total: SES.total };
+      }
+      endSession(false);
   }
   function sesHome() { return SES.targeted ? 'practice' : 'today'; }
   function openSessionUI() {
@@ -2368,11 +2377,14 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       leave,
       isBusy: () => SES.active || accomp.on,
       onStorageSync,
+      onProgressReset: () => { suspendedPlacement = null; },
       registerTestSurface,
       sesActive: () => SES.active,
       sesHome,
       startSession: (target) => startSession(target),
       startPlacement,
+      placementPending: () => suspendedPlacement !== null,
+      leaveSession,
       endSession,
       sessionKey,
       sessionInput,

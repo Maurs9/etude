@@ -39,9 +39,13 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
       byId('c-due').textContent = String(due);
       byId('c-new').textContent = String(fresh);
       byId('c-mastered').textContent = String(masteredCount());
-      byId('placeBtn').hidden = host.store.data().placed || (host.store.data().totalReviews > 0 && Object.keys(host.store.data().srs).length > 0);
-      const next = dueItems()[0] || (fresh ? newItemsAvail()[0] : null);
-      byId('nextup').innerHTML = next ? (t('nextup') + ' <b>' + itemLabel(next) + '</b> · ' + catLabel(next.cat).toLowerCase()) : t('nextup_none');
+      const progress = host.store.data(), placement = buttonById('placeBtn'), pending = shell.placementPending();
+      const placementLabel = pending ? 'place_resume' : 'place';
+      placement.hidden = progress.placed || (!pending && progress.totalReviews > 0 && Object.keys(progress.srs).length > 0);
+      placement.dataset.i18n = placementLabel;
+      placement.textContent = t(placementLabel);
+      const example = dueItems()[0] || (fresh ? newItemsAvail()[0] : null);
+      byId('nextup').innerHTML = example ? (t('nextup') + ' <b>' + itemLabel(example) + '</b> · ' + catLabel(example.cat).toLowerCase()) : t('nextup_none');
       const caughtUp = due === 0 && fresh === 0;
       buttonById('startBtn').disabled = caughtUp && !ITEMS.some(it => !isNew(it.id));
       byId('startBtn').textContent = caughtUp ? t('start_caught') : t('start');
