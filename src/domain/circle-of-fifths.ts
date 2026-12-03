@@ -7,6 +7,7 @@ import {
 } from './dom.js';
 import { srClef, srKeySigG } from './grand-staff.js';
 import { CIRCLE } from './repertoire-data.js';
+import { SOLFEGE_LETTERS } from './score-types.js';
 import { SCALE_FINGERINGS } from './technique.js';
 import {
   anDiatonic,
@@ -24,7 +25,11 @@ export const COF_MAJ = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'B
 export const COF_MIN = ['A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'Bb', 'F', 'C', 'G', 'D'] as const;
 export const COF_COL = ['#e8c160', '#ecae4c', '#e79443', '#df7a3b', '#d2623a', '#bd4834', null, '#355895', '#3b6fa2', '#3f86a6', '#4b9ea6', '#62b3a6'] as const;
 export const COF_SCALE = { natural: 'Aeolian (Natural minor)', harmonic: 'Harmonic minor', melodic: 'Melodic minor' } as const;
-export const COF_SOL = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' } as const;
+export const COF_SOL = {
+  get C() { return SOLFEGE_LETTERS[0]; }, get D() { return SOLFEGE_LETTERS[1]; }, get E() { return SOLFEGE_LETTERS[2]; },
+  get F() { return SOLFEGE_LETTERS[3]; }, get G() { return SOLFEGE_LETTERS[4]; }, get A() { return SOLFEGE_LETTERS[5]; },
+  get B() { return SOLFEGE_LETTERS[6]; },
+};
 
 const COF_CENTER = 350;
 const COF_COMPACT_W = 460;
@@ -516,7 +521,7 @@ const COF_ROMAN_LO = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii'] as const;
     const sig = sigList(i);
     const rel = keyLabel(i, !state.minor);
     byId('cof-key').textContent = host.t(state.minor ? 'key_minor' : 'key_major', keyLabel(i, state.minor));
-    const sigTxt = (g: CofSignature) => g.n ? host.t(g.sharp ? 'cof_sig_s' : 'cof_sig_f', String(g.n), '<b>' + g.list + '</b>') : host.t('cof_sig0');
+    const sigTxt = (g: CofSignature) => g.n ? host.t((g.sharp ? 'cof_sig_s' : 'cof_sig_f') + (g.n === 1 ? '_one' : ''), String(g.n), '<b>' + g.list + '</b>') : host.t('cof_sig0');
     const enhSigOf = (letters: string, sharp: boolean): CofSignature => ({ n: letters.length, sharp, list: [...letters].map((L) => spell(L, sharp ? 1 : -1)).join(', ') });
     const enhSig = i === 6 ? enhSigOf('BEADGC', false) : i === 5 ? enhSigOf('BEADGCF', false) : i === 7 ? enhSigOf('FCGDAEB', true) : null;
     const enhKey = i === 5 ? name(state.minor ? 'Ab' : 'Cb') : i === 7 ? name(state.minor ? 'A#' : 'C#') : '';

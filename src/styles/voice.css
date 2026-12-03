@@ -7,6 +7,8 @@
 #view-sing .lede{margin-top:2px; font-size:15px}
 .vo-sing-panel{margin-top:10px}
 #view-sing .ss-wrap{margin-top:8px; padding:8px 12px}
+/* The checkbox shows or hides the note labels, and the list next to it picks their kind. */
+.si-labels{flex-wrap:wrap}
 .vo-switch{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; max-width:100%; margin:0; padding:4px; border:1px solid var(--line); border-radius:12px; background:var(--card)}
 .vo-switch [role=tab]{appearance:none; min-width:0; min-height:44px; padding:8px 18px; border:0; border-radius:9px; background:none; color:var(--muted); font:inherit; font-size:14.5px; font-weight:650; line-height:1.2; cursor:pointer; overflow-wrap:anywhere}
 .vo-switch [role=tab]:hover{color:var(--ink)}

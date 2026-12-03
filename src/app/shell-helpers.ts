@@ -1,3 +1,4 @@
+import { SOLFEGE_LETTERS } from '../domain/score-types.js';
 import type { createCoaching } from './coaching.js';
 import { LESSONS } from '../locales/catalog.js';
 import type { LessonMetadata as Lesson, Localised } from '../locales/content-types.js';
@@ -106,7 +107,7 @@ export function createShellHelpers(deps: ShellHelpersDeps) {
       v = v.replace('%b', () => String(b)); return v; }
   /* keys, spelling */
   const KEY_MAJ_FIFTHS = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 8: -4, 3: -3, 10: -2, 5: -1 }, LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
-  const LETTERS = { letter: ['C', 'D', 'E', 'F', 'G', 'A', 'B'], solfege: ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'], german: ['C', 'D', 'E', 'F', 'G', 'A', 'H'] };
+  const LETTERS = { letter: ['C', 'D', 'E', 'F', 'G', 'A', 'B'], solfege: SOLFEGE_LETTERS, german: ['C', 'D', 'E', 'F', 'G', 'A', 'H'] };
   // B-flat is B in German; B-natural and other alterations use H.
   function spelledName(sys: theory.NoteSystem, li: number, acc: number, ascii = false) { if (sys === 'german' && li === 6 && acc === -1)
       return 'B'; const symbols = ascii ? ['bb', 'b', '', '#', '##'] : ['𝄫', '♭', '', '♯', '𝄪']; return LETTERS[sys][li] + (symbols[acc + 2] || ''); }
@@ -180,7 +181,7 @@ export function createShellHelpers(deps: ShellHelpersDeps) {
       document.documentElement.classList.toggle('has-mobile-start-bar', mobileBarVisible);
       document.body.classList.toggle('has-mobile-start-bar', mobileBarVisible);
   }
-  function anNum(x: number, d: number) { return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString(deps.LOCALE_TAGS[deps.lang] || deps.lang); }
+  function anNum(x: number, d: number, minDigits = 0) { return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString(deps.LOCALE_TAGS[deps.lang] || deps.lang, { minimumFractionDigits: minDigits }); }
 
   return {
     learnTitle,

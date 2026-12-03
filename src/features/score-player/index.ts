@@ -1593,6 +1593,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           box.hidden = FALL.mode !== 'score';
           scoreEmptySync();
           if (sheet) sheet.inert = false;
+          scoreFitHeadings(box);
           scorePaint();
           if (SCORE.playing || (!reportError && FALL.position > 0)) scoreCursorUpdate(true, undefined, undefined, true);
           SCORE.xLineSignature = scoreXLinesCurrentSignature();
@@ -1654,6 +1655,17 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       let step = stages.next();
       while (!step.done) step = stages.next();
       return finish(step.value);
+  }
+  // OSMD centres a heading at its full size: one wider than a narrow page was cut at both ends. It shrinks to the page.
+  function scoreFitHeadings(root: Element) {
+      root.querySelectorAll<SVGTextElement>('g.osmd-title > text, g.osmd-subtitle > text').forEach((heading) => {
+          const page = heading.ownerSVGElement?.viewBox.baseVal.width ?? 0, size = parseFloat(heading.getAttribute('font-size') ?? '');
+          if (!page || !size) return;
+          const width = heading.getBBox().width, room = page - 16;
+          if (width <= room) return;
+          heading.setAttribute('font-size', size * room / width + 'px');
+          heading.setAttribute('x', '8');
+      });
   }
    // VexFlow spacing multiplier, addend, min note distance
   function scoreFitRender(engine: notationApi.ScoreRenderer, xmlBreaks: boolean, key: string, state: Pick<ScoreState, 'fit'> = SCORE) {

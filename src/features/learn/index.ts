@@ -622,6 +622,16 @@ export function createLearnFeature(host: AppHost): FeatureController {
     return learnPayload?.LESSONS[L.id]?.b ?? '';
   }
 
+  // The first lesson teaches the keyboard with letters: say what those notes are called in the chosen notation.
+  function yourNoteNames(): string {
+    if (host.i18n.notation() === 'letter') return '';
+    const pairs = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
+      .map((letter, li) => [letter, host.i18n.spell(li, 0)])
+      .filter(([letter, name]) => letter !== name)
+      .map(([letter, name]) => letter + ' = ' + name);
+    return '<p class="lu-names">' + host.i18n.t('lu_your_names', pairs.join(' · ')) + '</p>';
+  }
+
   let renderLearn: { (fromLoad?: boolean, signal?: AbortSignal): void; _init?: boolean } = function renderLearnImpl(
     fromLoad = false,
     signal?: AbortSignal,
@@ -675,6 +685,7 @@ export function createLearnFeature(host: AppHost): FeatureController {
       host.i18n.t('lu_unit', ui + 1, LEARN_UNITS.length) + ' · <b>' + (u ? (u[lang] || u.en) : '') + '</b></span>' +
       (rl ? '<button type="button" class="btn ghost sm" data-rd="' + rl.id + '" aria-label="' + host.i18n.t('lu_practise_aria') + ': ' + rl.name + '">' + host.i18n.t('lu_practise', rl.name) + ' →</button>' : '') +
       '</div><h3>' + learnTitle(L) + '</h3>';
+    if (learnSel === 0) h += yourNoteNames();
     h += '<div class="learn-content">' + learnBodyHTML(L) + '</div>';
     const sum: LearnSummaryRow[] | undefined = LSUM[L.id];
     if (sum) {

@@ -29,7 +29,7 @@ import type { SrState, RdnScreen, RdnState, RdnWarmState, SrtStopReason, ReadDri
 export interface ReadingDrillsDeps {
   readonly host: AppHost;
   readonly shell: ReadShell;
-  readonly anNum: (x: number, digits: number) => string;
+  readonly anNum: (x: number, digits: number, minDigits?: number) => string;
   readonly buildKeyboard: () => void;
   readonly coachHTML: (lead: string, tip: CoachTip, actId?: string) => string;
   readonly coachText: (tip: CoachTip) => string;
@@ -121,6 +121,9 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
     function rdMidi(n: { li: number; oct: number; acc?: number; }) { return ssMidiOf(n.li, n.oct, n.acc || 0); }
     function rdFromStep(s: number, acc?: number): ReadDrillPitch { return { li: ((s % 7) + 7) % 7, oct: Math.floor(s / 7), acc: acc || 0 }; }
     function rdAccSym(a: number) { return a > 0 ? '♯' : a < 0 ? '♭' : ''; }
+    /** Milliseconds as seconds to one decimal, with the interface language's decimal mark. */
+    let rdSummaryWords: (() => void) | null = null;
+    function rdSecs(ms: number) { return deps.anNum(ms / 1000, 1, 1); }
     function rdLetter(li: number) { return (deps.LETTERS[host.i18n.notation()] || deps.LETTERS.letter)[li]; }
     function rdName(n: { li: number; oct: number; acc?: number; }, oct?: boolean) { return deps.spelledName(host.i18n.notation(), n.li, n.acc || 0) + (oct ? n.oct : ''); }
     function rdSpell(s: string) { const m = /^([A-G])([#b]?)$/.exec(s); return m ? deps.spelledName(host.i18n.notation(), SR_LET.indexOf(m[1]), m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) : ''; }
@@ -1236,7 +1239,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       const modes = rdModes(L), ic = RD_MODE_ICON;
       const pool = ['name', 'play', 'k2s'].includes(L.ty) ? rdPoolSvg(L) : '';
       const prev = pool ? `<div class="rdx-staff rdx-preview" aria-hidden="true">${pool}</div>` : '';
-      const rec = L.custom ? '' : `<div class="rdx-rec">${rdStars(r.s || 0)}${r.acc ? `<span>${deps.t('rdx_best_acc', r.acc)}</span>` : ''}${r.t ? `<span>${deps.t('rdx_best_t', (r.t / 1000).toFixed(1))}</span>` : ''}</div>`;
+      const rec = L.custom ? '' : `<div class="rdx-rec">${rdStars(r.s || 0)}${r.acc ? `<span>${deps.t('rdx_best_acc', r.acc)}</span>` : ''}${r.t ? `<span>${deps.t('rdx_best_t', rdSecs(r.t))}</span>` : ''}</div>`;
       const sfx = rdHasCheck(L) ? '' : '_' + L.ty;
       const card = (m: ReadDrillMode, cls: string) => `<button type="button" class="rdx-mode${cls}" data-mode="${m}"><b>${ic[m]} ${deps.t('rdx_m_' + m)}</b><span>${deps.t('rdx_md_' + m + sfx)}</span>` +
           (m === 'practice' ? `<i class="rdx-mode-go">▶ ${deps.t('rd_start_short')}</i>` : '') + '</button>';
@@ -1471,27 +1474,32 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       if (deps.rdnWarmDrillDone())
           return;
       const weak = Object.entries(RD.miss).sort((a, b) => b[1] - a[1]).slice(0, 8);
-      const pts = sum ? deps.anNum(sum.score, 0) : '', avgS = (avg / 1000).toFixed(1) + 's';
-      const tiles = L.ty === 'rh' ? [[acc + '%', deps.t('rdx_st_rh')], [RD.rhP.length, deps.t('rdx_st_ex')]]
-          : sum && sum.mode === 'survival' ? [[pts, deps.t('rdx_st_score')], [rdClock(sum.elapsedMs), deps.t('rdx_st_survived')], [sum.correct, deps.t('rdx_st_rush')], [avgS, deps.t('rdx_st_time')]]
-              : sum && sum.mode === 'timeAttack' ? [[pts, deps.t('rdx_st_score')], [sum.correct, deps.t('rdx_st_rush')], [acc + '%', deps.t('rdx_st_acc')], [sum.bestCombo, deps.t('rdx_st_streak')]]
-                  : sum ? [[rdClock(sum.elapsedMs), deps.t('rdx_st_total')], [acc + '%', deps.t('rdx_st_acc')], [npm, deps.t('rdx_st_npm')], [pts, deps.t('rdx_st_score')]]
-                      : [[acc + '%', deps.t('rdx_st_acc')], [avgS, deps.t('rdx_st_time')], [RD.best, deps.t('rdx_st_streak')], [RD.ok + '/' + RD.n, deps.t('rdx_st_ans')]];
-      const best = newBest ? ' · 🏆 ' + deps.t('rdx_newbest') : '';
-      const head = shown ? `<div class="rdx-sum-stars">${rdStars(stars)}</div><p class="rdx-sum-msg">${deps.t(stars === 3 ? 'rdx_s3' : stars === 2 ? 'rdx_s2' : stars === 1 ? 'rdx_s1' : 'rdx_s0')}</p>`
-          : chk ? `<p class="rdx-sum-msg">${deps.t('rdx_chk_wait', RD.chk.length, RD_CHECK_N)}</p>`
-              : sum ? `<p class="rdx-sum-msg">${RD_MODE_ICON[mode]} ${sum.mode === 'marathon' ? deps.t('rdx_npm', npm) : deps.t('rdx_arc_score', pts)}${best}</p>` : `<p class="rdx-sum-msg">${deps.t('rdx_sum_practice')}</p>`;
-      const nx = rdLvNext(L);
-      RD.next = deps.rdNextStep(L, mode, acc, avg, stars, weak);
-      deps.rdCoach(false);
-      byId('rdx-body').innerHTML = `<div class="rdx-sum" tabindex="-1" id="rdx-sum"${(RD).next ? ' aria-describedby="rdx-next"' : ''}><h2>${deps.t('rdx_sum_title')}</h2>${head}
-      <div class="rdx-tiles">${tiles.map((x) => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
-      ${weak.length ? `<div class="rdx-weak"><span>${deps.t('rdx_review')}</span>${weak.map(([k, c]) => `<i class="rdx-tag">${deps.rdEsc(rdKeyText(k))}${c > 1 ? ' ×' + c : ''}</i>`).join('')}</div>` : ''}
-      ${(RD).next ? `<div class="coach rdx-coach" id="rdx-next" data-kind="next">${deps.coachHTML(deps.t('coach_next'), (RD).next, 'rdx-next-act')}</div>` : ''}
-      <div class="row rdx-sum-btns"><button class="btn primary" data-act="again">↺ ${deps.t('rdx_again')}</button>${!L.custom && nx ? `<button class="btn" data-act="next">${deps.t('rdx_next_lv')} →</button>` : ''}<button class="btn ghost" data-act="levels">${deps.t('rdx_levels')}</button></div></div>`;
-      byId('rdx-live').textContent = deps.t('rdx_sum_title') + ': ' + acc + '%' + (shown ? ' · ' + deps.t('rdx_stars_n', stars) : '') + (sum ? ' · ' + (sum.mode === 'marathon' ? deps.t('rdx_npm', npm) : deps.t('rdx_arc_score', pts)) : '') + ((RD).next ? '. ' + deps.t('coach_next') + ' ' + deps.coachText((RD).next) : '');
-      byId('rdx-hud').textContent = '';
-      byId('rdx-meter').hidden = true;
+      // Worded in one place, so that a change of language can word it again.
+      const wordSummary = () => {
+          const pts = sum ? deps.anNum(sum.score, 0) : '', avgS = rdSecs(avg) + 's';
+          const tiles = L.ty === 'rh' ? [[acc + '%', deps.t('rdx_st_rh')], [RD.rhP.length, deps.t('rdx_st_ex')]]
+              : sum && sum.mode === 'survival' ? [[pts, deps.t('rdx_st_score')], [rdClock(sum.elapsedMs), deps.t('rdx_st_survived')], [sum.correct, deps.t('rdx_st_rush')], [avgS, deps.t('rdx_st_time')]]
+                  : sum && sum.mode === 'timeAttack' ? [[pts, deps.t('rdx_st_score')], [sum.correct, deps.t('rdx_st_rush')], [acc + '%', deps.t('rdx_st_acc')], [sum.bestCombo, deps.t('rdx_st_streak')]]
+                      : sum ? [[rdClock(sum.elapsedMs), deps.t('rdx_st_total')], [acc + '%', deps.t('rdx_st_acc')], [npm, deps.t('rdx_st_npm')], [pts, deps.t('rdx_st_score')]]
+                          : [[acc + '%', deps.t('rdx_st_acc')], [avgS, deps.t('rdx_st_time')], [RD.best, deps.t('rdx_st_streak')], [RD.ok + '/' + RD.n, deps.t('rdx_st_ans')]];
+          const best = newBest ? ' · 🏆 ' + deps.t('rdx_newbest') : '';
+          const head = shown ? `<div class="rdx-sum-stars">${rdStars(stars)}</div><p class="rdx-sum-msg">${deps.t(stars === 3 ? 'rdx_s3' : stars === 2 ? 'rdx_s2' : stars === 1 ? 'rdx_s1' : 'rdx_s0')}</p>`
+              : chk ? `<p class="rdx-sum-msg">${deps.t('rdx_chk_wait', RD.chk.length, RD_CHECK_N)}</p>`
+                  : sum ? `<p class="rdx-sum-msg">${RD_MODE_ICON[mode]} ${sum.mode === 'marathon' ? deps.t('rdx_npm', npm) : deps.t('rdx_arc_score', pts)}${best}</p>` : `<p class="rdx-sum-msg">${deps.t('rdx_sum_practice')}</p>`;
+          const nx = rdLvNext(L);
+          RD.next = deps.rdNextStep(L, mode, acc, avg, stars, weak);
+          deps.rdCoach(false);
+          byId('rdx-body').innerHTML = `<div class="rdx-sum" tabindex="-1" id="rdx-sum"${(RD).next ? ' aria-describedby="rdx-next"' : ''}><h2>${deps.t('rdx_sum_title')}</h2>${head}
+          <div class="rdx-tiles">${tiles.map((x) => `<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join('')}</div>
+          ${weak.length ? `<div class="rdx-weak"><span>${deps.t('rdx_review')}</span>${weak.map(([k, c]) => `<i class="rdx-tag">${deps.rdEsc(rdKeyText(k))}${c > 1 ? ' ×' + c : ''}</i>`).join('')}</div>` : ''}
+          ${(RD).next ? `<div class="coach rdx-coach" id="rdx-next" data-kind="next">${deps.coachHTML(deps.t('coach_next'), (RD).next, 'rdx-next-act')}</div>` : ''}
+          <div class="row rdx-sum-btns"><button class="btn primary" data-act="again">↺ ${deps.t('rdx_again')}</button>${!L.custom && nx ? `<button class="btn" data-act="next">${deps.t('rdx_next_lv')} →</button>` : ''}<button class="btn ghost" data-act="levels">${deps.t('rdx_levels')}</button></div></div>`;
+          byId('rdx-live').textContent = deps.t('rdx_sum_title') + ': ' + acc + '%' + (shown ? ' · ' + deps.t('rdx_stars_n', stars) : '') + (sum ? ' · ' + (sum.mode === 'marathon' ? deps.t('rdx_npm', npm) : deps.t('rdx_arc_score', pts)) : '') + ((RD).next ? '. ' + deps.t('coach_next') + ' ' + deps.coachText((RD).next) : '');
+          byId('rdx-hud').textContent = '';
+          byId('rdx-meter').hidden = true;
+      };
+      rdSummaryWords = wordSummary;
+      wordSummary();
       const s = maybeById('rdx-sum');
       if (s)
           s.focus({ preventScroll: true });
@@ -1514,14 +1522,14 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
     function rdRenderHome() {
       const d = deps.rdData(), tot = d.tot, st = RD_ALL.reduce((sum, level) => sum + deps.rdStarCount(d.lv[level.id]?.s), 0), cont = rdSuggest();
       const unit = RD_UNITS.find((u) => u.lv.includes(cont)), rec: Partial<ReadDrillLevelStat> = d.lv[cont.id] || {}, sample = rdLvSample(cont);
-      const best = [rec.acc ? deps.t('rdx_best_acc', rec.acc) : '', rec.t ? deps.t('rdx_best_t', (rec.t / 1000).toFixed(1)) : ''].filter(Boolean).map((s) => `<span>${deps.rdEsc(s)}</span>`).join('');
+      const best = [rec.acc ? deps.t('rdx_best_acc', rec.acc) : '', rec.t ? deps.t('rdx_best_t', rdSecs(rec.t)) : ''].filter(Boolean).map((s) => `<span>${deps.rdEsc(s)}</span>`).join('');
       const opt = (id: string, on: boolean, key: string, off = false) => `<label class="switch-inline"><input type="checkbox" id="${id}"${on ? ' checked' : ''}${off ? ' disabled' : ''}> <span>${deps.t(key)}</span></label>`;
       // Stats, then the level to play next (a picture of it, its name, details and stars, and the button), then the options,
       // folded under "Drill options": they are settings kept between sessions, so they stay one tap away. The panel keeps
       // its open state when the hero is drawn again.
       const prevOpts = maybeById('rdx-opts'), optsOpen = prevOpts instanceof HTMLDetailsElement && prevOpts.open;
       byId('rdx-hero').innerHTML = `<div class="rdx-hero-l"><div><div class="rdx-big">★ ${st}<small> / ${RD_ALL.length * 3}</small></div><div class="rdx-hero-s">${deps.t('rdx_hero_stars')}</div></div>
-      <div class="rdx-hero-m"><div><b>${tot.n}</b><span>${deps.t('rdx_st_ans')}</span></div><div><b>${tot.n ? Math.round(100 * tot.ok / tot.n) + '%' : '—'}</b><span>${deps.t('rdx_st_acc')}</span></div><div><b>${tot.n ? (tot.ms / tot.n / 1000).toFixed(1) + 's' : '—'}</b><span>${deps.t('rdx_st_time')}</span></div></div></div>
+      <div class="rdx-hero-m"><div><b>${tot.n}</b><span>${deps.t('rdx_st_ans')}</span></div><div><b>${tot.n ? Math.round(100 * tot.ok / tot.n) + '%' : '—'}</b><span>${deps.t('rdx_st_acc')}</span></div><div><b>${tot.n ? rdSecs(tot.ms / tot.n) + 's' : '—'}</b><span>${deps.t('rdx_st_time')}</span></div></div></div>
       <div class="rdx-next"><div class="rdx-next-pic" aria-hidden="true">${sample || `<span class="rdx-next-ic">${unit ? unit.icon : '🎯'}</span>`}</div>
         <div class="rdx-next-txt"><span class="rdx-next-eye">${deps.t(d.prefs.last ? 'rdx_hero_next' : 'rdx_hero_first')}</span><b class="rdx-next-name" id="rdx-next-name">${deps.rdEsc(deps.rdLvName(cont))}</b><span class="rdx-next-d" id="rdx-next-d">${deps.rdEsc(rdLvDetail(cont))}</span></div>
         <div class="rdx-next-go"><div class="rdx-rec">${rdStars(rec.s || 0)}${best}</div>
@@ -1620,7 +1628,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       const c = RD_CLEFC[clef], cols: (ReturnType<typeof rdFromStep> & { hc: string | null; tip: string; })[][] = [], lbl: (string | number)[] = [], cls: string[] = [];
       for (let s = rdStep(rdP(lo)); s <= rdStep(rdP(hi)); s++) {
           const n = rdFromStep(s), a = rdAgg(c, n.li, n.oct), acc = a.n ? Math.round(100 * a.ok / a.n) : null;
-          cols.push([Object.assign(n, { hc: acc == null ? null : `hsl(${Math.round(acc * 1.2)},58%,44%)`, tip: rdName(n, true) + (a.n ? `: ${acc}% · ${(a.ms / a.n / 1000).toFixed(1)} s · ${a.n}×` : ': —') })]);
+          cols.push([Object.assign(n, { hc: acc == null ? null : `hsl(${Math.round(acc * 1.2)},58%,44%)`, tip: rdName(n, true) + (a.n ? `: ${acc}% · ${rdSecs(a.ms / a.n)} s · ${a.n}×` : ': —') })]);
           lbl.push(acc == null ? '·' : acc);
           cls.push(acc == null ? 'none' : acc >= 90 ? 'hi' : acc >= 70 ? 'mid' : 'lo');
       }
@@ -1644,7 +1652,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       box.innerHTML = `<div class="panel rdx-stat-p" id="rdx-book-progress"><h3>${deps.rdEsc(deps.t('rdn_book_head', book.level))}</h3>
         <p class="rdx-desc">${deps.rdEsc(deps.t('rdn_done_of', tally.done, SRT_BOOK_PIECES))}</p>
         <div class="stat-row">${deps.statHTML(srtPiecesRead(book), deps.t('rdn_stat_read'))}</div></div>
-      <div class="rdx-tiles rdx-tiles-lg">${[[tot.n, deps.t('rdx_st_ans')], [tot.n ? Math.round(100 * tot.ok / tot.n) + '%' : '—', deps.t('rdx_st_acc')], [tot.n ? (tot.ms / tot.n / 1000).toFixed(1) + 's' : '—', deps.t('rdx_st_time')], [tot.sess, deps.t('rdx_st_sess')], ['★ ' + st, deps.t('rdx_hero_stars')], [lvDone + '/' + RD_ALL.length, deps.t('rdx_st_lv')]].map((x) => `<div><b>${deps.rdEsc(x[0])}</b><span>${deps.rdEsc(x[1])}</span></div>`).join('')}</div>
+      <div class="rdx-tiles rdx-tiles-lg">${[[tot.n, deps.t('rdx_st_ans')], [tot.n ? Math.round(100 * tot.ok / tot.n) + '%' : '—', deps.t('rdx_st_acc')], [tot.n ? rdSecs(tot.ms / tot.n) + 's' : '—', deps.t('rdx_st_time')], [tot.sess, deps.t('rdx_st_sess')], ['★ ' + st, deps.t('rdx_hero_stars')], [lvDone + '/' + RD_ALL.length, deps.t('rdx_st_lv')]].map((x) => `<div><b>${deps.rdEsc(x[0])}</b><span>${deps.rdEsc(x[1])}</span></div>`).join('')}</div>
       <div class="panel rdx-stat-p rdx-heat-p"><h3>${deps.t('rdx_heat')}</h3><p class="rdx-desc">${deps.t('rdx_heat_d')}</p>
         <div class="rdx-staff rdx-heat">${rdHeat('treble', 'A3', 'C6')}</div><div class="rdx-staff rdx-heat">${rdHeat('bass', 'C2', 'E4')}</div>
         ${extra.map((c) => `<div class="rdx-staff rdx-heat">${rdHeat(c, c === 'alto' ? 'C3' : 'A2', c === 'alto' ? 'D5' : 'B4')}</div>`).join('')}</div>
@@ -1652,7 +1660,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
         <div class="panel rdx-stat-p"><h3>${deps.t('rdx_u_ch')}</h3>${rdBars(['maj', 'min', 'dim', 'aug'].map((q) => ({ l: deps.t('rdx_q_' + q), ...g('ch:' + q) })))}</div>
         <div class="panel rdx-stat-p"><h3>${deps.t('rdx_u_ks')}</h3>${ks.length ? rdBars(ks) : `<p class="rdx-desc">${deps.t('rdx_nodata')}</p>`}</div>
         <div class="panel rdx-stat-p"><h3>${deps.t('rdx_u_rh')}</h3>${rh.length ? rdBars(rh) : `<p class="rdx-desc">${deps.t('rdx_nodata')}</p>`}</div></div>
-      <div class="panel rdx-stat-p"><h3>${deps.t('rdx_weakest')}</h3>${weak.length ? `<div class="rdx-weak">${weak.map(([k, s]) => `<i class="rdx-tag">${deps.rdEsc(rdKeyText(k))} · ${Math.round(100 * s.ok / s.n)}% · ${((s.t || 0) / 1000).toFixed(1)}s</i>`).join('')}</div>` : `<p class="rdx-desc">${deps.t('rdx_nodata')}</p>`}
+      <div class="panel rdx-stat-p"><h3>${deps.t('rdx_weakest')}</h3>${weak.length ? `<div class="rdx-weak">${weak.map(([k, s]) => `<i class="rdx-tag">${deps.rdEsc(rdKeyText(k))} · ${Math.round(100 * s.ok / s.n)}% · ${rdSecs(s.t || 0)}s</i>`).join('')}</div>` : `<p class="rdx-desc">${deps.t('rdx_nodata')}</p>`}
         <div class="row" style="margin-top:14px"><button class="btn ghost sm" id="rdx-reset">${deps.t('rdx_reset')}</button></div></div>`;
   }
     /* ---- tabs, wiring, locale ---- */
@@ -1783,7 +1791,9 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       if (!byId('rdx-stage').hidden && RD.L) {
           byId('rdx-title').textContent = deps.rdLvName(RD.L);
           byId('rdx-sub').textContent = rdLvDetail(RD.L);
-          if (!RD.on && !byId('rdx-body').querySelector('.rdx-sum'))
+          if (!RD.on && byId('rdx-body').querySelector('.rdx-sum'))
+              rdSummaryWords?.();
+          else if (!RD.on)
               rdIntro();
           else if (RD.on && RD.flow) {
               deps.rdFlowBody();

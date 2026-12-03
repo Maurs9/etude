@@ -157,7 +157,7 @@ test.describe('Adversarial Stress Test: Note Notation & Language Decoupling', ()
           expect(checks.pc11).toBe('B');
           expect(checks.note71).toBe('B4');
         } else if (not === 'solfege') {
-          expect(checks.root0).toBe('Do');
+          expect(checks.root0).toBe(loc === 'pt-BR' ? 'Dó' : 'Do');
           expect(checks.pc10Flat).toBe('Sib');
           expect(checks.pc11).toBe('Si');
           expect(checks.note71).toBe('Si4');

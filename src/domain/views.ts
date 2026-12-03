@@ -546,7 +546,7 @@ export interface ScorePlayerShell {
   readonly srPieceTitle: (piece: { id?: string; t?: Localised<string> }) => string;
   readonly spelledName: (sys: NotationSystem, letter: number, accidental: number, ascii?: boolean) => string;
   readonly tl: (lang: string, key: string, a?: string | number | null, b?: string | number | null) => string;
-  readonly anNum: (x: number, digits: number) => string;
+  readonly anNum: (x: number, digits: number, minDigits?: number) => string;
   readonly tf: (key: string, ...args: unknown[]) => string;
   readonly coachList: (items: string[]) => string;
   readonly coachHTML: (lead: string, tip: CoachTip, actId?: string) => string;
@@ -794,7 +794,7 @@ export interface ReadShell {
   readonly srPieceTitle: (piece: { id?: string; t?: Localised<string> }) => string;
   readonly spelledName: (sys: NotationSystem, letter: number, accidental: number, ascii?: boolean) => string;
   readonly tl: (lang: string, key: string, a?: string | number | null, b?: string | number | null) => string;
-  readonly anNum: (x: number, digits: number) => string;
+  readonly anNum: (x: number, digits: number, minDigits?: number) => string;
   readonly coachHTML: (lead: string, tip: CoachTip, actId?: string) => string;
   readonly coachText: (tip: CoachTip) => string;
   readonly registerCoach: (refresh: () => void) => () => void;
