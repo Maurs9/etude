@@ -884,13 +884,19 @@
   .pr-judge[data-j="perfect"]{color:#7cf0a8} .pr-judge[data-j="good"]{color:#b7e27a} .pr-judge[data-j="miss"],.pr-judge[data-j="wrong"]{color:#ff8a7a} .pr-judge[data-j="wait"]{color:#ffd36b}
   .pr-count{position:absolute; inset:0; z-index:7; display:grid; place-items:center; pointer-events:none; font:400 min(22vw,150px)/1 var(--script); color:rgba(255,255,255,.92); text-shadow:0 6px 30px rgba(0,0,0,.55)}
   .an-stage[data-mode="score"] .pr-count{color:color-mix(in srgb, var(--sel-ui) 80%, transparent); text-shadow:none}
-  .pr-sum{position:absolute; inset:0; z-index:8; display:grid; place-items:center; background:rgba(23,20,18,.6); backdrop-filter:blur(3px)}
-  .pr-sum-card{width:min(380px, calc(100% - 32px)); padding:22px 22px 18px; border-radius:16px; background:var(--card); color:var(--ink); border:1px solid var(--line2); box-shadow:0 30px 60px -20px rgba(0,0,0,.6); text-align:center}
+  .pr-sum{position:absolute; inset:0; z-index:8; display:grid; overflow-y:auto; overscroll-behavior:contain; background:rgba(23,20,18,.6); backdrop-filter:blur(3px)}
+  .pr-sum-card{width:min(380px, calc(100% - 32px)); margin:auto; padding:22px 22px 18px; border-radius:16px; background:var(--card); color:var(--ink); border:1px solid var(--line2); box-shadow:0 30px 60px -20px rgba(0,0,0,.6); text-align:center}
   .pr-sum-card h2{margin:0 0 4px; font:700 18px var(--serif)}
   .pr-sum-acc{font:800 46px/1.05 var(--sans); color:var(--accent); font-variant-numeric:tabular-nums}
   .pr-sum-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:14px 0 16px; font-size:12px; color:var(--muted)}
   .pr-sum-grid b{display:block; font-size:18px; color:var(--ink); font-variant-numeric:tabular-nums}
   .pr-sum-act{display:flex; flex-wrap:wrap; justify-content:center; gap:8px}
+  /* On small screens the stage is shorter than the summary: it takes the whole room between the header and the dock,
+     scrolls by itself and keeps its buttons in view. */
+  @media (max-width:680px), (max-height:520px){
+    .pr-sum{position:fixed; top:var(--hdr-h); bottom:var(--dock-h); z-index:var(--z-sheet)}
+    .pr-sum-act{position:sticky; bottom:0; padding-block:8px; background:var(--card)}
+  }
   .pr-sum .coach{margin:0 0 14px; font-size:13px}
   /* popovers in the toolbar share the settings look */
   .an-pop{position:absolute; top:calc(100% + 6px); z-index:var(--z-pop); width:min(360px, calc(100% - 24px)); display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px; border:1px solid var(--line2); border-radius:12px; background:var(--paper2); box-shadow:0 14px 30px -14px rgba(26,23,20,.32); font-size:13px; color:var(--ink2)}

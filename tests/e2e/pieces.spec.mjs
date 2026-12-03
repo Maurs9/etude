@@ -149,6 +149,32 @@ test('a whole timed run keeps the best accuracy, counts the day and sets the Tod
   expect((await progress(page, 'w5rh')).sheet).toEqual({ best: 90 });
 });
 
+// The summary is taller than the score stage on small screens: its buttons have to show above the keys without scrolling.
+for (const [width, height] of [[360, 740], [740, 360]]) {
+  test(`the run summary shows its buttons at ${width}x${height}`, async ({ app, page }) => {
+    await page.setViewportSize({ width, height });
+    await app.open({ hash: 'analysis' });
+    await openPiece(page, 'w5rh');
+    await startRun(page);
+    await endRun(page, { perfect: 3, miss: 1 });
+    await expect(page.locator('#pr-sum')).toBeVisible();
+    const hidden = () => page.evaluate(() => {
+      const covered = node => {
+        const r = node.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return !top || !node.contains(top);
+      };
+      return [...document.querySelectorAll('#pr-sum-h, #pr-sum .pr-sum-act button')]
+        .filter(node => node.getClientRects().length && covered(node)).map(node => node.id);
+    });
+    expect(await hidden()).toEqual([]);
+    // The rest of a summary taller than the screen scrolls under the buttons.
+    await page.locator('#pr-sum').evaluate(box => { box.scrollTop = box.scrollHeight; });
+    expect((await hidden()).filter(id => id !== 'pr-sum-h')).toEqual([]);
+    await page.locator('#pr-close').click();
+    await expect(page.locator('#pr-sum')).toBeHidden();
+  });
+}
+
 test('a complete Wait for me pass marks the piece learned; an unfinished one does not', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   await openPiece(page, 'twinkle');
