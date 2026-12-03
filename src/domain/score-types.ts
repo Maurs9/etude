@@ -7,6 +7,13 @@ export type NotationSystem = 'letter' | 'german' | 'solfege';
 export const PC_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export const PC_FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const ROOT_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+// Solfège syllables from C to B. French and Portuguese accent some of them.
+const PLAIN_SOLFEGE = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+const ACCENTED_SOLFEGE: Readonly<Record<string, readonly string[]>> = {
+    fr: ['Do', 'Ré', 'Mi', 'Fa', 'Sol', 'La', 'Si'],
+    'pt-BR': ['Dó', 'Ré', 'Mi', 'Fá', 'Sol', 'Lá', 'Si'],
+};
+export const SOLFEGE_LETTERS = [...PLAIN_SOLFEGE];
 export const NOTE_SYS = {
     letter: { sharp: PC_SHARP, flat: PC_FLAT, root: ROOT_NAMES },
     german: { sharp: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'H'], flat: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'B', 'H'], root: ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'B', 'H'] },
@@ -14,6 +21,18 @@ export const NOTE_SYS = {
         flat: ['Do', 'Reb', 'Re', 'Mib', 'Mi', 'Fa', 'Solb', 'Sol', 'Lab', 'La', 'Sib', 'Si'],
         root: ['Do', 'Do#', 'Re', 'Mib', 'Mi', 'Fa', 'Fa#', 'Sol', 'Lab', 'La', 'Sib', 'Si'] },
 };
+
+const PLAIN_NOTE_SOLFEGE = { sharp: [...NOTE_SYS.solfege.sharp], flat: [...NOTE_SYS.solfege.flat], root: [...NOTE_SYS.solfege.root] };
+
+/** Respells the shared solfège tables the way an interface language writes them; call it when a language is installed. */
+export function spellSolfege(language: string): void {
+    const names = ACCENTED_SOLFEGE[language] ?? PLAIN_SOLFEGE;
+    names.forEach((name, i) => { SOLFEGE_LETTERS[i] = name; });
+    for (const table of ['sharp', 'flat', 'root'] as const)
+        PLAIN_NOTE_SOLFEGE[table].forEach((plain, i) => {
+            NOTE_SYS.solfege[table][i] = plain.replace(/^(Do|Re|Mi|Fa|Sol|La|Si)/, (syllable) => names[PLAIN_SOLFEGE.indexOf(syllable)]);
+        });
+}
 
 export const SS_LETSEMI = [0, 2, 4, 5, 7, 9, 11];
 export const SS_SHARP_ORDER = [3, 0, 4, 1, 5, 2, 6], SS_FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];

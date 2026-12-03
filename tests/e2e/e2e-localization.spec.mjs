@@ -479,7 +479,7 @@ test.describe('Tier 3: Cross-Feature Combinations', () => {
 
       // Pitch spelling must use solfege
       const noteC = await page.evaluate(() => window.__etude.pcName(0, false));
-      expect(noteC).toBe('Do');
+      expect(noteC).toBe(loc.code === 'pt-BR' ? 'Dó' : 'Do');
     }
   });
 

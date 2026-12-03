@@ -27,7 +27,7 @@ import * as audio from './audio.js';
 import type * as notationApi from './notation.js';
 import * as scoreLibraryStore from './score-library-store.js';
 import type { LibraryRestoreResult } from './score-library-types.js';
-import { AN_MAX_BYTES, AN_MAX_NOTES, AN_MAX_XML_CHARS, CLEF_F, CLEF_G, CLEF_SCALE, NOTE_SYS, PC_FLAT, PC_SHARP, ROOT_NAMES, SC_BASE, SC_PAGE_W, SR_LET, SS_FLAT_ORDER, SS_LETSEMI, SS_SHARP_ORDER, anError, rdPercClef, srPitch, ssAccGlyph, ssFlat, ssKeyAcc, ssMidiOf, ssNatural, ssNotehead, ssSharp, ssStepOf, xmlEsc } from './score-types.js';
+import { AN_MAX_BYTES, AN_MAX_NOTES, AN_MAX_XML_CHARS, CLEF_F, CLEF_G, CLEF_SCALE, NOTE_SYS, PC_FLAT, PC_SHARP, ROOT_NAMES, SOLFEGE_LETTERS, spellSolfege, SC_BASE, SC_PAGE_W, SR_LET, SS_FLAT_ORDER, SS_LETSEMI, SS_SHARP_ORDER, anError, rdPercClef, srPitch, ssAccGlyph, ssFlat, ssKeyAcc, ssMidiOf, ssNatural, ssNotehead, ssSharp, ssStepOf, xmlEsc } from './score-types.js';
 import { ACCOMP_I18N, ACCOMP_PATTERNS, ACCOMP_PROGS, CHORD_FEEL, CIRCLE, COMPOUND, INTERVALS, INV_NAMES, LP, MAJOR, PIECES, RO_IV, ROMAN, SONGS, dispSym, progChordTpl } from './repertoire-data.js';
 import { srBeatPt, srClef, srEvents, srKeySigG, srLedger2, srRest, srStem2, srStemLine, srTimeSigG } from './grand-staff.js';
 
@@ -163,7 +163,7 @@ async function bootLocale(): Promise<void> {
     document.documentElement.dataset.localePending = '';
     await new Promise<void>((resolve) => {
         const attempt = async () => {
-            try { installUI(await loadUI(lang)); resolve(); }
+            try { installUI(await loadUI(lang)); spellSolfege(lang); resolve(); }
             catch { localeLoadError(attempt); }
         };
         void attempt();
@@ -256,7 +256,7 @@ function applyI18n() {
     practice?.renderAccompany(true);
     practice?.renderMelodyScales();
     const labelCBtn = document.querySelector('#set-labels button[data-v="c"]');
-    if (labelCBtn) labelCBtn.textContent = notation === 'solfege' ? 'Do' : 'C';
+    if (labelCBtn) labelCBtn.textContent = notation === 'solfege' ? SOLFEGE_LETTERS[0] : 'C';
 }
 async function setLang(l: string|undefined, synchronized = false): Promise<void> {
     if (!isRuntimeLanguage(l))
@@ -292,6 +292,8 @@ async function setLang(l: string|undefined, synchronized = false): Promise<void>
     }
     lang = l;
     viewState.language = lang;
+    spellSolfege(lang);
+    if (notation === 'solfege') { buildKeyboard(); repaintHeld(); }
     queryAllHtml(document, '#set-lang button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === l ? 'true' : 'false'));
     applyI18n();
     const sr = selectById('song-root').value, pk = selectById('pr-key').value; // re-fill selects so "All keys"/scale names re-localise

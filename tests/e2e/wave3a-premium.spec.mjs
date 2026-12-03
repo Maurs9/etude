@@ -134,6 +134,6 @@ test.describe('Wave 3A: studio report, Analysis links, minor technique & differe
 
     await expect(page.locator('#q-elab .elab-diff')).toBeVisible();
     await expect(page.locator('#q-elab .elab-diff')).toContainText('Compare:');
-    await expect(page.locator('#q-elab .elab-diff')).toContainText('semitone(s)');
+    await expect(page.locator('#q-elab .elab-diff')).toContainText(/\d semitones? (wider|narrower)/);
   });
 });

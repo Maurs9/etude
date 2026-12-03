@@ -1,3 +1,4 @@
+import { SOLFEGE_LETTERS } from '../domain/score-types.js';
 import { byId, downloadBlob, maybeById, inputById, selectById, eventElement, eventClosest, queryHtml, queryAllHtml, onPageReturn } from '../domain/dom.js';
 import * as storage from '../domain/storage.js';
 import * as safety from '../domain/data-safety.js';
@@ -153,7 +154,7 @@ export function createShellControls(deps: ShellControlsDeps) {
       inputById('reverb').value = String(Math.round(deps.audioEngine.reverbWet / 0.5 * 100));
       queryAllHtml(document, '#set-labels button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === deps.labelMode ? 'true' : 'false'));
       const labelCBtn = document.querySelector('#set-labels button[data-v="c"]');
-      if (labelCBtn) labelCBtn.textContent = deps.notation === 'solfege' ? 'Do' : 'C';
+      if (labelCBtn) labelCBtn.textContent = deps.notation === 'solfege' ? SOLFEGE_LETTERS[0] : 'C';
       inputById('set-synth').checked = deps.audioEngine.localSynth;
       inputById('set-drone').checked = !!deps.data.settings.drone;
       inputById('set-inv').checked = !!deps.data.settings.allowInv;
@@ -331,7 +332,7 @@ export function createShellControls(deps: ShellControlsDeps) {
       deps.scorePlayer?.relocalize();
       deps.practice?.refreshSessionCopy();
       const labelCBtn = document.querySelector('#set-labels button[data-v="c"]');
-      if (labelCBtn) labelCBtn.textContent = deps.notation === 'solfege' ? 'Do' : 'C';
+      if (labelCBtn) labelCBtn.textContent = deps.notation === 'solfege' ? SOLFEGE_LETTERS[0] : 'C';
       deps.read?.onLocale();
       deps.coachRefresh();
   }

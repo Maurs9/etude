@@ -439,6 +439,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
   }
   function refreshSessionCopy() {
+      if (byId('summary').style.display === 'block') summaryCopy();
       if (!SES.active) return;
       if (SES.targeted?.cat === TECHNIQUE_TOPIC) {
           techniqueRefresh(techniqueHost);
@@ -1220,12 +1221,13 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           SCALES[it.name].concat([12]).forEach((o) => kbState(r + o, 'target', true));
       }
   }
+  function semitones(n: number) { return n + ' ' + t(n === 1 ? 'el_semitone_one' : 'el_semitones'); }
   function showElaboration(q: TrainerQuestion) {
       const it = q.it, e = byId('q-elab');
       let html = '';
       if (it.cat === 'interval') {
           const s = songsFor(it.semi, q.dir ?? 'asc');
-          html = '<b>' + ivName(it.semi) + '</b> = ' + it.semi + ' ' + t('el_semitones') + (s.length && !/^\(/.test(s[0]) ? ' · ' + t('el_soundslike') + ' “' + s[0] + '”' : '');
+          html = '<b>' + ivName(it.semi) + '</b> = ' + semitones(it.semi) + (s.length && !/^\(/.test(s[0]) ? ' · ' + t('el_soundslike') + ' “' + s[0] + '”' : '');
       }
       else if (it.cat === 'chord') {
           const f = feelDisp(it.short);
@@ -1247,7 +1249,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           if (other && it.cat === 'interval' && other.cat === 'interval') {
               const cue = differentialIntervalCue(it.semi, other.semi);
               if (cue?.kind === 'interval') {
-                  diff = t(cue.diffSemis > 0 ? 'el_diff_iv_wider' : 'el_diff_iv_narrower', ivName(it.semi), Math.abs(cue.diffSemis), ivName(other.semi));
+                  diff = t(cue.diffSemis > 0 ? 'el_diff_iv_wider' : 'el_diff_iv_narrower', ivName(it.semi), semitones(Math.abs(cue.diffSemis)), ivName(other.semi));
               }
           }
           else if (other && it.cat === 'chord' && other.cat === 'chord') {
@@ -2039,7 +2041,12 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       const r = byId('sum-ring');
       const C = 2 * Math.PI * 52;
       r.innerHTML = '<circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - acc / 100)) + '" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" dy=".35em" font-family="var(--script)" font-weight="400" font-size="38" fill="var(--ink)">' + acc + '%</text>';
-      if (SES.placement || arguments[0]) {
+      summaryPlacement = !!(SES.placement || arguments[0]);
+      summaryCopy();
+  }
+  let summaryPlacement = false;
+  function summaryCopy() {
+      if (summaryPlacement) {
           byId('sum-title').textContent = t('sum_place');
           byId('sum-note').textContent = t('sum_placenote', SES.correct, SES.total);
       }

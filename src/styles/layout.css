@@ -85,6 +85,8 @@
   html.has-mobile-start-bar{scroll-padding-bottom:calc(var(--dock-h, 0px) + var(--bnav-h, 62px) + 66px)}
   .mobile-start-summary{flex:1 1 auto; min-width:0; font-size:13px; font-weight:600; line-height:1.3; color:var(--ink2);
     overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical}
+  /* A narrow phone gives the summary a third line before it is cut. */
+  @media (max-width:420px){ .mobile-start-summary{font-size:12px; -webkit-line-clamp:3; line-height:1.25} }
   .mobile-start-btn{flex:none; min-width:96px; min-height:44px; padding-inline:18px; justify-content:center}
   body[data-score-focus] .mobile-start-bar,
   body[data-stage] .mobile-start-bar{display:none !important}
