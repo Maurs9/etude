@@ -142,6 +142,25 @@ test('Play, Again and Slower start a completed repeating score on its first pass
   }
 });
 
+for (const { name, seek } of [
+  { name: 'the End key', seek: page => page.keyboard.press('End') },
+  { name: 'the end of the timeline', seek: page => page.evaluate(() => {
+    const slider = document.getElementById('fall-seek');
+    slider.value = slider.max;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    slider.dispatchEvent(new Event('change', { bubbles: true }));
+  }) },
+]) test(`seeking to the end with ${name} while playing stops there instead of starting over`, async ({ app, page }) => {
+  await open(app, page); await play(page);
+  await expect.poll(() => page.evaluate(() => !!window.__etude.SCORE.playing)).toBe(true);
+  await seek(page);
+  await expect(page.locator('#fall-clock')).toHaveText('0:10');
+  expect(await page.evaluate(() => [window.__etude.SCORE.playing, window.__etude.FALL.position])).toEqual([false, 6]);
+  // Play on the finished piece still starts it again from the first pass.
+  await page.locator('#score-play').dispatchEvent('click');
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.run?.segs[0].p0)).toBe(0);
+});
+
 test('pausing between the audio repeat boundary and the next scheduler tick keeps the second pass', async ({ app, page }) => {
   await open(app, page); await play(page);
   await page.evaluate(() => {
