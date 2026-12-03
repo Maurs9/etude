@@ -598,6 +598,8 @@ export interface ScorePlayerController extends FeatureController {
  * `src/core/`; mutable shell values are getters.
  */
 export interface PracticeShell {
+  /** A running drill has its own history entry, so Back ends the drill instead of leaving the app. */
+  readonly sessionHistory: (open: boolean) => void;
   readonly audioEngine: AudioEngine;
   readonly keyboardView: { low: number; oct: number };
   readonly keyEl: Map<number, HTMLButtonElement>;
