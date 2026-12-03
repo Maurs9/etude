@@ -143,6 +143,40 @@ test('production build navigates every view cleanly without __etude or test-surf
   expect(errors).toEqual([]);
 });
 
+// Only a production build can show this: test-surface builds load every feature at boot.
+test('opening Learn asks for the lessons while the Learn feature is still on its way', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route(/\/assets\/learn-[\w-]{8}\.js$/, async route => { await gate; await route.continue(); });
+  await page.goto(base + 'etude.html#today');
+  await booted(page);
+  const lessons = Promise.all([/\/assets\/learn-en-[\w-]{8}\.js$/, /\/assets\/learn-staves-[\w-]{8}\.js$/]
+    .map(url => page.waitForRequest(url, { timeout: 10_000 })));
+  await page.evaluate(() => { location.hash = '#learn'; });
+  try { await lessons; } finally { release(); }
+  await expect(page.locator('#learnBody .learn-content')).toContainText('12 different notes');
+  await expect(page.locator('#locale-load-error, #learnBody [role=alert]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// The early request must not cost a retry: what fails there is asked for again by the feature.
+test('Learn still opens when the early request for its drawings fails once', async ({ page }) => {
+  const staves = /\/assets\/learn-staves-[\w-]{8}\.js$/;
+  let release, requests = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route(/\/assets\/learn-[\w-]{8}\.js$/, async route => { await gate; await route.continue(); });
+  await page.route(staves, route => (requests++ ? route.continue() : route.abort()));
+  await page.goto(base + 'etude.html#today');
+  await booted(page);
+  const dropped = page.waitForEvent('requestfailed', { predicate: request => staves.test(request.url()), timeout: 10_000 });
+  await page.evaluate(() => { location.hash = '#learn'; });
+  try { await dropped; } finally { release(); }
+  await expect(page.locator('#learnBody .learn-content')).toContainText('12 different notes');
+  await expect(page.locator('#locale-load-error, #learnBody [role=alert]')).toHaveCount(0);
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('/etude/ still leads to the app', async ({ page }) => {
