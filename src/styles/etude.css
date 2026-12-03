@@ -1535,6 +1535,11 @@
     .mode-nav{gap:6px}
     .mode-nav button{padding:8px 10px; font-size:13.5px}
   }
+  @media (max-width:360px){
+    /* The narrowest phones need tighter tabs to keep that one row. */
+    .mode-nav{gap:4px}
+    .mode-nav button{padding-inline:5px}
+  }
   /* ---------- answering by ear on the keys ---------- */
   .q-ansmode{margin-top:12px}
   .q-ansmode button{padding:6px 12px; font-size:12.5px}
