@@ -5,7 +5,7 @@
 
   <p>
     <a href="https://maurs9.github.io/etude/etude.html">
-      <img src="https://img.shields.io/badge/Live_App-Open_Étude-8b2635?style=for-the-badge" alt="Open Live App" />
+      <img src="https://img.shields.io/badge/Live_App-Open_Étude-1e4266?style=for-the-badge" alt="Open Live App" />
     </a>
     <a href="https://github.com/Maurs9/etude/releases/latest">
       <img src="https://img.shields.io/github/v/release/Maurs9/etude?style=for-the-badge&label=Android_Release&color=2d5a43" alt="Latest Release" />
@@ -52,15 +52,16 @@
 | Area | What you get |
 | --- | --- |
 | **Sight-Reading (`Read`)** | Three tabs: **Reading book**, **Reading drills**, and a free **Sight-reading** generator. 8 progressive levels across 24 keys (eighths, dotted notes, syncopation, ties). Each level includes a 96-piece generated book in 12 folding units, 20-piece key runs, and a **Today's reading** plan: a 2-minute flash-card warm-up, **Today's set** (5 fresh pieces/day), and a 24–48 bar long piece. First-sight attempts are scored for pitch, rhythm, and timing (up to 3 stars), and step-by-step mode asks for chords played together. |
-| **Pieces & My Library (`Pieces`)** | 23 built-in pieces plus your own **MIDI** or **MusicXML** files (add several files or a whole folder at once) in one unified player with tempo control, passage loops, hands separate, **Wait for me** mode, note names, mistake breakdowns, sustain-pedal grading, automatic 5-axis difficulty stars, and full-window view. |
+| **Pieces & My Library (`Pieces`)** | 23 built-in pieces plus your own **MIDI** or **MusicXML** files (add several files or a whole folder at once) in one unified player with instant Play start, virtualized long libraries, tempo control, passage loops, hands separate, **Wait for me** mode, note names, mistake breakdowns, sustain-pedal grading, automatic 5-axis difficulty stars, and full-window view. |
 | **Explore (`Explore`)** | Free play on a single screen pairing an interactive **Circle of Fifths** with live bass & treble staves. Hold any note or chord to identify it in Roman numerals, inspect scale fingerings, and audition the seven diatonic chords of any key. |
 | **Learn (`Learn`)** | 22 short chapters in 8 units, each with play buttons that light up the keyboard, a chapter check, and a cheat sheet. On wide screens a side rail shows the chapter outline and the cheat sheet. Includes a glossary and the **Method** page. |
 | **Targeted Drills** | Spaced-repetition daily sessions, interval drills with song hints, chord progression play-along loops, scale & arpeggio technique drills, and reading challenges (*Time Attack*, *Survival*, *Marathon*). |
 | **Voice (`Voice`)** | Sight-sing a melody from the staff with live pitch feedback, or hum a melody and convert it back to MIDI or text. Keys or MIDI can answer in place of voice. |
 | **Error-Aware Feedback** | Wrong answers compare what you played against the target with a **Hear both** button; repeated mix-ups automatically trigger a short contrast drill at the end of the session. |
 | **Hardware MIDI & Mobile UX** | Wired **USB MIDI** and direct **Web Bluetooth MIDI** with event-time judging, auto-reconnect, and per-input latency calibration (**Settings → MIDI**). Landscape phone mode widens the keyboard dock for comfortable play. |
+| **Editorial UI & Themes** | Self-hosted `Etude Script`, `Bodoni Moda`, and `Inter` typography, warm Urtext paper light mode, **Steinway Ebony & Satin Brass** dark theme, responsive **Today** tool cards, minimalist monochrome Settings icons, and a unified Urtext app emblem across web, PWA, and Android. |
 | **Offline & Data Safety** | Installable PWA with offline caching, Screen Wake Lock, persistent storage requests, 3 days of automatic local backups, pre-reset/import snapshots, and one JSON backup with progress, settings, history, and the score library (**Settings → Your data → Backup**). Older progress and library backups still import. |
-| **Accessibility** | Keyboard navigation throughout (the chapter list, the circle of fifths, and the drill grid each take one Tab stop, with arrow keys inside), control borders at 3:1 contrast, small controls of at least 24 px, page titles in the interface language, and focused controls that stay clear of the phone bars. |
+| **Accessibility** | Keyboard navigation throughout (the chapter list, the circle of fifths, and the drill grid each take one Tab stop, with arrow keys inside), control borders at 3:1 contrast, `prefers-contrast: more` and `prefers-reduced-motion` support, small controls of at least 24 px, page titles in the interface language, and focused controls that stay clear of the phone bars. |
 
 ---
 
@@ -92,11 +93,11 @@
   <tr>
     <td width="50%" align="center">
       <img src="docs/screenshots/today.png" alt="Today daily practice dashboard" width="100%" /><br />
-      <sub><strong>Today</strong> — spaced-repetition review queue and 5-step daily practice plan</sub>
+      <sub><strong>Today</strong> — daily practice plan, spaced-repetition queue, and quick tool cards</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/score-player-dark.png" alt="Dark mode score player" width="100%" /><br />
-      <sub><strong>Dark Mode</strong> — comfortable low-light practice with high-contrast score framing</sub>
+      <sub><strong>Dark Mode</strong> — Steinway Ebony &amp; Satin Brass palette with high-contrast score framing</sub>
     </td>
   </tr>
 </table>
@@ -187,7 +188,7 @@ npm run test:dev
 - `src/domain/` — strict TypeScript domain modules (`storage.ts` for the `ptt-v3` schema, `data-safety.ts`, `backup-transfer.ts`, `audio.ts`, `notation.ts`, `theory.ts`, `router.ts`, `midi-timing.ts`, `technique*.ts`, `feedback.ts`, `score-library-*.ts`)
 - `src/sight-reading/` — sight-reading generators, evaluation, ledger, and notation (`levels.ts`, `patterns.ts`, `rules.ts`, `melody.ts`, `book.ts`, `progress.ts`, `score.ts`, `warmup.ts`)
 - `src/locales/` — English, Romanian, German, Spanish, French, Italian, and Portuguese (BR) UI strings, lessons, and quizzes
-- `src/styles/`, `src/assets/fonts/`, `src/assets/piano/` — self-hosted font subsets, modular feature CSS, and hashed piano audio samples
+- `src/styles/`, `src/assets/fonts/`, `src/assets/piano/` — self-hosted `Inter`, `Bodoni Moda`, and `Etude Script` font subsets, modular feature CSS, and hashed piano audio samples
 - `public/` — static public assets, `manifest.webmanifest`, app icons, and lazy-loaded OSMD 3.0.0 bundle (`public/vendor/osmd-3.0.0.min.js`)
 - `android-twa/` — Bubblewrap Trusted Web Activity configuration (`twa-manifest.json`) for Android APK/AAB builds
 - `i18n/` — supplementary multi-language pack runtime (`i18n/framework/`) and tests (`i18n/tests/`)
