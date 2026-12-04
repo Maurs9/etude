@@ -2786,7 +2786,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const gen = SCORE.playGen;
       FALL.position = o.from;
       scoreIdle();
-      if (!await pianoEnsure(pracSoundMidis(o.notes)) || gen !== SCORE.playGen || !shell.audioEngine.context)
+      // Play waits for the recordings of the first seconds only; the others decode while it plays (see below).
+      const openingEnd = o.from + PRAC_HOLD_AHEAD * pracFactor();
+      const opening = o.notes.filter((d) => d.start < openingEnd && (d.start >= o.from - 1e-6 || (d.sound ?? d.finish) > o.from + .05));
+      if (!await pianoEnsure(pracSoundMidis(opening)) || gen !== SCORE.playGen || !shell.audioEngine.context)
           return;
       const f = pracFactor(), now = shell.audioEngine.context.currentTime + .1;
       let a0 = now, ci: PracticeCountIn | null = null;
@@ -2869,6 +2872,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       pracTick();
       R.timer = setInterval(pracTick, 25);
+      // After the first tick, which marks the recordings of the next seconds as the last ones to be trimmed.
+      void pianoEnsure(pracSoundMidis(o.notes));
       scoreStateText();
       anUpdateControls();
       fallDraw();
