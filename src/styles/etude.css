@@ -620,7 +620,9 @@
   .drawer #locale-load-error{margin-top:12px}
   #locale-load-error .set-btns{display:flex; flex-wrap:wrap; gap:8px}
   .set-group{margin-top:22px}
-  .set-group h3{font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin:0 0 10px; font-family:var(--sans); font-weight:700}
+  .set-group h3{display:flex; align-items:center; gap:7px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin:0 0 10px; font-family:var(--sans); font-weight:700}
+  .set-ic{width:15px; height:15px; flex:none; opacity:.88}
+  .btn-ic{width:15px; height:15px; flex:none}
   .set-acc > summary.set-acc-h{list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:36px; padding:4px 0; cursor:pointer; user-select:none}
   .set-acc > summary.set-acc-h::-webkit-details-marker{display:none}
   .set-acc > summary.set-acc-h h3{margin:0}

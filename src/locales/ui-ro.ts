@@ -1396,7 +1396,7 @@ const payload: UIPayload = {
       "rdx_sr_title": "Prima vedere · %s",
       "rdx_sr_meta": "Melodie generată · %a · %b BPM",
       "rdx_sr_ready": "O melodie nouă e gata — apasă Start.",
-      "rdx_gen": "🎲 Melodie nouă pentru citire la prima vedere",
+      "rdx_gen": "Melodie nouă pentru citire la prima vedere",
       "an_score_label": "Partitură",
       "an_drop_t": "Trage aici partituri sau foldere",
       "an_pick_t": "Adaugă partituri în Biblioteca mea",

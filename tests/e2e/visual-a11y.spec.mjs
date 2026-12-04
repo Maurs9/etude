@@ -264,3 +264,17 @@ test('Dark score selection and count-in keep contrast on both Paper and Night sh
     expect(res.countIn, `${look} countIn`).toBeGreaterThanOrEqual(3);
   }
 });
+
+test('Settings headings and sight-reading generator render minimalist monochrome SVG icons', async ({ app }) => {
+  const page = await app.open({ hash: 'read' });
+  await page.locator('#rd-gen').waitFor({ state: 'attached' });
+  await expect(page.locator('#rd-gen svg.btn-ic[aria-hidden="true"]')).toHaveCount(1);
+  expect(await page.locator('#rd-gen').textContent()).not.toContain('🎲');
+  await page.locator('#settingsBtn').click();
+  await expect(page.locator('#drawer h3 svg.set-ic[aria-hidden="true"]')).toHaveCount(9);
+  await page.locator('#set-lang button[data-v="ro"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ro');
+  await expect(page.locator('#drawer h3 svg.set-ic[aria-hidden="true"]')).toHaveCount(9);
+  await expect(page.locator('#rd-gen svg.btn-ic[aria-hidden="true"]')).toHaveCount(1);
+  expect(await page.locator('#rd-gen').textContent()).not.toContain('🎲');
+});

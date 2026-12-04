@@ -278,7 +278,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
           </div>
         </div>
         <div class="row" id="rd-pieces-controls" style="align-items:center">
-          <button class="btn sm" id="rd-gen" data-i18n="rdx_gen">🎲 New sight-reading melody</button>
+          <button class="btn sm" id="rd-gen"><svg class="btn-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.2"/><circle cx="5.6" cy="5.6" r=".85" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r=".85" fill="currentColor" stroke="none"/><circle cx="10.4" cy="10.4" r=".85" fill="currentColor" stroke="none"/></svg><span data-i18n="rdx_gen">New sight-reading melody</span></button>
           <div class="seg" id="rd-hands" role="group" aria-label="Hands" data-i18n-aria="rdx_hands_aria"><button data-v="both" data-i18n="rd_both" aria-pressed="true">Both hands</button><button data-v="rh" data-i18n="rd_rh" aria-pressed="false">Right hand</button><button data-v="lh" data-i18n="rd_lh" aria-pressed="false">Left hand</button></div>
           <span class="rdn-hint" id="rdn-hands-hint" data-i18n="rdn_hands_first" hidden>First sight uses both hands</span>
           <div class="seg" id="rd-mode" role="group" aria-label="Mode" data-i18n-aria="rdx_mode_aria"><button data-v="learn" data-i18n="rd_m_learn" aria-pressed="true">Step by step</button><button data-v="assess" data-i18n="rd_m_assess" aria-pressed="false">Assessment</button></div>
@@ -977,17 +977,17 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
     <p class="lede ctx-browser set-sub" data-i18n="set_lede">Everything is saved in this browser.</p><p class="lede ctx-app set-sub" data-i18n="set_lede_app">Everything is saved on this device.</p>
 
     <div class="set-group">
-      <h3 data-i18n="set_lang">Language</h3>
+      <h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><ellipse cx="8" cy="8" rx="2.7" ry="6"/><path d="M2.4 8h11.2"/></svg><span data-i18n="set_lang">Language</span></h3>
       <div class="set-row"><div class="seg" id="set-lang" role="group" aria-label="Language" data-i18n-aria="aria_lang"><button data-v="en" lang="en" aria-pressed="true">English</button><button data-v="ro" lang="ro" aria-pressed="false">Română</button><button data-v="es" lang="es" aria-pressed="false">Español</button><button data-v="fr" lang="fr" aria-pressed="false">Français</button><button data-v="de" lang="de" aria-pressed="false">Deutsch</button><button data-v="it" lang="it" aria-pressed="false">Italiano</button><button data-v="pt-BR" lang="pt-BR" aria-pressed="false">Português (Brasil)</button></div></div>
     </div>
 
     <div class="set-group">
-      <h3 data-i18n="set_theme">Theme</h3>
+      <h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 9.8A5.4 5.4 0 0 1 6.2 3.5a5.5 5.5 0 1 0 6.3 6.3z"/></svg><span data-i18n="set_theme">Theme</span></h3>
       <div class="set-row"><div class="seg" id="set-theme" role="group" aria-label="Theme" data-i18n-aria="aria_theme"><button data-v="auto" data-i18n="theme_auto" aria-pressed="true">Auto</button><button data-v="light" data-i18n="theme_light" aria-pressed="false">Light</button><button data-v="dark" data-i18n="theme_dark" aria-pressed="false">Dark</button></div></div>
     </div>
 
     <details class="set-group set-acc" open>
-      <summary class="set-acc-h"><h3 data-i18n="set_midi">MIDI keyboard</h3></summary>
+      <summary class="set-acc-h"><h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="1.8" y="3.2" width="12.4" height="9.6" rx="1.6"/><path d="M5.9 3.2v9.6M10.1 3.2v9.6"/><path d="M4.8 3.2v5.4M11.2 3.2v5.4" stroke-width="2.1"/></svg><span data-i18n="set_midi">MIDI keyboard</span></h3></summary>
       <div class="set-row"><div class="lab"><span data-i18n="set_device">Device</span> <small id="set-midi-status">Not connected</small></div>
         <button class="btn sm" id="set-connect" data-i18n="set_connect">Connect</button></div>
       <div class="set-row"><label class="lab" for="deviceSelect" data-i18n="set_input">Input</label><select id="deviceSelect"><option>—</option></select></div>
@@ -1006,14 +1006,14 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
     </details>
 
     <details class="set-group set-acc" open>
-      <summary class="set-acc-h"><h3 data-i18n="set_app">App &amp; screen</h3></summary>
+      <summary class="set-acc-h"><h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.6" width="12" height="8.4" rx="1.5"/><path d="M6 13.4h4M8 11v2.4"/></svg><span data-i18n="set_app">App &amp; screen</span></h3></summary>
       <div class="set-row"><label class="switch"><input type="checkbox" id="set-wake"><span class="track"></span></label><label class="lab" for="set-wake"><span data-i18n="set_wake">Keep the screen on</span> <small id="set-wake-status" role="status" aria-live="polite"></small></label></div>
       <div class="set-row"><div class="lab"><span data-i18n="set_full">Full screen</span> <small data-i18n="set_full_s">hide the browser bars on a tablet</small></div><button class="btn sm" id="set-full" data-i18n="full_enter">Enter</button></div>
       <div class="set-row"><div class="lab"><span data-i18n="set_install">Install as an app</span> <small id="set-pwa-status" role="status" aria-live="polite"></small></div><button class="btn sm" type="button" id="set-pwa-retry" data-i18n="rdn_retry" hidden>Retry</button><button class="btn sm" id="set-install" data-i18n="install_btn" hidden>Install</button></div>
     </details>
 
     <div class="set-group">
-      <h3 data-i18n="set_notation">Notation</h3>
+      <h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 11.4V3.4l5-1.1v7.4"/><ellipse cx="5.7" cy="11.6" rx="2" ry="1.5"/><ellipse cx="10.7" cy="9.9" rx="2" ry="1.5"/></svg><span data-i18n="set_notation">Notation</span></h3>
       <div class="set-row"><div class="lab" data-i18n="set_notenames">Note names</div>
         <div class="seg" id="set-notation" role="group" aria-label="Note names" data-i18n-aria="aria_notation"><button data-v="letter" aria-pressed="true">C D E</button><button data-v="solfege" aria-pressed="false">Do Re Mi</button><button data-v="german" aria-pressed="false">H / B</button></div></div>
       <div class="set-row"><div class="lab" data-i18n="set_keylabels">Key labels</div>
@@ -1021,7 +1021,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
     </div>
 
     <div class="set-group">
-      <h3 data-i18n="set_sound">Sound</h3>
+      <h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.4 6.2h2.6l3.2-2.6v8.8L5 9.8H2.4z"/><path d="M10.8 5.8a3.2 3.2 0 0 1 0 4.4M12.8 4.1a5.6 5.6 0 0 1 0 7.8"/></svg><span data-i18n="set_sound">Sound</span></h3>
       <div class="set-row"><label class="lab" for="toneSel" data-i18n="set_tone">Tone</label>
         <select id="toneSel"><option value="piano" data-i18n="tone_piano">Real grand piano</option><option value="piano-synth" data-i18n="tone_piano_synth">Synthesized piano</option><option value="soft" data-i18n="tone_soft">Soft</option><option value="bright" data-i18n="tone_bright">Bright</option><option value="organ" data-i18n="tone_organ">Organ</option><option value="mellow" data-i18n="tone_mellow">Mellow</option><option value="glass" data-i18n="tone_glass">Glass</option></select></div>
       <p class="lede set-note" data-i18n="piano_info">Stereo piano recordings included in this file. Works offline.</p>
@@ -1033,7 +1033,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
     </div>
 
     <details class="set-group set-acc" open>
-      <summary class="set-acc-h"><h3 data-i18n="set_learning">Learning</h3></summary>
+      <summary class="set-acc-h"><h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4.4A4.5 4.5 0 0 0 4.5 3H2v9.4h2.5A4.5 4.5 0 0 1 8 13.6a4.5 4.5 0 0 1 3.5-1.2H14V3h-2.5A4.5 4.5 0 0 0 8 4.4zm0 0v9.2"/></svg><span data-i18n="set_learning">Learning</span></h3></summary>
       <div class="set-row"><label class="lab" for="set-goal" data-i18n="set_sessionlen">Session length</label>
         <select id="set-goal"><option value="8">8</option><option value="12" selected>12</option><option value="16">16</option><option value="24">24</option></select></div>
       <div class="set-row"><label class="lab" for="set-new"><span data-i18n="set_newperday">New per day</span> <small data-i18n="set_newperday_s">fresh concepts introduced daily</small></label>
@@ -1045,7 +1045,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
     </details>
 
     <details class="set-group set-acc" open>
-      <summary class="set-acc-h"><h3 data-i18n="set_data">Your data</h3></summary>
+      <summary class="set-acc-h"><h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 13 4.2v3.6c0 3.1-2.1 5.1-5 6.1-2.9-1-5-3-5-6.1V4.2z"/></svg><span data-i18n="set_data">Your data</span></h3></summary>
       <div class="set-row"><div class="lab"><span data-i18n="set_storage">Storage on this device</span> <small id="set-storage-status"></small></div></div>
       <div class="set-row"><div class="lab"><span data-i18n="set_backup">Backup</span> <small data-i18n="set_backup_s">Progress, settings, history and score library in one file</small> <small class="backup-age" id="set-backup-age"></small></div>
         <span class="set-btns"><button class="btn sm" id="exportBtn" data-i18n="set_export">Export</button><button class="btn sm ghost" id="importBtn" data-i18n="set_import">Import</button></span></div>
@@ -1059,7 +1059,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
     </details>
 
     <details class="set-group set-acc" open>
-      <summary class="set-acc-h"><h3 data-i18n="set_about">About</h3></summary>
+      <summary class="set-acc-h"><h3><svg class="set-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.4v3.4"/><circle cx="8" cy="5.1" r=".7" fill="currentColor" stroke="none"/></svg><span data-i18n="set_about">About</span></h3></summary>
       <p class="lede set-diag-s" data-i18n="set_about_txt">Étude uses evidence-based methods: spaced repetition, retrieval practice, interleaving, and immediate feedback. Practice a little, often.</p>
       <p class="lede set-note">Piano: <a href="https://github.com/sfzinstruments/SalamanderGrandPiano" target="_blank" rel="noopener">Salamander Grand Piano v3 — Alexander Holm</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>. MP3: <a href="https://github.com/Tonejs/audio/tree/master/salamander" target="_blank" rel="noopener">Tone.js</a>. <span data-i18n="piano_adapted">Recordings embedded; pitch, dynamics and release adapted during playback.</span></p>
     </details>

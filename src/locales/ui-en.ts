@@ -1396,7 +1396,7 @@ const payload: UIPayload = {
       "rdx_sr_title": "Sight-reading · %s",
       "rdx_sr_meta": "Generated melody · %a · %b BPM",
       "rdx_sr_ready": "A new melody is ready — press Start.",
-      "rdx_gen": "🎲 New sight-reading melody",
+      "rdx_gen": "New sight-reading melody",
       "an_score_label": "Score",
       "an_drop_t": "Drop scores or folders here",
       "an_pick_t": "Add scores to My Library",

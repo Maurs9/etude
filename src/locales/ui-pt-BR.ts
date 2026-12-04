@@ -374,7 +374,7 @@ const payload: UIPayload = {
       "rdx_d_rh": "Leia um ritmo de dois compassos, ouça a contagem e toque cada nota no tempo (Espaço, botão TOCAR ou qualquer tecla MIDI).",
       "rdx_d_sr": "Uma nova melodia é gerada para você. Toque-a passo a passo (a partitura espera por você) ou no tempo com o metrônomo para pontuar.",
       "rdx_end": "Terminar",
-      "rdx_gen": "🎲 Nova melodia à primeira vista",
+      "rdx_gen": "Nova melodia à primeira vista",
       "rdx_hands_aria": "Mãos",
       "rdx_harm": "harmônicos",
       "rdx_harmmix": "melódicos e harmônicos",
