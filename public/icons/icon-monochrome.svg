@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <g fill="#000" transform="translate(256 262) scale(.86) translate(-256 -239)">
-    <path d="M150 150H362V228H290V212H198V252H290V236H326V314H290V298H198V338H290V322H362V400H150Z"/>
-    <rect x="-13" y="-34" width="26" height="68" rx="7" transform="translate(300 112) rotate(38)"/>
+  <g fill="#000" transform="translate(256 260) scale(.84) translate(-256 -256)">
+    <path fill-rule="evenodd" d="M96 168C96 154 107 144 121 146L244 166V404L116 382C104 380 96 370 96 358Z M177 207 H197 V224.8 L222 229 V243 L197 238.8 V276.8 L222 281 V295 L197 290.8 V328.8 L222 333 V347 L192 341.9 C178 343.9 152 334.7 138 332.7 L122 330 V316 L136 318.4 C133 306 134 292 142 281.4 L122 278 V264 L177 273.4 V235.3 L122 226 V212 L177 221.3 Z"/>
+    <path d="M268 166L391 146C405 144 416 154 416 168V198.3L310 216V251L416 233.3V282.3L310 300V335L416 317.3V358C416 370 408 380 396 382L268 404Z"/>
+    <ellipse cx="164" cy="300" rx="20" ry="14" transform="rotate(-16 164 300)"/>
+    <rect x="176" y="211" width="11" height="87" rx="5.5"/>
+    <path d="M312 132L360 92C366 87 373 88 376 93C378 98 375 104 369 108L319 137Z"/>
   </g>
 </svg>
