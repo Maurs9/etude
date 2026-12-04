@@ -39,9 +39,10 @@ test.describe('Sight-Reading semantics and accessibility', () => {
     const ratios = await page.evaluate(() => {
       const api = window.__etude;
       const result = {};
-      for (const [theme, background] of [['light', '#fdfcf9'], ['dark', '#1b2028']]) {
+      for (const theme of ['light', 'dark']) {
         api.theme = theme;
         api.applyTheme();
+        const background = getComputedStyle(document.documentElement).getPropertyValue('--card').trim();
         api.SR.results = {};
         api.SR.notes.slice(0, 3).forEach((note, index) => { api.SR.results[note.nid] = ['good', 'near', 'bad'][index]; });
         api.srPaintAll();

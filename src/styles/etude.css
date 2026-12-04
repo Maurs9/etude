@@ -8,7 +8,7 @@
     --gold:#a87e2d;            /* antique brass / streak (large text & graphics) */
     --gold-ink:#846017;        /* AA-contrast brass for small body/label text */
     --good:#2f6547; --good-bg:#e3eee7;
-    --bad:#943923; --bad-bg:#f4e4dc;
+    --bad:#943923; --bad-bg:#f4e4dc; --bad-ink:#fff;
     --line:#dbd7cd; --line2:#c9c3b6;
     --ctl-line:#8f877a;           /* boundary of an interactive control: at least 3:1 on paper and card (WCAG 1.4.11) */
     --switch-off:#8a8072;
@@ -40,7 +40,7 @@
     --gold:#dfc07d;
     --gold-ink:var(--gold);
     --good:#86b995; --good-bg:#26342a;
-    --bad:#e08d72; --bad-bg:#392822;
+    --bad:#e08d72; --bad-bg:#392822; --bad-ink:var(--accent-ink);
     --line:#2d2924; --line2:#3d3730;
     --ctl-line:#817970;
     --switch-off:var(--ctl-line);
@@ -515,7 +515,7 @@
   .tr-live{font-family:var(--serif); font-weight:900; font-size:30px; min-width:120px; color:var(--gold); letter-spacing:.5px}
   .tr-live small{font-size:13px; font-weight:600; color:var(--muted); margin-left:6px}
   .tr-live.rec{color:#a84b2c}
-  :root[data-theme=dark] .tr-live.rec{color:#ea8e6f}
+  :root[data-theme=dark] .tr-live.rec{color:var(--bad)}
   .tr-out{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; min-height:20px}
   .tr-note{display:inline-flex; flex-direction:column; align-items:center; gap:4px}
   .tr-note .bar{height:8px; border-radius:5px; background:linear-gradient(90deg,#c6abe8,#8a63c0)}
@@ -1352,7 +1352,7 @@
   .prog-danger-text h2{margin:0 0 2px; font-family:var(--sans); font-size:14px; font-weight:700; color:var(--bad)}
   .prog-danger-desc{margin:0; font-size:12.5px; line-height:1.45; color:var(--ink2)}
   .prog-reset-btn{border-color:color-mix(in srgb, var(--bad) 55%, var(--line)); color:var(--bad); background:var(--card)}
-  .prog-reset-btn:hover:not(:disabled){background:var(--bad); border-color:var(--bad); color:#fff}
+  .prog-reset-btn:hover:not(:disabled){background:var(--bad); border-color:var(--bad); color:var(--bad-ink)}
   .prog-print-head{display:none}
   .prog-ms-wrap{margin:12px 0 4px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--card)}
   .prog-ms-top{display:flex; gap:10px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px}
