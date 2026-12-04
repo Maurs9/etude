@@ -1,4 +1,5 @@
 import { normalizeScoreMarkingText, recognizeScoreMarkings } from './score-markings.js';
+import { isScoreComposerPlaceholder, isScoreTitlePlaceholder } from './score-metadata.js';
 import { normalizeScoreDirectionGlyphs, scoreDetectPartHands } from './score-xml-markings.js';
 import {
   AN_MAX_NOTES,
@@ -1200,11 +1201,10 @@ export function anXmlTidy(doc: Document, fallback: string) {
     // 2. Title and composer from the header, the credits, or (last) the file name.
     const credits = kids(root).filter((c) => c.localName === 'credit'), ctype = (c: Element) => text(one(c, 'credit-type')).toLowerCase(), cwords = (c: Element) => [...c.querySelectorAll('credit-words')].map(text).filter(Boolean).join(' ');
     const workEl = one(root, 'work'), workTitle = workEl && one(workEl, 'work-title'), mvt = one(root, 'movement-title');
-    let title = text(workTitle) || text(mvt);
+    let title = [text(workTitle), text(mvt)].find((value) => value && !isScoreTitlePlaceholder(value));
     if (!title) {
-        const typed = credits.find((c) => ctype(c) === 'title');
-        if (typed)
-            title = cwords(typed);
+        title = credits.filter((c) => ctype(c) === 'title').map(cwords)
+            .find((value) => value && !isScoreTitlePlaceholder(value));
     }
     if (!title) {
         let best: string | null = null, size = -1, y = -1;
@@ -1213,7 +1213,7 @@ export function anXmlTidy(doc: Document, fallback: string) {
             if (!w)
                 return;
             const t = text(w);
-            if (!t || t.length > 80)
+            if (!t || t.length > 80 || isScoreTitlePlaceholder(t) || isScoreComposerPlaceholder(t))
                 return;
             const fs = parseFloat(w.getAttribute('font-size') ?? '') || 0, dy = parseFloat(w.getAttribute('default-y') ?? '') || 0;
             if (fs > size || (fs === size && dy > y)) {
@@ -1228,16 +1228,14 @@ export function anXmlTidy(doc: Document, fallback: string) {
     if (!title)
         title = fallback;
     const ident = one(root, 'identification'), creator = ident && [...ident.children].find((c) => c.localName === 'creator' && c.getAttribute('type') === 'composer');
-    let composer = text(creator), composerFromSubtitle = false;
+    const composerPlaceholder = isScoreComposerPlaceholder(text(creator));
+    let composer = composerPlaceholder ? '' : text(creator), composerFromSubtitle = false;
     // Identification often flattens a printed two-line composer credit. Prefer its line structure when the text agrees.
-    const composerCredit = credits.find((c) => ctype(c) === 'composer'), printedComposer = composerCredit && [...composerCredit.querySelectorAll('credit-words')].map((w) => w.textContent.trim()).filter(Boolean).join('\n');
+    const printedComposer = credits.filter((c) => ctype(c) === 'composer')
+        .map((c) => [...c.querySelectorAll('credit-words')].map((w) => w.textContent.trim()).filter(Boolean).join('\n'))
+        .find((value) => value && !isScoreComposerPlaceholder(value));
     if (printedComposer && (!composer || printedComposer.replace(/\s/g, '').toLowerCase() === composer.replace(/\s/g, '').toLowerCase()))
         composer = printedComposer;
-    if (!composer) {
-        const typed = credits.find((c) => ctype(c) === 'composer');
-        if (typed)
-            composer = cwords(typed);
-    }
     if (!composer) {
         const sub = credits.find((c) => ctype(c) === 'subtitle');
         if (sub && /\b(m[uú]si(c|k|que|ca)|music|by|von|de|di|composed|compos)/i.test(cwords(sub))) {
@@ -1257,7 +1255,7 @@ export function anXmlTidy(doc: Document, fallback: string) {
         work.insertBefore(wt, one(work, 'opus') || null);
     }
     wt.textContent = title;
-    if (mvt && (same(text(mvt), title) || !text(mvt)))
+    if (mvt && (same(text(mvt), title) || !text(mvt) || isScoreTitlePlaceholder(text(mvt))))
         mvt.remove(); // a repeated movement title would print as a subtitle
     if (composer) {
         let id = one(root, 'identification');
@@ -1273,6 +1271,8 @@ export function anXmlTidy(doc: Document, fallback: string) {
         }
         cr.textContent = composer;
     }
+    else if (composerPlaceholder)
+        creator?.remove();
     // 3. Credits the header already shows, and long editorial notes, leave the page; so do long words over the staves.
     const editorial = (t: string) => t.length >= 90 || /(^|\s)(edi[cç][aã]o|edici[oó]n|edition|correc[cç]|correction|nota(s)? d[aoe]|editor'?s note|note de l'[ée]diteur)/i.test(t);
     //    Version, arrangement and transcription notes ("Versão revista…", "arr. de…") go too when they read as a
@@ -1287,7 +1287,7 @@ export function anXmlTidy(doc: Document, fallback: string) {
     const footnote = (t: string, low: boolean) => versionNote.test(t) && (t.length >= 24 || low);
     credits.forEach((c) => {
         const ty = ctype(c), t = cwords(c), raw = [...c.querySelectorAll('credit-words')].map((w) => w.textContent).join('\n'), cy = yOf(c.querySelector('credit-words'));
-        if (ty === 'title' || (ty !== 'composer' && (same(t, title) || same(t, composer))) || (composerFromSubtitle && ty === 'subtitle') || editorial(t) || footnote(t, cy < 200) || raw.split('\n').filter((s) => s.trim()).length >= 3)
+        if (ty === 'title' || (ty === 'composer' && isScoreComposerPlaceholder(t)) || (ty !== 'composer' && (same(t, title) || same(t, composer))) || (composerFromSubtitle && ty === 'subtitle') || editorial(t) || footnote(t, cy < 200) || raw.split('\n').filter((s) => s.trim()).length >= 3)
             c.remove();
     });
     doc.querySelectorAll('direction > direction-type > words').forEach((w) => {

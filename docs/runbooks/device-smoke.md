@@ -22,6 +22,7 @@ Before you start, open **Settings → Your data → Diagnostics** and tap **Copy
 5. On a disposable profile in the installed app, import a score into **My Library** and wait for its five difficulty values. Favorite the piece, add a note, and stop at a later measure. Use **Settings → Your data → Backup → Export**, then **Import** that file in another disposable profile. Confirm progress, favorites, notes, and difficulty values match, and tapping the title resumes from the saved measure.
    On a physical device, check that **Choose files** can select multiple scores and that **Choose folder**, where available, imports scores in subfolders and skips unrelated files. Cancel a picker and confirm the library is unchanged.
 6. Update a disposable installed app that previously used a difficulty calibration profile. Import an older library-only backup through **Settings → Your data → Backup → Import** and verify its scores are recalculated with the built-in model. For a score without a written tempo, use **Set BPM**, save the recalculated rating, and confirm it survives a reload.
+7. Reimport a MusicXML or MXL score previously saved as “Untitled score” and “Composer / arranger” with real printed credits. Verify that there is still one entry, the printed credits appear, and its favorite and practice checkpoint survive a reload.
 
 ## Update while open
 
