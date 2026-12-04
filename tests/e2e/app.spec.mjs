@@ -185,6 +185,36 @@ test.describe('Today counters', () => {
     await expect(page.locator('#c-new')).toHaveText('5');
   });
 
+  test('Today keeps Start session primary and Continue opens the next plan activity', async ({ app }) => {
+    const page = await app.open();
+    const review = page.locator('#plan-list [data-plan="review"]');
+    const continueButton = page.locator('#plan-continue');
+    await expect(page.locator('#startBtn')).toBeEnabled();
+    await expect(review.locator('.plan-pill')).toHaveText('0/12');
+    await expect(review).toHaveAttribute('aria-current', 'step');
+    await expect(continueButton).toBeHidden();
+    await review.focus();
+    await page.evaluate(() => {
+      const { data, todayN, refreshToday } = window.__etude;
+      Object.assign(data, { todayDay: todayN(), todayCount: 6, lastTool: 'songs' });
+      refreshToday();
+    });
+    await expect(review).toBeFocused();
+    await expect(review.locator('.plan-pill')).toHaveText('6/12');
+    await expect(review.locator('.plan-bar i')).toHaveAttribute('style', 'width: 50%;');
+    await expect(page.locator('#goaldots i.on')).toHaveCount(3);
+    await expect(continueButton).toBeHidden();
+    await page.evaluate(() => {
+      window.__etude.data.todayCount = window.__etude.data.settings.goal;
+      window.__etude.refreshToday();
+    });
+    await expect(review).toHaveAttribute('data-done', 'true');
+    await expect(page.locator('#plan-list [aria-current="step"]')).toHaveAttribute('data-plan', 'learn');
+    await expect(continueButton).toHaveText(`Continue: ${STRINGS.en.plan_learn} →`);
+    await continueButton.click();
+    await expect(page.locator('#view-learn')).toBeVisible();
+  });
+
   test('returning to Today after midnight refreshes the goal and quota in place', async ({ app, page }) => {
     await page.clock.setFixedTime(new Date(2026, 11, 3, 22));
     await app.open();
@@ -3479,7 +3509,7 @@ test.describe('UI/UX polish, accessibility, contrast and runtime regressions', (
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await page.locator('#pr-start').hover();
     await expect.poll(async () => page.evaluate(() => getComputedStyle(document.querySelector('#pr-start')).backgroundColor))
-      .toBe('rgb(154, 192, 232)');
+      .toBe('rgb(224, 190, 120)');
     const results = await page.evaluate(() => {
       const parseRgb = str => {
         const srgb = str.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);

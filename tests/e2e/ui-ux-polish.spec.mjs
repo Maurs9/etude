@@ -349,7 +349,7 @@ test.describe('Wave 2A UX and localization regressions', () => {
     }
   });
 
-  test('Urtext Prussian palette and Etude Script / Bodoni Moda typography apply to titles, hero numbers, and body text', async ({ app, page }) => {
+  test('Urtext Prussian keeps its palette and editorial typography alongside the Inter UI', async ({ app, page }) => {
     await app.open({ hash: 'today' });
     const today = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
@@ -367,7 +367,7 @@ test.describe('Wave 2A UX and localization regressions', () => {
         paper: root.getPropertyValue('--paper').trim(),
       };
     });
-    expect(today.bodyFont).toContain('Bodoni Moda');
+    expect(today.bodyFont).toContain('Inter');
     expect(today.cardTitleFont).toContain('Bodoni Moda');
     expect(today.markFont).toContain('Etude Script');
     expect(today.tagFont).toContain('Etude Script');
@@ -387,7 +387,7 @@ test.describe('Wave 2A UX and localization regressions', () => {
     }));
     expect(prog.h1Font).toContain('Etude Script');
     expect(prog.statFont).toContain('Etude Script');
-    expect(prog.statLabelFont).toContain('Bodoni Moda');
+    expect(prog.statLabelFont).toContain('Inter');
 
     const bodyOptical = await page.evaluate(() => getComputedStyle(document.body).fontOpticalSizing);
     expect(bodyOptical).toBe('none');

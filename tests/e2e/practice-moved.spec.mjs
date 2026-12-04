@@ -477,7 +477,7 @@ test.describe('Today', () => {
     await expect(page.locator('#plan-list')).toBeVisible();
     await expect(page.locator('#focusGrid, .focus-grid')).toHaveCount(0);
     await expect(page.locator('#today-home hr.rule')).toHaveCount(1);
-    await expect(page.locator('#tools button')).toHaveText([/^Pieces/, /^Read & play/, /^Voice/]);
+    await expect(page.locator('#tools .tool-t')).toHaveText(['Pieces', 'Read & play', 'Voice']);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
   });
 

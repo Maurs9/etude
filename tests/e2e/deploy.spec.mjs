@@ -208,6 +208,13 @@ test('the installed site opens offline under /etude/, with its manifest and icon
     await context.setOffline(true);
     await page.reload();
     await booted(page);
+    const interSubsets = await page.evaluate(async () => {
+      const latin = await document.fonts.load('400 16px "Inter"', 'ÂâÎî');
+      const extended = await document.fonts.load('900 16px "Inter"', 'ĂăȘșȚț');
+      return [latin.length, extended.length, latin[0] !== extended[0]];
+    });
+    expect(interSubsets).toEqual([1, 1, true]);
+    expect(await page.evaluate(() => fetch('licenses/inter-OFL.txt').then(r => r.text()))).toContain('SIL Open Font License');
     await page.locator('#nav [data-view=progress]').click();
     await expect(page.locator('#progStats .s')).toHaveCount(5);
     await page.locator('#nav [data-view=practice]').click();

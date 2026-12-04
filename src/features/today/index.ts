@@ -5,6 +5,26 @@ import type { AppHost, DailyPlanTask, TestSurfaceRegistry, TodayController, Toda
 
 const { navGroup, isMovedView, isMergedView, MERGED_VIEWS } = router;
 
+function createPlanRow() {
+  const row = document.createElement('li');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'plan-item';
+  button.innerHTML = '<span class="ck" aria-hidden="true"></span><span class="pt"><span></span><span class="visually-hidden"></span></span><span class="pd"></span><span class="plan-end" aria-hidden="true"><span class="plan-pill"></span><span class="plan-go">→</span></span><span class="plan-bar" aria-hidden="true"><i></i></span>';
+  row.appendChild(button);
+  return {
+    row,
+    button,
+    number: button.querySelector<HTMLElement>('.ck')!,
+    title: button.querySelector<HTMLElement>('.pt > span')!,
+    completion: button.querySelector<HTMLElement>('.pt .visually-hidden')!,
+    description: button.querySelector<HTMLElement>('.pd')!,
+    pill: button.querySelector<HTMLElement>('.plan-pill')!,
+    progress: button.querySelector<HTMLElement>('.plan-bar i')!,
+    segment: document.createElement('i'),
+  };
+}
+
 /*
  * Today: the greeting, streak and goal, the review counts and the daily plan. The session it starts belongs to Practice
  * (shell.startReview and shell.earCheck load it on demand).
@@ -14,6 +34,7 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
   const show = host.nav.show;
   const todayN = shell.todayN;
   const { currentStreak, dueItems, newItemsAvail, newQuotaLeft, masteredCount, isNew, itemLabel, catLabel, learnPlanItems } = shell;
+  const planRows = new Map<string, ReturnType<typeof createPlanRow>>();
   let renderedDay: number | undefined;
   /* ---------- TODAY ---------- */
   function greeting() { const h = new Date().getHours(); return h < 5 ? t('g_late') : h < 12 ? t('g_morning') : h < 18 ? t('g_afternoon') : t('g_evening'); }
@@ -25,14 +46,8 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
       byId('streakN').textContent = String(currentStreak());
       const goal = host.store.data().settings.goal, done = Math.min(host.store.data().todayDay === tn ? host.store.data().todayCount : 0, goal);
       const gd = byId('goaldots');
-      gd.innerHTML = '';
-      const dots = 5;
-      for (let i = 0; i < dots; i++) {
-          const x = (document).createElement('i');
-          if (i < Math.round(dots * done / goal))
-              x.className = 'on';
-          gd.appendChild(x);
-      }
+      const litDots = Math.round(gd.children.length * done / goal);
+      Array.from(gd.children).forEach((dot, i) => dot.classList.toggle('on', i < litDots));
       gd.setAttribute('aria-label', t('goal_aria', done, goal));
       byId('goal-txt').textContent = t('goal_txt', done, goal);
       const due = dueItems().length, fresh = Math.min(newItemsAvail().length, newQuotaLeft());
@@ -57,8 +72,7 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
   function toolName(v: string) { return t(v === 'practice' ? 'nav_drills' : v === 'songs' ? 'pr_songs' : v === 'accompany' ? 'pr_along' : 'nav_' + (isMergedView(v) ? MERGED_VIEWS[v] : v)); }
   function renderPlan() {
       const list = byId('plan-list');
-      if (!list)
-          return;
+      const segments = byId('plan-segs');
       const tn = todayN();
       const goal = host.store.data().settings.goal, done = host.store.data().todayDay === tn ? (host.store.data().todayCount || 0) : 0;
       const td = host.store.data().toolDay || {}, ear = host.store.data().earDay === tn ? (host.store.data().earToday || 0) : 0;
@@ -70,43 +84,66 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
           { id: 'ear', done: ear >= 5, partial: ear > 0 && ear < 5, prog: Math.min(1, ear / 5), pill: Math.min(ear, 5) + '/5', t: t('plan_ear'), d: ear ? t('plan_ear_dn', Math.min(ear, 5)) : t('plan_ear_d'), go: () => shell.earCheck() },
       ];
       const nextIdx = items.findIndex((i) => !i.done);
-      list.innerHTML = '';
+      const ids = new Set(items.map(it => it.id));
+      for (const [id, entry] of planRows) {
+          if (ids.has(id))
+              continue;
+          entry.row.remove();
+          entry.segment.remove();
+          planRows.delete(id);
+      }
       items.forEach((it, idx) => {
-          const li = (document).createElement('li'), b = (document).createElement('button'), isNext = idx === nextIdx, isPart = !it.done && !!it.partial;
-          b.type = 'button';
-          b.className = 'plan-item';
-          b.dataset.plan = it.id;
-          b.dataset.done = it.done ? 'true' : 'false';
-          if (isNext)
-              b.dataset.next = 'true';
+          let entry = planRows.get(it.id);
+          if (!entry) {
+              entry = createPlanRow();
+              entry.button.dataset.plan = it.id;
+              planRows.set(it.id, entry);
+          }
+          const { button, row, segment } = entry;
+          const isNext = idx === nextIdx, isPart = !it.done && !!it.partial;
+          button.dataset.done = String(it.done);
+          if (isNext) {
+              button.dataset.next = 'true';
+              button.setAttribute('aria-current', 'step');
+          } else {
+              delete button.dataset.next;
+              button.removeAttribute('aria-current');
+          }
           if (isPart)
-              b.dataset.partial = 'true';
-          const ckTxt = it.done ? '✓' : String(idx + 1);
-          const pillHtml = it.pill ? '<span class="plan-pill">' + it.pill + '</span>' : '';
-          const barHtml = (isPart && it.prog !== undefined && it.prog > 0) ? '<span class="plan-bar" aria-hidden="true"><i style="width:' + Math.round(it.prog * 100) + '%"></i></span>' : '';
-          b.innerHTML = '<span class="ck" aria-hidden="true">' + ckTxt + '</span><span class="pt">' + it.t + (it.done ? '<span class="visually-hidden"> — ' + t('done_today') + '</span>' : '') + '</span><span class="pd">' + it.d + '</span><span class="plan-end" aria-hidden="true">' + pillHtml + '<span class="plan-go">→</span></span>' + barHtml;
-          b.addEventListener('click', it.go);
-          li.appendChild(b);
-          list.appendChild(li);
+              button.dataset.partial = 'true';
+          else
+              delete button.dataset.partial;
+          entry.number.textContent = it.done ? '✓' : String(idx + 1);
+          entry.title.textContent = it.t;
+          entry.completion.textContent = it.done ? ' — ' + t('done_today') : '';
+          entry.description.textContent = it.d;
+          entry.pill.textContent = it.pill ?? '';
+          entry.pill.hidden = !it.pill;
+          entry.progress.style.width = Math.round((it.prog ?? 0) * 100) + '%';
+          segment.dataset.state = it.done ? 'done' : isPart ? 'partial' : isNext ? 'next' : 'todo';
+          button.onclick = it.go;
+          // Keep the focused button and the progress elements in place across updates.
+          if (list.children[idx] !== row)
+              list.insertBefore(row, list.children[idx] ?? null);
+          if (segments.children[idx] !== segment)
+              segments.insertBefore(segment, segments.children[idx] ?? null);
       });
       byId('plan-sub').textContent = t('plan_sub', items.filter((i) => i.done).length, items.length);
-      const segs = byId('plan-segs');
-      if (segs) {
-          segs.innerHTML = items.map((it, idx) => '<i data-state="' + (it.done ? 'done' : it.partial ? 'partial' : idx === nextIdx ? 'next' : 'todo') + '"></i>').join('');
-      }
       const nextIt = nextIdx >= 0 ? items[nextIdx] : null, lt = host.store.data().lastTool, cb = byId('plan-continue');
-      if (nextIt) {
+      if (nextIt && nextIt.id !== 'review') {
           cb.hidden = false;
           cb.textContent = t('plan_continue', nextIt.t);
           cb.onclick = nextIt.go;
       }
-      else if (lt && lt !== 'today' && (navGroup(lt) || isMovedView(lt) || isMergedView(lt))) {
+      else if (!nextIt && lt && lt !== 'today' && (navGroup(lt) || isMovedView(lt) || isMergedView(lt))) {
           cb.hidden = false;
           cb.textContent = t('plan_continue', toolName(lt));
           cb.onclick = () => show(lt);
       }
-      else
+      else {
           cb.hidden = true;
+          cb.onclick = null;
+      }
   }
 
   function enter(_params: Readonly<Record<string, unknown>> | undefined, signal: AbortSignal): void {

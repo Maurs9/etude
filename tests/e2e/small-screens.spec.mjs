@@ -13,6 +13,26 @@ async function editFirstPiece(page) {
   await page.locator('#library-items [data-library-action=edit]').first().click();
 }
 
+test('Today practice tools fit as a list on mobile and three cards on desktop', async ({ app }) => {
+  const page = await app.open({ lang: 'de' });
+  await page.evaluate(() => document.fonts.ready);
+  const tools = page.locator('#tools');
+  await expect(tools.getByRole('button')).toHaveCount(3);
+  await expect(tools.locator('.tool-icon[aria-hidden="true"]')).toHaveCount(3);
+  for (const width of [320, 768, 819, 820, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const cards = await tools.getByRole('button').evaluateAll(nodes => nodes.map(node => {
+      const { top, right } = node.getBoundingClientRect();
+      const textFits = [...node.querySelectorAll('span')].every(part => part.scrollWidth <= part.clientWidth + 1);
+      return { top, right, textFits };
+    }));
+    expect(new Set(cards.map(card => card.top)).size, `rows at ${width}px`).toBe(width < 820 ? 3 : 1);
+    expect(cards.every(card => card.right <= width && card.textFits), `tool text at ${width}px`).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await expect(page.locator('body > details.osmd-lic + footer')).toBeVisible();
+});
+
 for (const [name, viewport, dock] of [['a phone', { width: 360, height: 740 }, false], ['a desktop', { width: 1440, height: 900 }, false], ['a phone on its side', { width: 740, height: 360 }, true]]) {
   test(`the library editor shows Save and Cancel and closes on Escape on ${name}`, async ({ app }) => {
     const page = await app.open();

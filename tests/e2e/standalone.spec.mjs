@@ -70,6 +70,8 @@ test('the single-file build decodes its piano samples and loads embedded fonts',
     const fonts = await Promise.all([
       document.fonts.load('16px "Bodoni Moda"'),
       document.fonts.load('16px "Etude Script"', 'ĂăÂâÎîȘșȚț'),
+      document.fonts.load('400 16px "Inter"', 'ÂâÎîéñüßàã'),
+      document.fonts.load('900 16px "Inter"', 'ĂăȘșȚț'),
     ]);
     app.ensureAudio();
     const ready = await app.preparePiano();
@@ -80,12 +82,14 @@ test('the single-file build decodes its piano samples and loads embedded fonts',
       buffers: app.pianoBank.buffers.size,
       fontCounts: fonts.map(faces => faces.length),
       fontsLoaded: fonts.every(faces => faces.every(face => face.status === 'loaded')),
+      interSubsets: [fonts[2].length, fonts[3].length, fonts[2][0] !== fonts[3][0]],
     };
   });
   expect(result.ready).toBe(true);
   expect(result.buffers).toBeGreaterThan(0);
   expect(result.fontCounts.every(count => count > 0)).toBe(true);
   expect(result.fontsLoaded).toBe(true);
+  expect(result.interSubsets).toEqual([1, 1, true]);
   expect(errors).toEqual([]);
   expect(external).toEqual([]);
 });

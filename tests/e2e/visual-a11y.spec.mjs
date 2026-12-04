@@ -77,6 +77,99 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
+test('Dark Today keeps readable text, controls and keyboard focus against its surfaces', async ({ app, page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await app.open({ saved: { v: 3, lang: 'en', theme: 'dark', data: {} } });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.keyboard.press('Tab');
+  const start = page.locator('#startBtn');
+  await start.focus();
+  await start.hover();
+  const ratios = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const token = name => root.getPropertyValue(name).trim();
+    const canvas = document.createElement('canvas').getContext('2d');
+    const light = color => {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      const rgb = Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3).map(c => {
+        const v = c / 255;
+        return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+    };
+    const ratio = (a, b) => {
+      const one = light(a), two = light(b);
+      return (Math.max(one, two) + .05) / (Math.min(one, two) + .05);
+    };
+    const surfaces = ['--paper', '--paper2', '--card'].map(token);
+    const style = selector => getComputedStyle(document.querySelector(selector));
+    const next = style('.plan-item[aria-current="step"]');
+    const badge = style('.plan-item[aria-current="step"] .ck');
+    const cta = style('#startBtn');
+    const switchContrast = (selector) => {
+      const track = document.querySelector(selector);
+      return ratio(getComputedStyle(track, '::after').backgroundColor, getComputedStyle(track).backgroundColor);
+    };
+    const text = Object.fromEntries(['--ink', '--ink2', '--muted', '--faint'].map(name =>
+      [name, Math.min(...[...surfaces, next.backgroundColor].map(bg => ratio(token(name), bg)))]));
+    return {
+      themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+      bodyWeight: style('body').fontWeight,
+      text: {
+        ...text,
+        primary: ratio(cta.color, cta.backgroundColor),
+        step: ratio(badge.color, badge.backgroundColor),
+        license: ratio(style('.osmd-lic').color, style('body').backgroundColor),
+        footer: ratio(style('footer').color, style('body').backgroundColor),
+      },
+      controls: {
+        boundary: Math.min(...[...surfaces, next.backgroundColor].map(bg => ratio(token('--ctl-line'), bg))),
+        focus: cta.outlineStyle === 'none' ? 0 : Math.min(...surfaces.map(bg => ratio(cta.outlineColor, bg))),
+        switchChecked: switchContrast('#set-synth + .track'),
+        switchUnchecked: switchContrast('#set-wake + .track'),
+      },
+    };
+  });
+  expect(ratios.themeColor).toBe('#121110');
+  expect(ratios.bodyWeight).toBe('400');
+  for (const [name, ratio] of Object.entries(ratios.text)) expect(ratio, name).toBeGreaterThanOrEqual(4.5);
+  for (const [name, ratio] of Object.entries(ratios.controls)) expect(ratio, name).toBeGreaterThanOrEqual(3);
+});
+
+test('Today progress animates in place and motion preferences suppress movement', async ({ app, page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await app.open();
+  const animateProgress = count => page.evaluate(count => {
+    const { data, todayN, refreshToday } = window.__etude;
+    const bar = document.querySelector('#plan-list [data-plan="review"] .plan-bar i');
+    const dot = document.querySelector('#goaldots i');
+    const segment = document.querySelector('#plan-segs i');
+    const nodes = [bar, dot, segment];
+    nodes.forEach(node => getComputedStyle(node).backgroundColor);
+    Object.assign(data, { todayDay: todayN(), todayCount: count });
+    refreshToday();
+    return nodes.map(node => node.getAnimations().map(anim => anim.transitionProperty));
+  }, count);
+  const [bar, dot, segment] = await animateProgress(6);
+  expect(bar).toContain('width');
+  expect(dot).toContain('background-color');
+  expect(segment).toContain('background-color');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await animateProgress(12)).toEqual([[], [], []]);
+  const tool = page.locator('#tools .tool').first();
+  await tool.hover();
+  await page.mouse.down();
+  try {
+    await expect(tool).toHaveCSS('transform', 'none');
+    await expect(tool.locator('.tool-go')).toHaveCSS('transform', 'none');
+  } finally {
+    await page.mouse.up();
+  }
+});
+
 test('headings do not skip a level on Learn, Pieces, Progress and Method', async ({ app }) => {
   const page = await app.open();
   for (const view of ['learn', 'analysis', 'progress', 'method']) {
@@ -94,6 +187,9 @@ test('forced colours keep the keyboard and the chosen option visible', async ({ 
   await page.emulateMedia({ forcedColors: 'active' });
   const white = page.locator('#keys .white').first();
   expect(await white.evaluate(node => getComputedStyle(node).backgroundImage)).toContain('gradient');
+  const step = page.locator('.plan-item[aria-current="step"] .ck');
+  await expect(step).toHaveCSS('forced-color-adjust', 'none');
+  expect(await step.evaluate(node => getComputedStyle(node).color !== getComputedStyle(node).backgroundColor)).toBe(true);
   await page.locator('#settingsBtn').click();
   const fill = pressed => page.locator(`#set-theme button[aria-pressed="${pressed}"]`).first().evaluate(node => getComputedStyle(node).backgroundColor);
   expect(await fill('true')).not.toBe(await fill('false'));
@@ -103,6 +199,68 @@ test('a request for more contrast strengthens rules and secondary text', async (
   const page = await app.open({ hash: 'method' });
   const card = page.locator('#view-method .principle');
   expect(await borderContrast(card)).toBeLessThan(3);
-  await page.emulateMedia({ contrast: 'more' });
+  await page.emulateMedia({ contrast: 'more', reducedMotion: 'reduce' });
   expect(await borderContrast(card)).toBeGreaterThanOrEqual(7);
+  await page.evaluate(() => { window.__etude.theme = 'dark'; window.__etude.applyTheme(); });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const switches = await page.evaluate(() => {
+    const canvas = document.createElement('canvas').getContext('2d');
+    const light = color => {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      const rgb = Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3).map(c => {
+        const v = c / 255;
+        return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+    };
+    const ratio = (a, b) => (Math.max(light(a), light(b)) + .05) / (Math.min(light(a), light(b)) + .05);
+    const check = sel => {
+      const track = document.querySelector(sel);
+      return ratio(getComputedStyle(track, '::after').backgroundColor, getComputedStyle(track).backgroundColor);
+    };
+    return { checked: check('#set-synth + .track'), unchecked: check('#set-wake + .track') };
+  });
+  expect(switches.checked).toBeGreaterThanOrEqual(3);
+  expect(switches.unchecked).toBeGreaterThanOrEqual(3);
+});
+
+test('Dark score selection and count-in keep contrast on both Paper and Night sheets', async ({ app }) => {
+  const page = await app.open({ saved: { v: 3, lang: 'en', theme: 'dark', data: {} }, hash: 'analysis' });
+  await expect(page.locator('#an-roll')).toBeAttached();
+  const measure = look => page.evaluate(look => {
+    const roll = document.getElementById('an-roll');
+    roll.dataset.look = look;
+    const sheetBg = look === 'paper' ? '#fffefa' : '#1d1a17';
+    const marquee = document.createElement('div');
+    marquee.className = 'an-marquee';
+    document.body.append(marquee);
+    const count = document.getElementById('pr-count');
+    const canvas = document.createElement('canvas').getContext('2d');
+    const composite = (fg, bg) => {
+      canvas.fillStyle = bg;
+      canvas.fillRect(0, 0, 1, 1);
+      canvas.fillStyle = fg;
+      canvas.fillRect(0, 0, 1, 1);
+      const rgb = Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3).map(c => {
+        const v = c / 255;
+        return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+    };
+    const ratio = (fg, bg) => {
+      const one = composite(fg, bg), two = composite(bg, bg);
+      return (Math.max(one, two) + .05) / (Math.min(one, two) + .05);
+    };
+    const selection = ratio(getComputedStyle(marquee).borderTopColor, sheetBg);
+    const countIn = ratio(getComputedStyle(count).color, sheetBg);
+    marquee.remove();
+    return { selection, countIn };
+  }, look);
+  for (const look of ['paper', 'night']) {
+    const res = await measure(look);
+    expect(res.selection, `${look} selection`).toBeGreaterThanOrEqual(3);
+    expect(res.countIn, `${look} countIn`).toBeGreaterThanOrEqual(3);
+  }
 });
