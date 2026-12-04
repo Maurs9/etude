@@ -384,6 +384,7 @@ const payload: UIPayload = {
       "pr_key": "Key",
       "pr_answer": "How to answer",
       "pr_start_sel": "Start: %s",
+      "pr_start_drill": "Start exercise",
       "pr_redo": "Drill again",
       "pr_mastered": "%a mastered of %b",
       "pr_hint_play": "Read the prompt and play the notes or choose the answer.",

@@ -49,7 +49,7 @@ test.describe('Practice setup', () => {
     await page.locator('#pr-mode button[data-v="ear"]').click();
     expect(await page.evaluate(() => window.__etude.data.settings.earKeys)).toBe(false);
     await expect(page.locator('#pr-mode-hint')).toHaveText('Listen to the sound and identify it from multiple choices.');
-    await expect(page.locator('#pr-start')).toHaveText('Start: Chords · Recognise chord · All keys');
+    await expect(page.locator('#pr-start')).toHaveText('Start exercise');
     await page.locator('#pr-start').click();
     await expect(page.locator('#session')).toBeVisible();
     expect(await page.evaluate(() => window.__etude.SES.targeted)).toEqual({ cat: 'chord', mode: 'ear', key: 'all', chordTier: 'triads' });
@@ -65,7 +65,7 @@ test.describe('Practice setup', () => {
     await expect(page.locator('#pr-keys [aria-checked=true]')).toHaveCount(1);
     await expect(page.locator('#pr-keys [data-v="7"]')).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('#pr-key')).toHaveValue('7');
-    await expect(page.locator('#pr-start')).toHaveText('Start: Intervals · Play interval · G');
+    await expect(page.locator('#pr-start')).toHaveText('Start exercise');
     // Arrow keys move through the chips and select.
     await page.locator('#pr-keys [data-v="7"]').focus();
     await page.keyboard.press('ArrowRight');
@@ -173,13 +173,20 @@ test.describe('Practice setup', () => {
   });
 
   for (const width of [390, 360]) {
-    test(`at ${width}px: two cards across, the key chips scroll in their row, no sideways page scroll`, async ({ app, page }) => {
+    test(`at ${width}px: two cards across, key selector uses 4x3 grid with All keys above, no sideways page scroll`, async ({ app, page }) => {
       await page.setViewportSize({ width, height: 844 });
       await app.open({ saved: { v: 3, lang: 'en', data: { lastDrill } }, hash: 'practice' });
       await expect(page.locator('#pr-last')).toBeVisible();
       expect(await noPageScroll(page)).toBe(true);
       expect(await page.locator('#pr-topics').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(2);
-      expect(await page.locator('#pr-keys').evaluate(el => el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto')).toBe(true);
+      expect(await page.locator('#pr-keys').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(4);
+      const keyGrid = await page.evaluate(() => {
+        const all = document.querySelector('#pr-keys [data-v="all"]').getBoundingClientRect();
+        const c0 = document.querySelector('#pr-keys [data-v="0"]').getBoundingClientRect();
+        return { allBottom: all.bottom, c0Top: c0.top, allWidth: all.width, c0Width: c0.width };
+      });
+      expect(keyGrid.allBottom).toBeLessThanOrEqual(keyGrid.c0Top);
+      expect(keyGrid.allWidth).toBeGreaterThan(keyGrid.c0Width * 3);
       await page.locator('#pr-keys [data-v="11"]').click();
       await expect(page.locator('#pr-keys [data-v="11"]')).toBeInViewport();
       expect(await noPageScroll(page)).toBe(true);
@@ -207,11 +214,11 @@ test.describe('Practice setup', () => {
     await expect.poll(async () => { const dark = await look(); return dark.bg !== light.bg && dark.ink !== light.ink; }).toBe(true);
   });
 
-  test('wide screens: sub-config pills stay tight to content, key chips sit beside options, Start closes at right', async ({ app, page }) => {
+  test('wide screens: sub-config pills stay tight to content, 6x2 key grid sits beside options, Start closes at right', async ({ app, page }) => {
     for (const [width, height, cols] of [[1280, 800, 3], [1440, 900, 5], [1920, 1080, 5]]) {
       await page.setViewportSize({ width, height });
       await app.open({ hash: 'practice' });
-      // Verify Intervals sub-config .seg pills shrink-wrap tightly to their buttons (no empty black void).
+      // Verify Intervals sub-config .seg tracks shrink-wrap tightly to their buttons (track padding + gaps only).
       await page.locator('#pr-t-interval').click();
       await page.locator('#pr-mode button[data-v="ear"]').click();
       const segTight = await page.evaluate(() => {
@@ -223,8 +230,9 @@ test.describe('Practice setup', () => {
         };
         return { styleGap: check('pr-iv-style'), dirGap: check('pr-dir') };
       });
-      expect(segTight.styleGap, `${width}px pr-iv-style`).toBeLessThan(8);
-      expect(segTight.dirGap, `${width}px pr-dir`).toBeLessThan(8);
+      expect(segTight.styleGap, `${width}px pr-iv-style`).toBeLessThan(20);
+      expect(segTight.dirGap, `${width}px pr-dir`).toBeLessThan(20);
+      expect(await page.locator('#pr-keys').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), `${width}px key cols`).toBe(6);
 
       await page.locator('#pr-t-prog').click();
       await page.locator('#pr-prog-split [data-v="along"]').click();
@@ -243,6 +251,51 @@ test.describe('Practice setup', () => {
     }
   });
 
+  for (const theme of ['light', 'dark']) {
+    test(`selection hierarchy and WCAG AA contrast hold in the ${theme} theme`, async ({ app, page }) => {
+      await app.open({ hash: 'practice', saved: { v: 3, theme, gen: '', data: {} } });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const audit = await page.evaluate(() => {
+        const toRgb = (str) => {
+          const c = document.createElement('canvas');
+          c.width = c.height = 1;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = str;
+          ctx.fillRect(0, 0, 1, 1);
+          const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+          return [r / 255, g / 255, b / 255];
+        };
+        const lum = (rgb) => rgb.map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+          .reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const cr = (fg, bg) => {
+          const l1 = lum(toRgb(fg)), l2 = lum(toRgb(bg));
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+        const segActive = getComputedStyle(document.querySelector('#pr-mode button[aria-pressed="true"]'));
+        const keyActive = getComputedStyle(document.querySelector('#pr-keys [aria-checked="true"]'));
+        const startBtn = getComputedStyle(document.querySelector('#pr-start'));
+        return {
+          segBg: segActive.backgroundColor,
+          keyBg: keyActive.backgroundColor,
+          startBg: startBtn.backgroundColor,
+          segCr: cr(segActive.color, segActive.backgroundColor),
+          keyCr: cr(keyActive.color, keyActive.backgroundColor),
+          startCr: cr(startBtn.color, startBtn.backgroundColor),
+          segBorder: segActive.borderTopColor,
+          keyRadius: keyActive.borderRadius,
+        };
+      });
+      // Solid accent fill is reserved for the primary CTA; selections share soft-accent styling.
+      expect(audit.segBg, theme).not.toBe(audit.startBg);
+      expect(audit.keyBg, theme).not.toBe(audit.startBg);
+      expect(audit.segBg, theme).toBe(audit.keyBg);
+      expect(audit.segCr, `${theme} seg contrast`).toBeGreaterThanOrEqual(4.5);
+      expect(audit.keyCr, `${theme} key contrast`).toBeGreaterThanOrEqual(4.5);
+      expect(audit.startCr, `${theme} CTA contrast`).toBeGreaterThanOrEqual(4.5);
+      expect(audit.keyRadius, `${theme} key radius`).toBe('8px');
+    });
+  }
+
   test('the setup follows the language and the note names', async ({ app }) => {
     const page = await app.open({ hash: 'practice' });
     await page.locator('#pr-keys [data-v="10"]').click();
@@ -251,6 +304,6 @@ test.describe('Practice setup', () => {
     await expect(page.locator('#pr-t-melody-d')).toHaveText('Hör dir eine kurze Melodie an und spiele sie auf den Tasten nach.');
     await expect(page.locator('#pr-keys [data-v="all"]')).toHaveText('Alle Tonarten');
     await expect(page.locator('#pr-keys [data-v="10"]')).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('#pr-start')).toHaveText(/^Starten: Intervalle · Intervall spielen · /);
+    await expect(page.locator('#pr-start')).toHaveText('Übung starten');
   });
 });

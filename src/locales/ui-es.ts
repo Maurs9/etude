@@ -1689,6 +1689,7 @@ const payload: UIPayload = {
       "pr_key": "Tonalidad",
       "pr_answer": "Cómo responder",
       "pr_start_sel": "Empezar: %s",
+      "pr_start_drill": "Empezar ejercicio",
       "pr_redo": "Repetir práctica",
       "pr_mastered": "%a dominados de %b",
       "pr_hint_play": "Lee la consigna y toca las notas o elige la respuesta.",

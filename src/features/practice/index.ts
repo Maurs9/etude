@@ -1920,9 +1920,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       start.textContent = along
           ? t(accomp.on ? 'ac_stop' : 'ac_play')
-          : cat === 'melody'
-              ? t('pr_start_sel', [prTopicLabel(cat), t('pr_mel_' + prMelDiff), prKeyLabel(key)].join(' · '))
-              : t('pr_start_sel', [prTopicLabel(cat), prModeLabel(mode, cat), ...(dirShown && prIvStyle !== 'harmonic' ? [prDirLabel(prIvDir)] : []), prKeyLabel(key)].join(' · '));
+          : t('pr_start_drill');
       syncPracticeHintsPanel();
       dockSync(); // Play along brings the keys
       syncMobileStartBars();
@@ -2419,8 +2417,10 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       earCheck: prEarCheck,
       mobileBar: () => {
           const { cat, mode, key } = prChoice();
-          const parts = [prTopicLabel(cat), prModeLabel(mode), ...(prDirShown() ? [prDirLabel(prIvDir)] : []), prKeyLabel(key)];
-          return { summary: parts.join(' · '), label: mode === 'along' ? t(accomp.on ? 'ac_stop' : 'ac_play') : t('pr_start_short') };
+          const parts = cat === 'melody'
+              ? [prTopicLabel(cat), t('pr_mel_' + prMelDiff), prKeyLabel(key)]
+              : [prTopicLabel(cat), prModeLabel(mode, cat), ...(prDirShown() && prIvStyle !== 'harmonic' ? [prDirLabel(prIvDir)] : []), prKeyLabel(key)];
+          return { summary: parts.join(' · '), label: mode === 'along' ? t(accomp.on ? 'ac_stop' : 'ac_play') : t('pr_start_drill') };
       },
       reflectSettings,
       renderSetup: renderPracticeSetup,

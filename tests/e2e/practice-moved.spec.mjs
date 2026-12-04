@@ -192,14 +192,14 @@ test.describe('Intervals by ear: Direction', () => {
     await page.locator('#pr-mode button[data-v="ear"]').click();
     await expect(row).toBeVisible();
     await expect(page.locator('#pr-dir button')).toHaveText(['Ascending', 'Descending', 'Both']);
-    await expect(page.locator('#pr-start')).toHaveText('Start: Intervals · Recognise interval · Ascending · All keys');
+    await expect(page.locator('#pr-start')).toHaveText('Start exercise');
     await page.locator('#pr-mode button[data-v="keys"]').click();
     await expect(row).toBeVisible();
     await page.locator('#pr-t-chord').click();
     await expect(row).toBeHidden();
     await page.locator('#pr-t-interval').click();
     await page.locator('#pr-dir button[data-v="both"]').click();
-    await expect(page.locator('#pr-start')).toHaveText('Start: Intervals · Play back by ear · Both · All keys');
+    await expect(page.locator('#pr-start')).toHaveText('Start exercise');
     await page.locator('#pr-start').click();
     expect(await page.evaluate(() => window.__etude.SES.targeted)).toEqual({ cat: 'interval', mode: 'ear', key: 'all', dir: 'both' });
   });

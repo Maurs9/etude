@@ -73,14 +73,15 @@
 .rdn-levels{display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:6px}
 /* Narrow phones: two rows of four, so each level button stays at least 44px wide. */
 @media (max-width:479.98px){ .rdn-levels{grid-template-columns:repeat(4,minmax(0,1fr))} }
-.rdn-lv,.rdn-key,.rdn-num{appearance:none; font:inherit; color:var(--ink); border-radius:10px; border:1px solid var(--ctl-line); background:var(--paper2); cursor:pointer; min-width:0}
-.rdn-lv{min-height:48px; font-weight:700; padding:0}
-.rdn-lv[aria-pressed=true],.rdn-key[aria-pressed=true]{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+.rdn-lv,.rdn-key,.rdn-num{appearance:none; font:inherit; color:var(--ink); border-radius:var(--rad-sm); border:1px solid var(--ctl-line); background:var(--paper2); cursor:pointer; min-width:0; transition:border-color .12s, background-color .12s, color .12s}
+.rdn-lv:hover,.rdn-key:hover{border-color:var(--accent)}
+.rdn-lv{min-height:var(--ctrl-lg); font-weight:700; padding:0}
+.rdn-lv[aria-pressed=true],.rdn-key[aria-pressed=true]{background:var(--sel-bg); color:var(--sel-ink); border-color:var(--sel-border); font-weight:700}
 .rdn-lvdesc{margin:10px 0 0; color:var(--ink2); font-size:14px; overflow-wrap:anywhere}
 .rdn-lvdesc b{font-family:var(--serif); font-size:16px}
 .rdn-pat{color:var(--gold-ink); font-size:13px}
 .rdn-keys{display:flex; flex-wrap:wrap; gap:6px}
-.rdn-key{min-height:48px; min-width:82px; padding:4px 10px; display:grid; place-items:center; line-height:1.15; position:relative}
+.rdn-key{min-height:var(--ctrl-lg); min-width:82px; padding:4px 10px; display:grid; place-items:center; line-height:1.15; position:relative}
 /* The status in a sign as well as a colour: a check for secure, a dot for started (the chip's label says it in words). */
 .rdn-mk{font-size:11px; line-height:1; font-weight:700}
 .rdn-key .rdn-mk{position:absolute; top:4px; right:5px}
@@ -90,7 +91,7 @@
 .rdn-legend .rdn-mk{margin-right:4px}
 .rdn-key b{font-weight:700}
 .rdn-key small{font-size:11px; color:var(--muted); font-weight:400}
-.rdn-key[aria-pressed=true] small{color:inherit; opacity:.8}
+.rdn-key[aria-pressed=true] small{color:var(--ink2)}
 .rdn-key.rdn-mix{min-width:148px}
 .rdn-key[data-m="1"]{box-shadow:inset 0 -4px 0 var(--gold)}
 .rdn-key[data-m="2"]{box-shadow:inset 0 -4px 0 var(--good)}

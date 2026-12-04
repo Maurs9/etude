@@ -600,6 +600,7 @@ const payload: UIPayload = {
       "pr_key": "Tonart",
       "pr_answer": "So antwortest du",
       "pr_start_sel": "Starten: %s",
+      "pr_start_drill": "Übung starten",
       "pr_redo": "Noch einmal üben",
       "pr_mastered": "%a von %b beherrscht",
       "pr_hint_play": "Lies die Aufgabe und spiele die Töne oder wähle die Antwort.",
