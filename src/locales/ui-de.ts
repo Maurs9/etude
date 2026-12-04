@@ -320,7 +320,7 @@ const payload: UIPayload = {
       "rdx_c_land": "Nur Orientierungsnoten",
       "rdx_c_go": "Übung öffnen",
       "rdx_back": "← Stufen",
-      "rdx_gen": "🎲 Neue Blattspielmelodie",
+      "rdx_gen": "Neue Blattspielmelodie",
       "rdx_hands_aria": "Hände",
       "rd_both": "Beide Hände",
       "rd_rh": "Rechte Hand",

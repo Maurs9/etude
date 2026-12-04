@@ -462,7 +462,7 @@ const payload: UIPayload = {
       "rdx_sr_title": "Lettura a prima vista · %s",
       "rdx_sr_meta": "Melodia generata · %a · %b BPM",
       "rdx_sr_ready": "Una nuova melodia è pronta — premi Inizia.",
-      "rdx_gen": "🎲 Nuova melodia da leggere a prima vista",
+      "rdx_gen": "Nuova melodia da leggere a prima vista",
       "rdx_rh_opts": "Opzioni ritmo",
       "rdx_rh_dur": "Valuta la durata delle note",
       "rdx_rh_hands": "Mani",

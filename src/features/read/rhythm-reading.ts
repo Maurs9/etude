@@ -410,7 +410,7 @@ export function createRhythmReading(deps: RhythmReadingDeps) {
           deps.RD.timers.push(setTimeout(() => { if (deps.RD.on)
               deps.rdFinish(); }, 1600));
       else
-          byId('rdx-rhnext').innerHTML = `<button class="btn ghost" data-act="rhagain">↺ ${deps.t('rdx_again_same')}</button><button class="btn primary" data-act="rhnew">🎲 ${deps.t('rdx_new_rh')}</button>`;
+          byId('rdx-rhnext').innerHTML = `<button class="btn ghost" data-act="rhagain">↺ ${deps.t('rdx_again_same')}</button><button class="btn primary" data-act="rhnew"><svg class="btn-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2.2" y="2.2" width="11.6" height="11.6" rx="2.2"/><circle cx="5.6" cy="5.6" r=".85" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r=".85" fill="currentColor" stroke="none"/><circle cx="10.4" cy="10.4" r=".85" fill="currentColor" stroke="none"/></svg>${deps.t('rdx_new_rh')}</button>`;
       deps.rdHud();
   }
 
