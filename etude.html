@@ -66,7 +66,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
         <div class="streak">
           <div><span class="big num" id="streakN">0</span><small class="streak-l" data-i18n="streak_label">day streak</small></div>
           <div class="goal-wrap">
-            <div class="goaldots" id="goaldots" role="img" aria-label="Daily goal progress"></div>
+            <div class="goaldots" id="goaldots" role="img" aria-label="Daily goal progress"><i></i><i></i><i></i><i></i><i></i></div>
             <small class="goal-txt num" id="goal-txt"></small>
             <small class="goal-label" id="goal-label" data-i18n="goal_reviews_label">Review answers</small>
           </div>
@@ -102,9 +102,18 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
       <hr class="rule" />
       <h2 class="eyebrow-sec" id="tools-h" data-i18n="today_tools">Other ways to practice</h2>
       <ul class="tools" id="tools" aria-labelledby="tools-h">
-        <li><button type="button" class="tool" data-view="analysis"><span class="tool-t" data-i18n="an_title">Pieces</span><span class="tool-d" data-i18n="tool_analysis_d">Open a MIDI or MusicXML file and study its keys, chords and harmony.</span><span class="tool-go" aria-hidden="true">→</span></button></li>
-        <li><button type="button" class="tool" data-view="read"><span class="tool-t" data-i18n="rd_title">Read &amp; play</span><span class="tool-d" data-i18n="tool_read_d">Learn short pieces from sheet music, step by step.</span><span class="tool-go" aria-hidden="true">→</span></button></li>
-        <li><button type="button" class="tool" data-view="sing"><span class="tool-t" data-i18n="nav_sing">Voice</span><span class="tool-d" data-i18n="tool_sing_d">Sight-sing a melody, or hum one and get the notes back.</span><span class="tool-go" aria-hidden="true">→</span></button></li>
+        <li><button type="button" class="tool" data-view="analysis">
+          <svg class="tool-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg>
+          <span class="tool-t" data-i18n="an_title">Pieces</span><span class="tool-d" data-i18n="tool_analysis_d">Open a MIDI or MusicXML file and study its keys, chords and harmony.</span><span class="tool-go" aria-hidden="true">→</span>
+        </button></li>
+        <li><button type="button" class="tool" data-view="read">
+          <svg class="tool-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6a7 7 0 0 0-5-2H3v14h4a7 7 0 0 1 5 2 7 7 0 0 1 5-2h4V4h-4a7 7 0 0 0-5 2zm0 0v14M6 8h2m8 0h2M6 12h2m8 0h2"/></svg>
+          <span class="tool-t" data-i18n="rd_title">Read &amp; play</span><span class="tool-d" data-i18n="tool_read_d">Learn short pieces from sheet music, step by step.</span><span class="tool-go" aria-hidden="true">→</span>
+        </button></li>
+        <li><button type="button" class="tool" data-view="sing">
+          <svg class="tool-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/></svg>
+          <span class="tool-t" data-i18n="nav_sing">Voice</span><span class="tool-d" data-i18n="tool_sing_d">Sight-sing a melody, or hum one and get the notes back.</span><span class="tool-go" aria-hidden="true">→</span>
+        </button></li>
       </ul>
     </div>
 

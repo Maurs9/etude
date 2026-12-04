@@ -18,6 +18,7 @@ body:has(#an-disp-pop:not([hidden]),#an-tools-pop:not([hidden])) #an-fab{visibil
 /* More contrast: rules, boundaries and secondary text take the stronger ink. */
 @media (prefers-contrast:more){
   :root,:root[data-theme]{--ctl-line:var(--ink2); --line:var(--ctl-line); --line2:var(--ctl-line); --muted:var(--ink2); --faint:var(--ink2); --switch-off:var(--muted)}
+  #view-today .tool,.plan-item{border-color:var(--ctl-line)}
 }
 
 /* Forced colours (Windows contrast themes) drop backgrounds. A keyboard, a switch and the practice charts are told apart
@@ -27,4 +28,6 @@ body:has(#an-disp-pop:not([hidden]),#an-tools-pop:not([hidden])) #an-fab{visibil
   #keys,.switch .track,.heatmap,.hm-key,.grid-items{forced-color-adjust:none}
   button[aria-pressed="true"],[role="tab"][aria-selected="true"],button[aria-current="page"],a[aria-current="page"]{forced-color-adjust:none; background:Highlight !important; border-color:Highlight !important; color:HighlightText !important}
   button[aria-pressed="true"] *,[role="tab"][aria-selected="true"] *,[aria-current="page"] *{color:HighlightText !important}
+  .plan-item[aria-current="step"]{border-color:Highlight}
+  .plan-item[aria-current="step"] .ck{forced-color-adjust:none; background:Highlight; border-color:Highlight; color:HighlightText}
 }
