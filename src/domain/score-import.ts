@@ -1287,7 +1287,7 @@ export function anXmlTidy(doc: Document, fallback: string) {
     const footnote = (t: string, low: boolean) => versionNote.test(t) && (t.length >= 24 || low);
     credits.forEach((c) => {
         const ty = ctype(c), t = cwords(c), raw = [...c.querySelectorAll('credit-words')].map((w) => w.textContent).join('\n'), cy = yOf(c.querySelector('credit-words'));
-        if (ty === 'title' || (ty === 'composer' && isScoreComposerPlaceholder(t)) || (ty !== 'composer' && (same(t, title) || same(t, composer))) || (composerFromSubtitle && ty === 'subtitle') || editorial(t) || footnote(t, cy < 200) || raw.split('\n').filter((s) => s.trim()).length >= 3)
+        if (ty === 'title' || isScoreTitlePlaceholder(t) || isScoreComposerPlaceholder(t) || (ty !== 'composer' && (same(t, title) || same(t, composer))) || (composerFromSubtitle && ty === 'subtitle') || editorial(t) || footnote(t, cy < 200) || raw.split('\n').filter((s) => s.trim()).length >= 3)
             c.remove();
     });
     doc.querySelectorAll('direction > direction-type > words').forEach((w) => {

@@ -103,6 +103,14 @@ test('MusicXML imports recover titles and composers from credits and repair reim
     title: 'Printed title', composer: 'Printed composer', favorite: true, tags: ['Practice'],
     name: saved.name, addedAt: saved.addedAt,
   });
+  const untyped = score('Untitled score', 'Composer / arranger', 'F')
+    .replace('<part-list>', '<credit page="1"><credit-words font-size="22">Untitled score</credit-words></credit><credit page="1"><credit-words font-size="12">Composer / arranger</credit-words></credit><part-list>');
+  const tidied = await page.evaluate((xml) => {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const title = window.__etude.anXmlTidy(doc, 'Fallback title');
+    return { title, credits: [...doc.querySelectorAll('credit')].map((c) => c.textContent.trim()) };
+  }, untyped);
+  expect(tidied).toEqual({ title: 'Fallback title', credits: [] });
 });
 
 test('library multi-import is persistent, searchable, duplicate-safe, and resumes each piece after reload', async ({ app, page }) => {
