@@ -10,7 +10,22 @@ import {
   validateLibraryStatus,
   validateLibraryTags,
 } from '../../src/domain/score-library-store.ts';
+import { recoverMusicXmlMetadata } from '../../src/domain/score-metadata.ts';
 import { libraryText, libraryTranslations } from '../../src/locales/score-library.ts';
+
+describe('MusicXML metadata recovery', () => {
+  const parsed = { title: 'Nocturne', composer: 'Frédéric Chopin' };
+
+  it('updates only the template fields when a score is reimported', () => {
+    expect(recoverMusicXmlMetadata({ title: '  Untitled\nScore ', composer: 'Composer/Arranger' }, parsed)).toEqual(parsed);
+    expect(recoverMusicXmlMetadata({ title: 'My title', composer: 'Composer / arranger' }, parsed))
+      .toEqual({ title: 'My title', composer: parsed.composer });
+    expect(recoverMusicXmlMetadata({ title: 'Untitled score', composer: '' }, parsed))
+      .toEqual({ title: parsed.title, composer: '' });
+    expect(recoverMusicXmlMetadata({ title: 'Untitled score no. 2', composer: 'My composer' }, parsed))
+      .toEqual({ title: 'Untitled score no. 2', composer: 'My composer' });
+  });
+});
 
 const resume = { position: 12.5, measure: '4', speed: 75, hands: 'lh', wait: true, metronome: false, view: 'cont', look: 'night', zoom: 1.2 };
 describe('local library validation boundary', () => {

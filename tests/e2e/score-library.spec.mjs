@@ -72,6 +72,47 @@ test('on a phone a failed import is scrolled into view and says why each file fa
   await expect.poll(() => failures.last().evaluate(seen)).toBe(true);
 });
 
+test('MusicXML imports recover titles and composers from credits and repair reimported placeholders', async ({ app, page }) => {
+  const withCredits = (title, composer, step) => score('Untitled score', 'Composer / arranger', step)
+    .replace('<part-list>', `<credit page="1"><credit-type>title</credit-type><credit-words>${title}</credit-words></credit><credit page="1"><credit-type>composer</credit-type><credit-words>${composer}</credit-words></credit><part-list>`);
+  const existing = withCredits('Printed title', 'Printed composer', 'C');
+  await app.open({ hash: 'analysis' });
+  const saved = await page.evaluate(async (xml) => {
+    const store = window.__etude.scoreLibraryStore;
+    const { item } = await store.librarySave(new File([xml], 'existing.musicxml'), {
+      title: 'Untitled score', composer: 'Composer / arranger',
+    });
+    await store.libraryUpdate(item.id, { favorite: true, tags: ['Practice'] });
+    return item;
+  }, existing);
+  await library(page);
+  await page.locator('#library-files').setInputFiles([
+    file('existing.musicxml', existing),
+    file('another.musicxml', withCredits('Another printed title', 'Another composer', 'D')),
+    file('filename fallback.musicxml', score('Untitled score', 'Composer / arranger', 'E')),
+  ]);
+  await expect(page.locator('#library-status')).toContainText('Added: 2. Already stored: 1. Failed: 0.');
+  await expect(rows(page)).toHaveCount(3);
+  await expect(row(page, /^Printed title$/).locator('[data-library-action=favorite]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(row(page, /^Printed title$/)).toContainText('Printed composer');
+  await expect(row(page, 'Another printed title')).toContainText('Another composer');
+  await expect(row(page, 'filename fallback')).toHaveCount(1);
+  await expect(page.locator('#library-items')).not.toContainText('Composer / arranger');
+  const repaired = await page.evaluate(async (id) => (await window.__etude.scoreLibraryStore.libraryGet(id)).item, saved.id);
+  expect(repaired).toMatchObject({
+    title: 'Printed title', composer: 'Printed composer', favorite: true, tags: ['Practice'],
+    name: saved.name, addedAt: saved.addedAt,
+  });
+  const untyped = score('Untitled score', 'Composer / arranger', 'F')
+    .replace('<part-list>', '<credit page="1"><credit-words font-size="22">Untitled score</credit-words></credit><credit page="1"><credit-words font-size="12">Composer / arranger</credit-words></credit><part-list>');
+  const tidied = await page.evaluate((xml) => {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const title = window.__etude.anXmlTidy(doc, 'Fallback title');
+    return { title, credits: [...doc.querySelectorAll('credit')].map((c) => c.textContent.trim()) };
+  }, untyped);
+  expect(tidied).toEqual({ title: 'Fallback title', credits: [] });
+});
+
 test('library multi-import is persistent, searchable, duplicate-safe, and resumes each piece after reload', async ({ app, page }) => {
   await app.open({ hash: 'analysis', lang: 'ro' });
   await expect(page.locator('#an-tab-builtin')).toHaveAttribute('aria-selected', 'true');

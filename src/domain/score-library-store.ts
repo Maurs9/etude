@@ -1,5 +1,6 @@
 import type { DifficultyAxis, DifficultyDriver } from './score-difficulty.js';
 import type { LibraryDifficultyRating, LibraryImportResult, LibraryItem, LibraryLevelChange, LibraryMetadata, LibraryPlayResult, LibraryRestoreResult, LibraryResume, LibraryStudyStatus, LibraryUpdatePatch } from './score-library-types.js';
+import { recoverMusicXmlMetadata } from './score-metadata.js';
 
 const DB_NAME = 'etude-score-library-v1';
 const MAX_FILE = 2 * 1024 * 1024;
@@ -354,7 +355,17 @@ export async function librarySave(file: File, meta: LibraryMetadata): Promise<Li
   return transaction('readwrite', async tx => {
     const store = tx.objectStore('metadata');
     const old: unknown = await request(store.get(id));
-    if (old) return { item: itemValue(old), duplicate: true };
+    if (old) {
+      const saved = itemValue(old);
+      if (/\.(?:mxl|musicxml|xml)$/iu.test(file.name)) {
+        const recovered = recoverMusicXmlMetadata(saved, metadata);
+        if (recovered.title !== saved.title || recovered.composer !== saved.composer) {
+          Object.assign(saved, recovered);
+          await request(store.put(saved, id));
+        }
+      }
+      return { item: saved, duplicate: true };
+    }
     if (await request(store.count()) >= MAX_ITEMS) throw new LibraryError('quota', 'Score library is full.');
     await request(store.add(item, id));
     await request(tx.objectStore('blobs').add(original, id));
