@@ -18,6 +18,7 @@ body:has(#an-disp-pop:not([hidden]),#an-tools-pop:not([hidden])) #an-fab{visibil
 /* More contrast: rules, boundaries and secondary text take the stronger ink. */
 @media (prefers-contrast:more){
   :root,:root[data-theme]{--ctl-line:var(--ink2); --line:var(--ctl-line); --line2:var(--ctl-line); --muted:var(--ink2); --faint:var(--ink2); --switch-off:var(--muted)}
+  :root[data-theme=dark] .track::after{background:var(--accent-ink)}
   #view-today .tool,.plan-item{border-color:var(--ctl-line)}
 }
 

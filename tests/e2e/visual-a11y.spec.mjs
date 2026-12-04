@@ -199,6 +199,68 @@ test('a request for more contrast strengthens rules and secondary text', async (
   const page = await app.open({ hash: 'method' });
   const card = page.locator('#view-method .principle');
   expect(await borderContrast(card)).toBeLessThan(3);
-  await page.emulateMedia({ contrast: 'more' });
+  await page.emulateMedia({ contrast: 'more', reducedMotion: 'reduce' });
   expect(await borderContrast(card)).toBeGreaterThanOrEqual(7);
+  await page.evaluate(() => { window.__etude.theme = 'dark'; window.__etude.applyTheme(); });
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  const switches = await page.evaluate(() => {
+    const canvas = document.createElement('canvas').getContext('2d');
+    const light = color => {
+      canvas.clearRect(0, 0, 1, 1);
+      canvas.fillStyle = color;
+      canvas.fillRect(0, 0, 1, 1);
+      const rgb = Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3).map(c => {
+        const v = c / 255;
+        return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+    };
+    const ratio = (a, b) => (Math.max(light(a), light(b)) + .05) / (Math.min(light(a), light(b)) + .05);
+    const check = sel => {
+      const track = document.querySelector(sel);
+      return ratio(getComputedStyle(track, '::after').backgroundColor, getComputedStyle(track).backgroundColor);
+    };
+    return { checked: check('#set-synth + .track'), unchecked: check('#set-wake + .track') };
+  });
+  expect(switches.checked).toBeGreaterThanOrEqual(3);
+  expect(switches.unchecked).toBeGreaterThanOrEqual(3);
+});
+
+test('Dark score selection and count-in keep contrast on both Paper and Night sheets', async ({ app }) => {
+  const page = await app.open({ saved: { v: 3, lang: 'en', theme: 'dark', data: {} }, hash: 'analysis' });
+  await expect(page.locator('#an-roll')).toBeAttached();
+  const measure = look => page.evaluate(look => {
+    const roll = document.getElementById('an-roll');
+    roll.dataset.look = look;
+    const sheetBg = look === 'paper' ? '#fffefa' : '#1d1a17';
+    const marquee = document.createElement('div');
+    marquee.className = 'an-marquee';
+    document.body.append(marquee);
+    const count = document.getElementById('pr-count');
+    const canvas = document.createElement('canvas').getContext('2d');
+    const composite = (fg, bg) => {
+      canvas.fillStyle = bg;
+      canvas.fillRect(0, 0, 1, 1);
+      canvas.fillStyle = fg;
+      canvas.fillRect(0, 0, 1, 1);
+      const rgb = Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3).map(c => {
+        const v = c / 255;
+        return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+    };
+    const ratio = (fg, bg) => {
+      const one = composite(fg, bg), two = composite(bg, bg);
+      return (Math.max(one, two) + .05) / (Math.min(one, two) + .05);
+    };
+    const selection = ratio(getComputedStyle(marquee).borderTopColor, sheetBg);
+    const countIn = ratio(getComputedStyle(count).color, sheetBg);
+    marquee.remove();
+    return { selection, countIn };
+  }, look);
+  for (const look of ['paper', 'night']) {
+    const res = await measure(look);
+    expect(res.selection, `${look} selection`).toBeGreaterThanOrEqual(3);
+    expect(res.countIn, `${look} countIn`).toBeGreaterThanOrEqual(3);
+  }
 });

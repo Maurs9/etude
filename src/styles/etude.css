@@ -754,6 +754,9 @@
   /* ---------- score & analysis: MuseScore-like workspace ---------- */
   :root{--hdr-h:63px; --dock-h:0px; --an-tb-h:48px; --an-sb-h:33px; --an-low:33px; --desk:#dcd6cc; --desk-night:#121110; --sel-ui:#155ec2}
   :root[data-theme=dark]{--desk:#403930; --sel-ui:var(--accent)}
+  /* Selection outlines and the count-in sit on the score sheet itself, so they follow the sheet's paper/night look. */
+  :root[data-theme=dark] body:has(#an-roll[data-look="paper"]) :is(.an-marquee,.an-lasso-path,.an-stage[data-mode="score"] .pr-count){--sel-ui:#6e4c10}
+  body:has(#an-roll[data-look="night"]) :is(.an-marquee,.an-lasso-path,.an-stage[data-mode="score"] .pr-count){--sel-ui:#d4ae64}
   .an-panel{padding:0}
   .an-src{display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; padding:14px 18px 13px}
   .an-src-text{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 240px}
