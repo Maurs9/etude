@@ -163,7 +163,7 @@
   .hero-actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:0}
   .hero-actions .btn.lg{padding:9px 18px; font-size:14.5px}
   .hero-why{padding:9px 20px; border-top:1px solid var(--line); background:var(--paper)}
-  .why{font-size:13px; color:var(--muted); font-style:italic; font-family:var(--serif); line-height:1.55}
+  .why{font-size:13px; color:var(--muted); font-style:italic; font-family:var(--serif); font-weight:450; line-height:1.55}
   #whyLink{white-space:nowrap; display:inline-block; padding-block:2px; min-height:24px}
 
   .btn{appearance:none; border:1px solid var(--ctl-line); background:var(--card); color:var(--ink); font-weight:600; font-size:15px;
