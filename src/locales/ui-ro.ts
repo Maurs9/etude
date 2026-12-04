@@ -384,6 +384,7 @@ const payload: UIPayload = {
       "pr_key": "Tonalitate",
       "pr_answer": "Cum răspunzi",
       "pr_start_sel": "Începe: %s",
+      "pr_start_drill": "Începe exercițiul",
       "pr_redo": "Exersează din nou",
       "pr_mastered": "%a stăpânite din %b",
       "pr_hint_play": "Citește cerința și cântă notele sau alege răspunsul.",

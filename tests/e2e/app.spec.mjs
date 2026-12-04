@@ -78,8 +78,8 @@ test.describe('i18n', () => {
   }
 
   // `pr_start` used to be defined twice (Practice button and score prompt): the later one won, so the
-  // Practice page's "Start drilling" button read "Press Space or ▶ to start". It now names the choice (`pr_start_sel`).
-  for (const [lang, label] of [['en', 'Start: Intervals · Play interval · All keys'], ['ro', 'Începe: Intervale · Cântă intervalul · Toate tonalitățile']]) {
+  // Practice page's button read "Press Space or ▶ to start". It now uses its own concise label (`pr_start_drill`).
+  for (const [lang, label] of [['en', 'Start exercise'], ['ro', 'Începe exercițiul']]) {
     test(`Practice start button keeps its own label (${lang})`, async ({ app }) => {
       const page = await app.open({ lang, hash: 'practice' });
       await expect(page.locator('#pr-start')).toHaveText(label);
@@ -3127,7 +3127,7 @@ test.describe('several open tabs', () => {
 
     await page.evaluate(() => window.__etude.endSession(false));
     await expect.poll(() => page.evaluate(() => window.__etude.lang), { timeout: 5000 }).toBe('ro');
-    await expect(page.locator('#pr-start')).toHaveText(/^Începe: /);
+    await expect(page.locator('#pr-start')).toHaveText('Începe exercițiul');
     expect(errors).toEqual([]);
     await tab.close();
   });

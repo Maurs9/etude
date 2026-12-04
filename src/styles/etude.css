@@ -21,7 +21,12 @@
     --ui-ease:cubic-bezier(.2,.8,.2,1);
     --rad:12px;
     --rad-sm:8px; --rad-md:12px; --rad-lg:16px;
-    --ctrl-h:40px;
+    --ctrl-sm:34px; --ctrl-md:40px; --ctrl-lg:46px;
+    --ctrl-h:var(--ctrl-md);
+    --sel-bg:color-mix(in srgb, var(--accent) 12%, var(--card));
+    --sel-card-bg:color-mix(in srgb, var(--accent) 7%, var(--card));
+    --sel-border:color-mix(in srgb, var(--accent) 55%, var(--ctl-line));
+    --sel-ink:var(--accent);
     --z-tb:20; --z-pop:25; --z-dock:30; --z-nav:31; --z-sheet:33;
     --z-menu:39; --z-header:40; --z-scrim:50; --z-drawer:51;
     --z-modal:52; --z-notice:54; --z-dialog-scrim:56; --z-dialog:57;
@@ -30,7 +35,7 @@
     --work-max:1680px;
     --page-gutter:clamp(16px, 2.5vw, 32px);
   }
-  @media (pointer:coarse){ :root{--ctrl-h:44px} }
+  @media (pointer:coarse){ :root{--ctrl-sm:44px; --ctrl-md:44px; --ctrl-h:44px} }
   :root[data-theme=light]{color-scheme:only light}
   :root[data-theme=dark]{
     color-scheme:dark;
@@ -44,6 +49,10 @@
     --line:#2d2924; --line2:#3d3730;
     --ctl-line:#817970;
     --switch-off:var(--ctl-line);
+    --sel-bg:color-mix(in srgb, var(--accent) 16%, var(--card));
+    --sel-card-bg:color-mix(in srgb, var(--accent) 8%, var(--card));
+    --sel-border:color-mix(in srgb, var(--accent) 62%, var(--line2));
+    --sel-ink:var(--gold);
     --shadow:0 1px 0 rgba(0,0,0,.22), 0 12px 30px -18px rgba(0,0,0,.62);
     --headbg:rgba(18,17,16,.9);
     --staffink:#e8e5dc;
@@ -241,22 +250,22 @@
   .section-head h1{font-size:clamp(44px,5.4vw,58px); line-height:.96; margin:0 0 .08em}
   .panel{border:1px solid var(--line); border-radius:14px; background:var(--card); box-shadow:var(--shadow); padding:20px}
   .row{display:flex; gap:14px; flex-wrap:wrap; align-items:center}
-  .seg{display:inline-flex; border:1px solid var(--ctl-line); border-radius:10px; background:var(--card)}
-  .seg button{appearance:none; border:none; background:none; color:var(--muted); padding:8px 14px; font-size:13.5px; font-weight:600; white-space:nowrap; cursor:pointer}
-  .seg button:first-of-type{border-radius:9px 0 0 9px}
-  .seg button:last-of-type{border-radius:0 9px 9px 0}
-  .seg button:only-of-type{border-radius:9px}
-  .seg button:focus-visible{position:relative; z-index:2; border-radius:9px}
-  .seg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
-  .seg button[aria-pressed="true"]:focus-visible{outline-color:var(--ink)}
-  #pr-mode button{min-height:44px; position:relative}
+  .seg{display:inline-flex; align-items:stretch; gap:3px; padding:3px; border:1px solid var(--ctl-line); border-radius:10px; background:var(--paper2); overflow:visible}
+  .seg button{appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:4px; min-height:calc(var(--ctrl-md) - 8px); border:1px solid transparent; border-radius:7px; background:none; color:var(--muted); padding:5px 12px; font-size:13.5px; font-weight:600; line-height:1.25; white-space:nowrap; cursor:pointer; transition:background-color .12s, color .12s, border-color .12s}
+  .seg button:hover:not(:disabled):not([aria-pressed="true"]){color:var(--ink); background:color-mix(in srgb, var(--ink) 6%, transparent)}
+  .seg button:focus-visible{position:relative; z-index:2; outline:2.5px solid var(--accent); outline-offset:2px}
+  .seg button[aria-pressed="true"]{background:var(--sel-bg); border-color:var(--sel-border); color:var(--sel-ink)}
+  .seg button[aria-pressed="true"]:focus-visible{outline-color:var(--accent)}
+  @media (pointer:coarse){ .seg button{min-height:44px} }
+  #pr-mode button{position:relative}
   #pr-mode button::after{content:""; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); min-width:44px; min-height:48px; width:100%; height:100%}
-  #pr-start{min-height:44px}
+  #pr-start{min-height:var(--ctrl-lg)}
   .pr-mode-hint{margin:10px 0 0; font-size:13px; color:var(--muted); min-height:1.4em}
   .pr-mode-note{margin:6px 0 0; font-size:12.5px; color:var(--accent); font-weight:600}
-  #set-lang{display:flex; flex-wrap:wrap; gap:6px; width:100%; border:none; background:none; overflow:visible}
-  #set-lang button,#set-lang button:first-of-type,#set-lang button:last-of-type{border:1px solid var(--ctl-line); border-radius:var(--rad-sm); background:var(--card); padding:6px 11px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap}
-  #set-lang button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink); border-color:var(--accent)}
+  #set-lang{display:flex; flex-wrap:wrap; gap:6px; width:100%; padding:0; border:none; background:none; overflow:visible}
+  #set-lang button{min-height:var(--ctrl-sm); border:1px solid var(--ctl-line); border-radius:var(--rad-sm); background:var(--card); padding:6px 11px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap}
+  #set-lang button:hover:not([aria-pressed="true"]){border-color:var(--accent); color:var(--ink); background:var(--card)}
+  #set-lang button[aria-pressed="true"]{background:var(--sel-bg); color:var(--sel-ink); border-color:var(--sel-border)}
   /* A language being downloaded, and the page before the app runs: a moving bar says something is happening. */
   #set-lang button[aria-busy="true"]{position:relative; overflow:hidden; color:var(--ink); border-color:var(--accent); cursor:progress}
   #set-lang button[aria-busy="true"]::after,.boot-wait::after{content:""; position:absolute; bottom:0; left:0; width:40%; height:3px; background:var(--accent); animation:wait-run 1.1s ease-in-out infinite alternate}
@@ -808,7 +817,8 @@
   .tb-play[data-state="pause"] .i-pause{display:block}
   .tb-speed{display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--muted)}
   .tb-speed select{height:32px; padding:0 24px 0 8px; font-size:13px; border-radius:8px; background-position:calc(100% - 13px) 53%,calc(100% - 8px) 53%}
-  .tb-seg button{display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:30px; height:30px; padding:0 8px; font-size:13px}
+  .tb-seg{padding:2px; gap:2px}
+  .tb-seg button{display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:30px; min-height:30px; height:30px; padding:0 8px; font-size:13px}
   .tb-seg button svg{width:16px; height:16px; flex:none}
   .tb-seg button:not([aria-pressed="true"]):hover:not(:disabled){color:var(--ink); background:color-mix(in srgb, var(--ink) 7%, transparent)}
   .tb-views button{position:relative}
@@ -1453,7 +1463,7 @@
   .bar.hdr-fold nav.tabs{display:none} .bar.hdr-fold .menu-btn{display:grid}
   @media (max-width:680px){
     #pr-mode{display:flex; width:100%}
-    #pr-mode button{flex:1 1 0; min-width:0; padding:10px 4px; font-size:12.5px; text-align:center; line-height:1.25; white-space:normal}
+    #pr-mode button{flex:1 1 0; min-width:0; min-height:44px; padding:8px 4px; font-size:12.5px; text-align:center; line-height:1.25; white-space:normal}
     #pr-start{width:100%}
     .wrap{padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px))} .keys{height:126px} .white .lbl{font-size:10px; bottom:5px} .white .dg{bottom:20px} }
   @media (max-width:480px){ .dock-tools{flex-wrap:wrap; gap:6px} .dock-tools > span[style]{display:none} }
@@ -1707,7 +1717,8 @@
   body[data-stage=immersive] #rd-pieces-controls,
   body[data-stage=immersive] #rd-meta{display:none}
   body[data-stage=immersive] #rd-stage-hands{margin:0 4px}
-  .seg.sm button{padding:4px 10px; font-size:12px}
+  .seg.sm{padding:2px; gap:2px; border-radius:9px}
+  .seg.sm button{min-height:28px; padding:3px 9px; font-size:12px; border-radius:6px}
   body[data-stage=immersive] #rd-staff{
     flex:1 1 auto;
     min-height:0;

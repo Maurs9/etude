@@ -24,23 +24,25 @@
 .pr-setup-main > .pr-sec:first-child{margin-top:0}
 
 /* Progressions top-level split (Exercise vs Play along) */
-.pr-prog-split{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:4px; width:fit-content; max-width:100%; margin:0 0 10px; padding:4px; border:1px solid var(--line); border-radius:12px; background:var(--paper2)}
+.pr-prog-split{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:3px; width:fit-content; max-width:100%; margin:0 0 12px; padding:3px; border:1px solid var(--ctl-line); border-radius:10px; background:var(--paper2)}
 .pr-prog-split[hidden]{display:none}
-.pr-prog-split [role=tab]{appearance:none; min-width:0; min-height:44px; padding:8px 16px; border:0; border-radius:9px; background:none; color:var(--muted); font:inherit; font-size:14px; font-weight:650; line-height:1.2; cursor:pointer}
-.pr-prog-split [role=tab]:hover{color:var(--ink)}
-.pr-prog-split [role=tab][aria-selected=true]{background:var(--accent); color:var(--accent-ink)}
+.pr-prog-split [role=tab]{appearance:none; min-width:0; min-height:calc(var(--ctrl-md) - 8px); padding:5px 14px; border:1px solid transparent; border-radius:7px; background:none; color:var(--muted); font:inherit; font-size:13.5px; font-weight:650; line-height:1.25; cursor:pointer; transition:background-color .12s, color .12s, border-color .12s}
+.pr-prog-split [role=tab]:hover:not([aria-selected=true]){color:var(--ink); background:color-mix(in srgb, var(--ink) 6%, transparent)}
+.pr-prog-split [role=tab][aria-selected=true]{background:var(--sel-bg); border-color:var(--sel-border); color:var(--sel-ink)}
 .pr-prog-split [role=tab]:focus-visible{outline:2.5px solid var(--accent); outline-offset:2px}
 
 /* Sub-configuration blocks (Intervals style/dir, Chords tier, Scales tier, Melodies diff/demo) */
-.pr-subcfg{display:grid; justify-items:start; gap:10px; margin-top:10px; min-width:0}
+.pr-subcfg{display:grid; justify-items:start; gap:10px; margin-top:12px; min-width:0}
 .pr-subcfg[hidden]{display:none}
+#pr-dir-row{display:flex; flex-wrap:wrap; align-items:start; gap:10px 18px}
+#pr-dir-row[hidden]{display:none}
 .pr-subrow{display:grid; justify-items:start; gap:4px; min-width:0; max-width:100%}
 .pr-subrow[hidden]{display:none}
 .pr-subcfg .pr-sec{margin:4px 0 2px}
 .pr-subcfg .seg{width:fit-content; max-width:100%}
 .pr-mel-row{align-items:center; flex-wrap:wrap; gap:10px 12px}
-#pr-mel-demo{min-height:44px}
-#pr-mel-demo[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+#pr-mel-demo{min-height:var(--ctrl-md)}
+#pr-mel-demo[aria-pressed="true"]{background:var(--sel-bg); border-color:var(--sel-border); color:var(--sel-ink)}
 
 /* Secondary disclosures ("More options", "Chord options", "Accompaniment options") */
 .pr-extra{margin-top:6px; width:fit-content; min-width:min(100%,240px); max-width:100%; border:1px solid var(--line); border-radius:10px; background:var(--paper2); padding:2px 14px}
@@ -63,34 +65,37 @@
 .pr-mast{display:block; width:100%; margin-top:auto}
 .pr-mast .bar{margin-top:4px}
 .pr-mast-t{display:block; margin-top:5px; font-size:12px; color:var(--muted)}
-.pr-topic[aria-checked="true"]{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); background:var(--card); background:color-mix(in srgb, var(--accent) 7%, var(--card))}
+.pr-topic[aria-checked="true"]{border-color:var(--sel-border); box-shadow:inset 0 0 0 1px var(--sel-border); background:var(--sel-card-bg)}
 .pr-topic[aria-checked="true"]::after{content:"✓"; position:absolute; top:10px; right:10px; display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:var(--accent); color:var(--accent-ink); font:700 11px/1 var(--sans)}
+.pr-topic:focus-visible{outline:2.5px solid var(--accent); outline-offset:2px}
 
 /* How to answer */
 .pr-setup #pr-mode{width:fit-content; max-width:100%}
 
-/* Key chips: a radio group; the padding keeps the focus ring inside the scrolling row */
-.pr-keys{position:relative; display:flex; flex-wrap:wrap; gap:8px; padding:4px; margin:-4px}
-.pr-chip{appearance:none; flex:none; min-width:44px; min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:22px; background:var(--card); color:var(--ink2); font:600 14px/1 var(--sans); cursor:pointer; transition:.12s}
-.pr-chip:hover{border-color:var(--accent); color:var(--accent)}
-.pr-chip[aria-checked="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+/* Key selector: "All keys" sits on its own top row above a crisp 6x2 grid (4x3 on phones). */
+.pr-keys{position:relative; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; padding:4px; margin:-4px}
+.pr-chip{appearance:none; display:inline-flex; align-items:center; justify-content:center; min-width:0; min-height:var(--ctrl-sm); padding:5px 8px; border:1px solid var(--ctl-line); border-radius:var(--rad-sm); background:var(--paper2); color:var(--ink2); font:600 13.5px/1.2 var(--sans); cursor:pointer; white-space:nowrap; transition:border-color .12s, background-color .12s, color .12s}
+.pr-chip[data-v="all"]{grid-column:1 / -1; justify-self:start; padding:5px 14px}
+.pr-chip:hover:not([aria-checked="true"]){border-color:var(--accent); color:var(--ink); background:color-mix(in srgb, var(--ink) 5%, var(--paper2))}
+.pr-chip[aria-checked="true"]{background:var(--sel-bg); border-color:var(--sel-border); color:var(--sel-ink); font-weight:700}
+.pr-chip:focus-visible{outline:2.5px solid var(--accent); outline-offset:2px}
 
 /* Direction (Intervals by ear) */
-#pr-dir button,#pr-iv-style button,#pr-chord-tier button,#pr-scale-tier button,#pr-mel-diff button{min-height:40px}
+#pr-dir button,#pr-iv-style button,#pr-chord-tier button,#pr-scale-tier button,#pr-mel-diff button{min-height:calc(var(--ctrl-md) - 8px)}
 
 /* Play along (Progressions): the accompaniment controls; the chord chain lights up while the loop plays */
 .pr-along{margin-top:16px}
 .pr-along-row{gap:10px 16px}
 .pr-along-row + .pr-along-row{margin-top:12px}
-#ac-hands button{min-height:44px}
+#ac-hands button{min-height:calc(var(--ctrl-md) - 8px)}
 .pr-tempo{min-width:200px}
 .pr-tempo input{flex:1 1 auto; min-width:0}
 .pr-along .switch-inline{min-height:44px}
 .pr-chain{margin-top:14px; line-height:1.9}
 .pr-along-hint{margin:8px 0 0; font-size:13px; color:var(--muted)}
 
-/* Start: names the choice, so a long label wraps */
-.pr-go{margin-top:24px; min-height:48px; justify-content:center; white-space:normal; text-align:center; line-height:1.3}
+/* Start: short, high-hierarchy primary CTA */
+.pr-go{margin-top:22px; min-height:var(--ctrl-lg); padding-inline:24px; justify-content:center; white-space:normal; text-align:center; line-height:1.3}
 
 /* Song hints (Intervals) and Practice hints: shared editorial card system across all topics. */
 .pr-songs{margin-top:14px}
@@ -100,11 +105,11 @@
 .pr-songs-sum::-webkit-details-marker{display:none}
 .pr-songs-lede{margin:4px 0 10px; font-size:14px}
 .pr-songs-ctl{align-items:center; margin-bottom:14px}
-.pr-songs-ctl .seg button{min-height:44px}
+.pr-songs-ctl .seg button{min-height:calc(var(--ctrl-md) - 8px)}
 .pr-hints-context{grid-column:1 / -1; display:inline-flex; align-items:center; width:fit-content; max-width:100%; margin:0; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:var(--paper2); color:var(--ink2); font:600 12.5px/1.35 var(--sans)}
 .pr-family-meta{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px}
-.pr-hints-filter-btn{appearance:none; display:inline-flex; align-items:center; min-height:34px; padding:4px 12px; border:1px solid var(--line2); border-radius:999px; background:var(--card); color:var(--accent); font:600 12.5px/1.2 var(--sans); cursor:pointer; transition:border-color .12s, background .12s}
-.pr-hints-filter-btn:hover{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, var(--card))}
+.pr-hints-filter-btn{appearance:none; display:inline-flex; align-items:center; min-height:var(--ctrl-sm); padding:4px 12px; border:1px solid var(--ctl-line); border-radius:var(--rad-sm); background:var(--card); color:var(--accent); font:600 12.5px/1.2 var(--sans); cursor:pointer; transition:border-color .12s, background .12s}
+.pr-hints-filter-btn:hover{border-color:var(--accent); background:var(--sel-card-bg)}
 .pr-hand-legend{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
 .pr-hand-pill{display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:999px; font:700 12px/1.25 var(--sans); color:#fff; letter-spacing:.01em}
 .pr-hand-pill-rh{background:var(--pr-rh-bg, #c8432b)}
@@ -137,20 +142,21 @@
 .pr-hint-foot{margin-top:auto; padding-top:4px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 8px}
 .pr-hint-actions{margin-top:auto; display:flex; flex-wrap:wrap; gap:8px}
 .pr-hint-card .btn{min-height:44px; white-space:normal; text-align:start}
-.pr-hint-seg{display:inline-flex; width:100%; border:1px solid var(--line); border-radius:8px; background:var(--paper2); overflow:hidden}
-.pr-hint-seg-btn{appearance:none; flex:1 1 0; min-width:0; min-height:36px; padding:4px 6px; border:0; border-right:1px solid var(--line); background:transparent; color:var(--ink2); font:600 12.5px/1.2 var(--sans); cursor:pointer; transition:background .12s, color .12s}
-.pr-hint-seg-btn:last-child{border-right:0}
-.pr-hint-seg-btn:hover:not(:disabled){color:var(--ink); background:color-mix(in srgb, var(--ink) 6%, transparent)}
-.pr-hint-seg-btn[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
+.pr-hint-seg{display:inline-flex; gap:3px; width:100%; padding:3px; border:1px solid var(--ctl-line); border-radius:10px; background:var(--paper2); overflow:visible}
+.pr-hint-seg-btn{appearance:none; flex:1 1 0; min-width:0; min-height:calc(var(--ctrl-sm) - 2px); padding:4px 6px; border:1px solid transparent; border-radius:7px; background:transparent; color:var(--ink2); font:600 12.5px/1.2 var(--sans); cursor:pointer; transition:background-color .12s, color .12s, border-color .12s}
+.pr-hint-seg-btn:hover:not(:disabled):not([aria-pressed="true"]){color:var(--ink); background:color-mix(in srgb, var(--ink) 6%, transparent)}
+.pr-hint-seg-btn[aria-pressed="true"]{background:var(--sel-bg); border-color:var(--sel-border); color:var(--sel-ink)}
+.pr-hint-seg-btn:focus-visible{outline:2.5px solid var(--accent); outline-offset:2px}
 .pr-hint-grid.pr-chord-groups{display:block}
 .pr-chord-group + .pr-chord-group{margin-top:18px}
 .pr-chord-group-title{margin:0 0 10px; color:var(--ink); font:700 14.5px/1.3 var(--sans)}
 .pr-family-bar{display:grid; gap:10px; margin-bottom:16px}
 .pr-family-bar .pr-hints-context{margin:0}
 .pr-family-tabs{display:flex; flex-wrap:wrap; gap:6px}
-.pr-family-tab{appearance:none; display:inline-flex; align-items:center; gap:4px; min-height:38px; padding:6px 13px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--ink2); font:600 13px/1.2 var(--sans); cursor:pointer; transition:border-color .12s, background .12s, color .12s}
-.pr-family-tab:hover{border-color:var(--accent); color:var(--ink)}
-.pr-family-tab[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.pr-family-tab{appearance:none; display:inline-flex; align-items:center; gap:4px; min-height:var(--ctrl-sm); padding:6px 12px; border:1px solid var(--ctl-line); border-radius:var(--rad-sm); background:var(--paper2); color:var(--ink2); font:600 13px/1.2 var(--sans); cursor:pointer; transition:border-color .12s, background-color .12s, color .12s}
+.pr-family-tab:hover:not([aria-pressed="true"]){border-color:var(--accent); color:var(--ink)}
+.pr-family-tab[aria-pressed="true"]{background:var(--sel-bg); border-color:var(--sel-border); color:var(--sel-ink)}
+.pr-family-tab:focus-visible{outline:2.5px solid var(--accent); outline-offset:2px}
 .pr-family-tab-count{opacity:.78; font-weight:600; font-variant-numeric:tabular-nums}
 
 /* Spacious, topic-appropriate hint card grids */
@@ -292,33 +298,37 @@
 .key[data-pr-hint-key]{outline:2px solid #004e97; outline-offset:-3px}
 .key[data-pr-hint-key]::after{content:attr(data-pr-hint-key); position:absolute; inset:auto 50% 23% auto; transform:translateX(50%); min-width:17px; border-radius:9px; padding:1px 3px; background:#004e97; color:#fff; text-align:center; font:700 11px/15px var(--sans); pointer-events:none; z-index:4}
 
-/* Wide desktop (>= 1000px): balanced 2-column setup (options left, Key chips right); Play along and Start full-width below. */
+/* Wide desktop (>= 1000px): balanced 2-column setup (options left, 6x2 Key grid right); Play along and Start below. */
 @media (min-width:1000px){
-  .pr-setup-cols{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); column-gap:32px; align-items:start; margin-top:18px}
+  .pr-setup-cols{display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); column-gap:32px; align-items:start; margin-top:18px}
   .pr-setup-main{display:grid; justify-items:start; align-content:start}
   .pr-setup-key > .pr-sec:first-child{margin-top:0}
-  .pr-setup-key .pr-keys{flex-wrap:wrap; gap:6px}
-  .pr-setup-key .pr-chip{min-width:34px; min-height:36px; padding:0 8px; font-size:13px; white-space:nowrap}
+  .pr-setup-key .pr-keys{grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px}
+  .pr-setup-key .pr-chip{min-height:var(--ctrl-sm); padding:5px 8px; font-size:13px}
+  .pr-setup-key .pr-chip[data-v="all"]{padding:5px 14px}
   /* Play along: clean starter row (Progression + Tempo) + optional disclosure. */
   .pr-along{display:grid; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--line)}
   .pr-along-row{display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px}
   .pr-tempo{flex:1 1 220px; max-width:360px}
-  /* Start closes the form at the right, under the key chips. */
-  #pr-start{display:flex; margin-left:auto; min-width:min(100%,320px); margin-top:20px}
+  /* Start closes the form cleanly at the right, under the key grid. */
+  #pr-start{display:flex; margin-left:auto; min-width:min(100%,220px); margin-top:22px}
   #pr-along-out{margin-top:8px}
   .pr-songs-lede{max-width:80ch}
 }
 @media (pointer:coarse){
+  .pr-prog-split [role=tab]{min-height:44px}
   .pr-setup-key .pr-chip{min-width:44px; min-height:44px}
   .pr-hint-seg-btn,.pr-family-tab,.pr-hints-filter-btn{min-height:44px}
 }
 @media (max-width:680px){
   .pr-prog-split{display:grid; width:100%}
+  .pr-prog-split [role=tab]{min-height:44px}
   .pr-subcfg,.pr-subrow{justify-items:stretch}
+  #pr-dir-row{display:grid; justify-items:stretch}
   .pr-subcfg .seg{display:flex; width:100%; flex-wrap:wrap}
   .pr-subcfg .seg button{flex:1 1 0; min-width:0; min-height:44px; padding:8px 6px; white-space:normal; line-height:1.25}
   .pr-extra,.pr-extra[open]{width:100%; max-width:none}
-  .pr-mel-row #pr-mel-demo{width:100%}
+  .pr-mel-row #pr-mel-demo{width:100%; min-height:44px}
   .pr-extra-body .field{width:100%; justify-content:space-between}
   .pr-extra-body .field select{flex:1 1 auto}
   #pr-home .pr-setup{padding:16px 14px}
@@ -326,16 +336,17 @@
   .pr-topic{padding:12px 11px 10px}
   .pr-topic-top{flex-direction:column; align-items:flex-start; gap:6px; padding-right:0}
   .pr-topic .k{font-size:16px}
-  .pr-keys{flex-wrap:nowrap; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x proximity; scrollbar-width:thin; padding-right:20px; -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 20px),transparent)}
-  .pr-chip{scroll-snap-align:start}
+  .pr-keys{grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px}
+  .pr-chip{min-height:44px; padding:6px 4px; font-size:13.5px}
+  .pr-chip[data-v="all"]{justify-self:stretch; width:100%; padding:6px 12px}
   .pr-redo{width:100%}
   .pr-along .field{width:100%; justify-content:space-between}
   .pr-along .field select{flex:1 1 auto}
   .pr-tempo{min-width:0}
   #ac-hands{display:flex; width:100%}
-  #ac-hands button{flex:1 1 0; min-width:0; padding:10px 4px; text-align:center; line-height:1.25; white-space:normal}
+  #ac-hands button{flex:1 1 0; min-width:0; min-height:44px; padding:8px 4px; text-align:center; line-height:1.25; white-space:normal}
   #pr-dir{display:flex; width:100%}
-  #pr-dir button{flex:1 1 0; min-width:0; padding:10px 4px; text-align:center; line-height:1.25; white-space:normal}
+  #pr-dir button{flex:1 1 0; min-width:0; min-height:44px; padding:8px 4px; text-align:center; line-height:1.25; white-space:normal}
   .pr-songs{padding:12px 14px}
   .pr-melody-steps{grid-template-columns:minmax(0,1fr)}
   .pr-songs .songs,.pr-hint-grid,.pr-hint-grid.pr-scale-grid,.pr-hint-grid.pr-chord-grid,.pr-hint-grid.pr-prog-grid,.pr-hint-grid.pr-melody-grid{grid-template-columns:minmax(0,1fr)}
@@ -345,6 +356,6 @@
 @media (max-width:420px){
   #pr-mode button{font-size:13px; padding:8px 6px; line-height:1.2}
 }
-@media (prefers-reduced-motion:reduce){ .pr-chip, .pr-songs-sum::before, .pr-hint-card, .pr-hint-card .pr-hint-play, .pr-hint-seg-btn, .pr-family-tab, .pr-interval-card .songlist button, .pr-study-btn::before{transition:none} }
+@media (prefers-reduced-motion:reduce){ .pr-chip, .pr-prog-split [role=tab], .pr-songs-sum::before, .pr-hint-card, .pr-hint-card .pr-hint-play, .pr-hint-seg-btn, .pr-family-tab, .pr-interval-card .songlist button, .pr-study-btn::before{transition:none} }
 .pr-sum-sustain{margin:0 0 12px; padding:8px; border-block:1px solid var(--line); font-size:13px}
 .pr-sum-sustain small{display:block; margin-top:2px; color:var(--muted)}
