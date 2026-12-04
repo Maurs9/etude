@@ -2872,8 +2872,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       pracTick();
       R.timer = setInterval(pracTick, 25);
-      // After the first tick, which marks the recordings of the next seconds as the last ones to be trimmed.
-      void pianoEnsure(pracSoundMidis(o.notes));
+      // In a task of its own, so that asking for them does not delay Play. The first tick above has already marked the
+      // recordings of the next seconds as the last ones to be trimmed.
+      setTimeout(() => { if (gen === SCORE.playGen) void pianoEnsure(pracSoundMidis(o.notes)); }, 0);
       scoreStateText();
       anUpdateControls();
       fallDraw();
