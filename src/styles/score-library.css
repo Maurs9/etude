@@ -177,6 +177,18 @@
 #score-library .score-library-item {
   border-top: 1px solid var(--line); padding-block: 4px 6px;
 }
+/* Past its first 30 rows, a long library lays out and paints only the rows near the screen. The containment this
+   brings would trap and clip the fixed ⋯ menu and hold back the sticky editor buttons, so a row with either one open is
+   left out. Browsers that can't widen the clip, which focus rings need, keep every row as before. */
+@supports (overflow-clip-margin: 10px) {
+  #score-library .score-library-item:nth-child(n+31):not(:has(.score-library-secondary:not([hidden]), .score-library-editor)) {
+    content-visibility: auto; contain-intrinsic-block-size: auto var(--library-row-estimate, 73px);
+    overflow-clip-margin: 10px;
+  }
+  /* The usual height of a rated piece's row, for the scrollbar until a row has been drawn once. */
+  @media (max-width: 1023px) { #score-library .score-library-list { --library-row-estimate: 115px; } }
+  @media (max-width: 680px) { #score-library .score-library-list { --library-row-estimate: 182px; } }
+}
 #score-library .score-library-info {
   min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 12px;
 }
