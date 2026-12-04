@@ -53,6 +53,7 @@
   :root[data-theme=dark] .cell[data-b="3"],:root[data-theme=dark] .cell[data-b="4"]{background:#3b321f; color:var(--gold); border-color:#5a4b2c}
   :root[data-theme=dark] .cell[data-b="5"],:root[data-theme=dark] .cell[data-b="6"]{background:var(--good-bg); color:var(--good); border-color:#405845}
   :root[data-theme=dark] .track::after{background:#efe9dd}
+  :root[data-theme=dark] .switch input:checked + .track::after{background:var(--accent-ink)}
   :root[data-theme=dark] .white:not([data-s]){background:linear-gradient(180deg,#fefae8 0%,#fdf6df 75%,#f8efcf 100%); box-shadow:inset 1px 0 0 rgba(255,255,255,.85), inset -1px 0 0 rgba(0,0,0,.08), inset 0 -2px 2px rgba(165,145,105,.18), 0 2px 2px rgba(0,0,0,.55)}
   :root[data-theme=dark] .white:not([data-s]).pressed{background:linear-gradient(180deg,#f2ebd2 0%,#e9dfc2 65%,#dfd2b0 100%)}
   :root[data-theme=dark] .white:not([data-s]) .lbl{color:#645b4c; text-shadow:0 1px 0 rgba(255,255,255,.25)}
@@ -68,7 +69,7 @@
     font-family:var(--sans);
     font-optical-sizing:none;
     font-variation-settings:'opsz' 6;
-    font-weight:450;
+    font-weight:400;
     font-size:16px; line-height:1.5;
     -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
     display:flex; flex-direction:column; min-height:100%;
@@ -615,7 +616,7 @@
   }
   .drawer-in{position:relative; padding:calc(22px + env(safe-area-inset-top,0px)) calc(22px + env(safe-area-inset-right,0px)) calc(60px + env(safe-area-inset-bottom,0px)) calc(22px + env(safe-area-inset-left,0px))}
   .drawer h2{font-size:22px; margin:0 0 4px}
-  .locale-load-toast{position:fixed; inset:auto 16px 16px; z-index:var(--z-toast); padding:20px; border:2px solid var(--accent, #1e4266); border-radius:var(--rad-md); background:var(--card, #fdfcf9); color:var(--ink, #161a22); font:600 16px/1.5 var(--sans, Georgia, serif); box-shadow:0 12px 40px #0004}
+  .locale-load-toast{position:fixed; inset:auto 16px 16px; z-index:var(--z-toast); padding:20px; border:2px solid var(--accent, #1e4266); border-radius:var(--rad-md); background:var(--card, #fdfcf9); color:var(--ink, #161a22); font:600 16px/1.5 var(--sans, system-ui, sans-serif); box-shadow:0 12px 40px #0004}
   .drawer #locale-load-error{margin-top:12px}
   #locale-load-error .set-btns{display:flex; flex-wrap:wrap; gap:8px}
   .set-group{margin-top:22px}

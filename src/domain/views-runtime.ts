@@ -203,7 +203,7 @@ const themeMQ = typeof window.matchMedia === 'function'
 function applyTheme() {
     const dark = theme === 'dark' || (theme === 'auto' && themeMQ && themeMQ.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    (document).querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#13161b' : '#f5f4ef')); // browser/app bar follows the chosen theme
+    (document).querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#121110' : '#f5f4ef')); // browser/app bar follows the chosen theme
     queryAllHtml(document, '#set-theme button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === theme ? 'true' : 'false'));
 }
 if (themeMQ && themeMQ.addEventListener)

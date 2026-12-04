@@ -108,9 +108,15 @@ test('Dark Today keeps readable text, controls and keyboard focus against its su
     const next = style('.plan-item[aria-current="step"]');
     const badge = style('.plan-item[aria-current="step"] .ck');
     const cta = style('#startBtn');
+    const switchContrast = (selector) => {
+      const track = document.querySelector(selector);
+      return ratio(getComputedStyle(track, '::after').backgroundColor, getComputedStyle(track).backgroundColor);
+    };
     const text = Object.fromEntries(['--ink', '--ink2', '--muted', '--faint'].map(name =>
       [name, Math.min(...[...surfaces, next.backgroundColor].map(bg => ratio(token(name), bg)))]));
     return {
+      themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+      bodyWeight: style('body').fontWeight,
       text: {
         ...text,
         primary: ratio(cta.color, cta.backgroundColor),
@@ -121,9 +127,13 @@ test('Dark Today keeps readable text, controls and keyboard focus against its su
       controls: {
         boundary: Math.min(...[...surfaces, next.backgroundColor].map(bg => ratio(token('--ctl-line'), bg))),
         focus: cta.outlineStyle === 'none' ? 0 : Math.min(...surfaces.map(bg => ratio(cta.outlineColor, bg))),
+        switchChecked: switchContrast('#set-synth + .track'),
+        switchUnchecked: switchContrast('#set-wake + .track'),
       },
     };
   });
+  expect(ratios.themeColor).toBe('#121110');
+  expect(ratios.bodyWeight).toBe('400');
   for (const [name, ratio] of Object.entries(ratios.text)) expect(ratio, name).toBeGreaterThanOrEqual(4.5);
   for (const [name, ratio] of Object.entries(ratios.controls)) expect(ratio, name).toBeGreaterThanOrEqual(3);
 });
