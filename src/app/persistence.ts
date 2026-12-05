@@ -323,13 +323,15 @@ export function createPersistence(deps: PersistenceDeps) {
       }
       catch (_) { }
       const payload = current?.payload ?? deps.syncPayload();
-      if (storage.pttSchema(payload) > storage.PTT_SCHEMA || storage.hasFutureSightLedger(payload)) {
+      const futurePtt = storage.pttSchema(payload) > storage.PTT_SCHEMA;
+      if (storage.hasFutureSightLedger(payload) || (futurePtt && payload.data.sightLedger !== undefined)) {
           return storage.serializeProgressBackup(payload);
       }
       let ledger: unknown;
       try {
           const raw = localStorage.getItem(SRT_LEDGER_KEY);
-          ledger = raw === null ? srtReadLedger(localStorage) : syncParseJson(raw);
+          if (raw !== null) ledger = syncParseJson(raw);
+          else if (!futurePtt) ledger = srtReadLedger(localStorage);
       } catch { }
       const future = isRecord(ledger) && storage.hasFutureSightLedger({ v: 3, data: { sightLedger: ledger } });
       return storage.serializeProgressBackup(payload, isSightReadingLedger(ledger) || future ? ledger : undefined);
@@ -495,18 +497,55 @@ export function createPersistence(deps: PersistenceDeps) {
       };
       button.disabled = progressRestorePending = true;
       try {
-          const result = await srtResetLedgerTransaction(localStorage, async () => {
-              checkWritable();
-              syncPull();
-              return await storeSnapshot('before-reset', backupJson()) || await deps.appConfirm(deps.t('store_reset_copy_failed'));
-          }, () => {
-              checkWritable();
-              syncPull();
-              const reset = { ...deps.freshData(), settings: deps.data.settings, latency: deps.calRecord().latency };
-              deps.syncWrite({ gen: syncNextGen(), data: reset });
-          });
-          if (!result)
-              return;
+          let skipSnapshot = false;
+          let capturedPttRaw: string | null = null;
+          let result: Awaited<ReturnType<typeof srtResetLedgerTransaction>> = null;
+          for (;;) {
+              const prepareState: { outcome: 'ok' | 'copy-failed' | 'conflict' } = { outcome: 'ok' };
+              result = await srtResetLedgerTransaction(localStorage, async () => {
+                  checkWritable();
+                  syncPull();
+                  if (skipSnapshot) return true;
+                  for (let attempt = 0; attempt < 3; attempt++) {
+                      checkWritable();
+                      syncPull();
+                      const pttRaw = localStorage.getItem(KEY);
+                      if (!await storeSnapshot('before-reset', backupJson())) {
+                          prepareState.outcome = 'copy-failed';
+                          return false;
+                      }
+                      checkWritable();
+                      if (localStorage.getItem(KEY) === pttRaw) {
+                          capturedPttRaw = pttRaw;
+                          prepareState.outcome = 'ok';
+                          return true;
+                      }
+                  }
+                  prepareState.outcome = 'conflict';
+                  return false;
+              }, () => {
+                  checkWritable();
+                  if (!skipSnapshot && localStorage.getItem(KEY) !== capturedPttRaw)
+                      throw new Error('Reset conflict');
+                  syncPull();
+                  const reset = { ...deps.freshData(), settings: deps.data.settings, latency: deps.calRecord().latency };
+                  deps.syncWrite({ gen: syncNextGen(), data: reset });
+              });
+              if (!result) {
+                  if (prepareState.outcome === 'copy-failed') {
+                      if (!await deps.appConfirm(deps.t('store_reset_copy_failed')))
+                          return;
+                      skipSnapshot = true;
+                      continue;
+                  }
+                  if (prepareState.outcome === 'conflict') {
+                      await deps.appAlert(deps.t('store_reset_failed'));
+                      return;
+                  }
+                  return;
+              }
+              break;
+          }
           if (!result.ok) {
               await deps.appAlert(deps.t(result.reason === 'unsupported' ? 'store_too_new' : 'store_reset_failed'));
               return;

@@ -102,7 +102,6 @@ export function isBackupPayload(value: unknown): value is PttV3Payload {
   return isPttEnvelope(value) &&
     (value.data.settings === undefined || isRecord(value.data.settings)) &&
     (value.data.srs === undefined || isRecord(value.data.srs)) &&
-    (value.data.history === undefined || isHistoryMap(value.data.history)) &&
     (value.data.sightLedger === undefined || isSightReadingLedger(value.data.sightLedger));
 }
 
@@ -133,6 +132,7 @@ export function isImportableBackup(value: unknown): value is PttV3Payload {
       optionalFields(builtin, ['speed', 'elapsed'], numbers))) &&
     (data.practiceLog === undefined || numericRecord(data.practiceLog, ['techRuns', 'techClean', 'techBestBpm', 'melRuns', 'melCorrect', 'melTotal'])) &&
     mapOf(data.srs, isRecord) &&
+    (data.history === undefined || isHistoryMap(data.history)) &&
     mapOf(data.singCleared, entry => typeof entry === 'boolean') &&
     mapOf(data.sheet, entry => isRecord(entry) &&
       (entry.best === undefined || numbers(entry.best)) &&
