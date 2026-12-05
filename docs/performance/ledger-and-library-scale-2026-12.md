@@ -27,25 +27,38 @@ The fixture held 1,000 distinct four-measure MusicXML files with quarter notes a
 | 1× | 1000 | 31823.3 |
 | 4× | 1000 | 170319.1 |
 
-For each opening sample, a fresh context first opened Today. Its IndexedDB was then restored from the fully rated synthetic backup and verified. The matched empty-library control followed the same Today-to-Pieces navigation with an empty store. Opening runs from navigation start to the animation frame after the expected list is visible. The test recorded when Pieces first became active as a secondary marker. The HTTP cache was warmed only by Today.
+For each opening sample, a fresh context first opened Today, which warmed the HTTP cache. The full-library context restored and verified the fully rated backup in IndexedDB. The empty-store control followed the same Today-to-Pieces navigation. Both intervals start at navigation start. The full trial ends one animation frame after all 1,000 My Library rows exist and the first has layout bounds. The control ends one animation frame after the first built-in catalog row has layout bounds. Both trials also record the first frame with Pieces active.
 
-In each full-library context, two `z` and Backspace pairs used real browser key input. Typing went from 1,000 rows to the five Zebra scores and clearing restored all 1,000 rows. The interval starts at the input event and ends one frame after the expected row count is reached. The longest task is the longest buffered Long Tasks entry overlapping the interval. A dash means no qualifying entry of at least 50 ms. With five or ten samples, nearest-rank p95 is the maximum.
+In each full-library context, two `z` and Backspace pairs used real browser key input. Typing went from 1,000 rows to the five Zebra scores and clearing restored all 1,000 rows. In this initial run, the keyboard interval starts in the `input` handler and ends one frame after the expected row count is reached. The longest task is the longest buffered Long Tasks entry overlapping the interval. A dash means no qualifying entry of at least 50 ms. With five or ten samples, nearest-rank p95 is the maximum.
 
 | CPU | Interaction | Samples | Median (ms) | p95 (ms) | Longest task (ms) |
 | --- | --- | ---: | ---: | ---: | ---: |
 | 1× | Open 1,000 scores | 5 | 999.4 | 1057.6 | 433.0 |
-| 1× | Open empty Pieces control | 5 | 221.5 | 285.2 | 79.0 |
+| 1× | Open built-in catalog with empty library | 5 | 221.5 | 285.2 | 79.0 |
 | 1× | Type filter | 10 | 28.2 | 49.2 | — |
 | 1× | Clear filter | 10 | 509.2 | 591.0 | 587.0 |
 | 4× | Open 1,000 scores | 5 | 5937.2 | 6821.4 | 3957.0 |
-| 4× | Open empty Pieces control | 5 | 832.0 | 1147.4 | 261.0 |
+| 4× | Open built-in catalog with empty library | 5 | 832.0 | 1147.4 | 261.0 |
 | 4× | Type filter | 10 | 163.3 | 321.3 | 315.0 |
 | 4× | Clear filter | 10 | 3368.7 | 4708.1 | 4572.0 |
 
+### Keyboard follow-up
+
+Captured 2026-12-05T16:00:48.586Z to 2026-12-05T16:04:14.603Z (UTC) on the same baseline and browser version. Five fresh contexts per CPU profile restored the same pre-rated fixture. Each context ran two `z` and Backspace pairs after all 1,000 rows appeared. The interval starts at the trusted `keydown` event timestamp and ends at the same post-update frame as the initial run. The same-sample `input` column uses the later `input` handler timestamp as a comparison.
+
+[Raw keyboard samples and environment metadata](library-keydown-followup-2026-12.json)
+
+| CPU | Interaction | Samples | `keydown` median (ms) | `keydown` p95 (ms) | Same-sample `input` p95 (ms) | Longest task (ms) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1× | Type filter | 10 | 33.2 | 50.0 | 44.7 | — |
+| 1× | Clear filter | 10 | 483.5 | 590.0 | 588.0 | 586.0 |
+| 4× | Type filter | 10 | 158.8 | 232.9 | 215.6 | 195.0 |
+| 4× | Clear filter | 10 | 2610.0 | 4827.3 | 4815.1 | 4665.0 |
+
 ## Decisions
 
-- **Ledger.** The 4× p95 of 336.5 ms crosses the 16 ms budget. Profile the parse, validation, serialization and storage phases in a separate investigation. If the main cost is rewriting both collections, assess a persisted layout change with migration, recovery and multi-tab atomicity coverage.
-- **Library opening.** At 4×, full opening p95 was 6821.4 ms, the empty control p95 was 1147.4 ms, and the p95 of paired differences was 5674.0 ms. Opening exceeds the budget even after comparing with the matched empty Pieces control. Profile library loading and first row construction before choosing a change.
-- **Library filtering.** Typing and clearing exceeded 100 ms at 4×. Profile row construction and assess reuse of rows removed by the filter, with focus and editor behavior covered.
+- **Ledger.** The 4× p95 of 336.5 ms crosses the 16 ms budget. The investigation profiles parse, validation, serialization, and storage before assessing changes to the persisted layout. [Investigation #238](https://github.com/Maurs9/etude/issues/238)
+- **Library opening.** At 4×, p95 was 6821.4 ms to 1,000 library rows and 1147.4 ms to the first built-in catalog row with an empty library. The paired difference of 5674.0 ms at p95 compares those two end-to-end flows. The full-library interval from the first active Pieces frame to the 1,000-row endpoint was 6094.6 ms at p95, which independently exceeds the 100 ms budget. Profile the library loading and row construction phases to separate their contributions.
+- **Library filtering.** With `keydown` as the start, 4× p95 was 232.9 ms for typing and 4827.3 ms for clearing. Both exceed 100 ms. The library investigation covers opening, row reuse, focus, and editor behavior. [Investigation #239](https://github.com/Maurs9/etude/issues/239)
 
 The 4× profile applies a renderer slowdown on this cloud host. The library results concern the currently supported 1,000-score cap.
