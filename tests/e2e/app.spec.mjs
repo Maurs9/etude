@@ -3671,3 +3671,58 @@ test('a shortcut opened while the installed app runs switches to its view', asyn
   await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#practice', location.href).href }));
   await expect(page.locator('#view-practice')).toHaveClass(/active/);
 });
+
+test('the installed Scores shortcut returns from a piece to its catalog', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'launchQueue', { configurable: true, value: { setConsumer(fn) { window.__launchConsumer = fn; } } });
+  });
+  await app.open({ hash: 'analysis' });
+  await page.waitForFunction(() => typeof window.__launchConsumer === 'function');
+  await page.evaluate(() => window.__etude.anLoadExample(window.__etude.PIECES[0].id));
+  await expect(page).toHaveURL(/#analysis\/builtin\//);
+  await expect(page.locator('#an-panel')).toBeVisible();
+  await page.locator('#score-play').click();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing)).toBe(true);
+  await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#analysis', location.href).href }));
+  await expect(page).toHaveURL(/#analysis$/);
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await expect(page.locator('#an-panel')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing)).toBe(false);
+});
+
+for (const target of ['piece', 'file']) {
+  test(`the installed Scores shortcut supersedes a pending ${target} route`, async ({ app, page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'launchQueue', { configurable: true, value: { setConsumer(fn) { window.__launchConsumer = fn; } } });
+    });
+    await app.open({ hash: 'analysis' });
+    const gate = Promise.withResolvers();
+    let requests = 0;
+    await page.route(/score-(?:tools|import|svg-post|midi)(?:-.*\.js|\.ts)(?:\?.*)?$/, async route => {
+      requests++;
+      await gate.promise;
+      await route.continue();
+    });
+    await page.waitForFunction(() => typeof window.__launchConsumer === 'function');
+    try {
+      await page.evaluate(kind => {
+        const score = '<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>' +
+          '<part id="P1"><measure number="1"><note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note></measure></part></score-partwise>';
+        const options = kind === 'file'
+          ? { openFile: new File([score], 'pending.musicxml', { type: 'application/xml' }) }
+          : { analysisRoute: { kind: 'builtin', id: 'mary' } };
+        window.__pendingPiece = window.__etude.show('analysis', options);
+      }, target);
+      await expect.poll(() => requests).toBeGreaterThan(0);
+      await expect(page).toHaveURL(target === 'file' ? /#analysis$/ : /#analysis\/builtin\/mary$/);
+      await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#analysis', location.href).href }));
+      await expect(page).toHaveURL(/#analysis$/);
+    } finally {
+      gate.resolve();
+    }
+    await page.evaluate(() => window.__pendingPiece);
+    await expect(page).toHaveURL(/#analysis$/);
+    await expect(page.locator('#an-catalog')).toBeVisible();
+    await expect(page.locator('#an-panel')).toBeHidden();
+  });
+}

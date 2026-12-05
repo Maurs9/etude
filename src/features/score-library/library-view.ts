@@ -1256,7 +1256,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       if (match) notice(match);
     },
     setActive(active: boolean): void {
-      if (active) autoRating.queueAutomaticRatings();
+      if (active) autoRating.resumeAutomaticRatings();
       else autoRating.suspendAutomaticRatings();
     },
   };

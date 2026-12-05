@@ -1,21 +1,21 @@
 # Translation inventory and release checks
 
-These tools do not supply translations, add languages to the application, or modify the app. They are a **partial release gate**, not proof the application is fully localized. Node.js and Python 3 are required; browser tests additionally use the repository's Playwright dependency and an installed browser.
+The inventory and validator check the structure of locale payloads. Run them with a recent Node.js 22 release and Python 3.
 
 ## Canonical locale payload contract
 
-Generate the live English reference from the exact HTML revision being translated:
+From the repository root, generate the English reference for the source revision being translated.
 
 ```sh
-python i18n-framework/validator.py --inventory > english-reference.json
-python i18n-framework/validator.py --audit
-python i18n-framework/validator.py path/to/fr.json
-python -m unittest discover -s i18n-framework -p 'test_*.py' -v
+python3 i18n/framework/validator.py --inventory > english-reference.json
+python3 i18n/framework/validator.py --audit
+python3 i18n/framework/validator.py path/to/fr.json
+python3 -m unittest discover -s i18n/framework -p 'test_*.py' -v
 ```
 
 Each locale payload is a UTF-8 JSON **object with exactly the same shape and keys** as the reference, with these top-level fields:
 
-* `strings`: dictionary keys to translated strings; includes all English base and supplemental assignments, not just static attributes.
+* `strings`: dictionary keys to translated strings from the authoritative English UI dictionary `STRINGS.en`.
 * `lessons`: lesson ID to `{ "t": title, "b": HTML }`; all 22 current lessons. Preserve exact tag nesting and every functional attribute, including `data-demo`, `data-staff`, `data-widget`, `data-go`, `data-cat`, `href`, and classes. Human-readable text, and the values of `title`, `aria-label`, `alt`, and `placeholder`, may be translated.
 * `units`: unit ID to its title.
 * `glossary`: source zero-based index (as a string) to `{ "term": ..., "definition": ... }`; rebuild whenever source ordering changes.
@@ -29,17 +29,10 @@ This is a **proposed interchange/test contract**, not the existing runtime schem
 
 ## Browser integration checks
 
-`runtime.spec.cjs` loads the actual `etude.html` by `file://` with HTTP(S) requests aborted, tests English/Romanian persistence and notation independence, and provides five opt-in locale checks. Each locale check first runs strict validation, then compares all runtime dictionary values, lesson title/body, interval/scale/chord/category/inversion/feel/song labels, verifies notation remains selected across language changes, and reloads. The default run skips the five new-locale checks because these payloads are not complete; **a run with skips is not a release pass**.
-
-```sh
-# On machines with Microsoft Edge instead of Chrome:
-PW_CHANNEL=msedge npx playwright test --config i18n-framework/playwright.config.cjs
-# Release gate: directory must contain es.json, fr.json, de.json, it.json, pt-BR.json
-ETUDE_LOCALE_PAYLOAD_DIR=/absolute/path/to/payloads PW_CHANNEL=msedge npx playwright test --config i18n-framework/playwright.config.cjs
-```
-
-The browser assertions use current app function names, so intentional refactors require updating the tests too. This suite does not yet test every rendered view, accessibility attribute, quiz, glossary, interpolation result, service-worker cache install/update, mobile overflow, or all notation modes. Add those tests against the integrated app before shipping. In particular, file-mode without network is **not** the same as service-worker offline installation and update.
+The main Playwright suite covers the installed locale payloads. Run `npm test -- tests/e2e/locale-loading.spec.mjs tests/e2e/standalone.spec.mjs` to check locale loading in the built site and language switching in the standalone file. The framework's original `runtime.spec.cjs` targets the historical inline HTML build.
 
 ## Inventory boundaries
 
-The current extractor finds 1,354 English strings, 22 chapters, 8 units, 55 glossary entries and 22 quiz/summary groups, plus seven music-label maps. It extracts only `q`, `o`, and `why` text from quiz records. It does not yet inventory every direct `lang === 'ro'` branch, standalone English string, piece title, accompaniment pattern, number/date formatting, or dynamic expression. The best-effort `--audit` scans literal `t()`/`tl()` and `data-i18n*` references; its dynamic-call count includes lexical false positives and is **not** a complete inventory. It is not a JavaScript parser. Source extraction executes selected JavaScript expressions in a Node VM; use only trusted repository HTML. Counts are observations of the source at writing time, not fixed assertions.
+The extractor loads the UI and Learn aggregates from `src/locales/` and the English music labels from the theory, repertoire, and trainer modules. The contract covers the seven music-label maps listed above and the Learn quiz fields `q`, `o`, and `why`. Score Library copy, progression labels, standalone English strings, piece titles, accompaniment patterns, and dynamic expressions fall outside this contract.
+
+`--audit` scans the HTML shell and the JavaScript and TypeScript application sources for literal `t()`, `tl()`, and `data-i18n*` references to the main UI dictionary. It skips locale data and the Score Library feature, which has its own dictionary. Pass `--html path/to/shell.html` to scan different markup alongside the checkout's application sources. The lexical scanner can produce false positives and miss references. Review dynamic calls and other localization paths separately.

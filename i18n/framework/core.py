@@ -9,8 +9,11 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
 PLACEHOLDERS = re.compile(r'%[sab]')
 TAG = re.compile(r'</?[A-Za-z][\w:-]*(?:\s|/?>)')
+TRANSLATION_CALL = re.compile(r'\b(?:t\(\s*|tl\(\s*[^,()]+,\s*)')
+LITERAL_ARGUMENT = re.compile(r'''(["'])([\w-]+)\1\s*(?=[,)])''')
 VOID = frozenset('area base br col embed hr img input link meta param source track wbr'.split())
 TEXT_ATTRS = frozenset(('title', 'aria-label', 'alt', 'placeholder'))
 
@@ -99,17 +102,15 @@ def validate(source, target):
     return sorted(errors)
 
 
-def audit_references(html, source):
+def audit_references(text, source):
     # Best-effort lexical audit, not a JavaScript parser. Expressions require manual review.
-    attrs = set(re.findall(r'''data-i18n(?:-aria|-title)?\s*=\s*["']([\w-]+)["']''', html))
-    calls = list(re.finditer(r'''(?<![\w.])t\(\s*([^\s,)]+)''', html))
-    calls += list(re.finditer(r'''(?<![\w.])tl\(\s*[^,()]+,\s*([^\s,)]+)''', html))
+    attrs = set(re.findall(r'''data-i18n(?:-aria|-title)?\s*=\s*["']([\w-]+)["']''', text))
     literal = set()
     dynamic = 0
-    for match in calls:
-        arg = match.group(1)
-        if re.fullmatch(r'''["'][\w-]+["']''', arg):
-            literal.add(arg[1:-1])
+    for call in TRANSLATION_CALL.finditer(text):
+        key = LITERAL_ARGUMENT.match(text, call.end())
+        if key:
+            literal.add(key.group(2))
         else:
             dynamic += 1
     return {'attributes': len(attrs), 'literal_calls': len(literal),
@@ -127,10 +128,8 @@ def parse_payload(text):
     return json.loads(text, object_pairs_hook=unique)
 
 
-def inventory(html=None):
-    command = ['node', str(HERE / 'inventory.cjs')]
-    if html is not None:
-        command.append(str(html))
+def inventory():
+    command = ['node', '--disable-warning=MODULE_TYPELESS_PACKAGE_JSON', str(HERE / 'inventory.cjs')]
     result = subprocess.run(command, check=True, capture_output=True, text=True, encoding='utf-8')
     return json.loads(result.stdout)
 
@@ -138,24 +137,27 @@ def inventory(html=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('payload', nargs='?', help='locale payload JSON')
-    parser.add_argument('--html', help='source HTML (default: ../etude.html)')
+    parser.add_argument('--html', help='HTML shell to scan with --audit (default: repository etude.html)')
     parser.add_argument('--inventory', action='store_true', help='print English source JSON to stdout')
     parser.add_argument('--audit', action='store_true', help='report best-effort static references and dynamic calls')
     args = parser.parse_args()
     if not args.inventory and not args.audit and not args.payload:
         parser.error('provide a payload, --inventory, or --audit')
     try:
-        source = inventory(args.html)
+        source = inventory()
         if args.inventory:
             print(json.dumps(source, ensure_ascii=False, indent=2))
             return 0
         if args.audit:
-            text = Path(args.html or HERE.parent / 'etude.html').read_text(encoding='utf-8')
-            # Exclude embedded audio and OSMD, preserving static markup and app script.
-            start, library, app = text.find('<a class="skip-link"'), text.find('<script type="application/json" id="piano-recordings">'), text.find('const STRINGS={')
-            if min(start, library, app) < 0 or not start < library < app:
-                raise ValueError('Cannot locate app audit boundaries')
-            report = audit_references(text[start:library] + text[app:], source)
+            shell = Path(args.html) if args.html else ROOT / 'etude.html'
+            src = ROOT / 'src'
+            # Score Library has its own dictionary and a separate t() helper.
+            excluded = (src / 'locales', src / 'features' / 'score-library')
+            files = [shell]
+            files.extend(file for file in src.rglob('*')
+                         if file.suffix in {'.ts', '.js'}
+                         and not any(folder in file.parents for folder in excluded))
+            report = audit_references('\n'.join(file.read_text(encoding='utf-8') for file in files), source)
             print(json.dumps(report, ensure_ascii=False, indent=2))
             return 1 if report['missing'] else 0
         with open(args.payload, encoding='utf-8') as f:

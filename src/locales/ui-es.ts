@@ -870,6 +870,7 @@ const payload: UIPayload = {
       "an_err_size": "«%s» supera los 2 MB. Prueba con una pieza más corta o un movimiento individual.",
       "an_err_type": "«%s» no es un archivo MIDI ni MusicXML. Usa .mid, .midi, .xml, .musicxml o .mxl.",
       "an_err_xml": "Este archivo no es un MusicXML legible (score-partwise). Expórtalo de nuevo desde tu programa de notación.",
+      "an_err_pitch": "La partitura contiene alturas fuera de los semitonos MIDI estándar. Exporta una versión que se pueda tocar con un teclado MIDI.",
       "an_est": "Estimada: %a (r = %b)",
       "an_eyebrow": "Estudio de partituras",
       "an_f_duration": "Duración",

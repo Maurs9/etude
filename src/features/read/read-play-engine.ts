@@ -1120,16 +1120,23 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           return;
       const lease = srtAcquireAttemptLease(attemptId);
       if (!lease) {
-          byId('rd-verdict').textContent = deps.t('rd_srt_no_locks');
+          srtStartPractice();
+          srtNotice(deps.t('rd_srt_no_locks'));
           return;
       }
       deps.SR.srtLease = lease;
       deps.srtClaimIssuedAttemptId = null;
       deps.srtClaimDurableAttemptId = null;
-      await lease.ready;
+      const acquired = await lease.ready;
       const claimingState = deps.SR.srtState;
       if (!srtOperationStillCurrent(operation, claimingState, attemptId)) {
           srtReleaseLease(lease);
+          return;
+      }
+      if (!acquired) {
+          srtReleaseLease(lease);
+          srtStartPractice();
+          srtNotice(deps.t('rd_srt_no_locks'));
           return;
       }
       deps.srtClaimIssuedAttemptId = attemptId;

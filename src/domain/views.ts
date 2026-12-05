@@ -557,6 +557,7 @@ export interface ScorePlayerController extends FeatureController {
   ensureModules(): Promise<void>;
   modulesReady(): boolean;
   currentRoute(): AnalysisRoute;
+  isAtRoute(route: AnalysisRoute): boolean;
   onPopRoute(route: AnalysisRoute): void;
   /** Live score preferences, pushed to the shell before every save. */
   prefs(): UiPrefsSnapshot;

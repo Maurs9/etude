@@ -44,6 +44,7 @@ export interface LibraryEstimate {
   promise: Promise<ImportedDifficultyEstimate | null>;
   result?: ImportedDifficultyEstimate | null;
   saveAttempted?: boolean;
+  failed?: true;
 }
 
 export interface LibraryFilterState {
@@ -144,7 +145,8 @@ export function needsRating(
     rating.assessment.estimatorVersion === ESTIMATOR_VERSION &&
     rating.assessment.profileId === 'default' &&
     rating.assessment.referenceBpm === referenceTempo(item);
-  return !upToDate && !currentEstimateFor(estimates, item.id, item)?.saveAttempted;
+  const estimate = currentEstimateFor(estimates, item.id, item);
+  return !upToDate && !estimate?.failed && !estimate?.saveAttempted;
 }
 
 export function matchesDifficulty(score: number | undefined, range: DifficultyRange): boolean {

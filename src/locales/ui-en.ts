@@ -1418,6 +1418,7 @@ const payload: UIPayload = {
       "an_err_empty": "“%s” is empty.",
       "an_err_midi": "This MIDI file couldn’t be read. Only standard type 0 and 1 files are supported, and it may be damaged.",
       "an_err_xml": "This isn’t readable MusicXML (score-partwise). Export it again from your notation app.",
+      "an_err_pitch": "This score contains pitches outside standard MIDI semitones. Export a version with pitches supported by a MIDI keyboard.",
       "an_err_mxlbig": "This compressed score unpacks to more than 32 MB. Try a shorter piece or a single movement.",
       "an_err_mxl": "This .mxl archive couldn’t be unpacked.",
       "an_err_notes": "This score has more than 5,000 notes. Open a shorter excerpt.",

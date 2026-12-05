@@ -862,12 +862,13 @@ function slashLabel(id: { rootPc: number; chord: { symbol: string; }; inversion:
    ============================================================================ */
 function freshData(): StoredTrainerData { return { srs: {}, streak: 0, bestStreak: 0, lastActive: 0, todayDay: 0, todayCount: 0, newToday: 0, totalReviews: 0, totalCorrect: 0, placed: false, history: {}, singCleared: {}, sheet: {}, settings: { goal: 12, newPerDay: 5, allowInv: false, metronome: false, drone: false, weakSpotInjection: false, anyOctave: false } }; }
 function restoreTrainerData(saved: storage.PttV3Payload['data']): StoredTrainerData {
-    const { settings, srs, history, ...rest } = saved;
+    const { settings, srs, history, toolDay, ...rest } = saved;
     const restored = {
         ...freshData(), ...rest,
         settings: restoreSettings(settings),
         srs: storage.restoreSrs(srs),
         history: storage.restoreHistory(history),
+        ...(toolDay === undefined ? {} : { toolDay: storage.restoreHistory(toolDay) }),
     };
     if (!isRecord(restored.sheet)) restored.sheet = {};
     const lb = restored.lastBuiltinPiece as unknown;
@@ -1055,6 +1056,7 @@ function focusView(v: string) {
     target.focus({ preventScroll: true });
 }
 let featureNavigation = 0;
+let pendingScoreToolsNavigation: number | null = null;
 function setViewLoading(viewId: string, loading: boolean) {
     const section = maybeById(viewId);
     if (!section) return;
@@ -1635,6 +1637,7 @@ function showImpl(
         : null;
     const needsScoreTools = v === 'analysis' && ((requestedAnRoute !== null && requestedAnRoute.kind !== 'catalog') || !!opts.openFile || !!opts.pieceId);
     if (needsScoreTools && !scorePlayerReady()) {
+        pendingScoreToolsNavigation = navigation;
         if (practice?.hintPreviewActive()) stopPreviews();
         const prevView = _view;
         const showPendingView = !(prevView === 'read' && appHost.nav.isPendingSaveProtected());
@@ -1667,16 +1670,15 @@ function showImpl(
             if (!scorePlayer) throw new Error('Étude: the Score Player did not load');
             return scorePlayer.ensureModules();
         }).then(() => {
+            if (navigation !== featureNavigation) return;
             setViewLoading('view-analysis', false);
-            if (navigation === featureNavigation) {
-                if (opts.openFile || opts.pieceId) {
-                    return show(v, { moveFocus, fromHistory, analysisRoute: requestedAnRoute, openFile: opts.openFile, pieceId: opts.pieceId });
-                }
-                return show(v, moveFocus, fromHistory, requestedAnRoute);
-            }
+            if (opts.openFile || opts.pieceId)
+                return show(v, { moveFocus, fromHistory, analysisRoute: requestedAnRoute, openFile: opts.openFile, pieceId: opts.pieceId });
+            return show(v, moveFocus, fromHistory, requestedAnRoute);
         }).catch(() => {
+            if (navigation !== featureNavigation) return;
             setViewLoading('view-analysis', false);
-            if (navigation === featureNavigation && showPendingView) {
+            if (showPendingView) {
                 _view = prevView;
                 if (isAppView(prevView)) viewState.view = prevView;
                 try {
@@ -1690,6 +1692,8 @@ function showImpl(
                 renderModeNav();
             }
             showNotationReloadPrompt();
+        }).finally(() => {
+            if (pendingScoreToolsNavigation === navigation) pendingScoreToolsNavigation = null;
         });
     }
     const hum = v !== undefined && isMergedView(v); // transcribe, the one merged view: the Hum to notes side of Voice
@@ -2094,9 +2098,13 @@ type LaunchQueue = { setConsumer(consumer: (params: { readonly targetURL?: strin
 (window as Window & { launchQueue?: LaunchQueue }).launchQueue?.setConsumer((params) => {
     if (!params.targetURL) return;
     const hash = new URL(params.targetURL).hash;
+    if (!hash) return;
     const v = viewFromHash(hash);
-    if (!hash || v === _view) return;
-    void show(v, true, false, v === 'analysis' ? (parseAnalysisHash(hash) ?? { kind: 'catalog' }) : undefined);
+    const route: AnalysisRoute | undefined = v === 'analysis' ? (parseAnalysisHash(hash) ?? { kind: 'catalog' }) : undefined;
+    const alreadyAtTarget = !route || (pendingScoreToolsNavigation !== featureNavigation
+        && location.hash === formatAnalysisHash(route) && scorePlayer?.isAtRoute(route));
+    if (v === _view && alreadyAtTarget) return;
+    void show(v, true, false, route);
 });
 const bootHistoryState: unknown = history.state;
 if (historyModalOf(bootHistoryState) === 'session')

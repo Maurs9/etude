@@ -457,101 +457,107 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
                         difficultyRests.push({ start, end: start + duration, part: pi, staff, voice, hand });
                     }
                     if (pitch) {
-                        const step = child(pitch, 'step')?.textContent, oct = number(child(pitch, 'octave')), alter = number(child(pitch, 'alter')), midi = (oct + 1) * 12 + (step == null ? NaN : SCORE_STEP[step]) + alter;
-                        if (Number.isFinite(midi)) {
-                            if (grace) {
-                                const list = gracePending.get(key) || [], g: ScoreGraceNote = { midi, vel: 84 };
-                                if ([...node.querySelectorAll('tie')].some((t) => t.getAttribute('type') === 'start'))
-                                    g.tieStart = true;
-                                list.push(g);
-                                gracePending.set(key, list);
+                        const step = child(pitch, 'step')?.textContent?.trim() ?? '';
+                        const octaveText = child(pitch, 'octave')?.textContent?.trim() ?? '';
+                        const accidental = child(pitch, 'alter');
+                        const alterText = accidental ? accidental.textContent?.trim() ?? '' : '0';
+                        if (!Object.hasOwn(SCORE_STEP, step) || !/^[+-]?\d+$/.test(octaveText) || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(alterText))
+                            throw anError('pitch');
+                        const oct = Number(octaveText), midi = (oct + 1) * 12 + SCORE_STEP[step] + Number(alterText);
+                        if (!Number.isSafeInteger(oct) || !Number.isInteger(midi) || midi < 0 || midi > 127)
+                            throw anError('pitch');
+                        if (grace) {
+                            const list = gracePending.get(key) || [], g: ScoreGraceNote = { midi, vel: 84 };
+                            if ([...node.querySelectorAll('tie')].some((t) => t.getAttribute('type') === 'start'))
+                                g.tieStart = true;
+                            list.push(g);
+                            gracePending.set(key, list);
+                        }
+                        else {
+                            const hand = staves >= 2 ? (staff === 1 ? 'rh' : 'lh') : (staff === 2 ? 'lh' : (partHands.get(pi) ?? null)), stop = [...node.querySelectorAll('tie')].some((t) => t.getAttribute('type') === 'stop');
+                            const prev = stop && lastNote((n) => n.part === pi && n.staff === staff && n.voice === voice && n.midi === midi && Math.abs(n.end - start) < .001);
+                            const fg = number(node.querySelector('fingering')), nd = [...node.querySelectorAll('notations > dynamics')].map(dynamicInfo).find(Boolean), attr = dynamicValue(node.getAttribute('dynamics'));
+                            const arts = new Set([...node.querySelectorAll('notations > articulations > *')].map((a) => a.localName));
+                            const ornamentEls = [...node.querySelectorAll('notations > ornaments > *')];
+                            let ornament: ScoreOrnamentKind | undefined;
+                            for (const el of ornamentEls) {
+                                const mapped = ORNAMENT_KIND_MAP[el.localName];
+                                if (mapped) {
+                                    ornament = mapped;
+                                    break;
+                                }
                             }
-                            else {
-                                const hand = staves >= 2 ? (staff === 1 ? 'rh' : 'lh') : (staff === 2 ? 'lh' : (partHands.get(pi) ?? null)), stop = [...node.querySelectorAll('tie')].some((t) => t.getAttribute('type') === 'stop');
-                                const prev = stop && lastNote((n) => n.part === pi && n.staff === staff && n.voice === voice && n.midi === midi && Math.abs(n.end - start) < .001);
-                                const fg = number(node.querySelector('fingering')), nd = [...node.querySelectorAll('notations > dynamics')].map(dynamicInfo).find(Boolean), attr = dynamicValue(node.getAttribute('dynamics'));
-                                const arts = new Set([...node.querySelectorAll('notations > articulations > *')].map((a) => a.localName));
-                                const ornamentEls = [...node.querySelectorAll('notations > ornaments > *')];
-                                let ornament: ScoreOrnamentKind | undefined;
-                                for (const el of ornamentEls) {
-                                    const mapped = ORNAMENT_KIND_MAP[el.localName];
-                                    if (mapped) {
-                                        ornament = mapped;
-                                        break;
-                                    }
+                            const hasFermata = !!node.querySelector('notations > fermata');
+                            let own: ScoreXmlNote | null = null;
+                            if (prev) {
+                                prev.end = start + duration;
+                                own = prev;
+                                if (hasFermata && duration > 0) {
+                                    prev.fermata = true;
+                                    rawFermatas.push({ beat: Math.max(0, start), duration });
                                 }
-                                const hasFermata = !!node.querySelector('notations > fermata');
-                                let own: ScoreXmlNote | null = null;
-                                if (prev) {
-                                    prev.end = start + duration;
-                                    own = prev;
-                                    if (hasFermata && duration > 0) {
-                                        prev.fermata = true;
-                                        rawFermatas.push({ beat: Math.max(0, start), duration });
-                                    }
+                            }
+                            else if (duration > 0) {
+                                const n: ScoreXmlNote = { midi, start, end: start + duration, vel: 90, hand, part: pi, staff, voice, type: child(node, 'type')?.textContent || '', art: {
+                                        staccato: arts.has('staccato'), staccatissimo: arts.has('staccatissimo'), accent: arts.has('accent'), strongAccent: arts.has('strong-accent'), tenuto: arts.has('tenuto')
+                                    },
+                                    arpeggiate: !!node.querySelector('notations > arpeggiate') };
+                                if (fg > 0 && fg < 6)
+                                    n.finger = fg;
+                                if (ornament)
+                                    n.ornament = ornament;
+                                if (hasFermata) {
+                                    n.fermata = true;
+                                    rawFermatas.push({ beat: Math.max(0, start), duration });
                                 }
-                                else if (duration > 0) {
-                                    const n: ScoreXmlNote = { midi, start, end: start + duration, vel: 90, hand, part: pi, staff, voice, type: child(node, 'type')?.textContent || '', art: {
-                                            staccato: arts.has('staccato'), staccatissimo: arts.has('staccatissimo'), accent: arts.has('accent'), strongAccent: arts.has('strong-accent'), tenuto: arts.has('tenuto')
-                                        },
-                                        arpeggiate: !!node.querySelector('notations > arpeggiate') };
-                                    if (fg > 0 && fg < 6)
-                                        n.finger = fg;
-                                    if (ornament)
-                                        n.ornament = ornament;
-                                    if (hasFermata) {
-                                        n.fermata = true;
-                                        rawFermatas.push({ beat: Math.max(0, start), duration });
-                                    }
-                                    if (captureDifficulty) {
-                                        const clef = clefs.get(staff), letter = step ? 'CDEFGAB'.indexOf(step) : -1;
-                                        const center = clef?.sign === 'G' ? 4 * 7 + 4 : clef?.sign === 'F' ? 3 * 7 + 3 : clef?.sign === 'C' ? 4 * 7 : undefined;
-                                        const bottom = center === undefined || !clef?.line ? undefined : center - (clef.line - 1) * 2;
-                                        const staffStep = oct * 7 + letter;
-                                        const trills = ornamentEls.filter(el => el.localName === 'trill-mark' || el.localName === 'tremolo').length;
-                                        n.difficulty = {
-                                            dotted: !!child(node, 'dot'), tuplet: !!child(node, 'time-modification'),
-                                            accidentals: child(node, 'accidental') ? 1 : 0,
-                                            ornaments: ornamentEls.length,
-                                            ...(trills ? { trills } : {}),
-                                            ledgerLines: bottom === undefined || letter < 0 ? undefined
-                                                : Math.floor(Math.max(0, bottom - staffStep, staffStep - bottom - 8) / 2),
-                                        };
-                                    }
-                                    if (nd?.value != null)
-                                        n.explicitVel = nd.value;
-                                    else if (attr != null)
-                                        n.explicitVel = attr;
-                                    if (nd?.hit != null)
-                                        n.dynamicHit = nd.hit;
-                                    const graces = gracePending.get(key);
-                                    if (!chord && graces) {
-                                        n.graces = graces;
-                                        gracePending.delete(key);
-                                        const last = graces[graces.length - 1];
-                                        if (stop && last.tieStart && last.midi === midi)
-                                            last.tiedToPrincipal = true;
-                                    }
-                                    notes.push(n);
-                                    own = n;
+                                if (captureDifficulty) {
+                                    const clef = clefs.get(staff), letter = step ? 'CDEFGAB'.indexOf(step) : -1;
+                                    const center = clef?.sign === 'G' ? 4 * 7 + 4 : clef?.sign === 'F' ? 3 * 7 + 3 : clef?.sign === 'C' ? 4 * 7 : undefined;
+                                    const bottom = center === undefined || !clef?.line ? undefined : center - (clef.line - 1) * 2;
+                                    const staffStep = oct * 7 + letter;
+                                    const trills = ornamentEls.filter(el => el.localName === 'trill-mark' || el.localName === 'tremolo').length;
+                                    n.difficulty = {
+                                        dotted: !!child(node, 'dot'), tuplet: !!child(node, 'time-modification'),
+                                        accidentals: child(node, 'accidental') ? 1 : 0,
+                                        ornaments: ornamentEls.length,
+                                        ...(trills ? { trills } : {}),
+                                        ledgerLines: bottom === undefined || letter < 0 ? undefined
+                                            : Math.floor(Math.max(0, bottom - staffStep, staffStep - bottom - 8) / 2),
+                                    };
                                 }
-                                if (own && node.querySelector(':scope > notehead[parentheses="yes"]'))
-                                    (own.parenthesizedAt ??= []).push(start);
-                                if (own)
-                                    node.querySelectorAll('notations > slur, notations > glissando, notations > slide').forEach((l) => {
-                                        const type = (l.getAttribute('type') || '').toLowerCase(), key = pi + ':' + l.localName + ':' + (l.getAttribute('number') || '1');
-                                        if (type === 'start')
-                                            linkOpen.set(key, own);
-                                        else if (type === 'stop') {
-                                            const a = linkOpen.get(key);
-                                            if (a) {
-                                                linkOpen.delete(key);
-                                                if (a !== own)
-                                                    linkPairs.push({ kind: l.localName, a, b: own, style: l.getAttribute('line-type') || '' });
-                                            }
+                                if (nd?.value != null)
+                                    n.explicitVel = nd.value;
+                                else if (attr != null)
+                                    n.explicitVel = attr;
+                                if (nd?.hit != null)
+                                    n.dynamicHit = nd.hit;
+                                const graces = gracePending.get(key);
+                                if (!chord && graces) {
+                                    n.graces = graces;
+                                    gracePending.delete(key);
+                                    const last = graces[graces.length - 1];
+                                    if (stop && last.tieStart && last.midi === midi)
+                                        last.tiedToPrincipal = true;
+                                }
+                                notes.push(n);
+                                own = n;
+                            }
+                            if (own && node.querySelector(':scope > notehead[parentheses="yes"]'))
+                                (own.parenthesizedAt ??= []).push(start);
+                            if (own)
+                                node.querySelectorAll('notations > slur, notations > glissando, notations > slide').forEach((l) => {
+                                    const type = (l.getAttribute('type') || '').toLowerCase(), key = pi + ':' + l.localName + ':' + (l.getAttribute('number') || '1');
+                                    if (type === 'start')
+                                        linkOpen.set(key, own);
+                                    else if (type === 'stop') {
+                                        const a = linkOpen.get(key);
+                                        if (a) {
+                                            linkOpen.delete(key);
+                                            if (a !== own)
+                                                linkPairs.push({ kind: l.localName, a, b: own, style: l.getAttribute('line-type') || '' });
                                         }
-                                    });
-                            }
+                                    }
+                                });
                         }
                     }
                     if (!grace && !chord) {

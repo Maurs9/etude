@@ -9,7 +9,7 @@ Before you start, open **Settings → Your data → Diagnostics** and tap **Copy
 
 1. Open https://maurs9.github.io/etude/etude.html in Chrome while online. Wait until **Settings → App & screen** says the app works offline.
 2. Install it (Chrome menu → **Install app**). Open it from the home screen icon.
-3. Check that Diagnostics shows `Display: installed app`.
+3. Check that Diagnostics shows `Display: installed app`. With a score playing, launch the **Scores** shortcut from the home screen and verify that the catalog opens and playback stops. Repeat while **Voice → Open in Pieces** is still loading a recording and verify that the catalog stays open.
 4. Turn on Airplane mode. Close the app fully and open it again. Check that Today, Learn and a drill all work.
 5. Turn Airplane mode off.
 
@@ -28,12 +28,13 @@ Before you start, open **Settings → Your data → Diagnostics** and tap **Copy
 
 1. Leave the app open on Today. Deploy a new build to GitHub Pages.
 2. Switch to another app and back. Reload when you are ready.
-3. Check that `App version` in Diagnostics changed and that your progress is still there.
+3. Check that `App version` in Diagnostics changed and that your progress is still there. On a disposable profile with a save failure in an older tab, check that exporting after the new version saves preserves the newer progress record.
 
 ## Sound after switching apps
 
 1. Start the metronome or a drill with sound. Switch to another app for 30 seconds, then come back.
 2. Tap once. Check that sound plays. If the banner says sound is off, tap **Turn sound on** and note it.
+3. In Voice, start recording after switching back from an app that uses audio. Confirm that pitch detection starts once audio is available. If audio remains blocked, check that Étude reports the failure and the microphone indicator turns off. Retry once audio is available.
 
 Practice hints follow-up (physical iOS PWA and Android TWA pending). In Practice, open a chord hint in **By ear**. Listen once, then tap **Show keys** and check the sequence against the sound. In **Scales and arpeggios**, check that the finger numbers follow the sounding notes. Hide the keyboard during a demonstration and confirm that the saved dock preference is restored when the preview ends. While a preview is playing, switch topics, close the panel and repeat after switching apps. Check that the preview does not resume from a late audio unlock. Browser tests exercise playback scheduling and keyboard marks. Use the built-in speaker and a Bluetooth output to check audible synchronization on a device.
 
@@ -50,7 +51,7 @@ Metronome-only practice (physical audio pending): in Pieces → Practice, enable
 1. **USB:** connect the piano's USB-to-Host port with a USB-C cable. Check that Diagnostics lists the piano under `MIDI:` and that keys light up in Explore.
 2. Unplug the cable for 5 seconds and plug it back in. Note whether the piano is picked up again without opening Settings.
 3. **Bluetooth:** in **Settings → Bluetooth MIDI (direct)**, connect the piano. Play a scale in Explore.
-4. Turn the piano off and on. Note whether it reconnects by itself, and how long it takes.
+4. Turn the piano off and on. Note whether it reconnects by itself, and how long it takes. Cancel a pending Bluetooth connection, reconnect the same piano and check that the first key press registers once. Disconnect again and check that no keys remain held.
 
 MIDI auto-reconnect warm-up (physical USB MIDI pending). Use Chrome on Android with remote DevTools and grant MIDI permission before the check. Wait for the service worker to finish installing or updating and confirm that the offline copy is ready. With the piano connected, reload on Today and filter the Network panel for MP3s. Check that the piano appears in the MIDI status and that the page requests no samples before the first note. Play a note, check that the sample requests start, and listen for sound from Chrome. If Chrome displays **Turn sound on**, record whether the first note was audible, tap the button, and verify sound on a second note. Repeat the reload with the piano unplugged and check for zero sample requests. Use the Initiator column to identify any service-worker precache requests.
 

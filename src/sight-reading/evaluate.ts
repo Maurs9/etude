@@ -125,6 +125,60 @@ function matchPitch(
   return dp[expected.length][inputs.length]?.pairs.slice() ?? [];
 }
 
+function rematchChord(
+  chordPairs: readonly Pair[],
+  inputsByPitch: ReadonlyMap<number, readonly SightReadingPerformed[]>,
+  claimedOnsets: ReadonlyMap<string, number>,
+  associationWindows: ReadonlyMap<string, number>,
+  options: { readonly windowMs: number; readonly chordWindowMs: number; readonly anyOctave: boolean },
+): readonly Pair[] {
+  const onMs = chordPairs[0].expected.onMs;
+  const expectedByPitch = new Map<number, SightReadingExpected[]>();
+  for (const { expected } of chordPairs) {
+    const key = pitchKeyOf(expected.midi, options.anyOctave);
+    expectedByPitch.set(key, [...(expectedByPitch.get(key) ?? []), expected]);
+  }
+
+  const groups: { notes: SightReadingExpected[]; inputs: SightReadingPerformed[] }[] = [];
+  const starts = new Set<number>();
+  for (const [pitch, notes] of expectedByPitch) {
+    const windowMs = Math.max(...notes.map((note) => associationWindows.get(note.id) ?? options.windowMs));
+    const inputs: SightReadingPerformed[] = [];
+    // Keep replacements between neighboring matches so the pitch alignment stays ordered.
+    for (const input of inputsByPitch.get(pitch) ?? []) {
+      const error = input.onMs - onMs;
+      if (error > windowMs) break;
+      const ownerOnset = claimedOnsets.get(input.id);
+      if (ownerOnset !== undefined && ownerOnset < onMs) {
+        inputs.length = 0;
+        continue;
+      }
+      if (ownerOnset !== undefined && ownerOnset > onMs) break;
+      if (error >= -windowMs) inputs.push(input);
+    }
+    if (inputs.length < notes.length) return [];
+    groups.push({ notes, inputs });
+    for (const input of inputs) starts.add(input.onMs);
+  }
+
+  // A valid chord fits a window starting at its earliest input. Within each window,
+  // pitches can be matched independently without enumerating their combinations.
+  let best: Path | null = null;
+  for (const start of starts) {
+    const pairs: Pair[] = [];
+    for (const { notes, inputs } of groups) {
+      const inWindow = inputs.filter((input) => input.onMs >= start && input.onMs - start <= options.chordWindowMs);
+      const matches = matchPitch(notes, inWindow, associationWindows, options.windowMs);
+      if (matches.length < notes.length) break;
+      pairs.push(...matches);
+    }
+    if (pairs.length < chordPairs.length) continue;
+    const candidate = { pairs, cost: pairs.reduce((cost, pair) => cost + Math.abs(pair.error), 0) };
+    if (better(candidate, best)) best = candidate;
+  }
+  return best?.pairs ?? [];
+}
+
 function overlapsNeighborWindow(
   input: SightReadingPerformed,
   rest: { readonly startMs: number; readonly endMs: number },
@@ -187,23 +241,35 @@ export function srtEvaluate(
     inputByMidi.set(key, [...(inputByMidi.get(key) ?? []), input]);
   }
   const associationWindows = buildAssociationWindows(expected, baseWindow, anyOctave);
-  let pairs: Pair[] = [];
+  const independentPairs: Pair[] = [];
   for (const [midi, notes] of byMidi) {
     const sorted = [...notes].sort((a, b) => a.onMs - b.onMs);
-    const inputs = [...(inputByMidi.get(midi) ?? [])].sort((a, b) => a.onMs - b.onMs);
-    pairs.push(...matchPitch(sorted, inputs, associationWindows, baseWindow));
+    const inputs = (inputByMidi.get(midi) ?? []).sort((a, b) => a.onMs - b.onMs);
+    independentPairs.push(...matchPitch(sorted, inputs, associationWindows, baseWindow));
   }
   const pairsByOnset = new Map<number, Pair[]>();
-  for (const pair of pairs) pairsByOnset.set(pair.expected.onMs, [...(pairsByOnset.get(pair.expected.onMs) ?? []), pair]);
-  const invalidChordPairs = new Set<Pair>();
-  for (const [onMs, chordPairs] of pairsByOnset) {
-    const expectedAtOnset = expected.filter((note) => note.onMs === onMs);
-    if (expectedAtOnset.length < 2 || chordPairs.length < 2) continue;
+  for (const pair of independentPairs) pairsByOnset.set(pair.expected.onMs, [...(pairsByOnset.get(pair.expected.onMs) ?? []), pair]);
+  const claimedOnsets = new Map(independentPairs.map((pair) => [pair.input.id, pair.expected.onMs]));
+  const matchedPairs = new Set(independentPairs);
+  for (const chordPairs of pairsByOnset.values()) {
+    if (chordPairs.length < 2) continue;
     const inputTimes = chordPairs.map((pair) => pair.input.onMs);
-    if (Math.max(...inputTimes) - Math.min(...inputTimes) > chordWindow) chordPairs.forEach((pair) => invalidChordPairs.add(pair));
+    if (Math.max(...inputTimes) - Math.min(...inputTimes) <= chordWindow) continue;
+    const recovered = rematchChord(chordPairs, inputByMidi, claimedOnsets, associationWindows, {
+      windowMs: baseWindow,
+      chordWindowMs: chordWindow,
+      anyOctave,
+    });
+    for (const pair of chordPairs) {
+      claimedOnsets.delete(pair.input.id);
+      matchedPairs.delete(pair);
+    }
+    for (const pair of recovered) {
+      claimedOnsets.set(pair.input.id, pair.expected.onMs);
+      matchedPairs.add(pair);
+    }
   }
-  if (invalidChordPairs.size) pairs = pairs.filter((pair) => !invalidChordPairs.has(pair));
-  const matchedIds = new Set(pairs.map((pair) => pair.input.id));
+  const pairs = [...matchedPairs];
   const matchedExpected = new Map(pairs.map((pair) => [pair.expected.id, pair]));
   const noteResults = expected.map((note) => {
     const pair = matchedExpected.get(note.id);
@@ -212,7 +278,7 @@ export function srtEvaluate(
     const classification: SightReadingClassification = absolute <= 100 ? 'good' : absolute <= 180 ? 'near' : 'lateOrEarly';
     return { expectedId: note.id, classification, matchedInputId: pair.input.id, errorMs: pair.error };
   });
-  const extras = performed.filter((input) => !matchedIds.has(input.id));
+  const extras = performed.filter((input) => !claimedOnsets.has(input.id));
   const TP = pairs.length;
   const FN = expected.length - TP;
   const FP = extras.length;
