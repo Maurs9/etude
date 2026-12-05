@@ -54,7 +54,7 @@ export interface PwaLifecycleController {
   wakeGet(): Promise<void>;
   wakeOnGesture(): void;
   wakeDrop(): void;
-  wakeSet(on: boolean): void;
+  wakeSet(on: boolean, options?: { readonly save?: boolean }): void;
   wakePing(): void;
   wakeArm(ms: number): void;
   wakeUi(): void;
@@ -328,7 +328,7 @@ export function createPwaLifecycle(deps: PwaLifecycleDeps): PwaLifecycleControll
     if (!WAKE.idleT) wakeArm(WAKE_IDLE_MS);
   }
 
-  function wakeSet(on: boolean): void {
+  function wakeSet(on: boolean, options?: { readonly save?: boolean }): void {
     WAKE.want = !!on;
     WAKE.idle = false;
     WAKE.err = '';
@@ -342,7 +342,7 @@ export function createPwaLifecycle(deps: PwaLifecycleDeps): PwaLifecycleControll
       WAKE.idleT = 0;
       wakeDrop();
     }
-    saveAll();
+    if (options?.save !== false) saveAll();
     wakeUi();
   }
 

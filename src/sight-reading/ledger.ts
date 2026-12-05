@@ -532,16 +532,24 @@ export async function srtImportLedgerTransaction(
   storage: SightReadingStorage,
   imported: SightReadingLedger,
   commit: () => void | Promise<void>,
-): Promise<SightReadingLedgerResult> {
-  return withLedgerLock(() => writeLedgerTransaction(storage, ledger => mergeImported(ledger, imported), commit));
+  prepare?: () => Promise<boolean>,
+): Promise<SightReadingLedgerResult | null> {
+  return withLedgerLock(async () => {
+    if (prepare && !await prepare()) return null;
+    return writeLedgerTransaction(storage, ledger => mergeImported(ledger, imported), commit);
+  });
 }
 
 export async function srtReplaceLedgerTransaction(
   storage: SightReadingStorage,
   imported: SightReadingLedger,
   commit: () => void | Promise<void>,
-): Promise<SightReadingLedgerResult> {
-  return withLedgerLock(() => writeLedgerTransaction(storage, ledger => replaceLedger(ledger, imported), commit));
+  prepare?: () => Promise<boolean>,
+): Promise<SightReadingLedgerResult | null> {
+  return withLedgerLock(async () => {
+    if (prepare && !await prepare()) return null;
+    return writeLedgerTransaction(storage, ledger => replaceLedger(ledger, imported), commit);
+  });
 }
 
 export async function srtResetLedgerTransaction(

@@ -618,6 +618,7 @@ const persistence = createPersistence({
     get ble() { return BLE; },
     get pwa() { return PWA; },
     get wake() { return WAKE; },
+    wakeSet: (on, options) => wakeSet(on, options),
     get loadedFeatures() { return loadedFeatures; },
     get practice() { return practice; },
     get read() { return read; },
@@ -857,11 +858,12 @@ function slashLabel(id: { rootPc: number; chord: { symbol: string; }; inversion:
    ============================================================================ */
 function freshData(): StoredTrainerData { return { srs: {}, streak: 0, bestStreak: 0, lastActive: 0, todayDay: 0, todayCount: 0, newToday: 0, totalReviews: 0, totalCorrect: 0, placed: false, history: {}, singCleared: {}, sheet: {}, settings: { goal: 12, newPerDay: 5, allowInv: false, metronome: false, drone: false, weakSpotInjection: false, anyOctave: false } }; }
 function restoreTrainerData(saved: storage.PttV3Payload['data']): StoredTrainerData {
-    const { settings, srs, ...rest } = saved;
+    const { settings, srs, history, ...rest } = saved;
     const restored = {
         ...freshData(), ...rest,
         settings: restoreSettings(settings),
         srs: storage.restoreSrs(srs),
+        history: storage.restoreHistory(history),
     };
     if (!isRecord(restored.sheet)) restored.sheet = {};
     const lb = restored.lastBuiltinPiece as unknown;
@@ -916,7 +918,7 @@ function touchDay() {
     }
     data.todayCount++;
     data.bestStreak = Math.max(data.bestStreak || 0, data.streak || 0);
-    const h = data.history || (data.history = {});
+    const h = isRecord(data.history) ? data.history : (data.history = {});
     h[t] = (h[t] || 0) + 1;
     const keys = Object.keys(h);
     if (keys.length > 400)
@@ -1091,15 +1093,33 @@ let progressFeature: ProgressController | null = null;
 function refreshToday() { todayFeature?.refresh(); }
 function renderProgress() { progressFeature?.render(); }
 function startReview() { withPractice((p) => { if (!p.sesActive()) p.startSession(null); }); }
+let practiceRequest = 0;
 // Runs `fn` with the Practice feature, loading it first (Today's Start, placement, plan links and Read's warm-up drill).
 function withPractice(fn: (p: PracticeController) => void) {
+    const navigation = featureNavigation;
+    const request = ++practiceRequest;
+    const isCurrent = () => navigation === featureNavigation && request === practiceRequest;
     if (practice && loadedFeatures.practice) {
         fn(practice);
         return;
     }
-    void ensureFeature('practice').then(() => { if (practice) fn(practice); }, () => {
-        localeLoadError(async () => { await ensureFeature('practice'); if (practice) fn(practice); });
-    });
+    const run = async () => {
+        if (!isCurrent()) return;
+        try {
+            await ensureFeature('practice');
+        } catch {
+            if (!isCurrent()) return;
+            localeLoadError(run);
+            const toast = document.getElementById('locale-load-error');
+            if (toast) toast.dataset.lazyOwner = 'practice';
+            return;
+        }
+        if (practice && isCurrent()) {
+            document.querySelector('#locale-load-error[data-lazy-owner="practice"]')?.remove();
+            fn(practice);
+        }
+    };
+    void run();
 }
 // The Score Player is usable once its module is mounted and its heavy score modules are in.
 function scorePlayerReady() { return !!loadedFeatures.analysis && !!scorePlayer?.modulesReady(); }
@@ -1906,9 +1926,13 @@ async function storeApplyBackup(
             await appAlert(t('store_stuck'));
             return;
         }
-        if (!await storeSnapshot(reason, backupJson()) && !await appConfirm(t('store_copy_failed')))
-            return;
+        const takeSnapshot = async () => {
+            assertWritable();
+            return await storeSnapshot(reason, backupJson()) || await appConfirm(t('store_copy_failed'));
+        };
         if (mergeLibrary) {
+            if (!await takeSnapshot())
+                return;
             assertWritable();
             try {
                 await scorePlayer?.flushLibrary();
@@ -1922,7 +1946,9 @@ async function storeApplyBackup(
             // The save may have changed while taking the snapshot or waiting for the ledger lock.
             assertWritable();
             return syncNextGen();
-        }, { replace: reason === 'before-restore' });
+        }, { replace: reason === 'before-restore', prepare: mergeLibrary ? undefined : takeSnapshot });
+        if (!saved)
+            return;
         if (!saved.ok) {
             await reportFailure(saved.reason === 'unsupported' ? 'import_too_new' : saved.reason === 'conflict' ? 'import_conflict' : saved.reason === 'quota' ? 'import_quota' : 'import_storage');
             return;

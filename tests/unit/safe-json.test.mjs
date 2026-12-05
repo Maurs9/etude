@@ -1,8 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { parseJson } from '../../src/core/safe-json.ts';
+import { isRecord, parseJson } from '../../src/core/safe-json.ts';
 
 describe('safe JSON parsing', () => {
   afterEach(() => vi.restoreAllMocks());
+
+  it('distinguishes plain records from null, arrays, and primitives', () => {
+    expect(isRecord({})).toBe(true);
+    expect(isRecord({ a: 1 })).toBe(true);
+    for (const value of [null, undefined, [], [1], 'text', 42, true, false]) {
+      expect(isRecord(value)).toBe(false);
+    }
+  });
 
   it.each([
     ['spelled out', '{"a":{"__proto__":{"x":1},"constructor":2,"prototype":3,"b":4}}'],

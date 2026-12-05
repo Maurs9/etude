@@ -35,6 +35,7 @@ export interface PersistenceDeps {
   readonly ble: BleMidiState;
   readonly pwa: InstalledAppState;
   readonly wake: WakeLockState;
+  readonly wakeSet: (on: boolean, options?: { readonly save?: boolean }) => void;
   readonly loadedFeatures: Partial<Record<AppView, FeatureController>>;
   readonly practice: PracticeController | null;
   readonly read: ReadController | null;
@@ -223,6 +224,7 @@ export function createPersistence(deps: PersistenceDeps) {
           syncData(!syncHasBase(bp) ? bp : bp.data, deps.data, rp.data);
           deps.data.settings = restoreSettings(deps.data.settings);
           deps.data.srs = storage.restoreSrs(deps.data.srs);
+          deps.data.history = storage.restoreHistory(deps.data.history);
           if (isRecord(deps.data.reading?.book)) deps.read?.forgetBook(deps.data.reading.book);
           if (!isRecord(deps.data.sheet)) deps.data.sheet = {};
       }
@@ -321,6 +323,9 @@ export function createPersistence(deps: PersistenceDeps) {
       }
       catch (_) { }
       const payload = current?.payload ?? deps.syncPayload();
+      if (storage.pttSchema(payload) > storage.PTT_SCHEMA || storage.hasFutureSightLedger(payload)) {
+          return storage.serializeProgressBackup(payload);
+      }
       let ledger: unknown;
       try {
           const raw = localStorage.getItem(SRT_LEDGER_KEY);
@@ -646,7 +651,7 @@ export function createPersistence(deps: PersistenceDeps) {
       });
       storeNote();
   }
-  function applyTopLevelPrefs(raw: storage.PttV3Payload) {
+  function applyTopLevelPrefs(raw: storage.PttV3Payload, options?: { readonly boot?: boolean }) {
       deps.audioEngine.tone = raw.audioEngine === 'recorded-piano-v2' && raw.tone && syncOneOf(SYNC_TONES, raw.tone) ? raw.tone : 'piano';
       deps.audioEngine.masterVolume = clampPersistedNumber(raw.masterVol, 0, 1, deps.audioEngine.masterVolume);
       if (typeof raw.muted === 'boolean')
@@ -664,8 +669,10 @@ export function createPersistence(deps: PersistenceDeps) {
           deps.dock.pref = raw.kbDock;
       else if (typeof raw.anKb === 'boolean')
           deps.dock.pref = raw.anKb; // the Score & analysis choice becomes the choice for every view
-      if (typeof raw.wake === 'boolean')
-          deps.wake.want = raw.wake;
+      if (typeof raw.wake === 'boolean') {
+          if (options?.boot) deps.wake.want = raw.wake;
+          else deps.wakeSet(raw.wake, { save: false });
+      }
       const bl = raw.ble;
       if (bl === null) deps.ble.saved = null;
       if (isRecord(bl) && typeof bl.id === 'string' && bl.id)
@@ -738,7 +745,7 @@ export function createPersistence(deps: PersistenceDeps) {
                   deps.notation = raw.notation;
               if (syncOneOf(SYNC_LABELS, raw.labels))
                   deps.labelMode = raw.labels;
-              applyTopLevelPrefs(raw);
+              applyTopLevelPrefs(raw, { boot: true });
               return;
           }
           // migrate from V2 settings (notation/tone) if present

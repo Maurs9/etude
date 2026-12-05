@@ -1,4 +1,4 @@
-import { restoreSrsEntry, type StoredSrsEntry } from '../domain/storage.js';
+import { restoreSrsEntry, type StoredSrsEntry } from './srs-entry.js';
 import { SRS_INTERVALS } from './sync-merge.js';
 
 /*

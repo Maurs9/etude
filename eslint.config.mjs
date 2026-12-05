@@ -184,7 +184,7 @@ export default [
         {
           patterns: [
             LEGACY_IMPORTS,
-            { group: ['**/infra/**', '**/features/**', '**/app/**', '**/domain/audio*', '**/domain/notation*', '**/domain/dom*', '**/domain/views-runtime*'], message: 'Core modules must stay pure and independent of browser, infra, feature, and view-runtime layers.' },
+            { group: ['**/infra/**', '**/features/**', '**/app/**', '**/domain/audio*', '**/domain/notation*', '**/domain/dom*', '**/domain/storage*', '**/domain/views-runtime*'], message: 'Core modules must stay pure and independent of browser, infra, feature, storage, and view-runtime layers.' },
           ],
         },
       ],

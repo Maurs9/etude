@@ -177,6 +177,109 @@ test('Learn still opens when the early request for its drawings fails once', asy
   await expect(page.locator('#locale-load-error, #learnBody [role=alert]')).toHaveCount(0);
 });
 
+// Only a production build keeps Practice unloaded on #today (test-surface builds preload it at boot).
+test('starting Practice from Today and navigating to Learn before the chunk arrives does not open a session on Learn', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  const practiceChunk = /\/assets\/practice-[\w-]{8}\.js$/;
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route(practiceChunk, async route => { await gate; await route.continue(); });
+
+  await page.goto(base + 'etude.html#today');
+  await booted(page);
+  const chunkRequested = page.waitForRequest(practiceChunk, { timeout: 10_000 });
+  const chunkResponded = page.waitForResponse(res => practiceChunk.test(res.url()) && res.status() === 200, { timeout: 10_000 });
+  await page.locator('#startBtn').click();
+  await chunkRequested;
+
+  await page.locator('#nav [data-view="learn"]').click();
+  await expect(page.locator('#view-learn')).toHaveClass(/\bactive\b/);
+  await expect(page).toHaveURL(/#learn$/);
+
+  release();
+  await chunkResponded;
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+  await expect(page.locator('#view-learn')).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#session')).not.toHaveClass(/\bon\b/);
+  await expect(page.locator('#session')).toBeHidden();
+  expect(await page.evaluate(() => history.state?.modal)).not.toBe('session');
+  await expect(page.locator('#today-home')).not.toHaveAttribute('hidden', '');
+  expect(errors).toEqual([]);
+});
+
+test('Practice load failure toast dismisses on navigation, suppresses stale retry, and opens when retried on Today', async ({ page, context }) => {
+  const errors = [];
+  page.on('pageerror', err => errors.push(err.message));
+  const practiceChunk = /\/assets\/practice-[\w-]{8}\.js$/;
+
+  // 1) Initial load fails (abort both Vite modulepreload and dynamic import) -> toast appears -> leaving dismisses it.
+  let failPractice = true;
+  let releaseRetry;
+  const retryGate = new Promise(resolve => { releaseRetry = resolve; });
+  await page.route(practiceChunk, async route => {
+    if (failPractice) {
+      await route.abort();
+      return;
+    }
+    await retryGate;
+    await route.continue();
+  });
+
+  await page.goto(base + 'etude.html#today');
+  await booted(page);
+  await page.locator('#startBtn').click();
+  await expect(page.locator('#locale-load-error[data-lazy-owner="practice"] [data-lazy-retry]')).toBeVisible();
+  await page.locator('#nav [data-view="learn"]').click();
+  await expect(page.locator('#view-learn')).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#locale-load-error')).toHaveCount(0);
+
+  // 2) Return to Today, trigger failure again, switch route to gated success, click Retry, then leave for Learn before it arrives.
+  await page.locator('#nav [data-view="today"]').click();
+  await expect(page.locator('#view-today')).toHaveClass(/\bactive\b/);
+  await page.locator('#startBtn').click();
+  const retryBtn = page.locator('#locale-load-error[data-lazy-owner="practice"] [data-lazy-retry]');
+  await expect(retryBtn).toBeVisible();
+
+  failPractice = false;
+  const retryRequested = page.waitForRequest(practiceChunk, { timeout: 10_000 });
+  const retryResponded = page.waitForResponse(res => practiceChunk.test(res.url()) && res.status() === 200, { timeout: 10_000 });
+  await retryBtn.click();
+  await retryRequested;
+  await page.locator('#nav [data-view="learn"]').click();
+  await expect(page.locator('#view-learn')).toHaveClass(/\bactive\b/);
+  releaseRetry();
+  await retryResponded;
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 50)));
+
+  await expect(page.locator('#view-learn')).toHaveClass(/\bactive\b/);
+  await expect(page.locator('#session')).not.toHaveClass(/\bon\b/);
+  await expect(page.locator('#session')).toBeHidden();
+  expect(await page.evaluate(() => history.state?.modal)).not.toBe('session');
+
+  // 3) Fresh page: fail initial load, stay on Today, click Retry -> session opens normally.
+  const fresh = await context.newPage();
+  fresh.on('pageerror', err => errors.push(err.message));
+  let freshFail = true;
+  await fresh.route(practiceChunk, async route => {
+    if (freshFail) await route.abort();
+    else await route.continue();
+  });
+  await fresh.goto(base + 'etude.html#today');
+  await booted(fresh);
+  await fresh.locator('#startBtn').click();
+  await expect(fresh.locator('#locale-load-error[data-lazy-owner="practice"] [data-lazy-retry]')).toBeVisible();
+  freshFail = false;
+  await fresh.locator('#locale-load-error [data-lazy-retry]').click();
+  await expect(fresh.locator('#session')).toHaveClass(/\bon\b/);
+  await expect(fresh.locator('#session')).toBeVisible();
+  await expect(fresh.locator('#locale-load-error')).toHaveCount(0);
+  await expect.poll(() => fresh.evaluate(() => history.state?.modal)).toBe('session');
+  await fresh.close();
+  expect(errors).toEqual([]);
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('/etude/ still leads to the app', async ({ page }) => {

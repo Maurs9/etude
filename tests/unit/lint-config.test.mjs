@@ -33,6 +33,12 @@ describe('lint scope', () => {
       expect.arrayContaining(['no-restricted-imports', 'no-restricted-globals']),
     );
 
+    const [coreStorageResult] = await eslint.lintText(
+      "import { parseJson } from '../domain/storage.js';\nexport const x = parseJson('{}');\n",
+      { filePath: 'src/core/probe.ts' },
+    );
+    expect(coreStorageResult.messages.map(m => m.ruleId)).toContain('no-restricted-imports');
+
     const [infraResult] = await eslint.lintText(
       "import { foo } from '../features/explore/index.js';\nexport const x = foo;\n",
       { filePath: 'src/infra/probe.ts' },
