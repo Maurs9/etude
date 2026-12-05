@@ -363,7 +363,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   let anContinueTarget: { kind: 'lib'; id: string } | { kind: 'builtin'; id: string; speed?: number; measure?: string; elapsed?: number } | null = null;
   let anListContext: AnListContext | null = null;
   let anFromListDepth = 0;
-  function anSetCatalogTab(tab: AnCatalogTab, manual = false, focus = false) {
+  function anSetCatalogTab(tab: AnCatalogTab, manual = false, focus = false, ensure = true) {
       anCatalogTab = tab;
       if (manual) anCatalogTabManual = true;
       const tabs: [AnCatalogTab, string, string][] = [
@@ -380,6 +380,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (panel) panel.hidden = !on;
       }
       if (tab === 'library') {
+          if (ensure) void anLibraryEnsure().catch(() => {});
           const details = maybeById('score-library');
           if (details instanceof HTMLDetailsElement && !details.open) details.open = true;
       } else {
@@ -565,6 +566,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   function anExitToCatalog(fromHistory = false) {
       if (!fromHistory) shell.bumpNavigation();
       anCancelOpening();
+      scoreCancelPrewarm();
       if (anScreen === 'player') anRecordBuiltinProgress();
       if (SCORE.playing)
           anStopAtCursor();
@@ -637,21 +639,24 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return anOpenFile(file, item);
   }
   let scoreLibraryLoading: Promise<LibraryController> | null = null;
+  let scoreLibraryFailed = false;
   function anLibraryEnsure(): Promise<LibraryController> {
       if (scoreLibrary)
           return Promise.resolve(scoreLibrary);
       if (!scoreLibraryLoading) {
+          scoreLibraryFailed = false;
           scoreLibraryLoading = import('../../domain/score-library-ui.js').then(({ initScoreLibrary }) => {
               if (!scoreLibrary) {
                   byId('score-library-root').replaceChildren();
                   scoreLibrary = initScoreLibrary(byId('score-library-root'), {
-                      language: () => host.i18n.lang(), inspect: anLibraryInspect, importFailureReason: anImportFailureReason, difficulty: anInspectDifficulty, open: anLibraryOpen, flush: () => anLibraryFlush(), confirm: appConfirm, onItemsChanged: anLibraryItemsChanged,
+                      language: () => host.i18n.lang(), inspect: anLibraryInspect, importFailureReason: anImportFailureReason, difficulty: anInspectDifficulty, open: anLibraryOpen, flush: () => anLibraryFlush(), confirm: appConfirm, onItemsChanged: anLibraryItemsChanged, isActive: () => view0() === 'analysis' && !anLibrarySuspended,
                   });
               }
               return scoreLibrary;
           }).catch((error: unknown) => {
               scoreLibraryLoading = null;
-              anSetCatalogTab('library');
+              scoreLibraryFailed = true;
+              anSetCatalogTab('library', false, false, false);
               const root = byId('score-library-root'), message = document.createElement('p'), retry = document.createElement('button');
               message.setAttribute('role', 'status');
               message.textContent = libraryText(host.i18n.lang(), 'unavailable');
@@ -665,9 +670,16 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       return scoreLibraryLoading;
   }
+  function anSyncCatalogLibraryMeta() {
+      if (scoreLibrary || scoreLibraryLoading || scoreLibraryFailed) return;
+      void scoreLibraryStore.libraryList().then((items) => {
+          if (scoreLibrary || scoreLibraryLoading || scoreLibraryFailed) return;
+          anLibraryItemsChanged(items);
+          if (items.length > 0)
+              void anLibraryEnsure().catch(() => {});
+      }).catch(() => {});
+  }
   function anLibraryInit() {
-      if (router.viewFromHash(location.hash) === 'analysis')
-          void anLibraryEnsure().catch(() => {});
       document.addEventListener('change', (event) => {
           if (eventElement(event)?.closest('#an-toolbar,#an-pt,#fall-pop,#fall-seek'))
               anLibrarySchedule();
@@ -1158,6 +1170,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       scoreRecentLayouts.unshift(layout);
   }
 
+  function scoreCancelPrewarm() {
+      scorePrewarmGeneration++;
+      clearTimeout(scorePrewarmTimer);
+      scorePrewarmTimer = 0;
+  }
+
   function scoreSchedulePrewarm(delay = SCORE_PREWARM_DELAY) {
       if (!scorePrewarmEnabled) return;
       clearTimeout(scorePrewarmTimer);
@@ -1168,7 +1186,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       scorePrewarmTimer = 0;
       if (!scorePrewarmEnabled || !SCORE.engine || scorePrewarmRunning) return;
       if (!scorePrewarmReady()) {
-          scoreSchedulePrewarm(SCORE_PREWARM_RETRY);
+          if (view0() === 'analysis' && anScreen === 'player')
+              scoreSchedulePrewarm(SCORE_PREWARM_RETRY);
           return;
       }
       scorePruneCachedLayouts();
@@ -1177,7 +1196,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       scorePrewarmRunning = true;
       void scorePrewarm(layout).then(result => {
           scorePrewarmRunning = false;
-          scoreSchedulePrewarm(result === 'done' ? 0 : SCORE_PREWARM_RETRY);
+          if (view0() === 'analysis' && anScreen === 'player')
+              scoreSchedulePrewarm(result === 'done' ? 0 : SCORE_PREWARM_RETRY);
       });
   }
 
@@ -2760,8 +2780,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
 
   // The recordings of the next seconds of notes stay decoded while a score plays: the piano bank trims itself to a memory
   // budget, and a note whose recording was trimmed starts late, or stops the lookahead before a long layout
-  // (pracReserveLayoutAudio). Four seconds cover that two-second lookahead and the time between checks.
-  const PRAC_HOLD_AHEAD = 4, PRAC_HOLD_EVERY = .5;
+  // (pracReserveLayoutAudio). Playback blocks on the opening 4 seconds and continuously holds a 6-second sliding window.
+  const PRAC_OPEN_AHEAD = 4, PRAC_HOLD_AHEAD = 6, PRAC_HOLD_EVERY = .5;
   let pracHoldNext = -Infinity;
 
   function pracHoldUpcoming(R: PracticeRun, s: PracticeSegment, now: number) {
@@ -2769,7 +2789,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       pracHoldNext = now + PRAC_HOLD_EVERY;
       const limit = Math.min(s.t1, s.t0 + Math.max(0, now + PRAC_HOLD_AHEAD - s.a0) * s.f);
       const upcoming: PracticeTimedNote[] = [];
-      for (let i = R.ni; i < R.notes.length && R.notes[i].start < limit; i++) {
+      for (let i = R.ni; i < R.notes.length && R.notes[i].start <= limit + 1e-6; i++) {
           const note = R.notes[i];
           if (note.start < s.t0 - 1e-6 && (!s.first || (note.sound ?? note.finish) <= s.t0 + .05)) continue;
           upcoming.push(note);
@@ -2786,8 +2806,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const gen = SCORE.playGen;
       FALL.position = o.from;
       scoreIdle();
-      // Play waits for the recordings of the first seconds only; the others decode while it plays (see below).
-      const openingEnd = o.from + PRAC_HOLD_AHEAD * pracFactor();
+      // Play waits for the recordings of the first seconds only; upcoming windows decode as playback advances.
+      const openingEnd = o.from + PRAC_OPEN_AHEAD * pracFactor();
       const opening = o.notes.filter((d) => d.start < openingEnd && (d.start >= o.from - 1e-6 || (d.sound ?? d.finish) > o.from + .05));
       if (!await pianoEnsure(pracSoundMidis(opening)) || gen !== SCORE.playGen || !shell.audioEngine.context)
           return;
@@ -2872,9 +2892,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       pracTick();
       R.timer = setInterval(pracTick, 25);
-      // In a task of its own, so that asking for them does not delay Play. The first tick above has already marked the
-      // recordings of the next seconds as the last ones to be trimmed.
-      setTimeout(() => { if (gen === SCORE.playGen) void pianoEnsure(pracSoundMidis(o.notes)); }, 0);
       scoreStateText();
       anUpdateControls();
       fallDraw();
@@ -3092,6 +3109,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           L.pass = R.pass;
       FALL.factor = R.segs[0].f;
       R.mi = 0;
+      R.wi = 0;
+      R.fi = 0;
+      R.activeFall?.clear();
+      R.prevBarT = undefined;
       R.judged = new Map();
       R.waitShown = false;
       const old = [...PRAC.res.keys()];
@@ -3102,15 +3123,71 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   }
   function pracNextBar(R: PracticeRun, s: PracticeSegment) {
       const from = Math.max(R.wt, s.t0);
+      const minStart = s.first ? Math.max(from, R.from) : from;
       // Only completed barriers are judged; a partial chord must be replayed after a pause.
-      const d = R.mine.find((x) => x.start >= from - 1e-6 && x.start < s.t1 - 1e-6 && !(s.first && x.start < R.from - 1e-6) && !R.judged.has(x.i));
+      let wi = R.wi ?? 0;
+      if (wi > R.mine.length || (wi > 0 && R.mine[wi - 1].start >= minStart - 1e-6)) {
+          // Reset cursor on seek/repeat/loop wrap via binary search to the first onset >= minStart.
+          let lo = 0, hi = R.mine.length;
+          while (lo < hi) {
+              const mid = (lo + hi) >> 1;
+              if (R.mine[mid].start < minStart - 1e-6) lo = mid + 1;
+              else hi = mid;
+          }
+          wi = lo;
+      }
+      let d: PracticeTimedNote | undefined;
+      while (wi < R.mine.length) {
+          const x = R.mine[wi];
+          if (x.start >= s.t1 - 1e-6) break;
+          if (x.start >= minStart - 1e-6 && !R.judged.has(x.i)) {
+              d = x;
+              break;
+          }
+          wi++;
+      }
+      R.wi = wi;
       if (!d) {
           R.wt = Infinity;
           return;
       }
-      const group = R.mine.filter((x) => Math.abs(x.start - d.start) < 1e-6 && !R.judged.has(x.i));
+      const group: PracticeTimedNote[] = [];
+      let endIdx = wi;
+      while (endIdx < R.mine.length && Math.abs(R.mine[endIdx].start - d.start) < 1e-6) {
+          const x = R.mine[endIdx++];
+          if (!R.judged.has(x.i)) group.push(x);
+      }
       const rolled = new Set(group.filter(x => group.some(y => (y.n.arpeggiate || (y.n.roll ?? 0) > 0) && x.n.part === y.n.part && x.n.staff === y.n.staff && x.n.voice === y.n.voice)).map(x => x.n.midi));
-      const allowed = new Set(fallData().filter(x => x.start <= d.start + 1e-6 && (x.start < d.start - 1e-6 || !pracMine(x.n)) && x.finish > d.start + 1e-6).map(x => x.n.midi));
+      if (!R.fallSorted) {
+          const raw = fallData();
+          let sorted = true;
+          for (let k = 1; k < raw.length; k++) {
+              if (raw[k].start < raw[k - 1].start) { sorted = false; break; }
+          }
+          R.fallSorted = sorted ? raw : raw.slice().sort((a, b) => a.start - b.start);
+          R.fi = 0;
+          R.activeFall = new Set();
+      }
+      if (R.prevBarT !== undefined && d.start < R.prevBarT - 1e-6) {
+          R.fi = 0;
+          R.activeFall?.clear();
+      }
+      R.prevBarT = d.start;
+      const active = R.activeFall ?? (R.activeFall = new Set());
+      for (const x of active) {
+          if (x.finish <= d.start + 1e-6) active.delete(x);
+      }
+      let fi = R.fi ?? 0;
+      const all = R.fallSorted;
+      while (fi < all.length && all[fi].start <= d.start + 1e-6) {
+          const x = all[fi++];
+          if (x.finish > d.start + 1e-6) active.add(x);
+      }
+      R.fi = fi;
+      const allowed = new Set<number>();
+      for (const x of active) {
+          if (x.start < d.start - 1e-6 || !pracMine(x.n)) allowed.add(x.n.midi);
+      }
       PRAC.bar = { allowed, attacks: new Map(), attempts: 0, rolled, t: d.start, need: new Set(group.map((x) => x.n.midi)), got: new Set(), group, seg: s, since: 0 };
   }
   function pracRelease(R: PracticeRun, B: PracticeBarrier, now: number) {
@@ -4371,7 +4448,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       else if (byId('an-side').contains(document.activeElement) && !byId('an-fab').hidden)
           byId('an-fab').focus({ preventScroll: true });
   }
-  function anTab(tab: string, focus?: boolean) {
+  function anTab(tab: string, focus?: boolean, save = true) {
       SIDE.tab = AN_TABS.includes(tab) ? tab : 'now';
       queryAllHtml(document, '#an-tabs [role="tab"]').forEach((b) => { const on = b.dataset.tab === SIDE.tab; b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; if (on && focus)
           b.focus({ preventScroll: true }); });
@@ -4381,7 +4458,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       byId('pr-opt').setAttribute('aria-expanded', anSideVisible('practice') ? 'true' : 'false');
       if (SIDE.tab === 'piece')
           anRevealPieceRow(false);
-      saveAll();
+      if (save) saveAll();
   }
   // Toolbar shortcuts into the panel (Practice options): show the tab, open the panel or sheet if needed, focus its first control.
   function anOpenTab(tab: string) {
@@ -5133,7 +5210,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   }
   async function anLoadExample(id: string, opts?: { fromHistory?: boolean; speed?: number; measure?: string })  {
       anHideMistakeBar();
-      await ensureModules();
       const p = PIECES.find((x) => x.id === id);
       if (!p)
           return;
@@ -5143,7 +5219,24 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anRollbackOpening?.();
       anLibraryCapture();
       const token = ++AN.loadToken;
-      anSetLoading(true, t('an_loading', srPieceTitle(p)));
+      const loadingMsg = t('an_loading', srPieceTitle(p));
+      anSetLoading(true, loadingMsg);
+      byId('an-roll').setAttribute('aria-busy', 'true');
+      const showCatalogLoading = !scoreModulesReady() && anScreen === 'catalog';
+      if (showCatalogLoading) anCatalogStatus(loadingMsg, 'info');
+      try {
+          await ensureModules();
+      } catch (err) {
+          if (token === AN.loadToken) {
+              if (showCatalogLoading) anCatalogStatus('');
+              anSetLoading(false);
+              byId('an-roll').setAttribute('aria-busy', 'false');
+          }
+          throw err;
+      }
+      if (showCatalogLoading && token === AN.loadToken) anCatalogStatus('');
+      if (token !== AN.loadToken)
+          return;
       await anCommit({ kind: 'example', id, title: srPieceTitle(p), label: srPieceTitle(p), comp: p.comp, parsed: anPieceToParsed(p) }, token, undefined, {
           fromHistory: opts?.fromHistory,
           route: { kind: 'builtin', id },
@@ -6927,7 +7020,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           pracSet('wait', e.target.checked); });
       byId('pt-start').addEventListener('click', anPracticeStart);
       anSideResizer();
-      anTab(SIDE.tab);
+      anTab(SIDE.tab, false, false);
       (window).matchMedia('(max-width: 999px)').addEventListener('change', () => { SIDE.sheet = false; anSideSync(); anLayoutVars(); });
       // The whole Pieces view accepts drops and highlights the import bar or the current score.
       let depth = 0;
@@ -6973,7 +7066,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return; lastW = w; lastH = h; anStageFit(); }).observe(byId('an-stage'));
       window.addEventListener('scroll', anPinToolbarLater, { passive: true });
       // A new window size can leave prepared views planned for the old one; check them once the resize settles.
-      window.addEventListener('resize', () => { if (SCORE.engine && !scorePrewarmRunning) scoreSchedulePrewarm(); });
+      window.addEventListener('resize', () => { if (SCORE.engine && !scorePrewarmRunning && view0() === 'analysis' && anScreen === 'player') scoreSchedulePrewarm(); });
       const markInput = () => { scoreLastInput = performance.now(); };
       for (const type of ['pointerdown', 'keydown', 'wheel'] as const) document.addEventListener(type, markInput, { capture: true, passive: true });
       window.addEventListener('scroll', pcFabLater, { passive: true });
@@ -7050,7 +7143,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
 
   function enter(params: Readonly<Record<string, unknown>> | undefined, signal: AbortSignal): void | Promise<void> {
       if (signal.aborted) return;
-      void anLibraryEnsure().catch(() => {});
+      anLibrarySuspended = false;
+      if (scoreLibrary) scoreLibrary.setActive?.(true);
+      else anSyncCatalogLibraryMeta();
       const routeParam = params?.analysisRoute;
       const targetRoute: AnalysisRoute = isAnalysisRoute(routeParam) ? routeParam : { kind: 'catalog' };
       const openFile = params?.openFile;
@@ -7069,7 +7164,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (anLibraryNavigationResume && anLibraryActive?.source === AN.source)
               anLibraryRestoreResume(anLibraryNavigationResume);
           anLibraryNavigationResume = null;
-          anLibrarySuspended = false;
           anDraw();
           pcRender();
           return;
@@ -7081,20 +7175,22 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (anLibraryNavigationResume && anLibraryActive?.source === AN.source)
           anLibraryRestoreResume(anLibraryNavigationResume);
       anLibraryNavigationResume = null;
-      anLibrarySuspended = false;
       anDraw();
       pcRender();
+      if (SCORE.engine) scoreSchedulePrewarm();
   }
 
   function leave(): void {
       cancelScoreGesture?.();
       anCancelOpening();
+      scoreCancelPrewarm();
       anLibraryNavigationResume = anLibraryCapture();
       if (anScreen === 'player') {
           anRecordBuiltinProgress();
           anRenderContinueCard();
       }
       anLibrarySuspended = true;
+      scoreLibrary?.setActive?.(false);
       void anLibraryFlush(false).catch(() => {});
       scoreSuspendLayout();
       anStopAtCursor();

@@ -8,13 +8,8 @@ import { srtGenerateLevelPiece, srtHashText, srtTransposeLevelPiece } from './me
 import { srtSubBand, type GeneratedPiece } from './rules.js';
 import { srtGenerateProgressivePiece, type ProgressivePiece } from './progressive.js';
 
-export const SRT_BOOK_UNITS = 12;
-export const SRT_UNIT_PIECES = 8;
-export const SRT_BOOK_PIECES = SRT_BOOK_UNITS * SRT_UNIT_PIECES;
-export const SRT_FOCUS_PIECES = 20;
-export const SRT_DAILY_PIECES = 5;
-/** The score a key or a level must reach, on average, to count as secure. */
-export const SRT_SECURE_SCORE = 85;
+import { SRT_BOOK_PIECES, SRT_BOOK_UNITS, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_SECURE_SCORE, SRT_UNIT_PIECES, type DailyRole, type DailySlot } from './book-stats.js';
+export { SRT_BOOK_PIECES, SRT_BOOK_UNITS, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_SECURE_SCORE, SRT_UNIT_PIECES, type DailyRole, type DailySlot };
 /**
  * Up to this level a new piece is also compared with every piece of the level's book. The lower levels have few
  * possible pieces, so a chance repeat is real there. Above it the number of possible pieces makes one negligible.
@@ -227,15 +222,6 @@ export function srtFocusPiece(levelId: number, keyId: string, number: number): G
   return runUpTo(srtLevel(levelId).id, srtReadingKey(keyId).id, number).pieces[number - 1];
 }
 
-export type DailyRole = 'easier' | 'level' | 'stretch';
-export type DailySlot = {
-  readonly slot: number;
-  readonly role: DailyRole;
-  readonly level: number;
-  readonly key: ReadingKeyId;
-  /** The counter that, with the date, the level, the slot and the key, gives the piece. */
-  readonly salt: number;
-};
 export type DailyOptions = {
   /** A pinned key: every piece of the set is in it. */
   readonly focusKey?: string;

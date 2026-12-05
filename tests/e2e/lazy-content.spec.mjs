@@ -13,6 +13,9 @@ for (const view of ['today', 'explore']) {
     await page.locator('#nav [data-view=analysis]').click();
     await expect(page.locator('#view-analysis')).toHaveClass(/\bactive\b/);
     await expect(page.locator('#view-analysis')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('#pc-list .pc-item[data-piece="mary"]')).toBeVisible();
+    expect(await loaded()).toBe(false);
+    await page.locator('#pc-list .pc-item[data-piece="mary"]').click();
     await expect.poll(loaded).toBe(true);
     await expect.poll(() => page.evaluate(() => typeof window.__etude.anPoly)).toBe('function');
   });
@@ -24,7 +27,9 @@ test('a warmed Today page can open previously unused score tools offline @sw', a
   await context.setOffline(true);
   await page.locator('#nav [data-view=analysis]').click();
   await expect(page.locator('#view-analysis')).toHaveClass(/\bactive\b/);
-  expect(await page.evaluate(() => typeof window.__etude.anPoly)).toBe('function');
+  await expect(page.locator('#pc-list .pc-item[data-piece="mary"]')).toBeVisible();
+  await page.locator('#pc-list .pc-item[data-piece="mary"]').click();
+  await expect.poll(() => page.evaluate(() => typeof window.__etude.anPoly)).toBe('function');
 });
 
 for (const language of LANGUAGES) {

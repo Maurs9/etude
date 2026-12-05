@@ -189,7 +189,45 @@ export function createKeyboardDock(deps: KeyboardDockDeps) {
   function dockKeyInSight(m: number) { const key = keyEl.get(m), scroll = byId('dock-keys'); if (!key || !dockShown() || byId('keys').contains(document.activeElement))
       return; const r = key.getBoundingClientRect(), s = scroll.getBoundingClientRect(); if (r.left < s.left || r.right > s.right)
       scroll.scrollLeft += (r.left + r.right - s.left - s.right) / 2; }
-  function reflowKeys() { requestAnimationFrame(() => requestAnimationFrame(positionBlacks)); setTimeout(positionBlacks, 90); }
+  let reflowRaf1 = 0;
+  let reflowRaf2 = 0;
+  let reflowFallbackTimer = 0;
+  let dockResizeObserver: ResizeObserver | null = null;
+  let dockObservedWidth = 0;
+  function ensureDockResizeObserver() {
+    if (dockResizeObserver || typeof ResizeObserver !== 'function') return;
+    const el = maybeById('dock-keys');
+    if (!el) return;
+    dockResizeObserver = new ResizeObserver((entries) => {
+      const width = Math.round(entries[0]?.contentRect.width ?? 0);
+      if (width <= 0 || width === dockObservedWidth || !dockShown()) return;
+      dockObservedWidth = width;
+      reflowKeys();
+    });
+    dockResizeObserver.observe(el);
+  }
+  function cancelReflow() {
+    if (reflowRaf1) { cancelAnimationFrame(reflowRaf1); reflowRaf1 = 0; }
+    if (reflowRaf2) { cancelAnimationFrame(reflowRaf2); reflowRaf2 = 0; }
+    if (reflowFallbackTimer) { clearTimeout(reflowFallbackTimer); reflowFallbackTimer = 0; }
+  }
+  function reflowKeys() {
+    ensureDockResizeObserver();
+    cancelReflow();
+    reflowRaf1 = requestAnimationFrame(() => {
+      reflowRaf1 = 0;
+      reflowRaf2 = requestAnimationFrame(() => {
+        reflowRaf2 = 0;
+        positionBlacks();
+      });
+    });
+    if (typeof ResizeObserver !== 'function') {
+      reflowFallbackTimer = window.setTimeout(() => {
+        reflowFallbackTimer = 0;
+        positionBlacks();
+      }, 90);
+    }
+  }
    // wait for the dock to lay out before measuring
   function foldToView(m: number) { const lo = deps.keyboardView.low, hi = viewHigh(); let x = m; while (x < lo)
       x += 12; while (x > hi)
@@ -335,12 +373,13 @@ export function createKeyboardDock(deps: KeyboardDockDeps) {
               dockReveal();
           if (v === 'analysis')
               deps.scorePlayer?.keysCenterIfPending();
-          positionBlacks();
+          if (!wasOpen) positionBlacks();
           reflowKeys();
           if (v === 'analysis')
               deps.scorePlayer?.keysPaint(true);
       }
       else {
+          cancelReflow();
           dock.classList.remove('is-opening');
           if (v === 'analysis')
               deps.scorePlayer?.keysClear();

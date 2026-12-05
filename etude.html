@@ -20,7 +20,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="format-detection" content="telephone=no" />
 <script>/* Paint the saved theme from the first frame; applyTheme() takes over once the app runs. */
-{ let saved; try{ saved=JSON.parse(localStorage.getItem('ptt-v3')).theme; }catch{ /* no storage or no save: follow the system */ }
+{ let saved; try{ const t=localStorage.getItem('etude-theme'); saved=t==='dark'||t==='light'||t==='auto'?t:JSON.parse(localStorage.getItem('ptt-v3')).theme; }catch{ /* no storage or no save: follow the system */ }
   document.documentElement.dataset.theme=saved==='dark'||(saved!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
   document.documentElement.dataset.boot=''; }</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />

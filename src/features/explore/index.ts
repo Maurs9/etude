@@ -173,6 +173,18 @@ export function createExploreFeature(host: AppHost): FeatureController {
     return 'n';
   }
 
+  let exStaffScaffold: {
+    wrap: HTMLElement;
+    sig: string;
+    svg: SVGSVGElement;
+    bassDyn: SVGGElement;
+    trebleDyn: SVGGElement;
+    emptyText: SVGTextElement;
+    lastBass: string;
+    lastTreble: string;
+  } | null = null;
+  let exUpdateFrame = 0;
+
   function drawExploreStaff(
     midis: readonly number[],
     flat: boolean,
@@ -201,19 +213,49 @@ export function createExploreFeature(host: AppHost): FeatureController {
     const top = 94;
     const room = EX_LEDGERS * 12 + 6;
     const half = W / 2;
-    let body = '';
+    const sig = `${W}|${frame ? frame.zoom.toFixed(4) : 'auto'}|${fifths}|${host.i18n.lang()}`;
+    const label = host.i18n.t('ex_staff_label') + (midis.length ? ': ' + midis.map((m) => exploreMidiText(m, flat, key, spelled)).join(', ') : '');
+    wrap.setAttribute('aria-label', label);
+
+    if (!exStaffScaffold || exStaffScaffold.wrap !== wrap || exStaffScaffold.sig !== sig || !wrap.contains(exStaffScaffold.svg)) {
+      let staticBody = '';
+      ([['bass', 16, half - 10], ['treble', half + 10, W - 16]] as const).forEach(([clef, x0, x1]) => {
+        const treble = clef === 'treble';
+        staticBody += `<g class="ex-stave" data-clef="${clef}"><text class="ss-syl" x="${x0 + 24}" y="${top - 24}">${host.i18n.t(treble ? 'si_treble' : 'si_bass')}</text>`;
+        for (let i = 0; i < 5; i++) {
+          staticBody += `<line class="ss-line" x1="${x0}" y1="${top + i * 12}" x2="${x1}" y2="${top + i * 12}" stroke-width="1.2"/>`;
+        }
+        staticBody += srClef(clef, x0 + 16, top);
+        if (fifths) staticBody += `<g class="ex-keysig">${srKeySigG(clef, fifths, x0 + 46, top).svg}</g>`;
+        staticBody += `<g class="ex-dyn" data-clef="${clef}"></g></g>`;
+      });
+      staticBody += `<text class="ss-syl ex-empty" x="${W / 2}" y="${top + 88}">${host.i18n.t('ex_staff_empty')}</text>`;
+      const size = frame
+        ? `width="${(W * frame.zoom).toFixed(2)}" height="${(H * frame.zoom).toFixed(2)}" style="margin:auto"`
+        : `width="${W}" height="${H}" style="width:100%; height:auto; margin:auto"`;
+      wrap.innerHTML = `<svg class="ss-svg" role="img" aria-label="${label}" viewBox="0 0 ${W} ${H}" ${size} xmlns="http://www.w3.org/2000/svg">${staticBody}</svg>`;
+      const svg = wrap.querySelector('svg');
+      const bassDyn = wrap.querySelector('g.ex-dyn[data-clef="bass"]');
+      const trebleDyn = wrap.querySelector('g.ex-dyn[data-clef="treble"]');
+      const emptyText = wrap.querySelector('text.ex-empty');
+      if (svg instanceof SVGSVGElement && bassDyn instanceof SVGGElement && trebleDyn instanceof SVGGElement && emptyText instanceof SVGTextElement) {
+        exStaffScaffold = { wrap, sig, svg, bassDyn, trebleDyn, emptyText, lastBass: '', lastTreble: '' };
+      } else {
+        exStaffScaffold = null;
+        return;
+      }
+    } else if (exStaffScaffold.svg.getAttribute('aria-label') !== label) {
+      exStaffScaffold.svg.setAttribute('aria-label', label);
+    }
+
+    const dynHtml: { bass: string; treble: string } = { bass: '', treble: '' };
     // The notes stand where they do on the narrowest frame, plus half of any extra staff length.
     ([['bass', 16, half - 10], ['treble', half + 10, W - 16]] as const).forEach(([clef, x0, x1]) => {
       const treble = clef === 'treble';
       const ref = treble ? 30 : 18;
       const x = x0 + 146 + (x1 - x0 - 234) / 2;
       const far: { up: string[]; down: string[] } = { up: [], down: [] };
-      body += `<g class="ex-stave" data-clef="${clef}"><text class="ss-syl" x="${x0 + 24}" y="${top - 24}">${host.i18n.t(treble ? 'si_treble' : 'si_bass')}</text>`;
-      for (let i = 0; i < 5; i++) {
-        body += `<line class="ss-line" x1="${x0}" y1="${top + i * 12}" x2="${x1}" y2="${top + i * 12}" stroke-width="1.2"/>`;
-      }
-      body += srClef(clef, x0 + 16, top);
-      if (fifths) body += `<g class="ex-keysig">${srKeySigG(clef, fifths, x0 + 46, top).svg}</g>`;
+      let body = '';
       // Adjacent pitches use alternating head columns; accidentals have collision-free lanes.
       let prevStep = -Infinity;
       let prevLane = 0;
@@ -264,17 +306,22 @@ export function createExploreFeature(host: AppHost): FeatureController {
         const cx = Math.min(Math.max(x, x0 + 8 + w / 2), x1 - 8 - w / 2);
         body += `<text class="ss-syl ex-far" x="${cx}" y="${y}"${est > max ? ` style="font-size:${(11 * max / est).toFixed(1)}px"` : ''}>${s}</text>`;
       });
-      body += '</g>';
+      dynHtml[clef] = body;
     });
-    if (!pitches.length) {
-      body += `<text class="ss-syl" x="${W / 2}" y="${top + 88}">${host.i18n.t('ex_staff_empty')}</text>`;
+
+    if (exStaffScaffold.lastBass !== dynHtml.bass) {
+      exStaffScaffold.bassDyn.innerHTML = dynHtml.bass;
+      exStaffScaffold.lastBass = dynHtml.bass;
     }
-    const label = host.i18n.t('ex_staff_label') + (midis.length ? ': ' + midis.map((m) => exploreMidiText(m, flat, key, spelled)).join(', ') : '');
-    wrap.setAttribute('aria-label', label);
-    const size = frame
-      ? `width="${(W * frame.zoom).toFixed(2)}" height="${(H * frame.zoom).toFixed(2)}" style="margin:auto"`
-      : `width="${W}" height="${H}" style="width:100%; height:auto; margin:auto"`;
-    wrap.innerHTML = `<svg class="ss-svg" role="img" aria-label="${label}" viewBox="0 0 ${W} ${H}" ${size} xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+    if (exStaffScaffold.lastTreble !== dynHtml.treble) {
+      exStaffScaffold.trebleDyn.innerHTML = dynHtml.treble;
+      exStaffScaffold.lastTreble = dynHtml.treble;
+    }
+    if (pitches.length) {
+      if (exStaffScaffold.emptyText.parentNode) exStaffScaffold.emptyText.remove();
+    } else if (!exStaffScaffold.emptyText.parentNode) {
+      exStaffScaffold.svg.append(exStaffScaffold.emptyText);
+    }
   }
 
   function fillRefNames(): void {
@@ -346,6 +393,7 @@ export function createExploreFeature(host: AppHost): FeatureController {
   }
 
   function updateExplore(): void {
+    cancelExploreUpdate();
     if (host.nav.activeView() !== 'explore') return;
     const heldMidis = host.input.heldMidis();
     const notes = (heldMidis.length ? heldMidis : explorePreview).slice().sort((a, b) => a - b);
@@ -498,6 +546,25 @@ export function createExploreFeature(host: AppHost): FeatureController {
     });
   }
 
+  function scheduleExploreUpdate(): void {
+    if (typeof requestAnimationFrame !== 'function') {
+      updateExplore();
+      return;
+    }
+    if (exUpdateFrame) return;
+    exUpdateFrame = requestAnimationFrame(() => {
+      exUpdateFrame = 0;
+      if (host.nav.activeView() === 'explore') updateExplore();
+    });
+  }
+
+  function cancelExploreUpdate(): void {
+    if (exUpdateFrame && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(exUpdateFrame);
+      exUpdateFrame = 0;
+    }
+  }
+
   function mount(): void {
     if (mounted) return;
     mounted = true;
@@ -509,7 +576,7 @@ export function createExploreFeature(host: AppHost): FeatureController {
     host.previews.registerStopper(clearExplorePreview);
     host.previews.registerSequenceHandler(exploreSequence);
     host.input.subscribe(() => {
-      if (host.nav.activeView() === 'explore') updateExplore();
+      if (host.nav.activeView() === 'explore') scheduleExploreUpdate();
     });
     host.dock.onReflow(() => {
       cofController.paintDock();
@@ -525,6 +592,7 @@ export function createExploreFeature(host: AppHost): FeatureController {
   }
 
   function leave(): void {
+    cancelExploreUpdate();
     clearExplorePreview();
   }
 

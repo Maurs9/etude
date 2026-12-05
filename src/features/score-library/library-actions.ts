@@ -50,6 +50,7 @@ export async function importLibraryFiles(
 export interface AutoRatingController {
   scoreForItem(id: string, bpm?: number, estimateOpened?: OpenedScoreEstimator): Promise<ImportedDifficultyEstimate | null>;
   queueAutomaticRatings(): void;
+  suspendAutomaticRatings(): void;
   saveRating(id: string, result: ImportedDifficultyEstimate, focus: HTMLButtonElement, manualBpm?: number): void;
 }
 
@@ -58,6 +59,7 @@ export interface AutoRatingDeps {
   readonly estimates: Map<string, LibraryEstimate>;
   readonly getItems: () => readonly LibraryItem[];
   readonly isBusy: () => boolean;
+  readonly isActive?: () => boolean;
   readonly ratingAffectsResults: () => boolean;
   readonly updateRowRating: (id: string) => void;
   readonly renderPreservingFocus: () => void;
@@ -69,8 +71,10 @@ export interface AutoRatingDeps {
 
 export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingController {
   let ratingWorkerActive = false;
+  let ratingQueueTimer = 0;
   let ratingRenderTimer = 0;
 
+  const isActive = () => deps.isActive?.() !== false && deps.host.isActive?.() !== false;
   const findItem = (id: string) => deps.getItems().find((it) => it.id === id);
 
   function scoreForItem(
@@ -103,7 +107,7 @@ export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingCont
   }
 
   async function rateAutomatically(id: string): Promise<void> {
-    if (deps.isBusy() || document.hidden || !deps.getItems().some((item) => item.id === id && needsRating(deps.estimates, item))) {
+    if (deps.isBusy() || document.hidden || !isActive() || !deps.getItems().some((item) => item.id === id && needsRating(deps.estimates, item))) {
       return;
     }
     const pending = scoreForItem(id);
@@ -129,13 +133,26 @@ export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingCont
     }
   }
 
+  function suspendAutomaticRatings(): void {
+    if (ratingQueueTimer) {
+      window.clearTimeout(ratingQueueTimer);
+      ratingQueueTimer = 0;
+      ratingWorkerActive = false;
+    }
+  }
+
   function queueAutomaticRatings(): void {
-    if (deps.isBusy() || ratingWorkerActive || document.hidden) return;
+    if (deps.isBusy() || ratingWorkerActive || document.hidden || !isActive()) return;
     const next = deps.getItems().find((item) => needsRating(deps.estimates, item));
     if (!next) return;
     ratingWorkerActive = true;
     // Read and analyze one original at a time, yielding between scores so large libraries stay usable.
-    window.setTimeout(() => {
+    ratingQueueTimer = window.setTimeout(() => {
+      ratingQueueTimer = 0;
+      if (!isActive() || document.hidden || deps.isBusy()) {
+        ratingWorkerActive = false;
+        return;
+      }
       void rateAutomatically(next.id).finally(() => {
         ratingWorkerActive = false;
         queueAutomaticRatings();
@@ -167,6 +184,7 @@ export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingCont
   return {
     scoreForItem,
     queueAutomaticRatings,
+    suspendAutomaticRatings,
     saveRating,
   };
 }

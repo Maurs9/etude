@@ -148,6 +148,7 @@ export interface PracticeRun extends PracticeStartOptions {
     outputHistory?: PracticeSegment[];
     outputTime?: number;
     segs: PracticeSegment[]; ni: number; beats: PracticeBeat[]; bi: number; beat0: number; wt: number; pass: number; mine: PracticeTimedNote[]; mi: number;
+    wi?: number; fallSorted?: readonly PracticeTimedNote[]; fi?: number; activeFall?: Set<PracticeTimedNote>; prevBarT?: number;
     judged: Map<number, string>; mistakes: PracticeMistakeEvent[]; gen: number; ci: PracticeCountIn | null; timer: ReturnType<typeof setInterval> | 0; waitShown?: boolean; origin?: number;
 }
 // A whole-piece run held over a pause: what Play needs to carry on with the same run (pracStart), if nothing else changed.

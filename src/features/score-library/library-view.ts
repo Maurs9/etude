@@ -796,6 +796,10 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
   }
 
   function render(): void {
+    if (searchRenderFrame && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(searchRenderFrame);
+      searchRenderFrame = 0;
+    }
     const locale = host.language();
     summary.textContent = t('heading', { count: items.length });
     syncFilterOptions();
@@ -1088,9 +1092,18 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       localize();
     });
   };
-  search.addEventListener('input', () => {
+  let searchRenderFrame = 0;
+  const runSearchRender = (): void => {
+    searchRenderFrame = 0;
     searching = true;
     try { render(); } finally { searching = false; }
+  };
+  search.addEventListener('input', () => {
+    if (typeof window.requestAnimationFrame === 'function') {
+      if (!searchRenderFrame) searchRenderFrame = window.requestAnimationFrame(runSearchRender);
+    } else {
+      runSearchRender();
+    }
   });
   sort.addEventListener('change', render);
   difficultySort.addEventListener('click', () => {
@@ -1241,6 +1254,10 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       const known = ['save_failed', 'saving', 'saved', 'resume_failed'] as const;
       const match = known.find((candidate) => candidate === key);
       if (match) notice(match);
+    },
+    setActive(active: boolean): void {
+      if (active) autoRating.queueAutomaticRatings();
+      else autoRating.suspendAutomaticRatings();
     },
   };
   controllers.set(root, controller);

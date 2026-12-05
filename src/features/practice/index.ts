@@ -2222,7 +2222,6 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (typeof params?.practiceScale === 'string') techniquePrefer(params.practiceScale);
       if (!SES.active) {
           stopMetro();
-          void ensurePracticeHintsView().catch(() => {});
           syncPracticeCatAndMode();
           renderPracticeLast();
       }

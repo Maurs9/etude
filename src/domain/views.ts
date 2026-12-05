@@ -714,7 +714,6 @@ export interface TodayController extends FeatureController {
 
 /** Shell services the lazy Progress feature needs; the report's reading and piece facts stay in the shell until Read moves. */
 export interface ProgressShell {
-  readonly collectPracticeReport: (buildReport: typeof buildPracticeReport, libraryItems?: readonly LibraryItem[]) => ReturnType<typeof buildPracticeReport>;
   readonly storeHasProgress: () => boolean;
   readonly todayN: () => number;
   readonly currentStreak: () => number;
@@ -722,10 +721,17 @@ export interface ProgressShell {
   readonly itemLabel: (item: { cat: string; semi?: number; ref?: ChordTemplate | ProgressionTemplate; name?: string }) => string;
   readonly catLabel: (cat: string) => string;
   readonly statHTML: (value: string | number, label: string) => string;
-  readonly rdRenderStats: () => void;
   readonly localeTag: () => string;
   readonly startReview: () => void;
-  readonly prepareReport: () => Promise<void>;
+  readonly rdData: () => ReadDrillData;
+  readonly rdLvName: (level: ReadDrillLevel) => string;
+  readonly rdStarCount: (value: unknown) => number;
+  readonly rdEsc: (value: string | number | undefined) => string;
+  readonly srPieceTitle: (piece: (typeof import('./repertoire-data.js').PIECES)[number]) => string;
+  readonly spelledName: (sys: import('./theory.js').NoteSystem, li: number, acc: number) => string;
+  readonly anNum: (x: number, d: number, minDigits?: number) => string;
+  readonly learnLessonsDone: () => number;
+  readonly appConfirm: (message: string) => Promise<boolean>;
 }
 
 export interface ProgressController extends FeatureController {

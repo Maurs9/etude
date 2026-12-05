@@ -1,43 +1,10 @@
 // What the Read page remembers about the book, the key runs and the daily set. Everything here is a pure function of
 // a state object: the app keeps the state under `data.reading.book` and saves it with the rest of its data.
-import { SRT_BOOK_PIECES, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_SECURE_SCORE, srtDailyPlan, type DailySlot } from './book.js';
+import { SRT_BOOK_PIECES, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_SECURE_SCORE, srtBookId, srtBookStateDefault, srtBookTally, srtNormalizeBookState, srtPiecesRead, type DailySlot, type DailyState, type PieceStat, type ReadingBookState } from './book-stats.js';
+import { srtDailyPlan } from './book.js';
 import { srtKeyPool, srtReadingKeys, type ReadingKeyId } from './levels.js';
 
-export type PieceStat = {
-  /** Best score, 0 to 100. */
-  readonly best: number;
-  readonly stars: 0 | 1 | 2 | 3;
-  readonly tries: number;
-  /** The score of the first-sight attempt, or null when the piece was never played at first sight. */
-  readonly first: number | null;
-};
-
-export type DailyState = {
-  readonly date: string;
-  readonly level: number;
-  readonly focusKey: ReadingKeyId | null;
-  readonly slots: readonly DailySlot[];
-  /** The score of each slot, or null while it is not played. */
-  readonly done: readonly (number | null)[];
-};
-
-export type ReadingBookState = {
-  /** 2 since the level pieces grew to 8 to 16 bars: results stored under version 1 belong to other pieces. */
-  readonly v: 2;
-  /** The level the reader works at. */
-  readonly level: number;
-  /** A pinned key, or null for mixed keys. */
-  readonly focusKey: ReadingKeyId | null;
-  readonly pieces: Readonly<Record<string, PieceStat>>;
-  /**
-   * First-sight scores, newest last. The name `3` holds the last 16 scores of level 3 in mixed keys,
-   * the name `3|G` the last 8 scores of level 3 in G major.
-   */
-  readonly recent: Readonly<Record<string, readonly number[]>>;
-  readonly daily: DailyState | null;
-  /** The days on which a piece was read, as YYYY-MM-DD, oldest first. At most 400 are kept. */
-  readonly days: readonly string[];
-};
+export { SRT_SECURE_SCORE, srtBookId, srtBookStateDefault, srtBookTally, srtNormalizeBookState, srtPiecesRead, type DailyState, type PieceStat, type ReadingBookState };
 
 export type ReadingResult = {
   readonly id: string;
@@ -51,7 +18,6 @@ export type ReadingResult = {
   readonly date: string;
 };
 
-export { SRT_SECURE_SCORE };
 const KEY_SCORES = 8;
 const LEVEL_SCORES = 16;
 const MIN_KEY_SCORES = 4;
@@ -60,76 +26,14 @@ const KEY_IDS: readonly string[] = srtReadingKeys().map((key) => key.id);
 
 /** Experimental exercises are keyed by their music. Their results never attach to numbered books. */
 export const srtScoredId = (fingerprint: string): string => `x1.${fingerprint}`;
-export const srtBookId = (level: number, number: number): string => `b${level}.${number}`;
 export const srtFocusId = (level: number, key: string, number: number): string => `f${level}.${key}.${number}`;
 export const srtDailyId = (date: string, slot: number): string => `d${date}.${slot}`;
 /** The id of a long piece of a day (book.ts srtLongPiece). Its result is stored under this id like any other piece. */
 export const srtLongId = (date: string, index: number): string => `l${date}.${index}`;
 
-const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 const isLevel = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 8;
 const isKey = (value: unknown): value is ReadingKeyId => typeof value === 'string' && KEY_IDS.includes(value);
-const isScore = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-const asList = (value: unknown): readonly unknown[] => (Array.isArray(value) ? (value as readonly unknown[]) : []);
 const mean = (scores: readonly number[]): number => scores.reduce((sum, score) => sum + score, 0) / scores.length;
-
-export function srtBookStateDefault(): ReadingBookState {
-  return { v: 2, level: 1, focusKey: null, pieces: {}, recent: {}, daily: null, days: [] };
-}
-
-function readStars(value: unknown): 0 | 1 | 2 | 3 {
-  return value === 1 || value === 2 || value === 3 ? value : 0;
-}
-
-function readDaily(value: unknown): DailyState | null {
-  if (!isRecord(value) || !isDate(value.date) || !isLevel(value.level)) return null;
-  const slots = asList(value.slots).flatMap((item, index): DailySlot[] => {
-    if (!isRecord(item) || !isLevel(item.level) || !isKey(item.key)) return [];
-    const role = item.role === 'easier' || item.role === 'stretch' ? item.role : 'level';
-    const salt = typeof item.salt === 'number' && Number.isInteger(item.salt) && item.salt >= 0 ? item.salt : 0;
-    return [{ slot: index, role, level: item.level, key: item.key, salt }];
-  });
-  if (slots.length !== SRT_DAILY_PIECES) return null;
-  const done = asList(value.done);
-  return {
-    date: value.date, level: value.level, focusKey: isKey(value.focusKey) ? value.focusKey : null, slots,
-    done: slots.map((_, index) => (isScore(done[index]) ? done[index] : null)),
-  };
-}
-
-/** A state read back from storage, with everything that is missing or malformed replaced by its default. */
-export function srtNormalizeBookState(raw: unknown): ReadingBookState {
-  if (!isRecord(raw)) return srtBookStateDefault();
-  // An older version numbered other pieces: its results, scores and daily set are dropped. The level, the pinned key
-  // and the days of the streak are the reader's own and stay.
-  if (raw.v !== 2) raw = { level: raw.level, focusKey: raw.focusKey, days: raw.days };
-  if (!isRecord(raw)) return srtBookStateDefault();
-  const pieces: Record<string, PieceStat> = {};
-  if (isRecord(raw.pieces)) {
-    for (const [id, value] of Object.entries(raw.pieces)) {
-      if (!isRecord(value) || !isScore(value.best)) continue;
-      const tries = typeof value.tries === 'number' && Number.isInteger(value.tries) && value.tries > 0 ? value.tries : 1;
-      pieces[id] = { best: value.best, stars: readStars(value.stars), tries, first: isScore(value.first) ? value.first : null };
-    }
-  }
-  const recent: Record<string, readonly number[]> = {};
-  if (isRecord(raw.recent)) {
-    for (const [name, value] of Object.entries(raw.recent)) {
-      const scores = asList(value).filter(isScore);
-      if (scores.length > 0) recent[name] = scores.slice(-(name.includes('|') ? KEY_SCORES : LEVEL_SCORES));
-    }
-  }
-  return {
-    v: 2,
-    level: isLevel(raw.level) ? raw.level : 1,
-    focusKey: isKey(raw.focusKey) ? raw.focusKey : null,
-    pieces,
-    recent,
-    daily: readDaily(raw.daily),
-    days: [...new Set(asList(raw.days).filter(isDate))].sort().slice(-MAX_DAYS),
-  };
-}
 
 /** The state after a piece was played. */
 export function srtRecordResult(state: ReadingBookState, result: ReadingResult): ReadingBookState {
@@ -204,17 +108,8 @@ function tally(state: ReadingBookState, count: number, id: (number: number) => s
   return { done, next };
 }
 
-export function srtBookTally(state: ReadingBookState, level: number): { readonly done: number; readonly next: number | null } {
-  return tally(state, SRT_BOOK_PIECES, (number) => srtBookId(level, number));
-}
-
 export function srtFocusTally(state: ReadingBookState, level: number, key: string): { readonly done: number; readonly next: number | null } {
   return tally(state, SRT_FOCUS_PIECES, (number) => srtFocusId(level, key, number));
-}
-
-/** The number of pieces read, counting each piece once. */
-export function srtPiecesRead(state: ReadingBookState): number {
-  return Object.keys(state.pieces).length;
 }
 
 function dayBefore(date: string): string {

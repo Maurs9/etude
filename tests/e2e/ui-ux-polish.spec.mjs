@@ -157,12 +157,14 @@ test.describe('UI/UX polish, accessibility, and mobile ergonomics', () => {
     await app.open({ lang: 'ro' });
     await page.locator('#nav [data-view="analysis"]').click();
     await expect(page.locator('#view-analysis')).toHaveClass(/active/);
-    const loading = page.locator('#view-analysis [data-lazy-loading]');
-    await expect(loading).toBeVisible();
-    await expect(loading).toHaveText('Se încarcă…');
-    releaseAnalysis();
-    await expect(loading).toHaveCount(0);
     await expect(page.locator('#pc-list')).toBeVisible();
+    await page.locator('#pc-list .pc-item[data-piece="mary"]').click();
+    const loading = page.locator('#an-catalog-status');
+    await expect(loading).toBeVisible();
+    await expect(loading).toContainText('Se deschide');
+    releaseAnalysis();
+    await expect(page.locator('#an-panel')).toBeVisible();
+    await expect(page.locator('#an-roll')).toHaveAttribute('aria-busy', 'false');
   });
 });
 
