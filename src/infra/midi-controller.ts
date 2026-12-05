@@ -24,7 +24,7 @@ export interface MidiControllerState {
 
 export interface MidiControllerDeps {
   readonly t: TranslateFn;
-  readonly ensureAudio: () => void;
+  readonly ensureAudio: (warm?: boolean) => void;
   readonly audioLockCheck: () => void;
   readonly releaseLiveInput: () => void;
   readonly panic: () => void;
@@ -278,8 +278,8 @@ export function createMidiController(deps: MidiControllerDeps): MidiController {
     refreshDeviceList();
   }
 
-  async function connectMidi(): Promise<void> {
-    ensureAudio();
+  async function openMidiAccess(warm: boolean): Promise<void> {
+    ensureAudio(warm);
     if (!navigator.requestMIDIAccess) {
       midiStatus('midi_unsupported', 'err');
       return;
@@ -302,12 +302,16 @@ export function createMidiController(deps: MidiControllerDeps): MidiController {
     }
   }
 
+  function connectMidi(): Promise<void> {
+    return openMidiAccess(true);
+  }
+
   function autoReconnectMidi(): void {
     if (!navigator.permissions || !navigator.requestMIDIAccess) return;
     try {
       const midiPermission: Parameters<Permissions['query']>[0] & { sysex: boolean } = { name: 'midi', sysex: false };
       navigator.permissions.query(midiPermission).then((p) => {
-        if (p.state === 'granted') void connectMidi();
+        if (p.state === 'granted') void openMidiAccess(false);
       }).catch(() => { });
     } catch (_) { }
   }

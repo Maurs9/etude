@@ -41,6 +41,61 @@ const connect = async (page, name) => {
   await expect(page.locator('#midiText')).toHaveText(name);
 };
 
+test.describe('MIDI auto-reconnect and piano warm-up', () => {
+  async function openWithMidi(app, inputs, permission = 'granted') {
+    const { page } = app;
+    await fakeMidi(page, inputs);
+    await page.addInitScript(state => {
+      const query = navigator.permissions.query.bind(navigator.permissions);
+      navigator.permissions.query = descriptor =>
+        descriptor.name === 'midi' ? Promise.resolve({ state }) : query(descriptor);
+    }, permission);
+    const mp3Requests = [];
+    page.on('request', request => {
+      if (/\.mp3(?:$|\?)/.test(request.url())) mp3Requests.push(request.url());
+    });
+    await app.open({ hash: 'today' });
+    return mp3Requests;
+  }
+
+  async function expectColdPiano(page, mp3Requests) {
+    const bank = await page.evaluate(async () => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const { status, buffers } = window.__etude.pianoBank;
+      return { status, decoded: buffers.size };
+    });
+    expect(bank).toEqual({ status: 'idle', decoded: 0 });
+    expect(mp3Requests).toEqual([]);
+  }
+
+  async function expectWarmPiano(page, mp3Requests) {
+    await expect.poll(() => mp3Requests.length).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.__etude.pianoBank.status)).toBe('ready');
+  }
+
+  test('granted permission with no inputs leaves the piano cold', async ({ app, page }) => {
+    const mp3Requests = await openWithMidi(app, []);
+    await expect(page.locator('#midiText')).toHaveText(STRINGS.en.midi_noinputs);
+    await expectColdPiano(page, mp3Requests);
+  });
+
+  test('a piano auto-reconnects and warms the samples at the first note', async ({ app, page }) => {
+    const mp3Requests = await openWithMidi(app, [['piano', 'Grand']]);
+    await expect(page.locator('#midiText')).toHaveText('Grand');
+    await expectColdPiano(page, mp3Requests);
+    expect(await page.evaluate(() => window.__midi.play(60))).toBe('piano');
+    await expectWarmPiano(page, mp3Requests);
+  });
+
+  test('manual Connect still warms the samples without a note', async ({ app, page }) => {
+    const mp3Requests = await openWithMidi(app, [['piano', 'Grand']], 'prompt');
+    await expect(page.locator('#midiText')).toHaveText(STRINGS.en.midi_connect);
+    await expectColdPiano(page, mp3Requests);
+    await connect(page, 'Grand');
+    await expectWarmPiano(page, mp3Requests);
+  });
+});
+
 test('testing a MIDI key in a dialog leaves the Book first-sight attempt unclaimed', async ({ app, page }) => {
   await page.clock.install();
   await fakeMidi(page, [['piano', 'Grand']]);
