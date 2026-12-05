@@ -230,6 +230,23 @@ test.describe('Sight-Reading ledger browser integration', () => {
     expect(result.ownerMismatch).toEqual({ ok: false, reason: 'owner_mismatch' });
   });
 
+  test('keeps Practice usable when Web Locks refuses the attempt lease', async ({ app }) => {
+    const page = await openRead(app);
+    await page.evaluate(() => {
+      const nativeRequest = navigator.locks.request.bind(navigator.locks);
+      navigator.locks.request = (name, ...args) => name.startsWith('etude-sight-attempt-')
+        ? Promise.reject(new DOMException('Lock acquisition denied', 'SecurityError'))
+        : nativeRequest(name, ...args);
+    });
+    await page.locator('#rd-go').click();
+    await expect(page.locator('#rd-srt-notice')).toContainText('Web Locks');
+    await expect.poll(() => page.evaluate(() => {
+      const api = window.__etude;
+      return { mode: api.SR.srtState.mode, lease: api.SR.srtLease,
+        exposures: Object.keys(api.srtReadLedger(localStorage).exposures) };
+    })).toEqual({ mode: 'practice', lease: null, exposures: [] });
+  });
+
   test('disables claiming without Web Locks while keeping the practice path available', async ({ app }) => {
     const page = await openRead(app);
     const result = await page.evaluate(async () => {

@@ -9,7 +9,7 @@ Before you start, open **Settings → Your data → Diagnostics** and tap **Copy
 
 1. Open https://maurs9.github.io/etude/etude.html in Chrome while online. Wait until **Settings → App & screen** says the app works offline.
 2. Install it (Chrome menu → **Install app**). Open it from the home screen icon.
-3. Check that Diagnostics shows `Display: installed app`. With a score playing, launch the **Scores** shortcut from the home screen and verify that the catalog opens and playback stops.
+3. Check that Diagnostics shows `Display: installed app`. With a score playing, launch the **Scores** shortcut from the home screen and verify that the catalog opens and playback stops. Repeat while **Voice → Open in Pieces** is still loading a recording and verify that the catalog stays open.
 4. Turn on Airplane mode. Close the app fully and open it again. Check that Today, Learn and a drill all work.
 5. Turn Airplane mode off.
 
@@ -28,7 +28,7 @@ Before you start, open **Settings → Your data → Diagnostics** and tap **Copy
 
 1. Leave the app open on Today. Deploy a new build to GitHub Pages.
 2. Switch to another app and back. Reload when you are ready.
-3. Check that `App version` in Diagnostics changed and that your progress is still there.
+3. Check that `App version` in Diagnostics changed and that your progress is still there. On a disposable profile with a save failure in an older tab, check that exporting after the new version saves preserves the newer progress record.
 
 ## Sound after switching apps
 

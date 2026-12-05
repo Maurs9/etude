@@ -6,7 +6,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { copyFile, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -215,7 +215,22 @@ async function downloadOsmdVersion(targetSpec, tempDir) {
   };
 }
 
-async function updateOsmd(targetSpec, { keepOnFailure = false, skipE2e = false } = {}) {
+async function updateOsmd(targetSpec, options) {
+  const lock = join(ROOT, '.etude-osmd-update.lock');
+  try {
+    await mkdir(lock);
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    throw new Error(`Another OSMD update owns ${lock}. If it was interrupted, confirm it has stopped before removing the empty lock directory.`, { cause: error });
+  }
+  try {
+    await updateLockedOsmd(targetSpec, options);
+  } finally {
+    await rmdir(lock);
+  }
+}
+
+async function updateLockedOsmd(targetSpec, { keepOnFailure = false, skipE2e = false } = {}) {
   const before = await getCurrentVendorState();
   const beforeInfo = inspectOsmdBundle(before.bytes.toString('utf8'));
   const tempDir = await mkdtemp(join(tmpdir(), 'etude-osmd-update-'));

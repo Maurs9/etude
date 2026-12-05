@@ -50,6 +50,7 @@ export async function importLibraryFiles(
 export interface AutoRatingController {
   scoreForItem(id: string, bpm?: number, estimateOpened?: OpenedScoreEstimator): Promise<ImportedDifficultyEstimate | null>;
   queueAutomaticRatings(): void;
+  resumeAutomaticRatings(): void;
   suspendAutomaticRatings(): void;
   saveRating(id: string, result: ImportedDifficultyEstimate, focus: HTMLButtonElement, manualBpm?: number): void;
 }
@@ -83,18 +84,22 @@ export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingCont
     estimateOpened?: OpenedScoreEstimator,
   ): Promise<ImportedDifficultyEstimate | null> {
     const cached = deps.estimates.get(id);
-    if (cached && cached.estimatorVersion === ESTIMATOR_VERSION && cached.bpm === bpm) {
+    if (cached && !cached.failed && cached.estimatorVersion === ESTIMATOR_VERSION && cached.bpm === bpm) {
       return cached.promise;
     }
     const promise = (estimateOpened
       ? new Promise<void>((resolve) => { window.setTimeout(resolve, 0); }).then(() => estimateOpened(bpm))
-      : libraryGet(id).then((stored) => (stored ? deps.host.difficulty(stored.file, bpm) : null))).catch(() => null);
+      : libraryGet(id).then((stored) => (stored ? deps.host.difficulty(stored.file, bpm) : null))).catch(() => {
+        pending.failed = true;
+        return null;
+      });
     const pending: LibraryEstimate = { estimatorVersion: ESTIMATOR_VERSION, bpm, promise };
     deps.estimates.set(id, pending);
     void promise.then((result) => {
       pending.result = result;
       if (currentEstimateFor(deps.estimates, id, findItem(id)) !== pending) return;
       deps.updateRowRating(id);
+      if (result) queueAutomaticRatings();
       if (deps.ratingAffectsResults() && !ratingRenderTimer) {
         ratingRenderTimer = window.setTimeout(() => {
           ratingRenderTimer = 0;
@@ -114,7 +119,7 @@ export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingCont
     const estimate = currentEstimateFor(deps.estimates, id, findItem(id));
     const result = await pending;
     const item = findItem(id);
-    if (!estimate || currentEstimateFor(deps.estimates, id, item) !== estimate || !item || deps.isBusy() || !isActive() || document.hidden) return;
+    if (!estimate || estimate.failed || currentEstimateFor(deps.estimates, id, item) !== estimate || !item || deps.isBusy() || !isActive() || document.hidden) return;
     estimate.saveAttempted = true;
     const previousRating = item.difficultyRating;
     const rating = result && makeRating(result, estimate.bpm, previousRating?.startingBpm);
@@ -131,6 +136,13 @@ export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingCont
     } catch {
       deps.notice('save_failed');
     }
+  }
+
+  function resumeAutomaticRatings(): void {
+    for (const [id, estimate] of deps.estimates) {
+      if (estimate.failed) deps.estimates.delete(id);
+    }
+    queueAutomaticRatings();
   }
 
   function suspendAutomaticRatings(): void {
@@ -184,6 +196,7 @@ export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingCont
   return {
     scoreForItem,
     queueAutomaticRatings,
+    resumeAutomaticRatings,
     suspendAutomaticRatings,
     saveRating,
   };

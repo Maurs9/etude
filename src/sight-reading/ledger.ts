@@ -53,7 +53,7 @@ export interface SightReadingStorage {
 export type SightReadingAttemptLease = {
   readonly attemptId: string;
   readonly release: () => void;
-  readonly ready: Promise<void>;
+  readonly ready: Promise<boolean>;
 };
 
 function hasWebLocks(): boolean {
@@ -280,24 +280,26 @@ async function withLedgerLock<T>(callback: () => Promise<T>): Promise<T> {
 
 export function srtAcquireAttemptLease(attemptId: string): SightReadingAttemptLease | null {
   if (!hasWebLocks()) return null;
-  let releaseLease: (() => void) | null = null;
-  let released = false;
-  let markReady: (() => void) | null = null;
-  const ready = new Promise<void>((resolve) => { markReady = resolve; });
-  void navigator.locks.request(
-    `etude-sight-attempt-${attemptId}`,
-    { mode: 'exclusive' },
-    async () => new Promise<void>((resolve) => {
-      markReady?.();
-      releaseLease = resolve;
-      if (released) resolve();
-    }),
-  );
+  const controller = new AbortController();
+  let releaseLease: (() => void) | undefined;
+  const ready = new Promise<boolean>((resolveReady) => {
+    void Promise.resolve().then(() => navigator.locks.request(
+      `etude-sight-attempt-${attemptId}`,
+      { mode: 'exclusive', signal: controller.signal },
+      () => {
+        if (controller.signal.aborted) return;
+        return new Promise<void>((release) => {
+          releaseLease = release;
+          resolveReady(true);
+        });
+      },
+    )).then(() => resolveReady(false), () => resolveReady(false));
+  });
   return {
     attemptId,
     ready,
     release: () => {
-      released = true;
+      controller.abort();
       releaseLease?.();
     },
   };

@@ -236,6 +236,8 @@ export function createPersistence(deps: PersistenceDeps) {
           deps.data.settings = restoreSettings(deps.data.settings);
           deps.data.srs = storage.restoreSrs(deps.data.srs);
           deps.data.history = storage.restoreHistory(deps.data.history);
+          if (deps.data.toolDay !== undefined && !storage.isHistoryMap(deps.data.toolDay))
+              deps.data.toolDay = storage.restoreHistory(deps.data.toolDay);
           if (isRecord(deps.data.reading?.book)) deps.read?.forgetBook(deps.data.reading.book);
           if (!isRecord(deps.data.sheet)) deps.data.sheet = {};
       }
@@ -330,10 +332,13 @@ export function createPersistence(deps: PersistenceDeps) {
   function backupJson(): string {
       let current: storage.ReadPttResult | null = null;
       try {
-          current = STORE.failed ? null : readPttV3(localStorage, KEY);
+          current = readPttV3(localStorage, KEY);
       }
       catch (_) { }
-      const payload = current?.payload ?? deps.syncPayload();
+      const stored = current?.payload;
+      // A newer record is authoritative even when this tab's earlier save failed.
+      const useStored = stored && (!STORE.failed || storage.pttSchema(stored) > storage.PTT_SCHEMA || storage.hasFutureSightLedger(stored));
+      const payload = useStored ? stored : deps.syncPayload();
       const futurePtt = storage.pttSchema(payload) > storage.PTT_SCHEMA;
       if (storage.hasFutureSightLedger(payload) || (futurePtt && payload.data.sightLedger !== undefined)) {
           return storage.serializeProgressBackup(payload);

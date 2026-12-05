@@ -23,6 +23,13 @@ test.describe('data safety', () => {
     await page.addInitScript(() => { if (!sessionStorage.getItem('__seeded')) indexedDB.deleteDatabase('etude-backups'); });
   });
 
+  test('opens Practice with a malformed tool day map and preserves other progress', async ({ app, page }) => {
+    await app.open({ hash: 'practice', saved: { ...saved, data: { ...saved.data, toolDay: 'broken' } } });
+    await expect(page.locator('#view-practice')).toHaveClass(/active/);
+    expect(await page.evaluate(() => window.__etude.data.totalReviews)).toBe(7);
+    expect(await page.evaluate(() => window.__etude.data.toolDay)).toEqual({ practice: todayN() });
+  });
+
   test('a failed save shows a banner with Export, and the next good save clears it', async ({ app, page }) => {
     await app.open({ saved });
     await page.evaluate(() => {
@@ -545,6 +552,43 @@ test.describe('data safety', () => {
     expect(await page.evaluate(() => localStorage.getItem('ptt-v3'))).toBe(beforePtt);
     await secondTab.close();
   });
+
+  for (const [label, future] of [
+    ['progress schema', { ...saved, schema: 99, data: { totalReviews: 17, futureFlag: true } }],
+    ['embedded ledger', { ...saved, schema: 1, data: { totalReviews: 17, sightLedger: { schemaVersion: 99, futureFlag: true } } }],
+  ]) {
+    test(`exports a newer ${label} after a local save failed`, async ({ app, page, context }) => {
+      await app.open({ saved });
+      const newerTab = await context.newPage();
+      try {
+        await newerTab.goto(APP);
+        await newerTab.waitForFunction(() => typeof window.__etude?.show === 'function');
+        await page.evaluate(() => {
+          const original = Storage.prototype.setItem;
+          try {
+            Storage.prototype.setItem = function (key, value) {
+              if (key === 'ptt-v3') throw new DOMException('full', 'QuotaExceededError');
+              return original.call(this, key, value);
+            };
+            window.__etude.data.totalReviews = 9;
+            window.__etude.saveAll();
+          } finally {
+            Storage.prototype.setItem = original;
+          }
+        });
+        await expect(page.locator('#storeNoteText')).toHaveText(/couldn't be saved/);
+        await newerTab.evaluate(record => localStorage.setItem('ptt-v3', JSON.stringify(record)), future);
+        await expect(page.locator('#storeNoteText')).toHaveText(/newer version/);
+        await page.locator('#settingsBtn').click();
+        const download = page.waitForEvent('download');
+        await page.locator('#exportBtn').click();
+        const exported = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+        expect(exported).toMatchObject(future);
+      } finally {
+        await newerTab.close();
+      }
+    });
+  }
 
   test('export preserves a newer-schema sightLedger in ptt-v3 when etude-sight-v1 is missing or older', async ({ page }) => {
     const futureLedger = {

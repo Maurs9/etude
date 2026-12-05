@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const run = promisify(execFile);
 const filename = version => `osmd-${version}.min.js`;
@@ -32,6 +32,7 @@ const setup = `
   import fs from 'node:fs/promises';
   import { join } from 'node:path';
   import { promisify } from 'node:util';
+  import { setTimeout as delay } from 'node:timers/promises';
 
   const writeFile = fs.writeFile;
   fs.writeFile = async (path, data, ...options) => {
@@ -61,6 +62,10 @@ const setup = `
       const vendorFiles = await fs.readdir(join(options.cwd, 'public/vendor'));
       if (vendorFiles.join(',') !== '${filename(newVersion)}') {
         throw new Error('verification builds would copy staging files from public/vendor');
+      }
+      if (process.env.ETUDE_OSMD_FAIL === 'hold') {
+        await writeFile('verification-held', '');
+        while (!(await fs.readdir('.')).includes('release-verification')) await delay(10);
       }
       if (process.env.ETUDE_OSMD_FAIL === 'gate') throw new Error('injected gate failure');
     }
@@ -116,6 +121,18 @@ describe('OSMD updater rollback', () => {
 
   it('installs the replacement bundle and all references when verification passes', async () => {
     await update('none', false);
+    await expectInstalled(newVersion);
+  });
+
+  it('refuses a second update while verification owns the checkout', async () => {
+    const activeUpdate = update('hold', false).catch(error => error);
+    try {
+      await vi.waitFor(async () => expect(await readdir(root)).toContain('verification-held'));
+      await expect(update('none', false)).rejects.toMatchObject({ stderr: expect.stringContaining('Another OSMD update') });
+    } finally {
+      await writeFile(join(root, 'release-verification'), '');
+      expect(await activeUpdate).not.toBeInstanceOf(Error);
+    }
     await expectInstalled(newVersion);
   });
 

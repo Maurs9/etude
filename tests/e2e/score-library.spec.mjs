@@ -90,6 +90,37 @@ test('a difficulty rating that completes outside Pieces is saved on return', asy
   expect(await page.evaluate(() => window.__ratingRead.count)).toBe(1);
 });
 
+test('retries a transient difficulty read failure when returning to Pieces', async ({ app, page }) => {
+  const title = 'Retry rating';
+  const filename = 'retry-rating.musicxml';
+  const nextTitle = 'Next rating';
+  await app.open();
+  const id = await page.evaluate(async ({ xml, title, filename, nextXml, nextTitle }) => {
+    const store = window.__etude.scoreLibraryStore;
+    await store.librarySave(new File([nextXml], 'next-rating.musicxml'), { title: nextTitle, composer: '' });
+    const { item } = await store.librarySave(new File([xml], filename), { title, composer: '' });
+    const originalText = File.prototype.text;
+    window.__retryRatingReads = 0;
+    File.prototype.text = async function () {
+      if (this.name === filename && ++window.__retryRatingReads === 1) throw new DOMException('Temporary read failure', 'NotReadableError');
+      return originalText.call(this);
+    };
+    return item.id;
+  }, { xml: score(title), title, filename, nextXml: score(nextTitle), nextTitle });
+  const readRating = () => page.evaluate(async id =>
+    (await window.__etude.scoreLibraryStore.libraryGet(id)).item.difficultyRating ?? null, id);
+
+  await page.evaluate(() => window.__etude.show('analysis'));
+  await library(page);
+  await expect(row(page, nextTitle).locator('.score-library-rating')).toHaveAttribute('data-rated', 'true');
+  await expect.poll(() => page.evaluate(() => window.__retryRatingReads)).toBe(1);
+  expect(await readRating()).toBeNull();
+  await page.evaluate(() => window.__etude.show('today'));
+  await page.evaluate(() => window.__etude.show('analysis'));
+  await expect.poll(readRating).toMatchObject({ version: 2 });
+  expect(await page.evaluate(() => window.__retryRatingReads)).toBe(2);
+});
+
 test('on a phone a failed import is scrolled into view and says why each file failed', async ({ app, page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await app.open({ hash: 'analysis' });
