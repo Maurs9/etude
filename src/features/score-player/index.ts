@@ -460,6 +460,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (a.kind !== b.kind) return false;
       return a.kind === 'catalog' || (b.kind !== 'catalog' && a.id === b.id);
   }
+  function anIsAtRoute(route: AnalysisRoute): boolean {
+      if (route.kind === 'catalog') return anScreen === 'catalog' && !AN.loading;
+      return anRouteMatches(anCurrentRoute(), route);
+  }
   function anCatalogStatus(msg?: string, kind: 'info' | 'error' = 'error', retry?: (() => void) | null) {
       const el = maybeById('an-catalog-status'), banner = maybeById('an-import-banner');
       const text = msg?.trim() ?? '';
@@ -7182,7 +7186,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return anLoadExample(pieceId).then(() => undefined);
       }
       if (targetRoute.kind === 'catalog') {
-          anSetScreen('catalog');
+          if (anIsAtRoute(targetRoute)) anSetScreen('catalog');
+          else anExitToCatalog(true);
           anCatalogStatus('');
           if (anLibraryNavigationResume && anLibraryActive?.source === AN.source)
               anLibraryRestoreResume(anLibraryNavigationResume);
@@ -7224,13 +7229,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
 
   // Back/forward between two Score & analysis entries (the view itself does not change).
   function onPopRoute(route: AnalysisRoute): void {
-      if (route.kind === 'catalog') {
-          if (anScreen !== 'catalog' || AN.loading)
-              anExitToCatalog(true);
-      }
-      else if (anScreen !== 'player' || !anRouteMatches(anCurrentRoute(), route)) {
-          void anOpenRoute(route, true);
-      }
+      if (!anIsAtRoute(route)) void anOpenRoute(route, true);
   }
 
   function panic(): void {
@@ -7578,6 +7577,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       ensureModules,
       modulesReady: () => scoreModulesReady() && gesturesReady,
       currentRoute: anCurrentRoute,
+      isAtRoute: anIsAtRoute,
       onPopRoute,
       prefs,
       applyPrefs,

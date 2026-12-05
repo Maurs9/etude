@@ -1,10 +1,19 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
+import tempfile
 import unittest
 import validator
 
 HERE = Path(__file__).resolve().parent
+
+
+def run_validator(*args):
+    return subprocess.run(
+        [sys.executable, str(HERE / 'validator.py'), *args],
+        capture_output=True, text=True, encoding='utf-8',
+    )
 
 class ValidationTests(unittest.TestCase):
     def test_missing_translation_is_an_error(self):
@@ -35,7 +44,9 @@ class ValidationTests(unittest.TestCase):
     def test_actual_source_inventory_contains_lessons_dynamic_data(self):
         result = subprocess.run(['node', str(HERE / 'inventory.cjs')], capture_output=True, text=True, encoding='utf8', check=True)
         source = json.loads(result.stdout)
+        self.assertEqual({'strings', 'lessons', 'units', 'glossary', 'quizzes', 'summaries', 'music'}, set(source))
         self.assertGreater(len(source['strings']), 1300)
+        self.assertEqual('Today', source['strings']['nav_today'])
         self.assertGreaterEqual(len(source['lessons']), 22)
         self.assertIn('keys', source['lessons'])
         self.assertIn('data-demo=', source['lessons']['keys']['b'])
@@ -48,11 +59,37 @@ class ValidationTests(unittest.TestCase):
         self.assertEqual(source['quizzes']['keys'][0]['q'], 'Which white key sits just left of the group of two black keys?')
         self.assertIn('keys', source['summaries'])
 
+    def test_inventory_round_trips_through_validator(self):
+        reference = run_validator('--inventory')
+        self.assertEqual(0, reference.returncode, reference.stderr)
+        with tempfile.TemporaryDirectory() as directory:
+            payload = Path(directory) / 'reference.json'
+            payload.write_text(reference.stdout, encoding='utf-8')
+            validation = run_validator(str(payload))
+        self.assertEqual(0, validation.returncode, validation.stdout + validation.stderr)
+
+    def test_audit_reads_modular_application_and_supports_custom_markup(self):
+        audit = run_validator('--audit')
+        self.assertEqual(0, audit.returncode, audit.stdout + audit.stderr)
+        report = json.loads(audit.stdout)
+        self.assertGreater(report['attributes'], 0)
+        self.assertGreater(report['literal_calls'], 0)
+        with tempfile.TemporaryDirectory() as directory:
+            shell = Path(directory) / 'shell.html'
+            shell.write_text('<p data-i18n="missing-test-key"></p>', encoding='utf-8')
+            custom_audit = run_validator('--audit', '--html', str(shell))
+        self.assertEqual(1, custom_audit.returncode, custom_audit.stdout + custom_audit.stderr)
+        self.assertEqual(['missing-test-key'], json.loads(custom_audit.stdout)['missing'])
+
     def test_audit_reports_unresolved_static_keys(self):
         source = {'strings': {'known': 'Hello'}}
-        report = validator.audit_references('<b data-i18n="known"></b><i data-i18n="missing"></i><script>t("other"); t(key); tl("en","known")</script>', source)
+        report = validator.audit_references(
+            '<b data-i18n="known"></b><i data-i18n="missing"></i>'
+            '<script>t("other"); t(key); helper.t("prefix_" + key); tl("en","known")</script>',
+            source,
+        )
         self.assertEqual(['missing', 'other'], report['missing'])
-        self.assertGreater(report['dynamic_calls'], 0)
+        self.assertEqual(2, report['dynamic_calls'])
 
     def test_empty_source_sentinel_can_remain_empty(self):
         self.assertEqual([], validator.validate({'summaries': {'iv': [['', 'P5']]}}, {'summaries': {'iv': [['', 'P5']]}}))

@@ -202,11 +202,19 @@ test.describe('MIDI input comes back by itself', () => {
 });
 
 // A Web Bluetooth stand-in: one known BLE-MIDI device, reachable through getDevices(); window.__ble.drop() ends the link.
-const fakeBle = page => page.addInitScript(() => {
-  const listeners = { gone: [], value: [] };
+const fakeBle = (page, deferFirstStart = false) => page.addInitScript(deferFirstStart => {
+  const listeners = { gone: new Set(), value: new Set() };
+  let firstStart;
   const chr = {
-    startNotifications: async () => chr, stopNotifications: async () => chr, value: null,
-    addEventListener: (type, fn) => listeners.value.push(fn), removeEventListener: (type, fn) => { listeners.value = listeners.value.filter(f => f !== fn); },
+    startNotifications() {
+      if (deferFirstStart && !firstStart) {
+        firstStart = Promise.withResolvers();
+        return firstStart.promise;
+      }
+      return Promise.resolve(chr);
+    },
+    stopNotifications: async () => chr, value: null,
+    addEventListener: (type, fn) => listeners.value.add(fn), removeEventListener: (type, fn) => listeners.value.delete(fn),
   };
   const gatt = {
     connected: false, connects: 0,
@@ -215,10 +223,15 @@ const fakeBle = page => page.addInitScript(() => {
   };
   const dev = {
     id: 'ble-1', name: 'ES120', gatt,
-    addEventListener: (type, fn) => listeners.gone.push(fn), removeEventListener: (type, fn) => { listeners.gone = listeners.gone.filter(f => f !== fn); },
+    addEventListener: (type, fn) => listeners.gone.add(fn), removeEventListener: (type, fn) => listeners.gone.delete(fn),
   };
   window.__ble = {
     gatt,
+    firstStartPending: () => !!firstStart,
+    finishFirstStart() {
+      firstStart.resolve(chr);
+      return firstStart.promise;
+    },
     drop() { gatt.connected = false; listeners.gone.forEach(fn => fn({ target: dev })); },
     // One BLE-MIDI packet: note-on for `midi` at sender time `ms`.
     note(midi, ms = 100) {
@@ -228,7 +241,7 @@ const fakeBle = page => page.addInitScript(() => {
     },
   };
   Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice: async () => dev, getDevices: async () => [dev] } });
-});
+}, deferFirstStart);
 
 test('a Bluetooth MIDI piano that drops is reconnected without the chooser', async ({ app }) => {
   const page = app.page;
@@ -242,6 +255,24 @@ test('a Bluetooth MIDI piano that drops is reconnected without the chooser', asy
   await expect(page.locator('#set-ble-status')).toHaveText(fill(STRINGS.en.ble_lost, 'ES120'));
   await expect(page.locator('#midiText')).toHaveText(fill(STRINGS.en.ble_on, 'ES120'));
   expect(await page.evaluate(() => window.__ble.gatt.connects)).toBe(2);
+});
+
+test('a late Bluetooth MIDI notification start leaves the reconnected piano playable', async ({ app, page }) => {
+  await fakeBle(page, true);
+  await app.open({ saved: { v: 3, lang: 'en', data: {}, ble: { id: 'ble-1', name: 'ES120', auto: true } } });
+  await expect.poll(() => page.evaluate(() => window.__ble.firstStartPending())).toBe(true);
+  await page.locator('#settingsBtn').click();
+  await page.locator('#set-ble').click();
+  await page.locator('#set-ble-re').click();
+  await expect(page.locator('#set-ble-status')).toHaveText(fill(STRINGS.en.ble_on, 'ES120'));
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#drawer')).toHaveAttribute('aria-hidden', 'true');
+
+  await page.evaluate(async () => {
+    await window.__ble.finishFirstStart();
+    window.__ble.note(64);
+  });
+  await expect.poll(() => page.evaluate(() => window.__etude.held.has(64))).toBe(true);
 });
 
 test('with a MIDI piano connected, a drill answered on the keys keeps them folded', async ({ app }) => {

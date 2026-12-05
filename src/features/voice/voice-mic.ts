@@ -10,8 +10,8 @@ export interface MicTap {
 
 /**
  * Opens the raw microphone (no echo cancellation, noise suppression, or gain control)
- * into an analyser that is never connected to speakers. Returns `'stale'` if the caller
- * stopped wanting it while the browser prompted, closing all tracks immediately.
+ * into an analyser that is never connected to speakers. Waits for the audio context
+ * to run and closes all tracks if startup fails or the caller cancels during startup.
  */
 export async function micOpen(
   host: AppHost,
@@ -28,21 +28,25 @@ export async function micOpen(
     return wanted() ? 'fail' : 'stale';
   }
   if (!wanted()) {
-    stream.getTracks().forEach((tr) => tr.stop());
+    micClose(null, stream);
     return 'stale';
   }
+  let src: MediaStreamAudioSourceNode | null = null;
   try {
     const ac = host.audio.requireContext();
-    if (ac.state !== 'running') void ac.resume().catch(() => undefined);
-    const src = ac.createMediaStreamSource(stream);
-    const analyser = ac.createAnalyser();
-    analyser.fftSize = ac.sampleRate >= 90000 ? 8192 : ac.sampleRate >= 44000 ? 4096 : 2048;
-    src.connect(analyser);
-    return { stream, src, analyser, buf: new Float32Array(analyser.fftSize) };
+    const ready = ac.state === 'running' || await host.audio.timedReady(ac);
+    if (ready && wanted() && stream.getAudioTracks().some(track => track.readyState === 'live')) {
+      src = ac.createMediaStreamSource(stream);
+      const analyser = ac.createAnalyser();
+      analyser.fftSize = ac.sampleRate >= 90000 ? 8192 : ac.sampleRate >= 44000 ? 4096 : 2048;
+      src.connect(analyser);
+      return { stream, src, analyser, buf: new Float32Array(analyser.fftSize) };
+    }
   } catch {
-    stream.getTracks().forEach((tr) => tr.stop());
-    return 'fail';
+    // Audio setup can fail even after the browser gives us a microphone stream.
   }
+  micClose(src, stream);
+  return wanted() ? 'fail' : 'stale';
 }
 
 export function micClose(

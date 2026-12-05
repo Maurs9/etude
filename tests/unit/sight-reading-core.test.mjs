@@ -133,6 +133,49 @@ describe('sight-reading evaluator', () => {
     ], { restWindows: [{ startMs: 100, endMs: 700 }] })).toMatchObject({ FP: 1, restViolations: 1, stars: 0 });
   });
 
+  it('uses a spare input to recover a chord while preserving the next same-pitch match', () => {
+    const chordWithRepeat = [
+      { ...expected[0], id: 'chord-c', onMs: 1000, offMs: 1200 },
+      { ...expected[2], id: 'chord-e', onMs: 1000, offMs: 1200 },
+      { ...expected[0], id: 'next-c', onMs: 1200, offMs: 1400 },
+    ];
+    const inputs = [
+      { id: 'early-c', midi: 60, onMs: 930 },
+      { id: 'chord-e-input', midi: 64, onMs: 1080 },
+      { id: 'chord-c-input', midi: 60, onMs: 1090 },
+      { id: 'next-c-input', midi: 60, onMs: 1110 },
+    ];
+    const result = srtEvaluate(chordWithRepeat, inputs, { chordWindowMs: 120 });
+    expect(result).toMatchObject({ TP: 3, FN: 0, FP: 1 });
+    expect(result.noteResults.map((note) => note.matchedInputId)).toEqual([
+      'chord-c-input', 'chord-e-input', 'next-c-input',
+    ]);
+    expect(result.extraInputs.map((input) => input.id)).toEqual(['early-c']);
+  });
+
+  it('requires a separate input for each same-pitch-class note in a recovered chord', () => {
+    const chord = [
+      { ...expected[0], id: 'low-c', onMs: 1000, offMs: 1200 },
+      { ...expected[0], id: 'high-c', midi: 72, onMs: 1000, offMs: 1200 },
+      { ...expected[2], id: 'chord-e', onMs: 1000, offMs: 1200 },
+      { ...expected[0], id: 'next-c', onMs: 1200, offMs: 1400 },
+    ];
+    const inputs = [
+      { id: 'early-low', midi: 60, onMs: 940 },
+      { id: 'early-high', midi: 72, onMs: 950 },
+      { id: 'chord-e-input', midi: 64, onMs: 1080 },
+      { id: 'chord-low-input', midi: 48, onMs: 1090 },
+      { id: 'next-c-input', midi: 60, onMs: 1110 },
+    ];
+    const config = { anyOctave: true, chordWindowMs: 120 };
+    expect(srtEvaluate(chord, inputs, config)).toMatchObject({ TP: 1, FN: 3, FP: 4 });
+    const result = srtEvaluate(chord, [...inputs, { id: 'chord-high-input', midi: 84, onMs: 1100 }], config);
+    expect(result).toMatchObject({ TP: 4, FN: 0, FP: 2 });
+    expect(result.noteResults.map((note) => note.matchedInputId)).toEqual([
+      'chord-low-input', 'chord-high-input', 'chord-e-input', 'next-c-input',
+    ]);
+  });
+
   it('counts rest violations only outside both time-neighbor windows', () => {
     const repeatedRestExpected = [
       { id: 'previous', midi: 60, hand: 'rh', onMs: 0, offMs: 100, restBeforeMs: 0, restAfterMs: 900 },
@@ -400,18 +443,18 @@ describe('sight-reading expected events', () => {
     expect(expected.at(-1)?.offMs).toBeLessThanOrEqual(16000);
   });
 
-  it('rejects partial chord hits whose onset spread exceeds chordWindow', () => {
+  it('accepts partial chord hits only within the configured chord window', () => {
     const triad = [
       { id: 'c', midi: 60, hand: 'rh', onMs: 0, offMs: 250, restBeforeMs: 0, restAfterMs: 0 },
       { id: 'e', midi: 64, hand: 'rh', onMs: 0, offMs: 250, restBeforeMs: 0, restAfterMs: 0 },
       { id: 'g', midi: 67, hand: 'rh', onMs: 0, offMs: 250, restBeforeMs: 0, restAfterMs: 0 },
     ];
-    const res = srtEvaluate(triad, [
+    const inputs = [
       { id: 'i-c', midi: 60, onMs: 0 },
       { id: 'i-e', midi: 64, onMs: 95 },
-    ], { chordWindow: 65 });
-    expect(res.TP).toBe(0);
-    expect(res.FN).toBe(3);
+    ];
+    expect(srtEvaluate(triad, inputs, { chordWindowMs: 94 })).toMatchObject({ TP: 0, FN: 3, FP: 2 });
+    expect(srtEvaluate(triad, inputs, { chordWindowMs: 95 })).toMatchObject({ TP: 2, FN: 1, FP: 0 });
   });
 
   it('generates raised harmonic-minor leading tones in P3.c without unspellable accidentals', () => {

@@ -32,9 +32,9 @@ class XmlNode {
   }
 }
 const el = (name, attrs = {}, text = '', children = []) => new XmlNode(name, attrs, text, children);
-const note = (step, octave, extra = []) => el('note', {}, '', [
+const note = (step, octave, extra = [], alter) => el('note', {}, '', [
   ...extra,
-  el('pitch', {}, '', [el('step', {}, step), el('octave', {}, String(octave))]),
+  el('pitch', {}, '', [el('step', {}, step), ...(alter === undefined ? [] : [el('alter', {}, String(alter))]), el('octave', {}, String(octave))]),
   el('duration', {}, '1'),
   el('voice', {}, '1'),
 ]);
@@ -51,6 +51,25 @@ describe('MusicXML cue notes', () => {
     ])])]);
     const parsed = scoreXmlNotes(doc);
     expect(parsed.notes.map((n) => [n.midi, n.start])).toEqual([[60, 0], [64, 2]]);
+  });
+});
+
+describe('MusicXML playable pitches', () => {
+  const score = (...notes) => el('root', {}, '', [el('score-partwise', {}, '', [el('part', {}, '', [
+    el('measure', { number: '1' }, '', notes),
+  ])])]);
+
+  it('keeps ordinary accidentals', () => {
+    expect(scoreXmlNotes(score(note('C', 4, [], 1))).notes.map(n => n.midi)).toEqual([61]);
+  });
+
+  it.each([
+    ['a fractional main note', note('C', 4, [], 0.5)],
+    ['a fractional grace note', note('D', 4, [el('grace')], -0.5)],
+    ['a note below MIDI range', note('C', -1, [], -1)],
+    ['a note above MIDI range', note('G', 9, [], 1)],
+  ])('rejects %s even if the score also has playable notes', (_description, unsupported) => {
+    expect(() => scoreXmlNotes(score(unsupported, note('E', 4)))).toThrow(expect.objectContaining({ code: 'pitch' }));
   });
 });
 

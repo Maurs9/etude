@@ -184,4 +184,55 @@ describe('BLE-MIDI controller & packet parser', () => {
     expect(h.ctrl.stale(0, { id: 'old', gatt: { connected: true, connect: vi.fn(), disconnect: dev2Disconnect }, addEventListener: vi.fn(), removeEventListener: vi.fn() })).toBe(true);
     expect(dev2Disconnect).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['resolves', 'rejects'])('keeps processing MIDI when a cancelled notification start %s after reconnecting', async (outcome) => {
+    const listeners = new Set();
+    const firstStarted = Promise.withResolvers();
+    const firstStart = Promise.withResolvers();
+    const chr = {
+      value: new DataView(new Uint8Array([0x80, 0x80, 0x90, 60, 90]).buffer),
+      startNotifications: vi.fn(async () => {}).mockImplementationOnce(() => {
+        firstStarted.resolve();
+        return firstStart.promise;
+      }),
+      stopNotifications: async () => {},
+      addEventListener: (type, listener) => listeners.add(listener),
+      removeEventListener: (type, listener) => listeners.delete(listener),
+    };
+    const dev = {
+      id: 'ble-1',
+      name: 'Piano',
+      gatt: {
+        connected: true,
+        async connect() {
+          this.connected = true;
+          return { getPrimaryService: async () => ({ getCharacteristic: async () => chr }) };
+        },
+        disconnect() { this.connected = false; },
+      },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    };
+    const h = makeHarness();
+    const first = h.ctrl.open(dev, false);
+    await firstStarted.promise;
+    const [cancelledListener] = listeners;
+    h.ctrl.disconnect();
+    await h.ctrl.open(dev, false);
+
+    if (outcome === 'resolves') firstStart.resolve();
+    else firstStart.reject(new Error('Cancelled notification start'));
+    await first;
+    expect(h.ctrl.live()).toBe(true);
+
+    const event = { target: chr, timeStamp: 5000 };
+    for (const listener of listeners) listener(event);
+    expect(h.midiIn).toHaveBeenCalledExactlyOnceWith(0x90, 60, 90, 'ble', expect.any(Number));
+
+    // An event already handed to the old listener must no longer reach MIDI input.
+    cancelledListener(event);
+    expect(h.midiIn).toHaveBeenCalledTimes(1);
+    h.ctrl.disconnect();
+    expect(listeners.size).toBe(0);
+  });
 });

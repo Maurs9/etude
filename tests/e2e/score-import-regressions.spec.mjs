@@ -32,6 +32,22 @@ async function openScore(page, name, bytes) {
   await expect(page.locator('#score-play')).toBeEnabled();
 }
 
+test('rejects MusicXML with a pitch that cannot be played in practice', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => window.__etude.anLoadExample(window.__etude.PIECES[0].id));
+  await expect(page.locator('#an-name')).not.toBeEmpty();
+  const previousScore = await page.locator('#an-name').textContent();
+  const microtonal = wholeNote.replace('<octave>', '<alter>0.5</alter><octave>');
+  await page.locator('#an-file').setInputFiles({
+    name: 'quarter-tone.musicxml',
+    mimeType: 'application/xml',
+    buffer: Buffer.from(xmlScore(2, [], [wholeNote, microtonal])),
+  });
+  await expect(page.locator('#an-msg')).toHaveText(/standard MIDI semitones/);
+  await expect(page.locator('#an-name')).toHaveText(previousScore);
+  await expect(page.locator('#score-play')).toBeEnabled();
+});
+
 test('compact score controls keep their localized accessible names', async ({ app, page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await app.open({ hash: 'analysis', lang: 'ro' });

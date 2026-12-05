@@ -1418,6 +1418,7 @@ const payload: UIPayload = {
       "an_err_empty": "„%s” este gol.",
       "an_err_midi": "Fișierul MIDI nu a putut fi citit. Sunt acceptate doar fișiere standard de tip 0 și 1, iar acesta poate fi deteriorat.",
       "an_err_xml": "Fișierul nu este un MusicXML care poate fi citit (score-partwise). Exportă-l din nou din programul de notație.",
+      "an_err_pitch": "Partitura conține înălțimi în afara semitonurilor MIDI standard. Exportă o versiune cu note care pot fi cântate de la o claviatură MIDI.",
       "an_err_mxlbig": "Partitura comprimată are peste 32 MB după dezarhivare. Încearcă o piesă mai scurtă sau o singură parte.",
       "an_err_mxl": "Arhiva .mxl nu a putut fi despachetată.",
       "an_err_notes": "Partitura are peste 5.000 de note. Deschide un fragment mai scurt.",

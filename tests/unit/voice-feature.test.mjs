@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestSurfaceRegistry } from '../../src/domain/views.ts';
 
 describe('voice feature slice', () => {
@@ -152,6 +152,61 @@ describe('hum to notes timing', () => {
     expect(trx.state.notes).toHaveLength(1);
     expect(trx.state.notes[0].dur).toBeCloseTo(0.3, 5);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('microphone startup', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function suspendedMicrophone(timedReady) {
+    const track = { readyState: 'live', stop() { this.readyState = 'ended'; } };
+    const stream = { getTracks: () => [track], getAudioTracks: () => [track] };
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: async () => stream } });
+    const context = {
+      state: 'suspended',
+      sampleRate: 44100,
+      resume: async () => { throw new Error('Audio is unavailable'); },
+      createMediaStreamSource: () => ({ connect() {} }),
+      createAnalyser: () => ({ fftSize: 2048 }),
+    };
+    const host = { audio: { ensure: () => context, requireContext: () => context, timedReady } };
+    return { host, track };
+  }
+
+  it('releases the microphone when audio remains suspended', async () => {
+    const { micOpen } = await import('../../src/features/voice/voice-mic.ts');
+    const { host, track } = suspendedMicrophone(async () => false);
+
+    expect(await micOpen(host, () => true)).toBe('fail');
+    expect(track.readyState).toBe('ended');
+  });
+
+  it('releases a microphone canceled while audio resumes', async () => {
+    const { micOpen } = await import('../../src/features/voice/voice-mic.ts');
+    const started = Promise.withResolvers();
+    const ready = Promise.withResolvers();
+    const { host, track } = suspendedMicrophone(() => {
+      started.resolve();
+      return ready.promise;
+    });
+    let wanted = true;
+    const opening = micOpen(host, () => wanted);
+    await Promise.race([started.promise, opening]);
+    wanted = false;
+    ready.resolve(true);
+
+    expect(await opening).toBe('stale');
+    expect(track.readyState).toBe('ended');
+  });
+
+  it('refuses a microphone that stopped while waiting for audio', async () => {
+    const { micOpen } = await import('../../src/features/voice/voice-mic.ts');
+    const { host, track } = suspendedMicrophone(async () => {
+      track.stop();
+      return true;
+    });
+
+    expect(await micOpen(host, () => true)).toBe('fail');
   });
 });
 

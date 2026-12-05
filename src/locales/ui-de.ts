@@ -1194,6 +1194,7 @@ const payload: UIPayload = {
       "an_err_empty": "„%s“ ist leer.",
       "an_err_midi": "Diese MIDI-Datei konnte nicht gelesen werden. Es werden nur Standarddateien vom Typ 0 und 1 unterstützt, und sie ist möglicherweise beschädigt.",
       "an_err_xml": "Dies ist kein lesbares MusicXML (score-partwise). Exportiere aus deinem Notensatzprogramm als unkomprimiertes .musicxml oder .mxl.",
+      "an_err_pitch": "Diese Partitur enthält Tonhöhen außerhalb der Standard-MIDI-Halbtonschritte. Exportiere eine Version, die sich auf einer MIDI-Tastatur spielen lässt.",
       "an_err_mxlbig": "Diese komprimierte Partitur ist entpackt größer als 32 MB. Versuche ein kürzeres Stück oder einen einzelnen Satz.",
       "an_err_mxl": "Dieses .mxl-Archiv konnte nicht entpackt werden.",
       "an_err_notes": "Diese Partitur hat mehr als 5.000 Noten. Öffne eine kürzere Passage oder einen Auszug.",

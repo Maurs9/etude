@@ -139,6 +139,7 @@ export function createBleMidi(host: BleMidiHost): BleMidiController {
   const now = host.now ?? (() => performance.now());
   const setTimer = host.setTimeout ?? ((cb, ms) => window.setTimeout(cb, ms));
   const clearTimer = host.clearTimeout ?? ((id) => clearTimeout(id));
+  let valueListener: ((event: BleValueEvent) => void) | null = null;
 
   const state: BleMidiState = {
     dev: null,
@@ -228,7 +229,8 @@ export function createBleMidi(host: BleMidiHost): BleMidiController {
   }
 
   function unhook(): void {
-    if (state.chr) state.chr.removeEventListener('characteristicvaluechanged', onValue);
+    if (valueListener) state.chr?.removeEventListener('characteristicvaluechanged', valueListener);
+    valueListener = null;
     state.chr = null;
   }
 
@@ -346,15 +348,17 @@ export function createBleMidi(host: BleMidiHost): BleMidiController {
       const svc = await server.getPrimaryService(BLE_MIDI_SVC);
       const chr = await svc.getCharacteristic(BLE_MIDI_CHR);
       if (stale(gen, dev)) return;
-      chr.removeEventListener('characteristicvaluechanged', onValue);
-      chr.addEventListener('characteristicvaluechanged', onValue);
+      unhook();
+      // Reconnecting can reuse the same characteristic, so each attempt owns its listener.
+      const receiveValue = (event: BleValueEvent) => {
+        if (valueListener === receiveValue) onValue(event);
+      };
       parserReset();
       state.chr = chr;
+      valueListener = receiveValue;
+      chr.addEventListener('characteristicvaluechanged', receiveValue);
       await chr.startNotifications();
-      if (stale(gen, dev)) {
-        chr.removeEventListener('characteristicvaluechanged', onValue);
-        return;
-      }
+      if (stale(gen, dev)) return;
       clearTimer(state.guardT);
       state.busy = false;
       state.tries = 0;

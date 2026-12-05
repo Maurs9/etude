@@ -459,6 +459,8 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
                     if (pitch) {
                         const step = child(pitch, 'step')?.textContent, oct = number(child(pitch, 'octave')), alter = number(child(pitch, 'alter')), midi = (oct + 1) * 12 + (step == null ? NaN : SCORE_STEP[step]) + alter;
                         if (Number.isFinite(midi)) {
+                            if (!Number.isInteger(midi) || midi < 0 || midi > 127)
+                                throw anError('pitch');
                             if (grace) {
                                 const list = gracePending.get(key) || [], g: ScoreGraceNote = { midi, vel: 84 };
                                 if ([...node.querySelectorAll('tie')].some((t) => t.getAttribute('type') === 'start'))

@@ -3671,3 +3671,50 @@ test('a shortcut opened while the installed app runs switches to its view', asyn
   await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#practice', location.href).href }));
   await expect(page.locator('#view-practice')).toHaveClass(/active/);
 });
+
+test('the installed Scores shortcut returns from a piece to its catalog', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'launchQueue', { configurable: true, value: { setConsumer(fn) { window.__launchConsumer = fn; } } });
+  });
+  await app.open({ hash: 'analysis' });
+  await page.waitForFunction(() => typeof window.__launchConsumer === 'function');
+  await page.evaluate(() => window.__etude.anLoadExample(window.__etude.PIECES[0].id));
+  await expect(page).toHaveURL(/#analysis\/builtin\//);
+  await expect(page.locator('#an-panel')).toBeVisible();
+  await page.locator('#score-play').click();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing)).toBe(true);
+  await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#analysis', location.href).href }));
+  await expect(page).toHaveURL(/#analysis$/);
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await expect(page.locator('#an-panel')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing)).toBe(false);
+});
+
+test('the installed Scores shortcut supersedes a pending piece route', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'launchQueue', { configurable: true, value: { setConsumer(fn) { window.__launchConsumer = fn; } } });
+  });
+  await app.open({ hash: 'analysis' });
+  const gate = Promise.withResolvers();
+  let requests = 0;
+  await page.route(/score-(?:tools|import|svg-post|midi)(?:-.*\.js|\.ts)(?:\?.*)?$/, async route => {
+    requests++;
+    await gate.promise;
+    await route.continue();
+  });
+  await page.waitForFunction(() => typeof window.__launchConsumer === 'function');
+  try {
+    await page.evaluate(() => {
+      window.__pendingPiece = window.__etude.show('analysis', { analysisRoute: { kind: 'builtin', id: 'mary' } });
+    });
+    await expect.poll(() => requests).toBeGreaterThan(0);
+    await expect(page).toHaveURL(/#analysis\/builtin\/mary$/);
+    await page.evaluate(() => window.__launchConsumer({ targetURL: new URL('#analysis', location.href).href }));
+    await expect(page).toHaveURL(/#analysis$/);
+  } finally {
+    gate.resolve();
+  }
+  await page.evaluate(() => window.__pendingPiece);
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await expect(page.locator('#an-panel')).toBeHidden();
+});

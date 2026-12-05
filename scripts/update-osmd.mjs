@@ -1,12 +1,12 @@
 // Safe inspector and updater for the vendored OpenSheetMusicDisplay (OSMD) bundle.
 // Usage:
 //   node scripts/update-osmd.mjs --check            (inspect current OSMD bundle, contract & npm latest)
-//   node scripts/update-osmd.mjs <version>          (try updating OSMD; auto-rollbacks if any gate fails)
+//   node scripts/update-osmd.mjs <version>          (try updating OSMD; rolls back failed installation and verification)
 //   node scripts/update-osmd.mjs <version> --keep   (keep changes on disk even if golden/layout tests fail)
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -255,13 +255,14 @@ async function updateOsmd(targetSpec, { keepOnFailure = false, skipE2e = false }
 
     const updatedSplit = before.splitSource.replace(`'vendor', '${before.filename}'`, `'vendor', '${newFilename}'`);
     const newFilePath = join(VENDOR_DIR, newFilename);
-    await writeFile(newFilePath, downloaded.bundleBytes);
-    if (newFilename !== before.filename && existsSync(before.filePath)) {
-      await rm(before.filePath, { force: true });
-    }
-    await writeFile(NOTATION_FILE, updatedNotation, 'utf8');
-    await writeFile(STANDALONE_SCRIPT, updatedStandalone, 'utf8');
-    await writeFile(SPLIT_SCRIPT, updatedSplit, 'utf8');
+    const replacesBundle = newFilename === before.filename;
+    const changes = [
+      { path: newFilePath, contents: downloaded.bundleBytes, hasOriginal: replacesBundle },
+      { path: NOTATION_FILE, contents: updatedNotation, hasOriginal: true },
+      { path: STANDALONE_SCRIPT, contents: updatedStandalone, hasOriginal: true },
+      { path: SPLIT_SCRIPT, contents: updatedSplit, hasOriginal: true },
+    ];
+    if (!replacesBundle) changes.push({ path: before.filePath, contents: null, hasOriginal: true });
 
     const gates = [
       ['Typecheck', NPM_CMD, ['run', 'typecheck']],
@@ -275,31 +276,66 @@ async function updateOsmd(targetSpec, { keepOnFailure = false, skipE2e = false }
         'tests/e2e/golden.spec.mjs', 'tests/e2e/score-markings.spec.mjs', 'tests/e2e/standalone.spec.mjs']]);
     }
 
+    const staging = await mkdtemp(join(ROOT, '.etude-osmd-'));
+    const staged = [];
+    const applied = [];
+    let verifying = false;
+    let keepRecoveryFiles = false;
     try {
+      // Stage inside the checkout so renames can stay on its filesystem. Keep
+      // staging outside public/ so Vite cannot copy the backups into a build.
+      for (const [index, { path, contents, hasOriginal }] of changes.entries()) {
+        const backup = hasOriginal ? join(staging, `original-${index}`) : null;
+        const replacement = contents === null ? null : join(staging, `replacement-${index}`);
+        staged.push({ path, backup, replacement });
+        if (backup) await copyFile(path, backup);
+        if (replacement) {
+          if (backup) await copyFile(backup, replacement);
+          await writeFile(replacement, contents);
+        }
+      }
+      for (const change of staged) {
+        if (change.replacement) await rename(change.replacement, change.path);
+        else await rm(change.path);
+        applied.push(change);
+      }
+
+      verifying = true;
       for (const [label, cmd, args] of gates) {
         console.log(`\nRunning gate: ${label}...`);
         await runCmd(cmd, args);
         console.log(`  PASS: ${label}`);
       }
       console.log(`\nSUCCESS: OSMD updated to ${downloaded.version} and all verification gates passed.`);
-    } catch (gateError) {
-      console.error(`\nFAILED verification gate: ${gateError.message}`);
-      if (gateError.stdout) console.error(gateError.stdout);
-      if (gateError.stderr) console.error(gateError.stderr);
-      if (!keepOnFailure) {
-        console.log('\nRolling back OSMD bundle and source references to previous working state...');
-        if (newFilename !== before.filename && existsSync(newFilePath)) {
-          await rm(newFilePath, { force: true });
-        }
-        await writeFile(before.filePath, before.bytes);
-        await writeFile(NOTATION_FILE, before.notationSource, 'utf8');
-        await writeFile(STANDALONE_SCRIPT, before.standaloneSource, 'utf8');
-        await writeFile(SPLIT_SCRIPT, before.splitSource, 'utf8');
-        console.log(`Rollback complete: restored public/vendor/${before.filename}.`);
-      } else {
-        console.log('\n--keep specified: leaving updated OSMD files on disk for manual inspection.');
+    } catch (error) {
+      if (verifying) {
+        console.error(`\nFAILED verification gate: ${error.message}`);
+        if (error.stdout) console.error(error.stdout);
+        if (error.stderr) console.error(error.stderr);
+        process.exitCode = 1;
       }
-      process.exitCode = 1;
+      if (verifying && keepOnFailure) {
+        console.log('\n--keep specified: leaving updated OSMD files on disk for manual inspection.');
+      } else if (applied.length > 0) {
+        console.log('\nRolling back OSMD bundle and source references to previous working state...');
+        const rollbackErrors = [];
+        for (const { path, backup } of applied.reverse()) {
+          try {
+            if (backup) await rename(backup, path);
+            else await rm(path, { force: true });
+          } catch (rollbackError) {
+            if (backup) keepRecoveryFiles = true;
+            rollbackErrors.push(rollbackError);
+          }
+        }
+        if (rollbackErrors.length) {
+          throw new AggregateError(rollbackErrors, `OSMD rollback failed. See the errors for recovery paths under ${staging}.`, { cause: error });
+        }
+        console.log(`Rollback complete: restored public/vendor/${before.filename}.`);
+      }
+      if (!verifying) throw error;
+    } finally {
+      if (!keepRecoveryFiles) await rm(staging, { recursive: true, force: true });
     }
   } finally {
     await rm(tempDir, { recursive: true, force: true });

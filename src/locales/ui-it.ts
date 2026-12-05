@@ -546,6 +546,7 @@ const payload: UIPayload = {
       "an_err_empty": "«%s» è vuoto.",
       "an_err_midi": "Impossibile leggere questo file MIDI. Sono supportati solo i file standard di tipo 0 e 1, e il file potrebbe essere danneggiato.",
       "an_err_xml": "Questo file non è un MusicXML leggibile (score-partwise). Esportalo di nuovo dal tuo software di notazione.",
+      "an_err_pitch": "Lo spartito contiene altezze al di fuori dei semitoni MIDI standard. Esporta una versione riproducibile con una tastiera MIDI.",
       "an_err_mxlbig": "Una volta decompresso, questo spartito supera i 32 MB. Prova con un brano più breve o un solo movimento.",
       "an_err_mxl": "Impossibile estrarre l'archivio .mxl.",
       "an_err_notes": "Questo spartito contiene più di 5.000 note. Apri un estratto più breve.",

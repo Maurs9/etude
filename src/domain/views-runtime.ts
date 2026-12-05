@@ -2094,9 +2094,12 @@ type LaunchQueue = { setConsumer(consumer: (params: { readonly targetURL?: strin
 (window as Window & { launchQueue?: LaunchQueue }).launchQueue?.setConsumer((params) => {
     if (!params.targetURL) return;
     const hash = new URL(params.targetURL).hash;
+    if (!hash) return;
     const v = viewFromHash(hash);
-    if (!hash || v === _view) return;
-    void show(v, true, false, v === 'analysis' ? (parseAnalysisHash(hash) ?? { kind: 'catalog' }) : undefined);
+    const route: AnalysisRoute | undefined = v === 'analysis' ? (parseAnalysisHash(hash) ?? { kind: 'catalog' }) : undefined;
+    const alreadyAtTarget = !route || (location.hash === formatAnalysisHash(route) && scorePlayer?.isAtRoute(route));
+    if (v === _view && alreadyAtTarget) return;
+    void show(v, true, false, route);
 });
 const bootHistoryState: unknown = history.state;
 if (historyModalOf(bootHistoryState) === 'session')

@@ -280,6 +280,42 @@ test.describe('Voice screen', () => {
     expect(await page.evaluate(() => ({ on: window.__etude.trx.on, pending: window.__etude.trx.pending }))).toEqual({ on: false, pending: false });
   });
 
+  test('a failed audio resume releases the microphone and keeps the previous take', async ({ app }) => {
+    await fakeMic(app.page);
+    await app.page.addInitScript(() => {
+      window.AudioContext = class extends window.AudioContext {
+        get state() { return window.__allowAudioResume ? super.state : 'suspended'; }
+        resume() {
+          if (window.__allowAudioResume) return super.resume();
+          return Promise.reject(new DOMException('Audio is unavailable', 'NotAllowedError'));
+        }
+      };
+    });
+    const page = await app.open({ hash: 'transcribe' });
+    const record = page.locator('#tr-rec');
+    const notes = page.locator('#tr-out .tr-note .nm');
+    await expect(record).toBeVisible();
+    await page.evaluate(() => {
+      window.__etude.trx.notes = [{ midi: 60, start: 0, dur: 0.5 }];
+      window.__etude.trxRender();
+    });
+    await expect(notes).toHaveText(['C4']);
+
+    await record.click();
+    await expect(page.locator('#tr-msg')).toHaveText(/microphone/i);
+    await expect(record).toHaveText('● Record');
+    expect(await page.evaluate(() => window.__micStreams)).toHaveLength(1);
+    expect(await micLive(page)).toBe(false);
+    await expect(notes).toHaveText(['C4']);
+
+    await page.evaluate(() => { window.__allowAudioResume = true; });
+    await record.click();
+    await expect(page.locator('#tr-live')).toContainText('¢');
+    await record.click();
+    await expect(record).toHaveText('● Record');
+    expect(await micLive(page)).toBe(false);
+  });
+
   test('switching activity stops a running recording, and a running sing', async ({ app }) => {
     await fakeMic(app.page);
     const page = await app.open({ hash: 'transcribe' });
