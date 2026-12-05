@@ -52,6 +52,44 @@ async function restoreLegacyLibrary(page, bytes) {
   await page.locator('#drawerClose').click();
 }
 
+test('a difficulty rating that completes outside Pieces is saved on return', async ({ app, page }) => {
+  const title = 'Deferred rating';
+  const filename = 'deferred-rating.musicxml';
+  await app.open({ hash: 'today' });
+  const id = await page.evaluate(async ({ xml, title, filename }) => {
+    const { scoreLibraryStore } = window.__etude;
+    const { item } = await scoreLibraryStore.librarySave(new File([xml], filename), { title, composer: '' });
+    const gate = Promise.withResolvers();
+    const originalText = File.prototype.text;
+    window.__ratingRead = { count: 0, release: gate.resolve };
+    File.prototype.text = async function () {
+      if (this.name === filename) {
+        window.__ratingRead.count++;
+        await gate.promise;
+      }
+      return originalText.call(this);
+    };
+    return item.id;
+  }, { xml: score(title), title, filename });
+  const readRating = () => page.evaluate(async id =>
+    (await window.__etude.scoreLibraryStore.libraryGet(id)).item.difficultyRating ?? null, id);
+
+  await page.evaluate(() => window.__etude.show('analysis'));
+  await library(page);
+  const rating = row(page, title).locator('.score-library-rating');
+  await expect(rating).toHaveAttribute('data-rated', 'false');
+  await page.waitForFunction(() => window.__ratingRead.count === 1);
+  await page.evaluate(() => window.__etude.show('today'));
+  await expect(page.locator('#view-today')).toHaveClass(/active/);
+  await page.evaluate(() => window.__ratingRead.release());
+  await expect(rating).toHaveAttribute('data-rated', 'true');
+  expect(await readRating()).toBeNull();
+
+  await page.evaluate(() => window.__etude.show('analysis'));
+  await expect.poll(readRating).toMatchObject({ version: 2 });
+  expect(await page.evaluate(() => window.__ratingRead.count)).toBe(1);
+});
+
 test('on a phone a failed import is scrolled into view and says why each file failed', async ({ app, page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await app.open({ hash: 'analysis' });

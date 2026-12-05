@@ -114,7 +114,7 @@ export function createAutoRatingController(deps: AutoRatingDeps): AutoRatingCont
     const estimate = currentEstimateFor(deps.estimates, id, findItem(id));
     const result = await pending;
     const item = findItem(id);
-    if (!estimate || currentEstimateFor(deps.estimates, id, item) !== estimate || !item || deps.isBusy()) return;
+    if (!estimate || currentEstimateFor(deps.estimates, id, item) !== estimate || !item || deps.isBusy() || !isActive() || document.hidden) return;
     estimate.saveAttempted = true;
     const previousRating = item.difficultyRating;
     const rating = result && makeRating(result, estimate.bpm, previousRating?.startingBpm);
