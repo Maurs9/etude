@@ -3,19 +3,24 @@ import { test, expect } from '../helpers/fixtures.mjs';
 
 test('a pending score-tools import does not show a false startup failure', async ({ page }) => {
   let release;
+  let intercepted = 0;
   const gate = new Promise(resolve => { release = resolve; });
   await page.route(/score-(?:tools|import|svg-post|midi)(?:-.*\.js|\.ts)/, async route => {
+    intercepted++;
     await gate;
     await route.continue();
   });
   try {
-    await page.goto('etude.html#analysis/piece/mary');
+    await page.goto('etude.html#analysis/builtin/mary');
     await page.waitForFunction(() => document.documentElement.hasAttribute('data-app-pending'));
+    await expect.poll(() => intercepted).toBeGreaterThan(0);
     await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 0)));
     await expect(page.locator('body > [role=alert]')).toHaveCount(0);
   } finally { release(); }
   await page.waitForFunction(() => typeof window.__etude?.show === 'function');
   await expect(page.locator('body > [role=alert]')).toHaveCount(0);
+  await expect(page.locator('#view-analysis')).toHaveClass(/active/);
+  await expect(page.locator('#an-panel')).toBeVisible();
 });
 
 test('Explore and Pieces catalog defer score tools until a piece is opened', async ({ app }) => {
@@ -681,4 +686,86 @@ test('up-to-date saves skip redundant boot writes and etude-theme paints dark mo
   }));
   expect(state.themeAttr).toBe('dark');
   expect(state.pttWrites).toEqual([]);
+});
+
+test('a failed score-tools import from Pieces catalog shows an error with retry and no uncaught exception', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  let attempts = 0;
+  await page.route(/score-(?:tools|import|svg-post|midi)(?:-.*\.js|\.ts)(?:\?.*)?$/, async route => {
+    attempts++;
+    if (attempts === 1) await route.abort('failed');
+    else await route.continue();
+  });
+  await page.locator('#pc-list .pc-item[data-piece="mary"]').click();
+  await expect(page.locator('#an-import-banner')).toBeVisible();
+  await expect(page.locator('#an-catalog-status')).not.toBeEmpty();
+  const retry = page.locator('#an-import-banner [data-an-catalog-retry]');
+  await expect(retry).toBeVisible();
+  await retry.click();
+  await expect(page.locator('#an-panel')).toBeVisible();
+  await expect(page.locator('#an-roll')).toHaveAttribute('aria-busy', 'false');
+  expect(attempts).toBeGreaterThanOrEqual(2);
+});
+
+test('clicking Help on Today unlocks audio without downloading piano MP3 samples', async ({ app, page }) => {
+  await app.open({ hash: 'today' });
+  await page.locator('#helpBtn').click();
+  await expect(page.locator('#helpBox')).toHaveClass(/on/);
+  await page.keyboard.press('Escape');
+  const state = await page.evaluate(async () => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const mp3Fetches = performance.getEntriesByType('resource')
+      .filter(entry => entry.initiatorType === 'fetch' && /\.mp3(?:$|\?)/.test(entry.name))
+      .map(entry => entry.name);
+    return {
+      status: window.__etude.pianoBank.status,
+      decoded: window.__etude.pianoBank.buffers.size,
+      mp3Fetches,
+    };
+  });
+  expect(state).toEqual({ status: 'idle', decoded: 0, mp3Fetches: [] });
+});
+
+test('Read Listen keeps scheduling Web Audio notes on time even when requestAnimationFrame is suspended', async ({ app, page }) => {
+  await app.open({ hash: 'read' });
+  await page.locator('#rdt-pieces').click();
+  await page.locator('#rd-mode button[data-v="learn"]').click();
+  await page.locator('#rd-gen').click();
+  await expect(page.locator('#rd-listen')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const e = window.__etude;
+    const scheduled = [];
+    const origPreview = e.previewNote;
+    e.previewNote = (midi, when, dur, vel, opts) => {
+      const ctxTime = e.actx ? e.actx.currentTime : 0;
+      scheduled.push({ midi, when, ctxTime, lateMs: Math.max(0, (ctxTime - when) * 1000) });
+      return origPreview(midi, when, dur, vel, opts);
+    };
+    const origRaf = window.requestAnimationFrame.bind(window);
+    let suspended = true;
+    const queued = [];
+    window.requestAnimationFrame = cb => {
+      if (suspended) {
+        queued.push(cb);
+        return queued.length;
+      }
+      return origRaf(cb);
+    };
+    try {
+      document.getElementById('rd-listen').click();
+      const initialCount = scheduled.length;
+      await new Promise(resolve => setTimeout(resolve, 1100));
+      const countWhileRafPaused = scheduled.length;
+      const maxLateMs = scheduled.reduce((max, item) => Math.max(max, item.lateMs), 0);
+      return { initialCount, countWhileRafPaused, scheduledAfterStart: countWhileRafPaused - initialCount, maxLateMs };
+    } finally {
+      suspended = false;
+      window.requestAnimationFrame = origRaf;
+      e.previewNote = origPreview;
+      e.panic();
+    }
+  });
+  expect(result.countWhileRafPaused).toBeGreaterThanOrEqual(2);
+  expect(result.scheduledAfterStart).toBeGreaterThanOrEqual(1);
+  expect(result.maxLateMs).toBeLessThan(15);
 });

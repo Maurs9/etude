@@ -613,7 +613,7 @@ export function createShellControls(deps: ShellControlsDeps) {
       // Keep audio unlock listeners active across scroll/touchstart until an interactive gesture actually reaches running state.
       const unlockEvents = ['pointerdown', 'keydown', 'touchend', 'click'] as const;
       const onUnlockGesture = () => {
-          const ctx = deps.ensureAudio();
+          const ctx = deps.ensureAudio(false);
           if (ctx?.state === 'running') {
               unlockEvents.forEach((ev) => window.removeEventListener(ev, onUnlockGesture));
           }

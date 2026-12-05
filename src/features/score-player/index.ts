@@ -460,11 +460,21 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (a.kind !== b.kind) return false;
       return a.kind === 'catalog' || (b.kind !== 'catalog' && a.id === b.id);
   }
-  function anCatalogStatus(msg?: string, kind: 'info' | 'error' = 'error') {
+  function anCatalogStatus(msg?: string, kind: 'info' | 'error' = 'error', retry?: (() => void) | null) {
       const el = maybeById('an-catalog-status'), banner = maybeById('an-import-banner');
       const text = msg?.trim() ?? '';
       if (el) el.textContent = text;
       if (banner) {
+          banner.querySelector('[data-an-catalog-retry]')?.remove();
+          if (text && retry) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn sm';
+              btn.dataset.anCatalogRetry = '';
+              btn.textContent = t('rdn_retry');
+              btn.addEventListener('click', () => { retry(); });
+              banner.append(btn);
+          }
           banner.hidden = !text;
           banner.classList.toggle('is-error', Boolean(text && kind === 'error'));
       }
@@ -5143,9 +5153,21 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       await checkpoint;
       if (token !== AN.loadToken)
           return false;
-      let src: AnSource;
       try {
           await ensureModules();
+      }
+      catch (_) {
+          if (token !== AN.loadToken)
+              return false;
+          anSetLoading(false);
+          byId('an-roll').setAttribute('aria-busy', 'false');
+          const retry = () => { void anOpenFile(file, libraryItem, opts); };
+          anCatalogStatus(t('locale_fetch_failed'), 'error', retry);
+          if (anScreen !== 'catalog') anStatus(t('locale_fetch_failed'), true);
+          return false;
+      }
+      let src: AnSource;
+      try {
           src = kind === 'midi' ? { kind: 'midi', title, label: name, parsed: anParse(await file.arrayBuffer()) } : await anReadXml(file, title, true);
       }
       catch (err) {
@@ -5226,13 +5248,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (showCatalogLoading) anCatalogStatus(loadingMsg, 'info');
       try {
           await ensureModules();
-      } catch (err) {
+      } catch (_) {
           if (token === AN.loadToken) {
-              if (showCatalogLoading) anCatalogStatus('');
               anSetLoading(false);
               byId('an-roll').setAttribute('aria-busy', 'false');
+              anCatalogStatus(t('locale_fetch_failed'), 'error', () => { void anLoadExample(id, opts); });
+              if (anScreen !== 'catalog') anStatus(t('locale_fetch_failed'), true);
           }
-          throw err;
+          return;
       }
       if (showCatalogLoading && token === AN.loadToken) anCatalogStatus('');
       if (token !== AN.loadToken)

@@ -554,6 +554,10 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       if (deps.SR.raf)
           cancelAnimationFrame(deps.SR.raf);
       deps.SR.raf = 0;
+      if (srListenAudioTimer !== null) {
+          clearInterval(srListenAudioTimer);
+          srListenAudioTimer = null;
+      }
       deps.SR.timers.forEach(clearTimeout);
       deps.SR.timers = [];
       deps.SR.nodes.forEach((n) => { try {
@@ -593,6 +597,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
     let srGapSource: readonly SrStaffNote[] | null = null;
     let srGapSorted: readonly SrStaffNote[] = [];
     let srGapIdx = 0;
+    let srListenAudioTimer: ReturnType<typeof setInterval> | null = null;
     const srListenActive = new Map<SVGElement, { prev: string | null; endMs: number }>();
     function srListenClearHighlights() {
       for (const [g, info] of srListenActive) {
@@ -1663,22 +1668,30 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const notes = srSortedNotes();
       let audioIdx = 0;
       let paintIdx = 0;
-      const AUDIO_LOOKAHEAD_SEC = 0.6;
+      const AUDIO_LOOKAHEAD_SEC = 1.5;
+      const AUDIO_TICK_MS = 100;
       const scheduleAudio = () => {
+          if (!deps.SR.listening) return;
           const horizon = (ctx.currentTime + AUDIO_LOOKAHEAD_SEC - act0) / bs;
           while (audioIdx < notes.length && notes[audioIdx].beat <= horizon) {
               const n = notes[audioIdx++];
               host.audio.previewNote(n.midi, act0 + n.beat * bs, Math.max(.15, n.dur * bs * .92), n.hand === 'lh' ? 80 : 96);
+          }
+          if (audioIdx >= notes.length && srListenAudioTimer !== null) {
+              clearInterval(srListenAudioTimer);
+              srListenAudioTimer = null;
           }
       };
       deps.SR.listening = true;
       byId('rd-listen').textContent = deps.t('rd_stop');
       rdWarmButtonsSync();
       scheduleAudio();
+      if (audioIdx < notes.length) {
+          srListenAudioTimer = setInterval(scheduleAudio, AUDIO_TICK_MS);
+      }
       const follow = () => {
           if (!deps.SR.listening)
               return;
-          scheduleAudio();
           const nowMs = performance.now();
           const b = (nowMs - perf0) / 1000 / bs;
           if (b >= 0) {
