@@ -52,7 +52,10 @@ test.describe('MIDI auto-reconnect and piano warm-up', () => {
     }, permission);
     const mp3Requests = [];
     page.on('request', request => {
-      if (/\.mp3(?:$|\?)/.test(request.url())) mp3Requests.push(request.url());
+      // Vite serves .mp3?import&url as a JavaScript module containing the sample URL.
+      if (request.resourceType() !== 'script' && new URL(request.url()).pathname.endsWith('.mp3')) {
+        mp3Requests.push(request.url());
+      }
     });
     await app.open({ hash: 'today' });
     return mp3Requests;
