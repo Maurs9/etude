@@ -149,12 +149,19 @@ describe('ptt-v3 storage reader', () => {
     expect(isBackupPayload({ v: 2, data: {} })).toBe(false);
   });
 
-  it('validates data.history at common read/sync ingress while preserving omitted legacy history and future schemas', () => {
+  it('normalizes malformed local data.history while keeping strict validation for imports', () => {
     expect(isBackupPayload({ v: 3, data: {} })).toBe(true);
     expect(isBackupPayload({ v: 3, data: { history: {} } })).toBe(true);
     expect(isBackupPayload({ v: 3, data: { history: { '20500': 0, '20501': 7 } } })).toBe(true);
     expect(parsePttV3(JSON.stringify({ v: 3, data: { history: { '20500': 3 } } }))?.data.history).toEqual({ '20500': 3 });
 
+    // Local saves with one bad history entry or a non-object history still parse so valid totalReviews/SRS are never quarantined or wiped.
+    const partialCorrupt = { v: 3, data: { totalReviews: 77, srs: { 'iv:7': { box: 3, ease: 2.5, due: 20510, reps: 5, lapses: 0, last: 20500 } }, history: { '20500': 4, '20501': 'bad' } } };
+    expect(isBackupPayload(partialCorrupt)).toBe(true);
+    expect(parsePttV3(JSON.stringify(partialCorrupt))?.data.totalReviews).toBe(77);
+    expect(parsePttV3(JSON.stringify({ v: 3, data: { totalReviews: 7, history: 'broken' } }))?.data.totalReviews).toBe(7);
+
+    // Strict history validation still rejects every malformed history shape for external imports.
     const protoHistory = Object.defineProperty({}, '__proto__', { value: 1, enumerable: true });
     for (const bad of [
       'broken', null, [], 42, true,
@@ -163,16 +170,14 @@ describe('ptt-v3 storage reader', () => {
       protoHistory, { constructor: 1 }, { prototype: 1 },
     ]) {
       expect(isHistoryMap(bad)).toBe(false);
-      expect(isBackupPayload({ v: 3, data: { history: bad } })).toBe(false);
+      expect(isImportableBackup({ v: 3, data: { history: bad } })).toBe(false);
     }
-    expect(parsePttV3(JSON.stringify({ v: 3, data: { totalReviews: 7, history: 'broken' } }))).toBeNull();
-    expect(parsePttV3(JSON.stringify({ v: 3, data: { history: { '20500': -1 } } }))).toBeNull();
 
     // Future-schema saves bypass schema-1 nested validation so they are blocked as too-new rather than quarantined.
     const future = { v: 3, schema: 99, data: { history: 'v99-format' } };
     expect(parsePttV3(JSON.stringify(future))).toEqual(future);
 
-    // restoreHistory normalizes non-records and strips invalid/unsafe entries.
+    // restoreHistory normalizes non-records and strips only invalid/unsafe entries.
     expect(restoreHistory('broken')).toEqual({});
     expect(restoreHistory([])).toEqual({});
     const mixed = Object.defineProperty({ '20500': 4, '20501': 0, bad: 'x', neg: -2, inf: Infinity, constructor: 3 }, '__proto__', { value: 2, enumerable: true });
@@ -187,7 +192,7 @@ describe('ptt-v3 storage reader', () => {
       { lastBuiltinPiece: null }, { lastBuiltinPiece: { id: 'clair', at: 'now' } }, { lastBuiltinPiece: { id: 12, at: 100 } }, { lastBuiltinPiece: { id: 'clair', at: 100, speed: '70' } },
       { learnRev: { keys: { best: '<img src=x onerror=alert(1)>' } } },
       { learnRev: { keys: { last: '19000' } } },
-      { srs: { 'iv:1': null } }, { history: [] }, { history: 'broken' }, { reading: { lv: 'broken' } },
+      { srs: { 'iv:1': null } }, { history: [] }, { history: 'broken' }, { history: { '20500': 'bad' } }, { history: { '20500': -1 } }, { reading: { lv: 'broken' } },
       { bestStreak: '7' }, { lastDrill: { n: '7' } }, { reading: { tot: { n: '7' } } },
       { reading: { nt: { 'iv:1': { ok: '7' } }, lv: {} } }, { reading: { lv: { x: { s: '7' } } } }]) {
       expect(isImportableBackup({ v: 3, data })).toBe(false);

@@ -117,20 +117,34 @@ describe('backupJson future-schema preservation', () => {
     expect(exportedWithV1Key.data.sightLedger).toEqual(futureLedger);
   });
 
-  it('preserves a newer ptt-v3 schema record verbatim without injecting a schema-1 sightLedger', () => {
-    const futureSchemaRecord = { v: 3, schema: 99, data: { totalReviews: 12, futureField: 'keep-me' } };
-    const v1Ledger = srtCreateLedger();
+  it('includes a separate etude-sight-v1 for future-schema ptt-v3 without embedded ledger, while preserving embedded ledgers and avoiding empty schema-1 synthesis', () => {
+    const futureSchemaRecord = { v: 3, schema: 2, data: { totalReviews: 12, futureField: 'keep-me' } };
+    const v1Ledger = { ...srtCreateLedger(), exposures: { 'v1:active': { firstSeenAt: 10, reason: 'first-sight' } } };
+    const embeddedFutureLedger = { schemaVersion: 2, generation: 'gen-v2-emb', exposures: { 'v2:emb': { firstSeenAt: 1, reason: 'practice' } } };
+    const futureWithEmbedded = { v: 3, schema: 2, data: { totalReviews: 12, sightLedger: embeddedFutureLedger } };
     vi.stubGlobal('document', { getElementById: () => null });
     const deps = makeDeps();
 
+    // Without separate etude-sight-v1: preserve future ptt-v3 verbatim without fabricating an empty schema-1 ledger.
     vi.stubGlobal('localStorage', memoryStorage({ 'ptt-v3': JSON.stringify(futureSchemaRecord) }));
     expect(JSON.parse(createPersistence(deps).backupJson())).toEqual(futureSchemaRecord);
 
+    // With separate etude-sight-v1 and no embedded sightLedger: include the separate ledger in the export.
     vi.stubGlobal('localStorage', memoryStorage({
       'ptt-v3': JSON.stringify(futureSchemaRecord),
       [SRT_LEDGER_KEY]: JSON.stringify(v1Ledger),
     }));
-    expect(JSON.parse(createPersistence(deps).backupJson())).toEqual(futureSchemaRecord);
+    expect(JSON.parse(createPersistence(deps).backupJson())).toEqual({
+      ...futureSchemaRecord,
+      data: { ...futureSchemaRecord.data, sightLedger: v1Ledger },
+    });
+
+    // With an embedded sightLedger already in the future ptt-v3 envelope: keep the embedded one.
+    vi.stubGlobal('localStorage', memoryStorage({
+      'ptt-v3': JSON.stringify(futureWithEmbedded),
+      [SRT_LEDGER_KEY]: JSON.stringify(v1Ledger),
+    }));
+    expect(JSON.parse(createPersistence(deps).backupJson())).toEqual(futureWithEmbedded);
   });
 
   it('still exports a future etude-sight-v1 and schema-1 fallback for current-schema ptt-v3', () => {
@@ -151,20 +165,46 @@ describe('backupJson future-schema preservation', () => {
 });
 
 describe('syncPull validation and wake synchronization', () => {
-  it('ignores a remote ptt-v3 record whose data.history is malformed', async () => {
-    const initial = { v: 3, gen: '000000001a', data: { totalReviews: 4, history: { '20500': 2 } } };
+  it('normalizes malformed data.history on boot and cross-tab sync without discarding valid progress', async () => {
+    const initial = {
+      v: 3,
+      gen: '000000001a',
+      data: {
+        totalReviews: 77,
+        srs: { 'iv:7': { box: 3, ease: 2.5, due: 20510, reps: 5, lapses: 0, last: 20500 } },
+        history: { '20500': 2, '20501': 'bad' },
+      },
+    };
     const storage = memoryStorage({ 'ptt-v3': JSON.stringify(initial) });
     vi.stubGlobal('localStorage', storage);
     vi.stubGlobal('navigator', { language: 'en-US' });
     vi.stubGlobal('document', { getElementById: () => null });
     vi.stubGlobal('window', { innerWidth: 1200 });
     const deps = makeDeps();
+    deps.restoreTrainerData = (d) => ({
+      srs: {}, history: {}, settings: {}, sheet: {}, ...d,
+      history: d.history && typeof d.history === 'object' && !Array.isArray(d.history)
+        ? Object.fromEntries(Object.entries(d.history).filter(([, v]) => typeof v === 'number' && Number.isFinite(v) && v >= 0))
+        : {},
+    });
     const persistence = createPersistence(deps);
     await persistence.loadAll();
 
-    storage.setItem('ptt-v3', JSON.stringify({ v: 3, gen: '000000002b', data: { totalReviews: 9, history: 'broken' } }));
-    expect(persistence.syncPull()).toBe('');
+    expect(persistence.STORE.unreadable).toBe(false);
+    expect(deps.data.totalReviews).toBe(77);
+    expect(deps.data.srs['iv:7'].box).toBe(3);
     expect(deps.data.history).toEqual({ '20500': 2 });
+
+    // Cross-tab swap with malformed history preserves valid totalReviews/SRS and normalizes history instead of crashing.
+    storage.setItem('ptt-v3', JSON.stringify({
+      v: 3,
+      gen: '000000002b',
+      data: { totalReviews: 80, srs: initial.data.srs, history: 'broken' },
+    }));
+    expect(persistence.syncPull()).toBe('swap');
+    expect(deps.data.totalReviews).toBe(80);
+    expect(deps.data.srs['iv:7'].box).toBe(3);
+    expect(deps.data.history).toEqual({});
   });
 
   it('sets wake.want directly on boot without calling wakeSet, and routes cross-tab swap through wakeSet({ save: false })', async () => {

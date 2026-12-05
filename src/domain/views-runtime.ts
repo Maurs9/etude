@@ -50,7 +50,7 @@ import '../styles/explore.css';
 import '../styles/pieces.css';
 import '../styles/score-fullscreen.css';
 import '../styles/layout.css';
-import { srtAcquireAttemptLease, srtCreateLedger, srtLedgerReadStatus, srtLedgerUpdate, srtReadLedger } from '../sight-reading/ledger.js';
+import { SRT_LEDGER_KEY, srtAcquireAttemptLease, srtCreateLedger, srtLedgerReadStatus, srtLedgerUpdate, srtReadLedger } from '../sight-reading/ledger.js';
 import '../styles/sight-rhythm.css';
 import '../styles/a11y.css';
 
@@ -1905,6 +1905,7 @@ async function storeApplyBackup(
     p: storage.PttV3Payload, reason: safety.SnapshotReason, mergeLibrary?: () => Promise<LibraryRestoreResult>,
 ): Promise<void> {
     let scoresAdded = 0;
+    let pttConflict = false;
     const reportFailure = async (key: string) => {
         if (scoresAdded) await scorePlayer?.refreshLibrary();
         await appAlert(scoresAdded ? `${t(key)} ${t('import_library_added')}` : t(key));
@@ -1926,13 +1927,23 @@ async function storeApplyBackup(
             await appAlert(t('store_stuck'));
             return;
         }
-        const takeSnapshot = async () => {
-            assertWritable();
-            return await storeSnapshot(reason, backupJson()) || await appConfirm(t('store_copy_failed'));
-        };
+        let skipSnapshot = false;
+        let hasSnapshot = false;
+        let capturedPttRaw: string | null = null;
+        let capturedLedgerRaw: string | null = null;
         if (mergeLibrary) {
-            if (!await takeSnapshot())
-                return;
+            assertWritable();
+            const pttRaw = localStorage.getItem(KEY);
+            const ledgerRaw = localStorage.getItem(SRT_LEDGER_KEY);
+            if (await storeSnapshot(reason, backupJson())) {
+                hasSnapshot = true;
+                capturedPttRaw = pttRaw;
+                capturedLedgerRaw = ledgerRaw;
+            } else {
+                if (!await appConfirm(t('store_copy_failed')))
+                    return;
+                skipSnapshot = true;
+            }
             assertWritable();
             try {
                 await scorePlayer?.flushLibrary();
@@ -1942,13 +1953,61 @@ async function storeApplyBackup(
                 return;
             }
         }
-        const saved = await storage.restoreProgressBackup(localStorage, p, () => {
-            // The save may have changed while taking the snapshot or waiting for the ledger lock.
-            assertWritable();
-            return syncNextGen();
-        }, { replace: reason === 'before-restore', prepare: mergeLibrary ? undefined : takeSnapshot });
-        if (!saved)
-            return;
+        let saved: Awaited<ReturnType<typeof storage.restoreProgressBackup>> = null;
+        for (;;) {
+            const prepareState: { outcome: 'ok' | 'copy-failed' | 'conflict' } = { outcome: 'ok' };
+            saved = await storage.restoreProgressBackup(localStorage, p, () => {
+                // The save may have changed while taking the snapshot or waiting for the ledger lock.
+                assertWritable();
+                if (!skipSnapshot && localStorage.getItem(KEY) !== capturedPttRaw) {
+                    pttConflict = true;
+                    throw new Error('Backup conflict');
+                }
+                return syncNextGen();
+            }, {
+                replace: reason === 'before-restore',
+                prepare: async () => {
+                    assertWritable();
+                    if (skipSnapshot) return true;
+                    if (hasSnapshot && localStorage.getItem(KEY) === capturedPttRaw && localStorage.getItem(SRT_LEDGER_KEY) === capturedLedgerRaw) {
+                        return true;
+                    }
+                    for (let attempt = 0; attempt < 3; attempt++) {
+                        assertWritable();
+                        const pttRaw = localStorage.getItem(KEY);
+                        const ledgerRaw = localStorage.getItem(SRT_LEDGER_KEY);
+                        if (!await storeSnapshot(reason, backupJson())) {
+                            prepareState.outcome = 'copy-failed';
+                            return false;
+                        }
+                        assertWritable();
+                        if (localStorage.getItem(KEY) === pttRaw) {
+                            hasSnapshot = true;
+                            capturedPttRaw = pttRaw;
+                            capturedLedgerRaw = ledgerRaw;
+                            prepareState.outcome = 'ok';
+                            return true;
+                        }
+                    }
+                    prepareState.outcome = 'conflict';
+                    return false;
+                },
+            });
+            if (!saved) {
+                if (prepareState.outcome === 'copy-failed') {
+                    if (!await appConfirm(t('store_copy_failed')))
+                        return;
+                    skipSnapshot = true;
+                    continue;
+                }
+                if (prepareState.outcome === 'conflict') {
+                    await reportFailure('import_conflict');
+                    return;
+                }
+                return;
+            }
+            break;
+        }
         if (!saved.ok) {
             await reportFailure(saved.reason === 'unsupported' ? 'import_too_new' : saved.reason === 'conflict' ? 'import_conflict' : saved.reason === 'quota' ? 'import_quota' : 'import_storage');
             return;
@@ -1960,7 +2019,7 @@ async function storeApplyBackup(
     }
     catch (_) {
         reloadingForRestore = false;
-        await reportFailure(STORE.blocked === 'too-new' ? 'store_too_new' : STORE.blocked === 'upgrade' ? 'store_upgrade_stuck' : STORE.blocked === 'quarantine' ? 'store_stuck' : 'import_storage');
+        await reportFailure(pttConflict ? 'import_conflict' : STORE.blocked === 'too-new' ? 'store_too_new' : STORE.blocked === 'upgrade' ? 'store_upgrade_stuck' : STORE.blocked === 'quarantine' ? 'store_stuck' : 'import_storage');
     }
 }
 /* boot */

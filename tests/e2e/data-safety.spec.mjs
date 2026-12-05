@@ -576,6 +576,25 @@ test.describe('data safety', () => {
     await page.locator('#prog-export').click();
     const exported2 = JSON.parse(await readFile(await (await dl2).path(), 'utf8'));
     expect(exported2.data.sightLedger).toEqual(futureLedger);
+
+    // 3) Future ptt-v3 schema (schema 2) without embedded sightLedger, alongside a separate etude-sight-v1 with activity:
+    // export must keep schema 2 AND include the separate sight-reading ledger.
+    await page.evaluate(() => {
+      const v1 = window.__etude.srtCreateLedger();
+      v1.exposures['v1:real-activity'] = { firstSeenAt: 123, reason: 'first-sight' };
+      localStorage.setItem('etude-sight-v1', JSON.stringify(v1));
+      localStorage.setItem('ptt-v3', JSON.stringify({ v: 3, schema: 2, lang: 'en', data: { totalReviews: 14, futureFlag: true } }));
+    });
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__etude?.show === 'function');
+    await expect(page.locator('#storeNoteText')).toHaveText(/newer version/);
+    await page.locator('#settingsBtn').click();
+    const dl3 = page.waitForEvent('download');
+    await page.locator('#exportBtn').click();
+    const exported3 = JSON.parse(await readFile(await (await dl3).path(), 'utf8'));
+    expect(exported3.schema).toBe(2);
+    expect(exported3.data.futureFlag).toBe(true);
+    expect(exported3.data.sightLedger.exposures['v1:real-activity']).toBeTruthy();
   });
 
   test('snapshot restore captures concurrent tab exposures in before-restore snapshot under the ledger lock', async ({ app, page, context }) => {
@@ -661,35 +680,199 @@ test.describe('data safety', () => {
     await secondTab.close();
   });
 
-  test('corrupt data.history on boot or from another tab never breaks answering in Today', async ({ page, context }) => {
+  test('snapshot restore retries before-restore copy when another tab saves ptt-v3 during the IndexedDB write', async ({ app, page, context }) => {
+    const initial = { v: 3, lang: 'en', data: { totalReviews: 1, totalCorrect: 1, streak: 1, bestStreak: 1, lastActive: todayN(), todayDay: todayN(), todayCount: 1 } };
+    await app.open({ saved: initial });
+    await expect.poll(() => snapshots(page)).toEqual(['daily']);
+
+    // Advance live ptt-v3 to 7 reviews while the daily snapshot still holds 1 review.
+    await page.evaluate(() => {
+      for (let i = 0; i < 6; i++) window.__etude.reviewItem('iv:7', true);
+    });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')).data.totalReviews)).toBe(7);
+
+    const secondTab = await context.newPage();
+    await secondTab.goto(page.url());
+    await secondTab.waitForFunction(() => typeof window.__etude?.reviewItem === 'function');
+
+    await page.locator('#settingsBtn').click();
+    await expect(page.locator('#set-snaps option')).toHaveCount(1);
+    const reloaded = page.waitForEvent('load');
+    await page.locator('#set-snap-restore').click();
+    await expect(page.locator('#appDialog.on')).toBeVisible();
+
+    // Delay the first IndexedDB snapshot write AFTER readSnapshot() has finished and the restore confirm dialog is open.
+    await page.evaluate(() => {
+      const realOpen = IDBFactory.prototype.open;
+      let delayedOnce = false;
+      window.__snapshotOpenStarted = new Promise(resolve => { window.__notifyOpenStarted = resolve; });
+      window.__releaseSnapshotOpen = null;
+      IDBFactory.prototype.open = function (name, version) {
+        if (name === 'etude-backups' && !delayedOnce) {
+          delayedOnce = true;
+          const proxy = { onupgradeneeded: null, onblocked: null, onerror: null, onsuccess: null, result: null, error: null };
+          window.__notifyOpenStarted();
+          new Promise(done => { window.__releaseSnapshotOpen = done; }).then(() => {
+            const req = realOpen.call(this, name, version);
+            req.onupgradeneeded = (ev) => { proxy.result = req.result; proxy.onupgradeneeded?.(ev); };
+            req.onblocked = (ev) => proxy.onblocked?.(ev);
+            req.onerror = (ev) => { proxy.error = req.error; proxy.onerror?.(ev); };
+            req.onsuccess = (ev) => { proxy.result = req.result; proxy.onsuccess?.(ev); };
+          });
+          return proxy;
+        }
+        return realOpen.call(this, name, version);
+      };
+    });
+    await handleAppDialog(page, 'accept', { waitHidden: false });
+
+    // Wait until tab 1 has captured 7 reviews and started the delayed IndexedDB write.
+    await page.evaluate(() => window.__snapshotOpenStarted);
+
+    // Tab 2 saves answer #8 into ptt-v3 while tab 1's snapshot write is in flight.
+    await page.evaluate(() => {
+      window.__sawReview8 = new Promise(resolve => {
+        window.addEventListener('storage', (e) => {
+          if (e.key === 'ptt-v3' && JSON.parse(e.newValue || '{}')?.data?.totalReviews === 8) resolve();
+        });
+      });
+    });
+    await secondTab.evaluate(() => window.__etude.reviewItem('iv:7', true));
+    await page.evaluate(() => window.__sawReview8);
+    await page.evaluate(() => { window.__releaseSnapshotOpen(); });
+
+    await reloaded;
+    await page.waitForFunction(() => typeof window.__etude?.show === 'function');
+
+    // Live save was restored to the daily snapshot (1 review), while the latest before-restore snapshot captured answer #8.
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')).data.totalReviews)).toBe(1);
+    await expect.poll(() => snapshots(page)).toContain('before-restore');
+    const latestBeforeRestore = await page.evaluate(async () => {
+      await window.__etude.storeRefresh();
+      const info = window.__etude.STORE.snaps.find(s => s.reason === 'before-restore');
+      const db = await new Promise(r => { const q = indexedDB.open('etude-backups'); q.onsuccess = () => r(q.result); });
+      const snap = await new Promise(r => { const q = db.transaction('snapshots').objectStore('snapshots').get(info.id); q.onsuccess = () => r(q.result); });
+      db.close();
+      return JSON.parse(snap.raw);
+    });
+    expect(latestBeforeRestore.data.totalReviews).toBe(8);
+    await secondTab.close();
+  });
+
+  test('snapshot-failure confirmation dialog releases the ledger lock so other tabs can write while it is open', async ({ app, page, context }) => {
+    await app.open({ saved });
+    const seed = await page.evaluate(() => {
+      const ledger = window.__etude.srtCreateLedger();
+      ledger.exposures['fp-seed'] = { firstSeenAt: 1, reason: 'practice' };
+      localStorage.setItem('etude-sight-v1', JSON.stringify(ledger));
+      return ledger;
+    });
+
+    const secondTab = await context.newPage();
+    await secondTab.goto(page.url());
+    await secondTab.waitForFunction(() => typeof window.__etude?.srtLedgerUpdate === 'function');
+
+    // Force IndexedDB snapshot writes to fail in tab 1 so store_copy_failed confirm opens during import.
+    await page.evaluate(() => {
+      IDBFactory.prototype.open = () => { throw new DOMException('blocked', 'InvalidStateError'); };
+    });
+
+    const importPayload = {
+      v: 3,
+      lang: 'en',
+      data: {
+        totalReviews: 9,
+        sightLedger: {
+          ...seed,
+          exposures: { ...seed.exposures, 'fp-imported': { firstSeenAt: 50, reason: 'practice' } },
+        },
+      },
+    };
+    await page.locator('#importFile').setInputFiles({
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(importPayload)),
+    });
+    // First dialog: confirm import; second dialog: snapshot failed, proceed without backup?
+    await handleAppDialog(page, 'accept');
+    await expect(page.locator('#appDialog.on')).toBeVisible();
+    await expect(page.locator('#appDialogMsg')).toHaveText(/keep a copy|Replace it anyway/i);
+
+    // While the confirmation dialog is open in tab 1, tab 2 must NOT be blocked on etude-sight-ledger-v1.
+    const tab2Result = await secondTab.evaluate((gen) =>
+      window.__etude.srtLedgerUpdate(localStorage, { type: 'recordExposure', generation: gen, fingerprint: 'fp-while-dialog-open', reason: 'first-sight' }),
+    seed.generation);
+    expect(tab2Result.ok).toBe(true);
+    expect(tab2Result.ledger.exposures['fp-while-dialog-open']).toBeTruthy();
+
+    // Now accept proceeding without a backup and verify import completes while merging tab 2's exposure.
+    const reloaded = page.waitForEvent('load');
+    await handleAppDialog(page, 'accept', { waitHidden: false });
+    await reloaded;
+    await page.waitForFunction(() => typeof window.__etude?.srtReadLedger === 'function');
+    const finalLedger = await page.evaluate(() => window.__etude.srtReadLedger(localStorage));
+    expect(finalLedger.exposures['fp-while-dialog-open']).toBeTruthy();
+    expect(finalLedger.exposures['fp-imported']).toBeTruthy();
+    await secondTab.close();
+  });
+
+  test('invalid data.history entries on boot or from another tab preserve valid progress and never break answering in Today', async ({ page, context }) => {
     const errors = [];
     page.on('pageerror', err => errors.push(err.message));
 
-    await openRaw(page, JSON.stringify({ v: 3, lang: 'en', data: { totalReviews: 7, history: 'broken' } }));
-    await expect(page.locator('#storeNote')).toBeVisible();
-    await expect(page.locator('#storeNoteText')).toHaveText(/couldn't be read/);
+    const prevDay = String(todayN() - 1);
+    const dayKey = String(todayN());
+    const validCard = { box: 3, ease: 2.5, due: todayN() + 5, reps: 5, lapses: 0, last: todayN() - 1 };
+
+    // 1) One invalid entry in data.history alongside 77 reviews and a valid SRS card must NOT quarantine or reset progress.
+    await openRaw(page, JSON.stringify({
+      v: 3,
+      lang: 'en',
+      data: {
+        totalReviews: 77,
+        totalCorrect: 70,
+        srs: { 'iv:7': validCard },
+        history: { [prevDay]: 4, '20000': 'bad-count' },
+      },
+    }));
+    await expect(page.locator('#storeNote')).toBeHidden();
+    expect(await page.evaluate(() => ({
+      totalReviews: window.__etude.data.totalReviews,
+      box: window.__etude.data.srs['iv:7']?.box,
+      history: window.__etude.data.history,
+    }))).toEqual({
+      totalReviews: 77,
+      box: 3,
+      history: { [prevDay]: 4 },
+    });
 
     await page.locator('#startBtn').click();
     await expect(page.locator('#session')).toHaveClass(/\bon\b/);
     await page.locator('#q-reveal').click();
     await expect(page.locator('#q-next')).toBeVisible();
 
-    const dayKey = String(todayN());
     const savedAfterAnswer = await page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')));
+    expect(savedAfterAnswer.data.totalReviews).toBe(78);
+    expect(savedAfterAnswer.data.srs['iv:7']?.box).toBe(3);
+    expect(savedAfterAnswer.data.history[prevDay]).toBe(4);
     expect(savedAfterAnswer.data.history[dayKey]).toBe(1);
     expect(errors).toEqual([]);
 
-    // Cross-tab malformed data.history is ignored by syncPull and leaves local history intact.
+    // 2) Non-object data.history ('broken') on boot also preserves totalReviews & SRS and answers cleanly.
+    const brokenBootTab = await context.newPage();
+    brokenBootTab.on('pageerror', err => errors.push(err.message));
+    await openRaw(brokenBootTab, JSON.stringify({ v: 3, lang: 'en', data: { totalReviews: 15, srs: { 'iv:7': validCard }, history: 'broken' } }));
+    expect(await brokenBootTab.evaluate(() => window.__etude.data.totalReviews)).toBe(15);
+    await brokenBootTab.evaluate(() => window.__etude.reviewItem('iv:1', true));
+    const afterBrokenBoot = await brokenBootTab.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')));
+    expect(afterBrokenBoot.data.totalReviews).toBe(16);
+    expect(afterBrokenBoot.data.srs['iv:7']?.box).toBe(3);
+    expect(afterBrokenBoot.data.history[dayKey]).toBe(1);
+
+    // 3) Cross-tab malformed data.history normalizes cleanly without throwing on the next answer.
     const cleanTab = await context.newPage();
     cleanTab.on('pageerror', err => errors.push(err.message));
     await cleanTab.goto(APP);
-    await cleanTab.waitForFunction(() => typeof window.__etude?.show === 'function');
-    await page.evaluate((key) => {
-      const cur = JSON.parse(localStorage.getItem('ptt-v3'));
-      cur.data.history = { [key]: 2 };
-      localStorage.setItem('ptt-v3', JSON.stringify(cur));
-    }, dayKey);
-    await cleanTab.reload();
     await cleanTab.waitForFunction(() => typeof window.__etude?.show === 'function');
     await cleanTab.evaluate(() => {
       window.__sawCorruptSync = new Promise(resolve => {
@@ -697,16 +880,21 @@ test.describe('data safety', () => {
       });
     });
 
-    await page.evaluate(() => {
+    await brokenBootTab.evaluate(() => {
       const cur = JSON.parse(localStorage.getItem('ptt-v3'));
       localStorage.setItem('ptt-v3', JSON.stringify({ ...cur, gen: 'zzzzzzzzzz', data: { ...cur.data, history: 'broken' } }));
     });
     await cleanTab.evaluate(() => window.__sawCorruptSync);
     await cleanTab.evaluate(() => window.__etude.reviewItem('iv:7', true));
-    const afterCrossTab = await cleanTab.evaluate(() => window.__etude.data.history);
-    expect(afterCrossTab[dayKey]).toBe(3);
+    const afterCrossTab = await cleanTab.evaluate(() => ({
+      totalReviews: window.__etude.data.totalReviews,
+      history: window.__etude.data.history,
+    }));
+    expect(afterCrossTab.totalReviews).toBe(17);
+    expect(afterCrossTab.history[dayKey]).toBe(1);
     expect(errors).toEqual([]);
     await cleanTab.close();
+    await brokenBootTab.close();
   });
 });
 
