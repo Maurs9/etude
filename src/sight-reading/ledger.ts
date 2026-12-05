@@ -178,7 +178,6 @@ function isLedger(value: unknown): value is SightReadingLedger {
     Object.keys(record.attempts).length <= SRT_MAX_ATTEMPTS &&
     Object.values(record.exposures).every(isExposure) &&
     Object.entries(record.exposures).every(([fingerprint]) => isNonEmptyString(fingerprint)) &&
-    Object.values(record.attempts).every(isAttempt) &&
     Object.entries(record.attempts).every(([attemptId, attempt]) => isAttempt(attempt) && attemptId === attempt.attemptId) &&
     Object.values(record.sessions).every(isSessionRecord);
 }
@@ -240,10 +239,18 @@ export function srtReadLedger(storage: SightReadingStorage): SightReadingLedger 
 }
 
 function normalizeAttempt(attempt: SightReadingAttempt): SightReadingAttempt {
-  return { ...attempt, mixedInput: attempt.mixedInput === true };
+  return typeof attempt.mixedInput === 'boolean' ? attempt : { ...attempt, mixedInput: false };
 }
 
 function normalizeLedger(ledger: SightReadingLedger): SightReadingLedger {
+  let needsNormalize = false;
+  for (const attempt of Object.values(ledger.attempts)) {
+    if (typeof attempt.mixedInput !== 'boolean') {
+      needsNormalize = true;
+      break;
+    }
+  }
+  if (!needsNormalize) return ledger;
   return {
     ...ledger,
     attempts: Object.fromEntries(Object.entries(ledger.attempts).map(([attemptId, attempt]) => [attemptId, normalizeAttempt(attempt)])),
@@ -297,14 +304,28 @@ export function srtAcquireAttemptLease(attemptId: string): SightReadingAttemptLe
 }
 
 function trimAttempts(attempts: Readonly<Record<string, SightReadingAttempt>>): Readonly<Record<string, SightReadingAttempt>> {
-  return Object.fromEntries(Object.entries(attempts)
+  const entries = Object.entries(attempts);
+  if (entries.length <= SRT_MAX_ATTEMPTS) return attempts;
+  return Object.fromEntries(entries
     .sort((a, b) => a[1].finishedAt - b[1].finishedAt || a[0].localeCompare(b[0]))
     .slice(-SRT_MAX_ATTEMPTS));
 }
 
-function hasAttemptOwner(ledger: SightReadingLedger, attemptId: string, ownerTabId: string): boolean {
-  return Object.values(ledger.exposures).some((exposure) =>
-    exposure.claim?.attemptId === attemptId && exposure.claim.ownerTabId === ownerTabId);
+function findClaimedExposureFingerprint(
+  exposures: Readonly<Record<string, SightReadingExposure>>,
+  attemptId: string,
+  hintFingerprint?: string,
+): string | null {
+  if (hintFingerprint && exposures[hintFingerprint]?.claim?.attemptId === attemptId) return hintFingerprint;
+  for (const [fingerprint, exposure] of Object.entries(exposures)) {
+    if (exposure.claim?.attemptId === attemptId) return fingerprint;
+  }
+  return null;
+}
+
+function hasAttemptOwner(ledger: SightReadingLedger, attemptId: string, ownerTabId: string, hintFingerprint?: string): boolean {
+  const fingerprint = findClaimedExposureFingerprint(ledger.exposures, attemptId, hintFingerprint);
+  return fingerprint !== null && ledger.exposures[fingerprint]?.claim?.ownerTabId === ownerTabId;
 }
 
 function structurallyEqual(left: unknown, right: unknown): boolean {
@@ -437,20 +458,22 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
       const existing = ledger.attempts[attempt.attemptId];
       if (existing && !structurallyEqual(existing, attempt)) return { ok: false, reason: 'conflict' };
       if (existing) return { ok: true, ledger };
-      if (attempt.generation !== ledger.generation || !hasAttemptOwner(ledger, attempt.attemptId, attempt.ownerTabId)) return { ok: false, reason: 'owner_mismatch' };
+      if (attempt.generation !== ledger.generation || !hasAttemptOwner(ledger, attempt.attemptId, attempt.ownerTabId, attempt.fingerprint)) return { ok: false, reason: 'owner_mismatch' };
       const attempts = trimAttempts({ ...ledger.attempts, [attempt.attemptId]: attempt });
-      const exposures = Object.fromEntries(Object.entries(ledger.exposures).map(([fingerprint, exposure]) => (
-        exposure.claim?.attemptId === attempt.attemptId
-          ? [fingerprint, { firstSeenAt: exposure.firstSeenAt, reason: exposure.reason }]
-          : [fingerprint, exposure]
-      )));
+      const claimedFingerprint = findClaimedExposureFingerprint(ledger.exposures, attempt.attemptId, attempt.fingerprint);
+      let exposures: Readonly<Record<string, SightReadingExposure>> = ledger.exposures;
+      if (claimedFingerprint) {
+        const claimed = ledger.exposures[claimedFingerprint];
+        exposures = {
+          ...ledger.exposures,
+          [claimedFingerprint]: { firstSeenAt: claimed.firstSeenAt, reason: claimed.reason },
+        };
+      }
       return save({ ...ledger, revision: ledger.revision + 1, exposures, attempts });
     }
     if (operation.type === 'abandonAttempt') {
-      if (!hasAttemptOwner(ledger, operation.attemptId, operation.ownerTabId)) return { ok: false, reason: 'owner_mismatch' };
-      const exposureEntry = Object.entries(ledger.exposures).find(([, exposure]) => exposure.claim?.attemptId === operation.attemptId);
-      if (!exposureEntry) return { ok: false, reason: 'owner_mismatch' };
-      const [fingerprint] = exposureEntry;
+      const fingerprint = findClaimedExposureFingerprint(ledger.exposures, operation.attemptId);
+      if (!fingerprint || ledger.exposures[fingerprint].claim?.ownerTabId !== operation.ownerTabId) return { ok: false, reason: 'owner_mismatch' };
       const attempt: SightReadingAttempt = {
         attemptId: operation.attemptId, fingerprint, ownerTabId: operation.ownerTabId, generation: ledger.generation,
         status: operation.status ?? 'abandoned', finishedAt: Date.now(), scoringVersion: 1, N: 0, TP: 0, FP: 0, FN: 0, G: 0, Q: 0,

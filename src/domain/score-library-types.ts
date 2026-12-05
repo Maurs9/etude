@@ -141,6 +141,8 @@ export interface LibraryHost {
   confirm?(message: string): Promise<boolean>;
   /** Notifies the catalog wrapper when loaded/updated library items change. */
   onItemsChanged?(items: readonly LibraryItem[]): void;
+  /** False while the library view is inactive (e.g. user navigated to another route). */
+  isActive?(): boolean;
 }
 
 export interface LibraryController {
@@ -152,4 +154,6 @@ export interface LibraryController {
   localize(): void;
   /** Report a save failure without discarding the open score. */
   notice(key: string): void;
+  /** Suspend or resume background automatic rating when leaving or entering Pieces. */
+  setActive?(active: boolean): void;
 }

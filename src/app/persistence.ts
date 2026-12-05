@@ -167,7 +167,18 @@ export function createPersistence(deps: PersistenceDeps) {
           SYNC.known.delete(oldest.value);
       }
   }
-  function syncCurrent(raw: string) { const p = parsePttV3(raw); SYNC.raw = raw; SYNC.id = syncId(p, raw); syncRemember(SYNC.id, p); }
+  function syncClonePayload(p: storage.PttV3Payload): storage.PttV3Payload | null {
+      try {
+          if (typeof structuredClone === 'function') return structuredClone(p);
+      } catch { }
+      return null;
+  }
+  function syncCurrent(raw: string, parsed?: storage.PttV3Payload | null) {
+      const p = (parsed ? syncClonePayload(parsed) : null) ?? parsePttV3(raw);
+      SYNC.raw = raw;
+      SYNC.id = syncId(p, raw);
+      syncRemember(SYNC.id, p);
+  }
    // its own copy: data may share objects with the record it was read from
   function syncPair(a: string, b: string) { return 'merge:' + [a, b].sort().join('+'); }
   function syncInitial() {
@@ -248,7 +259,7 @@ export function createPersistence(deps: PersistenceDeps) {
           return bp[f] !== undefined && curPref !== bp[f] && curPref !== rp[f];
       });
       const needsWrite = !swap && (!syncSame(deps.data, rp.data) || prefNeedsWrite);
-      syncCurrent(cur);
+      syncCurrent(cur, rp);
       if (needsWrite && isBackupPayload(lp) && parent !== lid && syncHasBase(bp)) { // theirs lacks this tab's record: keep the plain merge of the two for the save that follows
           const merged: Record<string, unknown> & { data: Record<string, unknown> } = { v: 3, gen, data: syncCloneData(lp.data) };
           syncData(bp.data, merged.data, rp.data);
@@ -734,7 +745,9 @@ export function createPersistence(deps: PersistenceDeps) {
           anSide: nextSide,
       });
   }
+  let bootNeedsSave = false;
   async function loadAll() {
+      bootNeedsSave = false;
       try {
           SYNC.known.clear();
           SYNC.id = '';
@@ -774,7 +787,7 @@ export function createPersistence(deps: PersistenceDeps) {
           const raw = migrated?.payload;
           if (raw && stored) {
               SYNC.gen = typeof raw.gen === 'string' ? raw.gen : '';
-              syncCurrent(stored.raw);
+              syncCurrent(stored.raw, stored.payload);
               deps.data = deps.restoreTrainerData(raw.data);
               if (raw.lang && syncIsLang(raw.lang))
                   deps.lang = raw.lang;
@@ -785,12 +798,15 @@ export function createPersistence(deps: PersistenceDeps) {
               if (syncOneOf(SYNC_LABELS, raw.labels))
                   deps.labelMode = raw.labels;
               applyTopLevelPrefs(raw, { boot: true });
+              // Only write on boot if the persisted record still needs the legacy audio-engine or schema update.
+              bootNeedsSave = raw.audioEngine !== 'recorded-piano-v2' || storage.pttSchema(raw) !== storage.PTT_SCHEMA;
               return;
           }
           // migrate from V2 settings (notation/tone) if present
           const v2s = legacySettings(localStorage);
           let v2Notation = false;
           if (v2s) {
+              bootNeedsSave = true;
               const noteSys = String(v2s.noteSys);
               if (syncOneOf(SYNC_NOTATIONS, noteSys)) {
                   deps.notation = noteSys;
@@ -802,6 +818,7 @@ export function createPersistence(deps: PersistenceDeps) {
           let v2st: unknown;
           try { v2st = syncParseJson(localStorage.getItem('ptt-stats-v2') || 'null'); } catch { }
           if (isRecord(v2st) && v2st.items) { // seed SRS boxes from V2 per-item accuracy
+              bootNeedsSave = true;
               const map = { iv: 'iv', ch: 'ch', sc: 'sc', pr: 'pr' }, v2items = v2st.items;
               Object.keys(map).forEach((mode) => { const found = syncIsObject(v2items) ? v2items[mode] : undefined, it: Record<string, unknown> = syncIsObject(found) ? found : {}; Object.keys(it).forEach((k) => { const rec = it[k]; const id = (mode === 'iv' ? 'iv:' : mode === 'ch' ? 'ch:' : mode === 'sc' ? 'sc:' : 'pr:') + k; if (ITEM_BY_ID[id] && syncIsObject(rec) && Number(rec.seen) >= 2) {
                   const seen = Number(rec.seen);
@@ -821,6 +838,7 @@ export function createPersistence(deps: PersistenceDeps) {
               break;
           }
           syncInitial();
+          bootNeedsSave = true;
       }
       catch (e) {
           console.warn('load failed', e);
@@ -896,5 +914,6 @@ export function createPersistence(deps: PersistenceDeps) {
     storeInit,
     applyTopLevelPrefs,
     loadAll,
+    needsBootSave: () => bootNeedsSave,
   };
 }

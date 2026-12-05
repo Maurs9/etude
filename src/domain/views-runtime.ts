@@ -203,6 +203,7 @@ const themeMQ = typeof window.matchMedia === 'function'
 function applyTheme() {
     const dark = theme === 'dark' || (theme === 'auto' && themeMQ && themeMQ.matches);
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    try { localStorage.setItem('etude-theme', theme); } catch (_) { }
     (document).querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', dark ? '#121110' : '#f5f4ef')); // browser/app bar follows the chosen theme
     queryAllHtml(document, '#set-theme button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === theme ? 'true' : 'false'));
 }
@@ -400,7 +401,7 @@ function pianoStatus() {
     // Loading shows in the dock; the line above every view is only for a failure.
     if (global) { global.hidden = pianoBank.status !== 'error'; global.textContent = message; }
     const dock = byId('piano-status');
-    if (dock) { dock.hidden = pianoBank.status === 'ready'; dock.textContent = message; }
+    if (dock) { dock.hidden = pianoBank.status === 'ready' || pianoBank.status === 'idle'; dock.textContent = message; }
 }
 function pianoKeys() { return pianoBank.keys; }
 function pianoNearest(midi: number) { return pianoBank.keys.reduce((best, key) => Math.abs(key - midi) < Math.abs(best - midi) ? key : best, pianoBank.keys[0] ?? 60); }
@@ -408,7 +409,10 @@ function pianoFail(error: unknown) { pianoBank.fail(error); }
 let pianoDecode = (key: number) => pianoBank.decode(key);
 function pianoEnsure(midis: readonly number[]) { return audioEngine.pianoEnsure(midis); }
 function pianoIdleWarm() { pianoBank.warmIdle(); }
-let preparePiano = () => pianoBank.prepare(PIANO_WARM);
+let preparePiano = () => {
+    if (!audioEngine.context) ensureAudio(false);
+    return pianoBank.prepare(PIANO_WARM);
+};
 let makePianoVoice = (frequency: number, velocity: number, when: number|undefined, duration: number|undefined) => audioEngine.makePianoVoice(frequency, velocity, when, duration);
 function sampledPianoVoice(frequency: number, velocity: number, when: number|undefined, duration: number|undefined, options: audio.PianoVoiceOptions = {}) {
     ensureAudio();
@@ -1069,7 +1073,7 @@ function setViewLoading(viewId: string, loading: boolean) {
     else host.prepend(note);
 }
 const loadedFeatures: Partial<Record<router.AppView, FeatureController>> = {};
-const featureLoadPromises: Partial<Record<router.AppView, Promise<FeatureController>>> = {};
+const featureModulePromises: Partial<Record<router.AppView, Promise<() => FeatureController>>> = {};
 let activeFeatureAbort: AbortController | null = null;
 let shellPendingSaveMirror = false;
 let scorePlayer: ScorePlayerController | null = null;
@@ -1082,10 +1086,6 @@ function stageSync() {
         scoreFocusUi();
         syncMobileStartBars();
     }
-}
-function requireRead(): ReadController {
-    if (!read || !loadedFeatures.read) throw new Error('Étude: the Read feature is not loaded');
-    return read;
 }
 let todayFeature: TodayController | null = null;
 let progressFeature: ProgressController | null = null;
@@ -1106,7 +1106,7 @@ function withPractice(fn: (p: PracticeController) => void) {
     const run = async () => {
         if (!isCurrent()) return;
         try {
-            await ensureFeature('practice');
+            await ensureFeature('practice', isCurrent);
         } catch {
             if (!isCurrent()) return;
             localeLoadError(run);
@@ -1125,34 +1125,53 @@ function withPractice(fn: (p: PracticeController) => void) {
 function scorePlayerReady() { return !!loadedFeatures.analysis && !!scorePlayer?.modulesReady(); }
 function scorePlayerRoute(): AnalysisRoute { return scorePlayer?.currentRoute() ?? { kind: 'catalog' }; }
 
-const lazyFeatureLoaders: Partial<Record<router.AppView, () => Promise<FeatureController>>> = {
-    explore: async () => (await import('../features/explore/index.js')).createExploreFeature(appHost),
-    sing: async () => (await import('../features/voice/index.js')).createVoiceFeature(appHost),
-    learn: async () => (await import('../features/learn/index.js')).createLearnFeature(appHost),
+const lazyFeatureLoaders: Partial<Record<router.AppView, () => Promise<() => FeatureController>>> = {
+    explore: async () => {
+        const { createExploreFeature } = await import('../features/explore/index.js');
+        return () => createExploreFeature(appHost);
+    },
+    sing: async () => {
+        const { createVoiceFeature } = await import('../features/voice/index.js');
+        return () => createVoiceFeature(appHost);
+    },
+    learn: async () => {
+        const { createLearnFeature } = await import('../features/learn/index.js');
+        return () => createLearnFeature(appHost);
+    },
     read: async () => {
         const { createReadFeature } = await import('../features/read/index.js');
-        read = createReadFeature(appHost, readShell);
-        return read;
+        return () => {
+            read = createReadFeature(appHost, readShell);
+            return read;
+        };
     },
     today: async () => {
         const { createTodayFeature } = await import('../features/today/index.js');
-        todayFeature = createTodayFeature(appHost, todayShell);
-        return todayFeature;
+        return () => {
+            todayFeature = createTodayFeature(appHost, todayShell);
+            return todayFeature;
+        };
     },
     progress: async () => {
         const { createProgressFeature } = await import('../features/progress/index.js');
-        progressFeature = createProgressFeature(appHost, progressShell);
-        return progressFeature;
+        return () => {
+            progressFeature = createProgressFeature(appHost, progressShell);
+            return progressFeature;
+        };
     },
     practice: async () => {
         const { createPracticeFeature } = await import('../features/practice/index.js');
-        practice = createPracticeFeature(appHost, practiceShell);
-        return practice;
+        return () => {
+            practice = createPracticeFeature(appHost, practiceShell);
+            return practice;
+        };
     },
     analysis: async () => {
         const { createScorePlayerFeature } = await import('../features/score-player/index.js');
-        scorePlayer = createScorePlayerFeature(appHost, scorePlayerShell);
-        return scorePlayer;
+        return () => {
+            scorePlayer = createScorePlayerFeature(appHost, scorePlayerShell);
+            return scorePlayer;
+        };
     },
 };
 
@@ -1168,22 +1187,33 @@ function anyLoadedFeatureBusy() {
     return Object.values(loadedFeatures).some((ctrl) => ctrl?.isBusy?.() === true);
 }
 
-async function ensureFeature(view: router.AppView): Promise<FeatureController | null> {
-    const existing = loadedFeatures[view];
-    if (existing) return existing;
-    const inflight = featureLoadPromises[view];
-    if (inflight) return inflight;
+/** Downloads and caches a lazy feature's ES module without instantiating or mounting it. */
+function preloadFeatureModule(view: router.AppView): Promise<() => FeatureController> | null {
+    const cached = featureModulePromises[view];
+    if (cached) return cached;
     const loader = lazyFeatureLoaders[view];
     if (!loader) return null;
-    const promise = loader().then((controller) => {
-        controller.mount?.(appHost);
-        loadedFeatures[view] = controller;
-        return controller;
-    }).finally(() => {
-        delete featureLoadPromises[view];
+    const promise = loader().catch((error: unknown) => {
+        delete featureModulePromises[view];
+        throw error;
     });
-    featureLoadPromises[view] = promise;
+    featureModulePromises[view] = promise;
     return promise;
+}
+
+async function ensureFeature(view: router.AppView, isCurrent?: () => boolean): Promise<FeatureController | null> {
+    const existing = loadedFeatures[view];
+    if (existing) return existing;
+    const pending = preloadFeatureModule(view);
+    if (!pending) return null;
+    const create = await pending;
+    if (isCurrent && !isCurrent()) return null;
+    const mounted = loadedFeatures[view];
+    if (mounted) return mounted;
+    const controller = create();
+    controller.mount?.(appHost);
+    loadedFeatures[view] = controller;
+    return controller;
 }
 
 // Score preferences live here so saving, restoring and other tabs' saves never need the Score Player loaded. While it is
@@ -1450,7 +1480,6 @@ const todayShell: TodayShell = {
 };
 
 const progressShell: ProgressShell = {
-    collectPracticeReport: (buildReport, libraryItems) => requireRead().collectPracticeReport(buildReport, libraryItems),
     storeHasProgress,
     todayN,
     currentStreak,
@@ -1458,11 +1487,17 @@ const progressShell: ProgressShell = {
     itemLabel,
     catLabel,
     statHTML,
-    rdRenderStats: () => read?.renderStats(),
     localeTag: () => LOCALE_TAGS[lang] || lang,
     startReview,
-    // The report's reading and piece facts come from Read, so Progress loads it first.
-    prepareReport: async () => { await ensureFeature('read'); },
+    rdData,
+    rdLvName,
+    rdStarCount,
+    rdEsc,
+    srPieceTitle,
+    spelledName,
+    anNum,
+    learnLessonsDone: () => learnLessonsDoneCount(learnData().learnDone || {}),
+    appConfirm,
 };
 
 const practiceShell: PracticeShell = {
@@ -1598,7 +1633,8 @@ function showImpl(
     const requestedAnRoute = v === 'analysis'
         ? (analysisRoute ?? (fromHistory || !_routed ? (parseAnalysisHash(location.hash) ?? { kind: 'catalog' }) : scorePlayerRoute()))
         : null;
-    if (v === 'analysis' && !scorePlayerReady()) {
+    const needsScoreTools = v === 'analysis' && ((requestedAnRoute !== null && requestedAnRoute.kind !== 'catalog') || !!opts.openFile || !!opts.pieceId);
+    if (needsScoreTools && !scorePlayerReady()) {
         if (practice?.hintPreviewActive()) stopPreviews();
         const prevView = _view;
         const showPendingView = !(prevView === 'read' && appHost.nav.isPendingSaveProtected());
@@ -1626,7 +1662,8 @@ function showImpl(
             closeMobileMenu();
         }
         setViewLoading('view-analysis', true);
-        return ensureFeature('analysis').then(() => {
+        return ensureFeature('analysis', () => navigation === featureNavigation).then((ctrl) => {
+            if (!ctrl || navigation !== featureNavigation) return;
             if (!scorePlayer) throw new Error('Étude: the Score Player did not load');
             return scorePlayer.ensureModules();
         }).then(() => {
@@ -1720,8 +1757,6 @@ function showImpl(
     const group = navGroup(v);
     queryAllHtml(document, '#nav button, #bottomNav button').forEach((b) => b.setAttribute('aria-current', navGroup(b.dataset.view ?? '') === group ? 'page' : 'false'));
     dockSync();
-    if (dockShown())
-        reflowKeys(); // reposition once the dock is laid out
     closeMobileMenu();
     let pendingViewLoad: Promise<void> | undefined;
     if (lazyFeatureLoaders[v]) {
@@ -1759,15 +1794,17 @@ function showImpl(
             // The lessons' text and drawings are asked for with the Learn feature, not after it. A failure is left to the
             // feature, which asks again.
             if (v === 'learn') void Promise.all([loadLearn(lang), import('./learn-staves.js')]).catch(() => {});
-            pendingViewLoad = ensureFeature(v).then((ctrl) => {
+            if (v === 'progress') void Promise.all([import('./progress-view.js'), import('./reading-stats-view.js')]).catch(() => {});
+            const isCurrent = () => navigation === featureNavigation && _view === v;
+            pendingViewLoad = ensureFeature(v, isCurrent).then((ctrl) => {
                 setViewLoading('view-' + v, false);
                 document.querySelector(`#locale-load-error[data-lazy-owner="${v}"]`)?.remove();
-                if (ctrl && navigation === featureNavigation && _view === v) {
+                if (ctrl && isCurrent()) {
                     return enterFeature(ctrl);
                 }
             }, () => {
                 setViewLoading('view-' + v, false);
-                if (navigation === featureNavigation && _view === v) {
+                if (isCurrent()) {
                     localeLoadError(async () => { await show(v, opts); });
                     const toast = document.getElementById('locale-load-error');
                     if (toast) toast.dataset.lazyOwner = v;
@@ -1879,9 +1916,10 @@ function syncWrite(replacement?: { gen: string; data: StoredTrainerData }) {
         return;
     }
     const payload = syncPayload();
+    const written: storage.PttV3Payload = replacement ? { ...payload, ...replacement } : payload;
     let raw: string;
     try {
-        raw = writePttV3(localStorage, replacement ? { ...payload, ...replacement } : payload);
+        raw = writePttV3(localStorage, written);
     }
     catch (e) {
         if (replacement)
@@ -1896,7 +1934,7 @@ function syncWrite(replacement?: { gen: string; data: StoredTrainerData }) {
         SYNC.known.clear();
     }
     SYNC.merge = null;
-    syncCurrent(raw);
+    syncCurrent(raw, written);
     if (!replacement)
         storeSaved();
 }
@@ -2025,6 +2063,14 @@ async function storeApplyBackup(
 /* boot */
 document.documentElement.setAttribute('data-app-pending', '');
 await loadAll();
+const bootHash = location.hash;
+const bootView = viewFromHash(bootHash);
+const bootFeatureView: router.AppView = isMovedView(bootView) ? 'practice' : isMergedView(bootView) ? MERGED_VIEWS[bootView] : bootView;
+// Start loading the saved locale and the initial route's module in parallel; mounting waits until translations are installed.
+const bootFeaturePreload = preloadFeatureModule(bootFeatureView);
+void bootFeaturePreload?.catch(() => {});
+if (bootFeatureView === 'learn') void Promise.all([loadLearn(lang), import('./learn-staves.js')]).catch(() => {});
+else if (bootFeatureView === 'progress') void Promise.all([import('./progress-view.js'), import('./reading-stats-view.js')]).catch(() => {});
 await bootLocale();
 applyTheme();
 fillRoots(byId('song-root'), false);
@@ -2035,8 +2081,12 @@ initPointer();
 initControls();
 reflectSettingsUI();
 applyI18n();
-// Opening straight into Pieces loads the Score Player (it localises itself on mount) and its score modules before the first show.
-if (viewFromHash(location.hash) === 'analysis') await ensureFeature('analysis').then(() => scorePlayer?.ensureModules()).catch(() => {});
+// Opening straight into a piece route in Pieces loads the Score Player and its score modules before the first show;
+// the catalog screen shows immediately without waiting for score-tools.
+const bootAnalysisRoute = bootView === 'analysis' ? (parseAnalysisHash(location.hash) ?? { kind: 'catalog' }) : null;
+if (bootView === 'analysis' && bootAnalysisRoute && bootAnalysisRoute.kind !== 'catalog') {
+    await ensureFeature('analysis').then(() => scorePlayer?.ensureModules()).catch(() => {});
+}
 await show(viewFromHash(location.hash), false);
 // The manifest's launch_handler focuses a running installed app: a shortcut (#read, #analysis, #practice) then arrives only
 // through launchQueue and the window keeps its old hash, so route to the shortcut's view here. A cold launch is a no-op.
@@ -2053,7 +2103,8 @@ if (historyModalOf(bootHistoryState) === 'session')
     history.back(); // no drill survives a reload: drop its entry, or the next Back would seem to do nothing
 else if (isRecord(bootHistoryState) && bootHistoryState.modal)
     window.dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
-saveAll(); // Persist the one-time migration from legacy synthetic timbres.
+if (persistence.needsBootSave())
+    saveAll(); // Persist the one-time migration from legacy saves or synthetic timbres.
 autoReconnectMidi();
 bleAutoReconnect();
 midiChipSync();
@@ -2061,15 +2112,9 @@ pwaInit();
 storeInit();
 wakeInit();
 kbdLayoutLabels();
-// Decode embedded recordings ahead of the first note; AudioContext resumes on a gesture.
+// Prepare the AudioContext without downloading MP3 recordings until the first musical interaction.
 try {
     ensureAudio(false);
-    setTimeout(() => {
-        if (typeof document !== 'undefined' && document.hidden)
-            return;
-        if (pianoBank.status === 'idle')
-            void preparePiano();
-    }, 300);
 }
 catch (err) {
     pianoBank.status = 'error';

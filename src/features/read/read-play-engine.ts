@@ -225,6 +225,51 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       }
       return entry;
   }
+  function srPaintNote(
+      { g, title, sym: visible }: { g: SVGElement; title: SVGTitleElement; sym: SVGTextElement },
+      id: number,
+      stepNids: ReadonlySet<number> | null,
+  ) {
+      const r = deps.SR.results[id];
+      if (stepNids?.has(id))
+          g.dataset.s = 'now';
+      else if (r)
+          g.dataset.s = r;
+      else
+          g.removeAttribute('data-s');
+      const symbol = r === 'good' ? '✓' : r === 'near' ? '≈' : r === 'bad' ? '✗' : r === 'extra' ? '+' : '';
+      const label = r === 'good' ? deps.t('rd_srt_symbol_good') : r === 'near' ? deps.t('rd_srt_symbol_near') : r === 'bad' ? deps.t('rd_srt_symbol_bad') : r === 'extra' ? deps.t('rd_srt_symbol_extra') : '';
+      const nextTitle = symbol ? symbol + ' ' + label : '';
+      if (title.textContent !== nextTitle)
+          title.textContent = nextTitle;
+      if (symbol) {
+          if (g.getAttribute('aria-label') !== symbol)
+              g.setAttribute('aria-label', symbol);
+      }
+      else if (g.hasAttribute('aria-label'))
+          g.removeAttribute('aria-label');
+      if (visible.textContent !== symbol)
+          visible.textContent = symbol;
+      const nextDisp = symbol ? '' : 'none';
+      if (visible.style.display !== nextDisp)
+          visible.style.display = nextDisp;
+  }
+  function srPaintStepDelta(prevNids: readonly number[], nextStep: { notes: readonly { nid: number }[] } | undefined) {
+      const svg = srSvg();
+      if (!svg) return;
+      const entry = srSvgEntry(svg);
+      const nextNids = nextStep ? new Set(nextStep.notes.map((n) => n.nid)) : null;
+      for (const id of prevNids) {
+          const item = entry.notes.get(id);
+          if (item) srPaintNote(item, id, nextNids);
+      }
+      if (nextNids) {
+          for (const id of nextNids) {
+              const item = entry.notes.get(id);
+              if (item) srPaintNote(item, id, nextNids);
+          }
+      }
+  }
     function srPaintAll() {
       const svg = srSvg();
       if (!svg)
@@ -232,31 +277,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const entry = srSvgEntry(svg);
       const st = (deps.SR.active && deps.SR.modeSel === 'learn') ? deps.SR.steps[deps.SR.stepIdx] : null;
       const stepNids = st ? new Set(st.notes.map((n: { nid: number; }) => n.nid)) : null;
-      entry.notes.forEach(({ g, title, sym: visible }, id) => {
-          const r = deps.SR.results[id];
-          if (stepNids?.has(id))
-              g.dataset.s = 'now';
-          else if (r)
-              g.dataset.s = r;
-          else
-              g.removeAttribute('data-s');
-          const symbol = r === 'good' ? '✓' : r === 'near' ? '≈' : r === 'bad' ? '✗' : r === 'extra' ? '+' : '';
-          const label = r === 'good' ? deps.t('rd_srt_symbol_good') : r === 'near' ? deps.t('rd_srt_symbol_near') : r === 'bad' ? deps.t('rd_srt_symbol_bad') : r === 'extra' ? deps.t('rd_srt_symbol_extra') : '';
-          const nextTitle = symbol ? symbol + ' ' + label : '';
-          if (title.textContent !== nextTitle)
-              title.textContent = nextTitle;
-          if (symbol) {
-              if (g.getAttribute('aria-label') !== symbol)
-                  g.setAttribute('aria-label', symbol);
-          }
-          else if (g.hasAttribute('aria-label'))
-              g.removeAttribute('aria-label');
-          if (visible.textContent !== symbol)
-              visible.textContent = symbol;
-          const nextDisp = symbol ? '' : 'none';
-          if (visible.style.display !== nextDisp)
-              visible.style.display = nextDisp;
-      });
+      entry.notes.forEach((item, id) => srPaintNote(item, id, stepNids));
       const rawExtras = entry.extras && entry.extras.parentNode === svg ? entry.extras : svg.querySelector('.ss-extra-symbol');
       let extras = rawExtras instanceof SVGGElement ? rawExtras : null;
       if (deps.SR.wrongExtra > 0) {
@@ -533,6 +554,10 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       if (deps.SR.raf)
           cancelAnimationFrame(deps.SR.raf);
       deps.SR.raf = 0;
+      if (srListenAudioTimer !== null) {
+          clearInterval(srListenAudioTimer);
+          srListenAudioTimer = null;
+      }
       deps.SR.timers.forEach(clearTimeout);
       deps.SR.timers = [];
       deps.SR.nodes.forEach((n) => { try {
@@ -549,6 +574,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       if (c)
           c.remove();
       srFollowSy = -1;
+      srListenClearHighlights();
+      srGapIdx = 0;
       if (!keep && !preservePendingResult) {
           deps.SR.results = {};
           deps.SR.wrongExtra = 0;
@@ -567,6 +594,32 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       if (!preservePendingResult)
           deps.srCoach();
   }
+    let srGapSource: readonly SrStaffNote[] | null = null;
+    let srGapSorted: readonly SrStaffNote[] = [];
+    let srGapIdx = 0;
+    let srListenAudioTimer: ReturnType<typeof setInterval> | null = null;
+    const srListenActive = new Map<SVGElement, { prev: string | null; endMs: number }>();
+    function srListenClearHighlights() {
+      for (const [g, info] of srListenActive) {
+          if (g.dataset.s === 'now') {
+              if (info.prev) g.dataset.s = info.prev;
+              else g.removeAttribute('data-s');
+          }
+      }
+      srListenActive.clear();
+    }
+    function srSortedNotes(): readonly SrStaffNote[] {
+      if (srGapSource !== deps.SR.notes) {
+          srGapSource = deps.SR.notes;
+          let sorted = true;
+          for (let i = 1; i < srGapSource.length; i++) {
+              if (srGapSource[i].beat < srGapSource[i - 1].beat) { sorted = false; break; }
+          }
+          srGapSorted = sorted ? srGapSource : srGapSource.slice().sort((a, b) => a.beat - b.beat);
+          srGapIdx = 0;
+      }
+      return srGapSorted;
+    }
     function srPlayGap(fromBeat: number, toBeat: number) {
       const sel = srActiveHands();
       if (sel === 'both' || srHandsAvail() !== 'both')
@@ -574,7 +627,22 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const bs = 60 / deps.SR.bpm, ctx = shell.audioEngine.context;
       if (!ctx)
           return;
-      deps.SR.notes.filter((n) => n.hand !== sel && n.beat >= fromBeat - 1e-3 && n.beat < toBeat - 1e-3).forEach((n) => host.audio.previewNote(n.midi, ctx.currentTime + 0.02, Math.max(.15, n.dur * bs * .9), 78));
+      const notes = srSortedNotes();
+      if (srGapIdx > notes.length || (srGapIdx > 0 && notes[srGapIdx - 1].beat >= fromBeat - 1e-3)) {
+          let lo = 0, hi = notes.length;
+          while (lo < hi) {
+              const mid = (lo + hi) >> 1;
+              if (notes[mid].beat < fromBeat - 1e-3) lo = mid + 1;
+              else hi = mid;
+          }
+          srGapIdx = lo;
+      }
+      while (srGapIdx < notes.length && notes[srGapIdx].beat < fromBeat - 1e-3) srGapIdx++;
+      for (let i = srGapIdx; i < notes.length && notes[i].beat < toBeat - 1e-3; i++) {
+          const n = notes[i];
+          if (n.hand !== sel)
+              host.audio.previewNote(n.midi, ctx.currentTime + 0.02, Math.max(.15, n.dur * bs * .9), 78);
+      }
   }
     function srCount(start = false) {
       const v = byId('rd-verdict'), step = deps.SR.steps[deps.SR.stepIdx];
@@ -1561,12 +1629,13 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           if (!evaluateWaitChord(need, stepAttacks, shell.held, new Set(), shell.held, sr.anyOctave).complete)
               return;
       }
+      const prevNids = step.notes.map((n) => n.nid);
       step.notes.forEach(n => { sr.results[n.nid] = 'good'; });
       const next = sr.steps[sr.stepIdx + 1];
       srPlayGap(step.beat, next ? next.beat : 1e9);
       sr.stepIdx++;
       stepAttacks.clear();
-      srPaintAll();
+      srPaintStepDelta(prevNids, next);
       if (!next) {
           srLearnFinish();
           return;
@@ -1592,35 +1661,68 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       deps.SR.bpm = +(inputById('rd-bpm').value || deps.SR.piece.bpm);
       inputById('rd-bpm').value = String(deps.SR.bpm);
       byId('rd-bpmLbl').textContent = String(deps.SR.bpm);
-      if (!shell.audioEngine.context)
+      const ctx = shell.audioEngine.context;
+      if (!ctx)
           return;
-      const bs = 60 / deps.SR.bpm, act0 = shell.audioEngine.context.currentTime + 0.1, perf0 = performance.now() + 100;
+      const bs = 60 / deps.SR.bpm, act0 = ctx.currentTime + 0.1, perf0 = performance.now() + 100;
+      const notes = srSortedNotes();
+      let audioIdx = 0;
+      let paintIdx = 0;
+      const AUDIO_LOOKAHEAD_SEC = 1.5;
+      const AUDIO_TICK_MS = 100;
+      const scheduleAudio = () => {
+          if (!deps.SR.listening) return;
+          const horizon = (ctx.currentTime + AUDIO_LOOKAHEAD_SEC - act0) / bs;
+          while (audioIdx < notes.length && notes[audioIdx].beat <= horizon) {
+              const n = notes[audioIdx++];
+              host.audio.previewNote(n.midi, act0 + n.beat * bs, Math.max(.15, n.dur * bs * .92), n.hand === 'lh' ? 80 : 96);
+          }
+          if (audioIdx >= notes.length && srListenAudioTimer !== null) {
+              clearInterval(srListenAudioTimer);
+              srListenAudioTimer = null;
+          }
+      };
       deps.SR.listening = true;
       byId('rd-listen').textContent = deps.t('rd_stop');
       rdWarmButtonsSync();
-      const follow = () => { if (!deps.SR.listening)
-          return; const b = (performance.now() - perf0) / 1000 / bs; if (b >= 0) {
-          const at = srBeatPt(deps.SR.beatX, Math.min(b, deps.SR.totalBeats));
-          srCursor(at.x, at.sy);
-      } deps.SR.raf = requestAnimationFrame(follow); };
+      scheduleAudio();
+      if (audioIdx < notes.length) {
+          srListenAudioTimer = setInterval(scheduleAudio, AUDIO_TICK_MS);
+      }
+      const follow = () => {
+          if (!deps.SR.listening)
+              return;
+          const nowMs = performance.now();
+          const b = (nowMs - perf0) / 1000 / bs;
+          if (b >= 0) {
+              const at = srBeatPt(deps.SR.beatX, Math.min(b, deps.SR.totalBeats));
+              srCursor(at.x, at.sy);
+          }
+          const svg = srSvg();
+          const entry = svg ? srSvgEntry(svg) : null;
+          while (paintIdx < notes.length && perf0 + notes[paintIdx].beat * bs * 1000 <= nowMs) {
+              const n = notes[paintIdx++];
+              const g = entry?.notes.get(n.nid)?.g;
+              if (g) {
+                  const existing = srListenActive.get(g);
+                  const prev = existing ? existing.prev : g.getAttribute('data-s');
+                  g.dataset.s = 'now';
+                  srListenActive.set(g, { prev, endMs: Math.max(existing?.endMs ?? 0, nowMs + Math.max(200, n.dur * bs * 900)) });
+              }
+          }
+          for (const [g, info] of srListenActive) {
+              if (nowMs >= info.endMs) {
+                  srListenActive.delete(g);
+                  if (g.dataset.s === 'now') {
+                      if (info.prev) g.dataset.s = info.prev;
+                      else g.removeAttribute('data-s');
+                  }
+              }
+          }
+          deps.SR.raf = requestAnimationFrame(follow);
+      };
       deps.SR.raf = requestAnimationFrame(follow);
       deps.SR.timers.push(setTimeout(() => srStopAll(true), deps.SR.totalBeats * bs * 1000 + 400));
-      deps.SR.notes.forEach((n) => {
-          host.audio.previewNote(n.midi, act0 + n.beat * bs, Math.max(.15, n.dur * bs * .92), n.hand === 'lh' ? 80 : 96);
-          deps.SR.timers.push(setTimeout(() => {
-              const svg = srSvg(), g = svg && svg.querySelector('.ss-n[data-nid="' + n.nid + '"]');
-              if (!(g instanceof SVGElement))
-                  return;
-              const prev = g.getAttribute('data-s');
-              g.dataset.s = 'now';
-              deps.SR.timers.push(setTimeout(() => { if (g.dataset.s === 'now') {
-                  if (prev)
-                      g.dataset.s = prev;
-                  else
-                      g.removeAttribute('data-s');
-              } }, Math.max(200, n.dur * bs * 900)));
-          }, Math.max(0, (perf0 - performance.now()) + n.beat * bs * 1000)));
-      });
   }
     function srGo() {
       if (!deps.SR.piece)

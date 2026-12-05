@@ -931,13 +931,6 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
             else if (/^rdx-c-/.test(id))
                 rdCustomRead();
         });
-        byId('rdx-stats').addEventListener('click', async (e) => { if (eventElement(e)?.id === 'rdx-reset' && await appConfirm(t('rdx_reset_q'))) {
-            const d = rdData();
-            d.nt = {};
-            d.tot = { n: 0, ok: 0, ms: 0, sess: 0 };
-            saveAll();
-            rdRenderStats();
-        } });
         const g = byId('rd-gen');
         if (g)
             g.addEventListener('click', rdGenMelody);

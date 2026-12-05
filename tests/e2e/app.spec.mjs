@@ -620,6 +620,7 @@ test.describe('MusicXML pedal collision regression', () => {
   });
   test('pedals search note-side slots without migrating from their musical owner', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const result = await page.evaluate(() => {
       window.__etude.$('an-panel').hidden = false;
       const box = window.__etude.$('an-roll');
@@ -640,6 +641,7 @@ test.describe('MusicXML pedal collision regression', () => {
   });
   test('a pedal remains near its source measure rather than taking a distant side slot', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const x = await page.evaluate(() => {
       window.__etude.$('an-panel').hidden = false;
       const box = window.__etude.$('an-roll');
@@ -655,6 +657,7 @@ test.describe('MusicXML pedal collision regression', () => {
   });
   test('a fully occupied page explicitly fails instead of retaining an overflowing pedal', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const warnings = [];
     page.on('console', m => { if (m.type() === 'warning') warnings.push(m.text()); });
     const result = await page.evaluate(() => {
@@ -669,6 +672,7 @@ test.describe('MusicXML pedal collision regression', () => {
   });
   test('a last-system pedal below a flush page bottom expands the SVG bottom instead of failing', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const result = await page.evaluate(() => {
       window.__etude.$('an-panel').hidden = false;
       const box = window.__etude.$('an-roll');
@@ -748,6 +752,7 @@ test.describe('MusicXML pedal collision regression', () => {
   });
   test('a distant curved tie does not occupy its empty bounding-box interior', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     await page.evaluate(() => {
       window.__etude.$('an-panel').hidden = false;
       const box = window.__etude.$('an-roll');
@@ -760,6 +765,7 @@ test.describe('MusicXML pedal collision regression', () => {
   });
   test('pedal repair clears zero-height ledger strokes', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const dy = await page.evaluate(() => {
       window.__etude.$('an-panel').hidden = false;
       const box = window.__etude.$('an-roll');
@@ -771,6 +777,7 @@ test.describe('MusicXML pedal collision regression', () => {
   });
   test('pedal collision repair stays inside the page using nearby side or upper free slots', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const result = await page.evaluate(() => { window.__etude.$('an-panel').hidden = false; return [ [100, 20], [60, 100] ].map(([x, width]) => { const box = window.__etude.$('an-roll'); box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100"><rect class="vf-notehead" x="${x}" y="75" width="${width}" height="20"/><g class="vf-sc-pedal"><path d="M100 76 h20 v12 h-20 Z"/></g></svg>`; window.__etude.scoreFixPedals(box); const svg = box.querySelector('svg').getBoundingClientRect(), pedal = box.querySelector('path').getBoundingClientRect(), note = box.querySelector('rect').getBoundingClientRect(); return { inside: pedal.bottom <= svg.bottom && pedal.top >= svg.top, overlap: Math.min(pedal.right, note.right) > Math.max(pedal.left, note.left) && Math.min(pedal.bottom, note.bottom) > Math.max(pedal.top, note.top) }; }); });
     expect(result).toEqual([{ inside: true, overlap: false }, { inside: true, overlap: false }]);
   });
@@ -837,6 +844,7 @@ test.describe('MusicXML source layout fidelity', () => {
   });
   test('an unclosed ending stops before a new repeated section, without changing explicit endings', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const start = '<barline location="left"><ending number="2" type="start"/></barline>', next = '<barline location="left"><repeat direction="forward"/></barline>';
     const tidy = src => page.evaluate(src => { const doc = new DOMParser().parseFromString(src, 'application/xml'); window.__etude.anXmlTidy(doc, 'Test'); return [...doc.querySelectorAll('ending')].map(e => [e.closest('measure').getAttribute('number'), e.getAttribute('number'), e.getAttribute('type')]); }, src);
     expect(await tidy(wrap(measure(1, '', start) + measure(2, '', next)))).toEqual([['1', '2', 'start'], ['1', '2', 'discontinue']]);
@@ -846,6 +854,7 @@ test.describe('MusicXML source layout fidelity', () => {
   });
   test('ending repair reuses implicit and explicit right barlines before backward repeats', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const start = '<barline location="left"><ending number="2" type="start"/></barline>', next = '<barline location="left"><repeat direction="forward"/></barline>';
     for (const location of [' location="right"', '']) {
       const src = wrap(measure(1, '', start + `<barline${location}><bar-style>light-heavy</bar-style><repeat direction="backward" times="2"/></barline>`) + measure(2, '', next));
@@ -898,6 +907,7 @@ test.describe('MusicXML source layout fidelity', () => {
   });
   test('varying source spacing supplies a minimum instead of imposing the first system on every page', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
+    await page.evaluate(() => window.__etude.ensureAnalysisModules());
     const print = (staff, system) => `<print><staff-layout number="2"><staff-distance>${staff}</staff-distance></staff-layout><system-layout><system-distance>${system}</system-distance></system-layout></print>`;
     const xml = wrap(measure(1, print(100, 180)) + measure(2, print(65, 85)), defaults);
     const hints = await page.evaluate(xml => { const hints = window.__etude.scoreXmlLayout(new DOMParser().parseFromString(xml, 'application/xml')); return { staff: hints.staffGap, system: hints.systemGap }; }, xml);
@@ -936,8 +946,11 @@ test.describe('MusicXML expression and engraving', () => {
 
   test('dynamics, articulation, grace notes, arpeggios and the pedal shape each note', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
-    const notes = await page.evaluate(src => window.__etude.scoreXmlNotes(new DOMParser().parseFromString(src, 'application/xml')).notes
-      .map(n => ({ midi: n.midi, vel: n.vel, soundRatio: n.soundRatio, graces: n.graces?.map(g => g.midi), roll: n.roll, pedalEnd: n.pedalEnd })), EXPRESSIVE);
+    const notes = await page.evaluate(async src => {
+      await window.__etude.ensureAnalysisModules();
+      return window.__etude.scoreXmlNotes(new DOMParser().parseFromString(src, 'application/xml')).notes
+        .map(n => ({ midi: n.midi, vel: n.vel, soundRatio: n.soundRatio, graces: n.graces?.map(g => g.midi), roll: n.roll, pedalEnd: n.pedalEnd }));
+    }, EXPRESSIVE);
     expect(notes.map(n => n.midi)).toEqual([48, 55, 72, 74, 76, 77]);
     const at = Object.fromEntries(notes.map(n => [n.midi, n]));
     expect(at[72].vel).toBeLessThan(at[77].vel);   // p, then f
@@ -973,7 +986,8 @@ test.describe('MusicXML expression and engraving', () => {
       '</part>' +
       '</score-partwise>';
 
-    const evaluation = await page.evaluate(src => {
+    const evaluation = await page.evaluate(async src => {
+      await window.__etude.ensureAnalysisModules();
       const doc = new DOMParser().parseFromString(src, 'application/xml');
       const res = window.__etude.scoreXmlNotes(doc);
       const rhNote = res.notes.find(n => n.midi === 76);
@@ -1696,8 +1710,9 @@ test('finger numbers on the white keys stay clear of the black keys and the note
   for (const viewport of [{ width: 844, height: 390 }, { width: 740, height: 360 }, { width: 1194, height: 834 }]) {
     await page.setViewportSize(viewport);
     await app.open({ hash: 'explore' });
-    const clashes = await page.evaluate(() => {
+    const clashes = await page.evaluate(async () => {
       [55, 60, 64].forEach(m => window.__etude.handleNoteOn(m, 100, 'pointer'));
+      await new Promise(resolve => requestAnimationFrame(resolve));
       const blacks = [...document.querySelectorAll('#keys .black')].map(el => el.getBoundingClientRect());
       const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
       const badges = [...document.querySelectorAll('#keys .white .dg')].filter(el => el.textContent);

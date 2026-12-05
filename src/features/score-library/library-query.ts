@@ -203,6 +203,18 @@ export function groupMetaFor(
   return { label: '', empty: true, order: 0 };
 }
 
+const searchIndexCache = new WeakMap<LibraryItem, { key: string; haystack: string }>();
+
+function searchHaystackFor(item: LibraryItem): string {
+  const tags = item.tags ? item.tags.join('\n') : '';
+  const key = `${item.title}\0${item.composer}\0${item.name}\0${tags}\0${item.notes ?? ''}`;
+  const cached = searchIndexCache.get(item);
+  if (cached && cached.key === key) return cached.haystack;
+  const haystack = `${item.title}\n${item.composer}\n${item.name}\n${tags}\n${item.notes ?? ''}`.toLocaleLowerCase();
+  searchIndexCache.set(item, { key, haystack });
+  return haystack;
+}
+
 export function filterAndSortLibraryItems(
   items: readonly LibraryItem[],
   estimates: ReadonlyMap<string, LibraryEstimate>,
@@ -212,8 +224,7 @@ export function filterAndSortLibraryItems(
   const query = state.query.trim().toLocaleLowerCase();
   const shown = items.filter((item) => {
     if (query) {
-      const haystack = `${item.title}\n${item.composer}\n${item.name}\n${(item.tags ?? []).join('\n')}\n${item.notes ?? ''}`.toLocaleLowerCase();
-      if (!haystack.includes(query)) return false;
+      if (!searchHaystackFor(item).includes(query)) return false;
     }
     if (state.filter === 'in_progress' && item.status !== 'in_progress') return false;
     if (state.filter === 'mastered' && item.status !== 'mastered') return false;

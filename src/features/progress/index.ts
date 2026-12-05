@@ -1,4 +1,4 @@
-import { byId, downloadBlob, maybeById } from '../../domain/dom.js';
+import { byId, downloadBlob, eventElement, maybeById } from '../../domain/dom.js';
 import { xmlEsc } from '../../domain/score-types.js';
 import * as scoreLibraryStore from '../../domain/score-library-store.js';
 import { CATS, ITEMS } from '../../core/trainer-items.js';
@@ -7,16 +7,46 @@ import type { buildPracticeReport } from '../../domain/progress-report.js';
 import type { AppHost, ProgressController, ProgressShell, ShowOptions, TestSurfaceRegistry } from '../../domain/views.js';
 
 /*
- * Progress: statistics, milestones, the studio summary and the practice report (CSV and print). The report's reading and
- * piece facts still come from the shell (shell.collectPracticeReport) until Read moves into its own feature.
+ * Progress: statistics, milestones, the studio summary, reading stats, and the practice report (CSV and print).
+ * Loads progress-view and the lightweight reading-stats-view in parallel without loading or mounting the Read feature.
  */
 export function createProgressFeature(host: AppHost, shell: ProgressShell): ProgressController {
   const t = host.i18n.t;
   const show = host.nav.show;
-  const { collectPracticeReport, storeHasProgress, todayN, currentStreak, masteredCount, itemLabel, catLabel, statHTML, rdRenderStats } = shell;
+  const { storeHasProgress, todayN, currentStreak, masteredCount, itemLabel, catLabel, statHTML } = shell;
   let mounted = false;
   /* ---------- PROGRESS ---------- */
   let progressView: typeof import('../../domain/progress-view.js') | null = null;
+  let readingStatsView: typeof import('../../domain/reading-stats-view.js') | null = null;
+  function collectPracticeReport(buildReport: typeof buildPracticeReport, libraryItems: readonly LibraryItem[] = []) {
+      if (!readingStatsView) throw new Error('Étude: reading stats view is not loaded');
+      return readingStatsView.collectPracticeReportData(buildReport, {
+          data: host.store.data(),
+          rd: shell.rdData(),
+          today: todayN(),
+          streak: currentStreak(),
+          mastered: masteredCount(),
+          lessonsDone: shell.learnLessonsDone(),
+          catLabel,
+          itemLabel,
+          rdStarCount: shell.rdStarCount,
+          srPieceTitle: shell.srPieceTitle,
+          libraryItems,
+      });
+  }
+  function renderReadingStats(): void {
+      readingStatsView?.renderReadingStatsView({
+          rd: shell.rdData(),
+          notation: host.i18n.notation(),
+          t,
+          rdEsc: shell.rdEsc,
+          statHTML,
+          rdStarCount: shell.rdStarCount,
+          rdLvName: shell.rdLvName,
+          spelledName: shell.spelledName,
+          anNum: shell.anNum,
+      });
+  }
   function standingLabelOf(report: ReturnType<typeof buildPracticeReport>): string {
       const highest = report.milestones.highestId
           ? report.milestones.milestones.find((m) => m.id === report.milestones.highestId)
@@ -43,14 +73,14 @@ export function createProgressFeature(host: AppHost, shell: ProgressShell): Prog
       return { html, report };
   }
   function renderProgress() {
-      if (!progressView) return;
+      if (!progressView || !readingStatsView) return;
       const { html: printSummaryHtml, report } = updatePrintSummaryHead(progressView.buildPracticeReport);
       const log = host.store.data().practiceLog ?? {};
       const melTotal = log.melTotal || 0;
       const singCleared = Object.values(host.store.data().singCleared || {}).filter(Boolean).length;
       progressView.renderProgress({
           data: host.store.data(), hasActivity: storeHasProgress(), items: ITEMS, categories: Object.keys(CATS), today: todayN(), loc: shell.localeTag(),
-          t, currentStreak, masteredCount, itemLabel, catLabel, statHTML, rdRenderStats,
+          t, currentStreak, masteredCount, itemLabel, catLabel, statHTML, rdRenderStats: renderReadingStats,
           printSummaryHtml,
           milestones: report.milestones,
           studioSummary: {
@@ -93,7 +123,7 @@ export function createProgressFeature(host: AppHost, shell: ProgressShell): Prog
       byId('prog-report-csv').addEventListener('click', () => {
           void (async () => {
               const reportModule = progressView;
-              if (!reportModule) return;
+              if (!reportModule || !readingStatsView) return;
               const libraryItems = await scoreLibraryStore.libraryList().catch(() => []);
               const report = collectPracticeReport(reportModule.buildPracticeReport, libraryItems);
               const csv = reportModule.formatPracticeReportCsv(report, {
@@ -137,7 +167,7 @@ export function createProgressFeature(host: AppHost, shell: ProgressShell): Prog
       byId('prog-report-print').addEventListener('click', () => {
           void (async () => {
               const reportModule = progressView;
-              if (!reportModule) return;
+              if (!reportModule || !readingStatsView) return;
               const libraryItems = await scoreLibraryStore.libraryList().catch(() => []);
               updatePrintSummaryHead(reportModule.buildPracticeReport, libraryItems);
               if (typeof window.print === 'function')
@@ -146,22 +176,30 @@ export function createProgressFeature(host: AppHost, shell: ProgressShell): Prog
       }, options);
       byId('prog-import').addEventListener('click', () => byId('importBtn').click(), options);
       byId('prog-start').addEventListener('click', () => { show('today'); shell.startReview(); }, options);
+      maybeById('rdx-stats')?.addEventListener('click', (e) => {
+          if (eventElement(e)?.id !== 'rdx-reset') return;
+          void (async () => {
+              if (!await shell.appConfirm(t('rdx_reset_q'))) return;
+              const d = shell.rdData();
+              d.nt = {};
+              d.tot = { n: 0, ok: 0, ms: 0, sess: 0 };
+              host.store.saveNow();
+              renderProgress();
+          })();
+      }, options);
   }
 
-  // The view module loads on the first visit and is kept; the signal drops a render for a view left meanwhile.
+  // Both view modules load in parallel on the first visit and are kept; the signal drops a render for a view left meanwhile.
   async function enter(_params: Readonly<Record<string, unknown>> | undefined, signal: AbortSignal): Promise<void> {
-    try {
-      await shell.prepareReport();
-    }
-    catch {
-      if (!signal.aborted) host.overlays.showLoadError(async () => { await show('progress'); });
-      return;
-    }
     if (signal.aborted) return;
-    if (!progressView) {
-      let module: typeof import('../../domain/progress-view.js');
+    if (!progressView || !readingStatsView) {
+      let pv: typeof import('../../domain/progress-view.js');
+      let rs: typeof import('../../domain/reading-stats-view.js');
       try {
-        module = await import('../../domain/progress-view.js');
+        [pv, rs] = await Promise.all([
+          progressView ? Promise.resolve(progressView) : import('../../domain/progress-view.js'),
+          readingStatsView ? Promise.resolve(readingStatsView) : import('../../domain/reading-stats-view.js'),
+        ]);
       }
       catch {
         if (!signal.aborted) {
@@ -172,7 +210,8 @@ export function createProgressFeature(host: AppHost, shell: ProgressShell): Prog
         return;
       }
       if (signal.aborted) return;
-      progressView = module;
+      progressView = pv;
+      readingStatsView = rs;
       document.querySelector('#locale-load-error[data-lazy-owner="progress"]')?.remove();
     }
     renderProgress();

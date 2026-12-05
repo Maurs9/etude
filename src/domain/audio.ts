@@ -237,7 +237,22 @@ export class PianoBank {
     const context = this.getContext();
     if (!context) return Promise.resolve(false);
     const keys = [...new Set(midis.map(midi => nearest(midi, this.keys)))];
-    return Promise.all(keys.map(key => this.decode(key))).then(
+    if (!keys.length) return Promise.resolve(true);
+    const concurrency = Math.min(4, keys.length);
+    let nextIndex = 0;
+    let failed = false;
+    const worker = async (): Promise<void> => {
+      while (!failed && nextIndex < keys.length) {
+        const key = keys[nextIndex++];
+        try {
+          await this.decode(key);
+        } catch (error) {
+          failed = true;
+          throw error;
+        }
+      }
+    };
+    return Promise.all(Array.from({ length: concurrency }, worker)).then(
       () => {
         if (this.ctx === context) this.trimBuffers();
         return true;
