@@ -140,4 +140,74 @@ describe('createPwaLifecycle', () => {
     expect(pwa.WAKE.want).toBe(false);
     expect(env.elements.get('set-wake-status').textContent).toBe('wake_off');
   });
+
+  it('applies synced wakeSet changes with save: false without writing persistence', async () => {
+    vi.useFakeTimers();
+    const release = vi.fn().mockResolvedValue(undefined);
+    const sentinel = { released: false, release, addEventListener: vi.fn() };
+    const request = vi.fn().mockResolvedValue(sentinel);
+    const saveAll = vi.fn();
+    const env = stubBrowser({
+      navigator: { wakeLock: { request } },
+    });
+    const pwa = createPwaLifecycle({
+      t: (k) => k,
+      saveAll,
+      runtimeErrorName: (err) => (err instanceof Error ? err.name : ''),
+    });
+
+    pwa.wakeSet(true, { save: false });
+    await Promise.resolve();
+    expect(saveAll).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(pwa.WAKE.want).toBe(true);
+    expect(pwa.WAKE.lock).toBe(sentinel);
+    expect(pwa.WAKE.idleT).not.toBe(0);
+    expect(env.elements.get('set-wake').checked).toBe(true);
+    expect(env.elements.get('set-wake-status').textContent).toBe('wake_on');
+
+    pwa.wakeSet(false, { save: false });
+    expect(saveAll).not.toHaveBeenCalled();
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(pwa.WAKE.want).toBe(false);
+    expect(pwa.WAKE.lock).toBeNull();
+    expect(pwa.WAKE.idleT).toBe(0);
+    expect(env.elements.get('set-wake').checked).toBe(false);
+    expect(env.elements.get('set-wake-status').textContent).toBe('wake_off');
+  });
+
+  it('defers wake lock request while hidden and acquires on visibilitychange when enabled with save: false', async () => {
+    vi.useFakeTimers();
+    const release = vi.fn().mockResolvedValue(undefined);
+    const sentinel = { released: false, release, addEventListener: vi.fn() };
+    const request = vi.fn().mockResolvedValue(sentinel);
+    const saveAll = vi.fn();
+    const env = stubBrowser({
+      document: { visibilityState: 'hidden', hidden: true },
+      navigator: { wakeLock: { request } },
+    });
+    const pwa = createPwaLifecycle({
+      t: (k) => k,
+      saveAll,
+      runtimeErrorName: (err) => (err instanceof Error ? err.name : ''),
+    });
+    pwa.wakeInit();
+
+    pwa.wakeSet(true, { save: false });
+    await Promise.resolve();
+    expect(saveAll).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+    expect(pwa.WAKE.want).toBe(true);
+    expect(env.elements.get('set-wake').checked).toBe(true);
+    expect(env.elements.get('set-wake-status').textContent).toBe('wake_wait');
+
+    env.doc.visibilityState = 'visible';
+    env.doc.hidden = false;
+    for (const listener of env.docListeners.get('visibilitychange') ?? []) listener();
+    await Promise.resolve();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(pwa.WAKE.lock).toBe(sentinel);
+    expect(env.elements.get('set-wake-status').textContent).toBe('wake_on');
+    expect(saveAll).not.toHaveBeenCalled();
+  });
 });

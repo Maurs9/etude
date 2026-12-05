@@ -1,10 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   srsBox, srsDueItems, srsEntryOf, srsIntervalDays, srsIsDue, srsIsNew, srsMasteredCount, srsNewItems,
   srsNewQuotaLeft, srsReview, srsSeedPlacement,
 } from '../../src/core/srs.ts';
 import { SRS_INTERVALS, SYNC_ADD, SYNC_MAX } from '../../src/core/sync-merge.ts';
-import { restoreSrsEntry } from '../../src/domain/storage.ts';
+import { restoreSrs, restoreSrsEntry } from '../../src/core/srs-entry.ts';
 
 const TODAY = 20000;
 
@@ -79,6 +79,30 @@ describe('core spaced repetition', () => {
         expect(SYNC_ADD.test(path), path).toBe(false);
         expect(SYNC_MAX.test(path), path).toBe(false);
       }
+    }
+  });
+
+  it('loads core SRS and sync-merge modules without pulling in storage or the sight-reading ledger', async () => {
+    expect(restoreSrs({ 'iv:1': { box: 9, ease: 9, reps: -2 } })).toEqual({
+      'iv:1': { box: 7, ease: 2.9, due: 0, reps: 0, lapses: 0, last: 0 },
+    });
+    vi.resetModules();
+    vi.doMock('../../src/domain/storage.ts', () => {
+      throw new Error('core modules must not load storage.ts');
+    });
+    vi.doMock('../../src/sight-reading/ledger.ts', () => {
+      throw new Error('core modules must not load sight-reading/ledger.ts');
+    });
+    try {
+      const freshSrs = await import('../../src/core/srs.ts');
+      const freshMerge = await import('../../src/core/sync-merge.ts');
+      const map = {};
+      expect(freshSrs.srsReview(map, 'iv:1', true, TODAY)).toBe(true);
+      expect(freshMerge.syncCloneData({ totalReviews: 1 })).toEqual({ totalReviews: 1 });
+    } finally {
+      vi.doUnmock('../../src/domain/storage.ts');
+      vi.doUnmock('../../src/sight-reading/ledger.ts');
+      vi.resetModules();
     }
   });
 });

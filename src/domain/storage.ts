@@ -1,7 +1,8 @@
 import { SRT_LEDGER_SCHEMA, isFutureSightLedgerStorage, isSightReadingLedger, srtImportLedgerTransaction, srtReplaceLedgerTransaction, type SightReadingLedger, type SightReadingStorage } from '../sight-reading/ledger.js';
-import { isSafeRecordKey, parseJson } from '../core/safe-json.js';
+import { isRecord, isSafeRecordKey, parseJson } from '../core/safe-json.js';
+import { restoreSrs, restoreSrsEntry, type StoredSrsEntry } from '../core/srs-entry.js';
 
-export { isSafeRecordKey, parseJson };
+export { isRecord, isSafeRecordKey, parseJson, restoreSrs, restoreSrsEntry, type StoredSrsEntry };
 
 export const PTT_KEY = 'ptt-v3' as const;
 
@@ -32,7 +33,12 @@ export type AppSettings = {
 
 export type PttV3Payload = {
   v: 3;
-  data: Record<string, unknown> & { settings?: Record<string, unknown>; srs?: Record<string, unknown>; sightLedger?: Record<string, unknown> };
+  data: Record<string, unknown> & {
+    settings?: Record<string, unknown>;
+    srs?: Record<string, unknown>;
+    history?: Record<string, number>;
+    sightLedger?: Record<string, unknown>;
+  };
   [key: string]: unknown;
 };
 
@@ -45,36 +51,6 @@ export type ReadPttResult = {
   raw: string;
   payload: PttV3Payload;
 };
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-
-export interface StoredSrsEntry {
-  box: number;
-  ease: number;
-  due: number;
-  reps: number;
-  lapses: number;
-  last: number;
-}
-
-export function restoreSrsEntry(value: unknown): StoredSrsEntry {
-  const entry = isRecord(value) ? value : {};
-  const finite = (field: unknown, fallback = 0) => typeof field === 'number' && Number.isFinite(field) ? field : fallback;
-  return {
-    box: Math.max(0, Math.min(7, Math.floor(finite(entry.box)))),
-    ease: Math.max(1.6, Math.min(2.9, finite(entry.ease, 2.3))),
-    due: finite(entry.due),
-    reps: Math.max(0, Math.floor(finite(entry.reps))),
-    lapses: Math.max(0, Math.floor(finite(entry.lapses))),
-    last: finite(entry.last),
-  };
-}
-
-export function restoreSrs(value: unknown): Record<string, StoredSrsEntry> {
-  return Object.fromEntries(Object.entries(isRecord(value) ? value : {}).map(([id, entry]) => [id, restoreSrsEntry(entry)]));
-}
 
 export function restoreSettings(value: unknown): AppSettings {
   const settings = isRecord(value) ? value : {};
@@ -105,10 +81,28 @@ export function hasFutureSightLedger(payload: PttV3Payload): boolean {
   return isRecord(ledger) && typeof ledger.schemaVersion === 'number' && ledger.schemaVersion > SRT_LEDGER_SCHEMA;
 }
 
+export function isHistoryMap(value: unknown): value is Record<string, number> {
+  return isRecord(value) && Object.entries(value).every(
+    ([key, count]) => isSafeRecordKey(key) && typeof count === 'number' && Number.isFinite(count) && count >= 0,
+  );
+}
+
+export function restoreHistory(value: unknown): Record<string, number> {
+  if (!isRecord(value)) return {};
+  const out: Record<string, number> = {};
+  for (const [key, count] of Object.entries(value)) {
+    if (isSafeRecordKey(key) && typeof count === 'number' && Number.isFinite(count) && count >= 0) {
+      out[key] = count;
+    }
+  }
+  return out;
+}
+
 export function isBackupPayload(value: unknown): value is PttV3Payload {
   return isPttEnvelope(value) &&
     (value.data.settings === undefined || isRecord(value.data.settings)) &&
     (value.data.srs === undefined || isRecord(value.data.srs)) &&
+    (value.data.history === undefined || isHistoryMap(value.data.history)) &&
     (value.data.sightLedger === undefined || isSightReadingLedger(value.data.sightLedger));
 }
 
@@ -139,7 +133,6 @@ export function isImportableBackup(value: unknown): value is PttV3Payload {
       optionalFields(builtin, ['speed', 'elapsed'], numbers))) &&
     (data.practiceLog === undefined || numericRecord(data.practiceLog, ['techRuns', 'techClean', 'techBestBpm', 'melRuns', 'melCorrect', 'melTotal'])) &&
     mapOf(data.srs, isRecord) &&
-    mapOf(data.history, numbers) &&
     mapOf(data.singCleared, entry => typeof entry === 'boolean') &&
     mapOf(data.sheet, entry => isRecord(entry) &&
       (entry.best === undefined || numbers(entry.best)) &&
@@ -184,7 +177,8 @@ export function writePttV3(storage: StorageLike, payload: PttV3Payload, key = PT
   return raw;
 }
 
-export function serializeProgressBackup(payload: PttV3Payload, ledger: unknown): string {
+export function serializeProgressBackup(payload: PttV3Payload, ledger?: unknown): string {
+  if (ledger === undefined) return JSON.stringify(payload);
   return JSON.stringify({ ...payload, data: { ...payload.data, sightLedger: ledger } });
 }
 
@@ -193,16 +187,17 @@ export async function restoreProgressBackup(
   storage: SightReadingStorage,
   payload: PttV3Payload,
   nextGeneration: () => string,
-  options?: { replace?: boolean },
+  options?: { replace?: boolean; prepare?: () => Promise<boolean> },
 ) {
   const write = () => { writePttV3(storage, { ...payload, gen: nextGeneration() }); };
   const ledger = payload.data.sightLedger;
   if (hasFutureSightLedger(payload) || isFutureSightLedgerStorage(storage)) return { ok: false, reason: 'unsupported' } as const;
   if (isSightReadingLedger(ledger)) {
     return options?.replace
-      ? srtReplaceLedgerTransaction(storage, ledger, write)
-      : srtImportLedgerTransaction(storage, ledger, write);
+      ? srtReplaceLedgerTransaction(storage, ledger, write, options.prepare)
+      : srtImportLedgerTransaction(storage, ledger, write, options?.prepare);
   }
+  if (options?.prepare && !await options.prepare()) return null;
   write();
   return { ok: true } as const;
 }

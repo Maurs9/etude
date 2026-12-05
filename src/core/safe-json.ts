@@ -1,5 +1,9 @@
 // JSON parsing for persisted and imported records, without keys that could reach a prototype.
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
 export function isSafeRecordKey(key: string): boolean {
   return key !== '__proto__' && key !== 'constructor' && key !== 'prototype';
 }

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, APP, handleAppDialog } from '../helpers/fixtures.mjs';
+import { test, expect, APP, handleAppDialog, todayN } from '../helpers/fixtures.mjs';
 
 // Progress worth protecting: a few reviews and one learned interval.
 const saved = { v: 3, lang: 'en', gen: '', data: { totalReviews: 7, totalCorrect: 6, srs: { 'iv:7': { box: 3, ease: 2.3, reps: 4, lapses: 0, due: 1, last: 1 } } } };
@@ -509,19 +509,31 @@ test.describe('data safety', () => {
     });
     await handleAppDialog(page, 'accept');
 
-    // While import waits for the lock (after pre-lock snapshot steps), tab 2 commits a concurrent exposure.
-    await secondTab.evaluate(async (generation) => {
-      const release = window.__releaseLock;
-      const queued = window.__etude.srtLedgerUpdate(localStorage, {
-        type: 'recordExposure',
-        fingerprint: 'fp-concurrent-tab2',
-        reason: 'learn',
-        generation,
+    // Wait until import is queued on the ledger lock, then tab 2 commits a concurrent exposure while holding
+    // the lock and lets Chromium propagate localStorage to tab 1 before releasing the lock.
+    await expect.poll(() => secondTab.evaluate(async () =>
+      (await navigator.locks.query()).pending.some(l => l.name === 'etude-sight-ledger-v1'),
+    )).toBe(true);
+    await page.evaluate(() => {
+      window.__sawConcurrentLedger = new Promise(resolve => {
+        window.addEventListener('storage', (e) => {
+          if (e.key === 'etude-sight-v1' && e.newValue?.includes('fp-concurrent-tab2')) resolve();
+        });
       });
-      release();
-      const res = await queued;
-      if (!res.ok) throw new Error('concurrent write failed: ' + res.reason);
-    }, seed.generation);
+    });
+    await secondTab.evaluate((base) => {
+      const updated = {
+        ...base,
+        revision: base.revision + 1,
+        exposures: {
+          ...base.exposures,
+          'fp-concurrent-tab2': { firstSeenAt: 42, reason: 'learn' },
+        },
+      };
+      localStorage.setItem('etude-sight-v1', JSON.stringify(updated));
+    }, seed);
+    await page.evaluate(() => window.__sawConcurrentLedger);
+    await secondTab.evaluate(() => { window.__releaseLock(); });
 
     const msg = await handleAppDialog(page, 'accept');
     expect(msg.message).toMatch(/browser storage/i);
@@ -532,6 +544,169 @@ test.describe('data safety', () => {
     expect(ledgerAfter.exposures['fp-backup']).toBeUndefined();
     expect(await page.evaluate(() => localStorage.getItem('ptt-v3'))).toBe(beforePtt);
     await secondTab.close();
+  });
+
+  test('export preserves a newer-schema sightLedger in ptt-v3 when etude-sight-v1 is missing or older', async ({ page }) => {
+    const futureLedger = {
+      schemaVersion: 2,
+      generation: 'gen-v2',
+      exposures: { 'v2:piece': { firstSeenAt: 1, reason: 'first-sight' } },
+    };
+    const rawFuture = JSON.stringify({ v: 3, lang: 'en', data: { totalReviews: 7, sightLedger: futureLedger } });
+    await openRaw(page, rawFuture);
+    await expect(page.locator('#storeNoteText')).toHaveText(/newer version/);
+
+    // 1) No etude-sight-v1 key: export must preserve the schema-2 sightLedger instead of fabricating an empty schema-1 ledger.
+    await page.locator('#settingsBtn').click();
+    const dl1 = page.waitForEvent('download');
+    await page.locator('#exportBtn').click();
+    const exported1 = JSON.parse(await readFile(await (await dl1).path(), 'utf8'));
+    expect(exported1.data.sightLedger).toEqual(futureLedger);
+    await page.locator('#drawerClose').click();
+
+    // 2) Older schema-1 etude-sight-v1 present alongside schema-2 ptt-v3: progress export must still preserve the schema-2 sightLedger.
+    await page.evaluate(() => {
+      const v1 = window.__etude.srtCreateLedger();
+      v1.exposures['v1:stale'] = { firstSeenAt: 9, reason: 'practice' };
+      localStorage.setItem('etude-sight-v1', JSON.stringify(v1));
+    });
+    await page.locator('#nav [data-view="progress"]').click();
+    await expect(page.locator('#prog-export')).toBeVisible();
+    const dl2 = page.waitForEvent('download');
+    await page.locator('#prog-export').click();
+    const exported2 = JSON.parse(await readFile(await (await dl2).path(), 'utf8'));
+    expect(exported2.data.sightLedger).toEqual(futureLedger);
+  });
+
+  test('snapshot restore captures concurrent tab exposures in before-restore snapshot under the ledger lock', async ({ app, page, context }) => {
+    await app.open({ saved });
+    await expect.poll(() => snapshots(page)).toEqual(['daily']);
+
+    const seed = await page.evaluate(() => {
+      const ledger = window.__etude.srtCreateLedger();
+      ledger.exposures['fp-initial'] = { firstSeenAt: 1, reason: 'practice' };
+      localStorage.setItem('etude-sight-v1', JSON.stringify(ledger));
+      return ledger;
+    });
+
+    const secondTab = await context.newPage();
+    await secondTab.goto(page.url());
+    await secondTab.waitForFunction(() => typeof window.__etude?.srtLedgerUpdate === 'function');
+
+    // Hold the exclusive ledger lock from tab 2 before tab 1 starts restoring the older daily snapshot.
+    await secondTab.evaluate(() => {
+      window.__releaseLock = null;
+      window.__lockAcquired = new Promise(resolve => {
+        void navigator.locks.request('etude-sight-ledger-v1', { mode: 'exclusive' }, async () => {
+          resolve();
+          await new Promise(done => { window.__releaseLock = done; });
+        });
+      });
+    });
+    await secondTab.evaluate(() => window.__lockAcquired);
+
+    await page.locator('#settingsBtn').click();
+    await expect(page.locator('#set-snaps option')).toHaveCount(1);
+    const reloaded = page.waitForEvent('load');
+    await page.locator('#set-snap-restore').click();
+    await handleAppDialog(page, 'accept', { waitHidden: false });
+
+    // Wait deterministically until tab 1's restore transaction is queued on etude-sight-ledger-v1.
+    await expect.poll(() => secondTab.evaluate(async () =>
+      (await navigator.locks.query()).pending.some(l => l.name === 'etude-sight-ledger-v1'),
+    )).toBe(true);
+
+    // Tab 2 commits an exposure while still holding the exclusive lock; wait for Chromium to propagate
+    // the localStorage change to tab 1's renderer before releasing the lock.
+    await page.evaluate(() => {
+      window.__sawTab2Ledger = new Promise(resolve => {
+        window.addEventListener('storage', (e) => {
+          if (e.key === 'etude-sight-v1' && e.newValue?.includes('fp-race-tab2')) resolve();
+        });
+      });
+    });
+    await secondTab.evaluate((base) => {
+      const updated = {
+        ...base,
+        revision: base.revision + 1,
+        exposures: {
+          ...base.exposures,
+          'fp-race-tab2': { firstSeenAt: 42, reason: 'first-sight' },
+        },
+      };
+      localStorage.setItem('etude-sight-v1', JSON.stringify(updated));
+    }, seed);
+    await page.evaluate(() => window.__sawTab2Ledger);
+    await secondTab.evaluate(() => { window.__releaseLock(); });
+
+    await reloaded;
+    await page.waitForFunction(() => typeof window.__etude?.show === 'function');
+
+    // Active ledger reflects the restored daily snapshot (does not have fp-race-tab2).
+    const activeLedger = await page.evaluate(() => window.__etude.srtReadLedger(localStorage));
+    expect(activeLedger.exposures['fp-race-tab2']).toBeUndefined();
+
+    // The before-restore snapshot was taken under the lock and preserved fp-race-tab2.
+    await expect.poll(() => snapshots(page)).toContain('before-restore');
+    const beforeRestoreRaw = await page.evaluate(async () => {
+      await window.__etude.storeRefresh();
+      const info = window.__etude.STORE.snaps.find(s => s.reason === 'before-restore');
+      const db = await new Promise(r => { const q = indexedDB.open('etude-backups'); q.onsuccess = () => r(q.result); });
+      const snap = await new Promise(r => { const q = db.transaction('snapshots').objectStore('snapshots').get(info.id); q.onsuccess = () => r(q.result); });
+      db.close();
+      return snap.raw;
+    });
+    const beforeRestore = JSON.parse(beforeRestoreRaw);
+    expect(beforeRestore.data.sightLedger.exposures['fp-race-tab2']).toBeTruthy();
+    await secondTab.close();
+  });
+
+  test('corrupt data.history on boot or from another tab never breaks answering in Today', async ({ page, context }) => {
+    const errors = [];
+    page.on('pageerror', err => errors.push(err.message));
+
+    await openRaw(page, JSON.stringify({ v: 3, lang: 'en', data: { totalReviews: 7, history: 'broken' } }));
+    await expect(page.locator('#storeNote')).toBeVisible();
+    await expect(page.locator('#storeNoteText')).toHaveText(/couldn't be read/);
+
+    await page.locator('#startBtn').click();
+    await expect(page.locator('#session')).toHaveClass(/\bon\b/);
+    await page.locator('#q-reveal').click();
+    await expect(page.locator('#q-next')).toBeVisible();
+
+    const dayKey = String(todayN());
+    const savedAfterAnswer = await page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')));
+    expect(savedAfterAnswer.data.history[dayKey]).toBe(1);
+    expect(errors).toEqual([]);
+
+    // Cross-tab malformed data.history is ignored by syncPull and leaves local history intact.
+    const cleanTab = await context.newPage();
+    cleanTab.on('pageerror', err => errors.push(err.message));
+    await cleanTab.goto(APP);
+    await cleanTab.waitForFunction(() => typeof window.__etude?.show === 'function');
+    await page.evaluate((key) => {
+      const cur = JSON.parse(localStorage.getItem('ptt-v3'));
+      cur.data.history = { [key]: 2 };
+      localStorage.setItem('ptt-v3', JSON.stringify(cur));
+    }, dayKey);
+    await cleanTab.reload();
+    await cleanTab.waitForFunction(() => typeof window.__etude?.show === 'function');
+    await cleanTab.evaluate(() => {
+      window.__sawCorruptSync = new Promise(resolve => {
+        window.addEventListener('storage', (e) => { if (e.key === 'ptt-v3') resolve(); }, { once: true });
+      });
+    });
+
+    await page.evaluate(() => {
+      const cur = JSON.parse(localStorage.getItem('ptt-v3'));
+      localStorage.setItem('ptt-v3', JSON.stringify({ ...cur, gen: 'zzzzzzzzzz', data: { ...cur.data, history: 'broken' } }));
+    });
+    await cleanTab.evaluate(() => window.__sawCorruptSync);
+    await cleanTab.evaluate(() => window.__etude.reviewItem('iv:7', true));
+    const afterCrossTab = await cleanTab.evaluate(() => window.__etude.data.history);
+    expect(afterCrossTab[dayKey]).toBe(3);
+    expect(errors).toEqual([]);
+    await cleanTab.close();
   });
 });
 

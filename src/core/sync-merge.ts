@@ -1,7 +1,7 @@
 /* Browser-independent 3-way merge algorithms for multi-tab `ptt-v3` persistence.
    Note: `syncInto` and `syncData` mutate the local target record `l` in-place to
    preserve live object identity while keeping the merge logic free of browser globals. */
-import { isRecord, isSafeRecordKey, parseJson } from '../domain/storage.js';
+import { isRecord, isSafeRecordKey, parseJson } from './safe-json.js';
 
 /** Default spaced-repetition day intervals indexed by box (0..7). */
 export const SRS_INTERVALS: readonly number[] = [0, 1, 2, 4, 9, 21, 45, 90];
@@ -47,7 +47,7 @@ export function syncHasBase<T extends object>(x: T | SyncNoBase): x is T {
   return x !== SYNC_NONE;
 }
 
-/** Deep JSON clone of a persisted data record (safe against prototype keys via `storage.parseJson`). */
+/** Deep JSON clone of a persisted data record (safe against prototype keys via `safe-json.parseJson`). */
 export function syncCloneData(d: Record<string, unknown>): Record<string, unknown> {
   const copy = parseJson(JSON.stringify(d));
   return isRecord(copy) ? copy : {};

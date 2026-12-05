@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
-import { describe, expect, it } from 'vitest';
-import { isBackupPayload, isImportableBackup, legacySettings, migratePtt, parsePttV3, PTT_SCHEMA, pttSchema, readPttV3, restoreProgressBackup, restoreSettings, restoreSrs, serializeProgressBackup, writePttV3 } from '../../src/domain/storage.ts';
+import { describe, expect, it, vi } from 'vitest';
+import { isBackupPayload, isHistoryMap, isImportableBackup, isRecord, legacySettings, migratePtt, parsePttV3, PTT_SCHEMA, pttSchema, readPttV3, restoreHistory, restoreProgressBackup, restoreSettings, restoreSrs, restoreSrsEntry, serializeProgressBackup, writePttV3 } from '../../src/domain/storage.ts';
 import { SRT_LEDGER_KEY, srtCreateLedger, srtReadLedger } from '../../src/sight-reading/ledger.ts';
 
 const fixture = name => readFile(new URL(`../fixtures/storage/${name}`, import.meta.url), 'utf8');
@@ -21,6 +21,62 @@ it('transfers the ledger in the backup, stores it once, and rolls back if the li
   await expect(restoreProgressBackup(storage, transfer, () => 'fresh')).resolves.toMatchObject({ ok: true });
   expect(readPttV3(storage).payload).toEqual({ v: 3, gen: 'fresh', data: { totalReviews: 2 } });
   expect(srtReadLedger(storage).exposures).toEqual(ledger.exposures);
+});
+
+it('preserves payload.data.sightLedger when serializeProgressBackup receives undefined ledger', () => {
+  const futureLedger = { schemaVersion: 2, generation: 'gen-v2', exposures: { 'v2:piece': { firstSeenAt: 1, reason: 'first-sight' } } };
+  const withFuture = { v: 3, data: { totalReviews: 5, sightLedger: futureLedger } };
+  expect(JSON.parse(serializeProgressBackup(withFuture, undefined))).toEqual(withFuture);
+  expect(JSON.parse(serializeProgressBackup(withFuture))).toEqual(withFuture);
+  const withoutLedger = { v: 3, data: { totalReviews: 2 } };
+  expect(JSON.parse(serializeProgressBackup(withoutLedger, undefined))).toEqual(withoutLedger);
+  expect('sightLedger' in JSON.parse(serializeProgressBackup(withoutLedger, undefined)).data).toBe(false);
+});
+
+it('aborts restoreProgressBackup cleanly when prepare returns false, both with and without sightLedger', async () => {
+  const currentLedger = { ...srtCreateLedger(), exposures: { kept: { firstSeenAt: 1, reason: 'practice' } } };
+  const snapshotLedger = { ...srtCreateLedger(), exposures: { older: { firstSeenAt: 0, reason: 'listen' } } };
+  const initialPtt = JSON.stringify({ v: 3, gen: 'g0', data: { totalReviews: 10 } });
+  const initialLedgerRaw = JSON.stringify(currentLedger);
+  const values = new Map([['ptt-v3', initialPtt], [SRT_LEDGER_KEY, initialLedgerRaw]]);
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  const nextGen = vi.fn(() => 'g1');
+
+  const withLedgerBackup = parsePttV3(serializeProgressBackup({ v: 3, data: { totalReviews: 1 } }, snapshotLedger));
+  await expect(restoreProgressBackup(storage, withLedgerBackup, nextGen, {
+    replace: true,
+    prepare: async () => false,
+  })).resolves.toBeNull();
+  expect(nextGen).not.toHaveBeenCalled();
+  expect(values.get('ptt-v3')).toBe(initialPtt);
+  expect(values.get(SRT_LEDGER_KEY)).toBe(initialLedgerRaw);
+
+  const legacyBackup = { v: 3, data: { totalReviews: 1 } };
+  await expect(restoreProgressBackup(storage, legacyBackup, nextGen, {
+    replace: true,
+    prepare: async () => false,
+  })).resolves.toBeNull();
+  expect(nextGen).not.toHaveBeenCalled();
+  expect(values.get('ptt-v3')).toBe(initialPtt);
+
+  const order = [];
+  await expect(restoreProgressBackup(storage, withLedgerBackup, () => {
+    order.push('commit');
+    return 'g2';
+  }, {
+    replace: true,
+    prepare: async () => {
+      order.push('prepare');
+      return true;
+    },
+  })).resolves.toMatchObject({ ok: true });
+  expect(order).toEqual(['prepare', 'commit']);
+  expect(readPttV3(storage)?.payload.gen).toBe('g2');
+  expect(Object.keys(srtReadLedger(storage).exposures)).toEqual(['older']);
 });
 
 it('blocks restore when live etude-sight-v1 has a future schema and replaces ledger on snapshot restore', async () => {
@@ -61,6 +117,8 @@ describe('ptt-v3 storage reader', () => {
   it('supplies scheduling defaults for legacy cards while keeping their progress', async () => {
     const payload = parsePttV3(await fixture('ptt-v3-legacy.json'));
     const current = { box: 5, ease: 2.6, due: 123, reps: 8, lapses: 2, last: 102 };
+    expect(isRecord(current)).toBe(true);
+    expect(restoreSrsEntry(null)).toEqual({ box: 0, ease: 2.3, due: 0, reps: 0, lapses: 0, last: 0 });
     expect(restoreSrs({ ...payload.data.srs, 'iv:2': current })).toEqual({
       'iv:1': { box: 2, ease: 2.3, due: 0, reps: 3, lapses: 0, last: 0 },
       'iv:2': current,
@@ -91,6 +149,36 @@ describe('ptt-v3 storage reader', () => {
     expect(isBackupPayload({ v: 2, data: {} })).toBe(false);
   });
 
+  it('validates data.history at common read/sync ingress while preserving omitted legacy history and future schemas', () => {
+    expect(isBackupPayload({ v: 3, data: {} })).toBe(true);
+    expect(isBackupPayload({ v: 3, data: { history: {} } })).toBe(true);
+    expect(isBackupPayload({ v: 3, data: { history: { '20500': 0, '20501': 7 } } })).toBe(true);
+    expect(parsePttV3(JSON.stringify({ v: 3, data: { history: { '20500': 3 } } }))?.data.history).toEqual({ '20500': 3 });
+
+    const protoHistory = Object.defineProperty({}, '__proto__', { value: 1, enumerable: true });
+    for (const bad of [
+      'broken', null, [], 42, true,
+      { '20500': '5' }, { '20500': Number.NaN }, { '20500': Number.POSITIVE_INFINITY },
+      { '20500': -1 }, { '20500': null },
+      protoHistory, { constructor: 1 }, { prototype: 1 },
+    ]) {
+      expect(isHistoryMap(bad)).toBe(false);
+      expect(isBackupPayload({ v: 3, data: { history: bad } })).toBe(false);
+    }
+    expect(parsePttV3(JSON.stringify({ v: 3, data: { totalReviews: 7, history: 'broken' } }))).toBeNull();
+    expect(parsePttV3(JSON.stringify({ v: 3, data: { history: { '20500': -1 } } }))).toBeNull();
+
+    // Future-schema saves bypass schema-1 nested validation so they are blocked as too-new rather than quarantined.
+    const future = { v: 3, schema: 99, data: { history: 'v99-format' } };
+    expect(parsePttV3(JSON.stringify(future))).toEqual(future);
+
+    // restoreHistory normalizes non-records and strips invalid/unsafe entries.
+    expect(restoreHistory('broken')).toEqual({});
+    expect(restoreHistory([])).toEqual({});
+    const mixed = Object.defineProperty({ '20500': 4, '20501': 0, bad: 'x', neg: -2, inf: Infinity, constructor: 3 }, '__proto__', { value: 2, enumerable: true });
+    expect(restoreHistory(mixed)).toEqual({ '20500': 4, '20501': 0 });
+  });
+
   it('accepts legacy partial progress and rejects malformed maps before import', async () => {
     expect(isImportableBackup(JSON.parse(await fixture('ptt-v3-legacy.json')))).toBe(true);
     expect(isImportableBackup({ v: 3, data: { sheet: { w5rh: { best: 82, learned: true } } } })).toBe(true);
@@ -99,7 +187,7 @@ describe('ptt-v3 storage reader', () => {
       { lastBuiltinPiece: null }, { lastBuiltinPiece: { id: 'clair', at: 'now' } }, { lastBuiltinPiece: { id: 12, at: 100 } }, { lastBuiltinPiece: { id: 'clair', at: 100, speed: '70' } },
       { learnRev: { keys: { best: '<img src=x onerror=alert(1)>' } } },
       { learnRev: { keys: { last: '19000' } } },
-      { srs: { 'iv:1': null } }, { history: [] }, { reading: { lv: 'broken' } },
+      { srs: { 'iv:1': null } }, { history: [] }, { history: 'broken' }, { reading: { lv: 'broken' } },
       { bestStreak: '7' }, { lastDrill: { n: '7' } }, { reading: { tot: { n: '7' } } },
       { reading: { nt: { 'iv:1': { ok: '7' } }, lv: {} } }, { reading: { lv: { x: { s: '7' } } } }]) {
       expect(isImportableBackup({ v: 3, data })).toBe(false);

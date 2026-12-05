@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   SRT_LEDGER_KEY,
   srtCreateLedger,
+  srtImportLedgerTransaction,
   srtLedgerReadStatus,
   srtLedgerUpdate,
   srtReadLedger,
@@ -315,5 +316,71 @@ describe('replacing the ledger from a snapshot', () => {
     // A tab that still holds the replaced generation can no longer write into the restored history.
     await expect(srtLedgerUpdate(storage, { type: 'importLedger', imported: live, generation: live.generation }))
       .resolves.toEqual({ ok: false, reason: 'stale_generation' });
+  });
+
+  it('runs prepare under the exclusive ledger lock so concurrent writes are observed before replacement', async () => {
+    let lockTail = Promise.resolve();
+    const requestLock = vi.fn((_name, _opts, fn) => {
+      const cb = typeof _opts === 'function' ? _opts : fn;
+      const run = lockTail.then(() => cb());
+      lockTail = run.then(() => undefined, () => undefined);
+      return run;
+    });
+    vi.stubGlobal('navigator', { locks: { request: requestLock } });
+    try {
+      const live = { ...srtCreateLedger(), exposures: { 'v1:before': { firstSeenAt: 1, reason: 'practice' } } };
+      const snapshot = { ...srtCreateLedger(), exposures: { 'v1:older': { firstSeenAt: 0, reason: 'listen' } } };
+      const storage = storageWith(live);
+
+      let releaseHolder;
+      const holderAcquired = new Promise(resolve => {
+        void navigator.locks.request('etude-sight-ledger-v1', { mode: 'exclusive' }, async () => {
+          resolve();
+          await new Promise(done => { releaseHolder = done; });
+        });
+      });
+      await holderAcquired;
+
+      let observedInPrepare = null;
+      const tx = srtReplaceLedgerTransaction(storage, snapshot, () => {}, async () => {
+        observedInPrepare = srtReadLedger(storage);
+        return true;
+      });
+
+      // While tx is waiting for the exclusive lock, the lock holder commits a concurrent exposure.
+      const updated = {
+        ...live,
+        revision: live.revision + 1,
+        exposures: { ...live.exposures, 'v1:concurrent': { firstSeenAt: 2, reason: 'first-sight' } },
+      };
+      storage.setItem(SRT_LEDGER_KEY, JSON.stringify(updated));
+      releaseHolder();
+
+      const res = await tx;
+      expect(res).toMatchObject({ ok: true });
+      expect(observedInPrepare?.exposures['v1:concurrent']).toBeTruthy();
+      expect(Object.keys(srtReadLedger(storage).exposures)).toEqual(['v1:older']);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('aborts cleanly without mutating storage when prepare returns false or throws', async () => {
+    const live = { ...srtCreateLedger(), exposures: { 'v1:keep': { firstSeenAt: 1, reason: 'practice' } } };
+    const snapshot = { ...srtCreateLedger(), exposures: { 'v1:other': { firstSeenAt: 2, reason: 'listen' } } };
+    const storage = storageWith(live);
+    const beforeRaw = storage.getItem(SRT_LEDGER_KEY);
+    const commit = vi.fn();
+
+    await expect(srtReplaceLedgerTransaction(storage, snapshot, commit, async () => false)).resolves.toBeNull();
+    await expect(srtImportLedgerTransaction(storage, snapshot, commit, async () => false)).resolves.toBeNull();
+    expect(commit).not.toHaveBeenCalled();
+    expect(storage.getItem(SRT_LEDGER_KEY)).toBe(beforeRaw);
+
+    await expect(srtReplaceLedgerTransaction(storage, snapshot, commit, async () => {
+      throw new Error('protected');
+    })).rejects.toThrow('protected');
+    expect(commit).not.toHaveBeenCalled();
+    expect(storage.getItem(SRT_LEDGER_KEY)).toBe(beforeRaw);
   });
 });
