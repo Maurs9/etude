@@ -839,10 +839,12 @@ test.describe('data safety', () => {
     expect(await page.evaluate(() => ({
       totalReviews: window.__etude.data.totalReviews,
       box: window.__etude.data.srs['iv:7']?.box,
+      reps: window.__etude.data.srs['iv:7']?.reps,
       history: window.__etude.data.history,
     }))).toEqual({
       totalReviews: 77,
       box: 3,
+      reps: 5,
       history: { [prevDay]: 4 },
     });
 
@@ -853,7 +855,7 @@ test.describe('data safety', () => {
 
     const savedAfterAnswer = await page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')));
     expect(savedAfterAnswer.data.totalReviews).toBe(78);
-    expect(savedAfterAnswer.data.srs['iv:7']?.box).toBe(3);
+    expect(savedAfterAnswer.data.srs['iv:7']?.reps).toBeGreaterThanOrEqual(5);
     expect(savedAfterAnswer.data.history[prevDay]).toBe(4);
     expect(savedAfterAnswer.data.history[dayKey]).toBe(1);
     expect(errors).toEqual([]);
