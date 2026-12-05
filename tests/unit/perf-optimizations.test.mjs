@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PianoBank } from '../../src/domain/audio.ts';
 import { createPersistence } from '../../src/app/persistence.ts';
 import { PTT_KEY, PTT_SCHEMA } from '../../src/domain/storage.ts';
-import { filterAndSortLibraryItems } from '../../src/features/score-library/library-query.ts';
+import { estimateImportedScore } from '../../src/domain/score-difficulty-import.ts';
+import { filterAndSortLibraryItems, makeRating, referenceTempo } from '../../src/features/score-library/library-query.ts';
 import { createAutoRatingController } from '../../src/features/score-library/library-actions.ts';
 import {
   SRT_BOOK_PIECES,
@@ -18,10 +19,64 @@ import {
   srtReadLedger,
 } from '../../src/sight-reading/ledger.ts';
 
+const { libraryGet, libraryUpdateLevels } = vi.hoisted(() => ({
+  libraryGet: vi.fn(),
+  libraryUpdateLevels: vi.fn(),
+}));
+vi.mock('../../src/domain/score-library-store.ts', () => ({
+  libraryGet,
+  librarySave: vi.fn(),
+  libraryUpdateLevels,
+}));
+
 afterEach(() => {
+  libraryGet.mockReset();
+  libraryUpdateLevels.mockReset();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+function automaticRatingFixture(difficulty) {
+  vi.useFakeTimers();
+  const lifecycle = { active: true };
+  const document = { hidden: false };
+  vi.stubGlobal('document', document);
+  vi.stubGlobal('window', { setTimeout, clearTimeout });
+  const item = {
+    id: 'a'.repeat(64),
+    name: 'study.mid',
+    title: 'Study',
+    composer: '',
+    size: 10,
+    addedAt: 1,
+    lastOpenedAt: null,
+    favorite: false,
+    resume: null,
+  };
+  const estimates = new Map();
+  const controller = createAutoRatingController({
+    host: {
+      language: () => 'en',
+      inspect: async () => ({ title: item.title, composer: item.composer }),
+      difficulty,
+      open: async () => true,
+      flush: async () => {},
+      isActive: () => lifecycle.active,
+    },
+    estimates,
+    getItems: () => [item],
+    isBusy: () => false,
+    ratingAffectsResults: () => false,
+    updateRowRating: () => {},
+    renderPreservingFocus: () => {},
+    refresh: async () => {},
+    run: async fn => fn(),
+    notice: () => {},
+    getStatusKey: () => undefined,
+  });
+  return { controller, document, estimates, item, lifecycle };
+}
 
 describe('performance optimization invariants', () => {
   it('limits concurrent sample decodes in PianoBank.ensure()', async () => {
@@ -87,52 +142,58 @@ describe('performance optimization invariants', () => {
   });
 
   it('suspends automatic library difficulty rating when the Pieces view is inactive', async () => {
-    let active = false;
-    const difficulty = vi.fn(async () => null);
-    vi.stubGlobal('document', { hidden: false });
-    vi.stubGlobal('window', { setTimeout, clearTimeout });
-    const item = {
-      id: 'piece-1',
-      name: 'a.xml',
-      title: 'Piece A',
-      composer: '',
-      size: 10,
-      addedAt: 1,
-      lastOpenedAt: null,
-      favorite: false,
-      resume: null,
-    };
-    const ctrl = createAutoRatingController({
-      host: {
-        language: () => 'en',
-        inspect: async () => ({ title: 'Piece A', composer: '' }),
-        difficulty,
-        open: async () => true,
-        flush: async () => {},
-        isActive: () => active,
+    const { controller, lifecycle } = automaticRatingFixture(vi.fn());
+    lifecycle.active = false;
+
+    controller.queueAutomaticRatings();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(libraryGet).not.toHaveBeenCalled();
+
+    lifecycle.active = true;
+    controller.queueAutomaticRatings();
+    controller.suspendAutomaticRatings();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(libraryGet).not.toHaveBeenCalled();
+  });
+
+  it.each(['inactive', 'hidden'])('defers a completed library rating while %s and saves the cached result on return', async state => {
+    const deferred = Promise.withResolvers();
+    const difficulty = vi.fn(() => deferred.promise);
+    const { controller, document, estimates, item, lifecycle } = automaticRatingFixture(difficulty);
+    const bpm = referenceTempo(item);
+    const result = estimateImportedScore({
+      kind: 'midi', title: item.title, label: item.name,
+      parsed: {
+        ppq: 480, format: 0, tracks: 1, names: [],
+        notes: [60, 62, 64, 65].map((midi, beat) => ({
+          midi, start: beat, end: beat + 1, vel: 90, channel: 0, track: 0,
+        })),
+        meta: [{ type: 'tempo', beat: 0, bpm: 120 }],
       },
-      estimates: new Map(),
-      getItems: () => [item],
-      isBusy: () => false,
-      ratingAffectsResults: () => false,
-      updateRowRating: () => {},
-      renderPreservingFocus: () => {},
-      refresh: async () => {},
-      run: async fn => fn(),
-      notice: () => {},
-      getStatusKey: () => undefined,
-    });
+    }, bpm);
+    const rating = makeRating(result, bpm);
+    expect(rating).not.toBeNull();
+    libraryGet.mockResolvedValue({ item, file: new File(['midi fixture'], item.name) });
+    libraryUpdateLevels.mockResolvedValue(1);
 
-    ctrl.queueAutomaticRatings();
-    await new Promise(resolve => setTimeout(resolve, 20));
-    expect(difficulty).not.toHaveBeenCalled();
+    controller.queueAutomaticRatings();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(difficulty).toHaveBeenCalledTimes(1);
+    lifecycle.active = state !== 'inactive';
+    document.hidden = state === 'hidden';
+    deferred.resolve(result);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(libraryUpdateLevels).not.toHaveBeenCalled();
+    expect(estimates.get(item.id)).toMatchObject({ result });
+    expect(estimates.get(item.id).saveAttempted).toBeUndefined();
 
-    // Activate, queue, then suspend before the timer fires.
-    active = true;
-    ctrl.queueAutomaticRatings();
-    ctrl.suspendAutomaticRatings();
-    await new Promise(resolve => setTimeout(resolve, 20));
-    expect(difficulty).not.toHaveBeenCalled();
+    lifecycle.active = true;
+    document.hidden = false;
+    controller.queueAutomaticRatings();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(libraryUpdateLevels).toHaveBeenCalledExactlyOnceWith([{ id: item.id, previousRating: undefined, rating }]);
+    expect(item.difficultyRating).toEqual(rating);
+    expect(difficulty).toHaveBeenCalledTimes(1);
   });
 
   it('computes sight-reading book tallies purely via book-stats without piece generators', async () => {
