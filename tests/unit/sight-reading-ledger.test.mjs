@@ -384,3 +384,43 @@ describe('replacing the ledger from a snapshot', () => {
     expect(storage.getItem(SRT_LEDGER_KEY)).toBe(beforeRaw);
   });
 });
+
+describe('reading the stored ledger', () => {
+  it('parses the same stored text once and reads a changed text again', () => {
+    const first = srtCreateLedger();
+    const storage = storageWith({ ...first, exposures: { seen: { firstSeenAt: 1, reason: 'listen' } } });
+    parses.count = 0;
+    const ledger = srtReadLedger(storage);
+    expect(srtReadLedger(storage)).toBe(ledger);
+    expect(srtLedgerReadStatus(storage)).toBe('supported');
+    expect(srtReadLedger(storage).exposures.seen).toEqual({ firstSeenAt: 1, reason: 'listen' });
+    expect(parses.count).toBe(1);
+
+    // Another tab writes a different ledger: it is read, not the one remembered.
+    const second = srtCreateLedger();
+    storage.setItem(SRT_LEDGER_KEY, JSON.stringify(second));
+    expect(srtReadLedger(storage).generation).toBe(second.generation);
+    expect(srtReadLedger(storage).exposures).toEqual({});
+    expect(parses.count).toBe(2);
+
+    // Each storage keeps its own record.
+    const other = storageWith(first);
+    expect(srtReadLedger(other).generation).toBe(first.generation);
+    expect(srtReadLedger(storage).generation).toBe(second.generation);
+
+    // Unreadable text is reported the same way each time.
+    storage.setItem(SRT_LEDGER_KEY, '{broken');
+    expect(srtLedgerReadStatus(storage)).toBe('unsupported');
+    expect(srtReadLedger(storage).exposures).toEqual({});
+    expect(srtLedgerReadStatus(storage)).toBe('unsupported');
+  });
+
+  it('reads an update written through srtLedgerUpdate', async () => {
+    const ledger = srtCreateLedger();
+    const storage = storageWith(ledger);
+    expect(srtReadLedger(storage).exposures.piece).toBeUndefined();
+    expect(await srtLedgerUpdate(storage, { type: 'recordListen', fingerprint: 'piece', generation: ledger.generation })).toMatchObject({ ok: true });
+    expect(srtReadLedger(storage).exposures.piece?.reason).toBe('listen');
+    expect(srtReadLedger(storage).revision).toBe(ledger.revision + 1);
+  });
+});

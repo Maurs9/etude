@@ -186,20 +186,34 @@ export function isSightReadingLedger(value: unknown): value is SightReadingLedge
   return isLedger(value);
 }
 
-/** The stored text of the ledger and what it parses to: null when there is none or it cannot be read. */
-function readStored(storage: SightReadingStorage): { readonly text: string | null; readonly value: unknown } {
+/** The stored text of the ledger, what it parses to (null when there is none or it cannot be read), and that value when it is a ledger. */
+type StoredLedger = { readonly text: string | null; readonly value: unknown; readonly ledger: SightReadingLedger | null };
+
+/**
+ * The last text read or written for each storage and what it parsed to. The ledger is large, and one action reads it
+ * several times: while the stored text is the same, it is not parsed and checked again. Ledgers are never changed in place.
+ */
+const storedCache = new WeakMap<SightReadingStorage, StoredLedger & { readonly text: string }>();
+
+function readStored(storage: SightReadingStorage): StoredLedger {
   let text: string | null;
   try {
     text = storage.getItem(SRT_LEDGER_KEY);
   } catch {
-    return { text: null, value: null };
+    return { text: null, value: null, ledger: null };
   }
-  if (!text) return { text, value: null };
+  if (!text) return { text, value: null, ledger: null };
+  const cached = storedCache.get(storage);
+  if (cached && cached.text === text) return cached;
+  let value: unknown = null;
   try {
-    return { text, value: parseJson(text) };
+    value = parseJson(text);
   } catch {
-    return { text, value: null };
+    value = null;
   }
+  const stored = { text, value, ledger: isLedger(value) ? value : null };
+  storedCache.set(storage, stored);
+  return stored;
 }
 
 function readRaw(storage: SightReadingStorage): unknown {
@@ -214,7 +228,7 @@ export function isFutureSightLedgerStorage(storage: SightReadingStorage): boolea
 }
 
 export function srtLedgerReadStatus(storage: SightReadingStorage): SightReadingLedgerReadStatus {
-  const raw = readRaw(storage);
+  const { value: raw, ledger } = readStored(storage);
   if (raw === null) {
     try {
       return storage.getItem(SRT_LEDGER_KEY) === null ? 'missing' : 'unsupported';
@@ -224,13 +238,13 @@ export function srtLedgerReadStatus(storage: SightReadingStorage): SightReadingL
   }
   if (isRecord(raw) && typeof raw.schemaVersion === 'number' && raw.schemaVersion > SRT_LEDGER_SCHEMA)
     return 'unsupported';
-  return isLedger(raw) ? 'supported' : 'missing';
+  return ledger ? 'supported' : 'missing';
 }
 
 export function srtReadLedger(storage: SightReadingStorage): SightReadingLedger {
-  const parsed = readRaw(storage);
-  if (isLedger(parsed)) {
-    return normalizeLedger(parsed);
+  const { value: parsed, ledger } = readStored(storage);
+  if (ledger) {
+    return normalizeLedger(ledger);
   }
   if (isRecord(parsed) && typeof parsed.schemaVersion === 'number' && parsed.schemaVersion > SRT_LEDGER_SCHEMA) {
     return srtCreateLedger();
@@ -263,7 +277,7 @@ type CheckedText = { readonly text: string | null; readonly valid: boolean };
 function saveLedger(storage: SightReadingStorage, ledger: SightReadingLedger, checked?: CheckedText): SightReadingLedgerResult {
   try {
     const previous = storage.getItem(SRT_LEDGER_KEY);
-    if (previous !== null && !(checked && checked.text === previous ? checked.valid : isLedger(readRaw(storage)))) {
+    if (previous !== null && !(checked && checked.text === previous ? checked.valid : readStored(storage).ledger !== null)) {
       storage.setItem(SRT_LEDGER_KEY + '-unreadable', previous);
     }
     storage.setItem(SRT_LEDGER_KEY, JSON.stringify(ledger));
@@ -418,11 +432,11 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
   return withLedgerLock(async () => {
     if (!canWrite()) return { ok: false, reason: "unsupported" };
     // The record is large: it is parsed and checked once here, and saveLedger relies on that while the text is the same.
-    const { text, value: raw } = readStored(storage);
+    const { text, value: raw, ledger: stored } = readStored(storage);
     if (isRecord(raw) && typeof raw.schemaVersion === 'number' && raw.schemaVersion > SRT_LEDGER_SCHEMA)
       return { ok: false, reason: 'unsupported' };
-    const valid = isLedger(raw);
-    const ledger = valid ? normalizeLedger(raw) : { ...srtCreateLedger(), generation: EMPTY_GENERATION };
+    const valid = stored !== null;
+    const ledger = stored ? normalizeLedger(stored) : { ...srtCreateLedger(), generation: EMPTY_GENERATION };
     const save = (next: SightReadingLedger): SightReadingLedgerResult => saveLedger(storage, next, { text, valid });
     if (operation.type === 'resetLedger') return save(srtCreateLedger());
     if (operation.generation !== ledger.generation) return { ok: false, reason: 'stale_generation' };
@@ -602,12 +616,12 @@ async function writeLedgerTransaction(
   } catch {
     return { ok: false, reason: 'storage' };
   }
-  const { text, value: raw } = readStored(storage);
+  const { text, value: raw, ledger: stored } = readStored(storage);
   if (isRecord(raw) && typeof raw.schemaVersion === 'number' && raw.schemaVersion > SRT_LEDGER_SCHEMA)
     return { ok: false, reason: 'unsupported' };
-  const valid = isLedger(raw);
-  const ledger = valid
-    ? normalizeLedger(raw)
+  const valid = stored !== null;
+  const ledger = stored
+    ? normalizeLedger(stored)
     : { ...srtCreateLedger(), generation: EMPTY_GENERATION };
   const update = next(ledger);
   if (!update.ok) return update;
