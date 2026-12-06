@@ -16,8 +16,16 @@ export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className
   return node;
 }
 
+// One formatter per language: toLocaleString with options builds a new one on every call, and a long library asks for thousands.
+const starFormats = new Map<string, Intl.NumberFormat>();
+
 export function starNumber(locale: string, stars: number): string {
-  return stars.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  let format = starFormats.get(locale);
+  if (!format) {
+    format = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    starFormats.set(locale, format);
+  }
+  return format.format(stars);
 }
 
 export function starLabel(locale: string, stars: number): string {
