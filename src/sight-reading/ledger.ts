@@ -274,13 +274,49 @@ function normalizeLedger(ledger: SightReadingLedger): SightReadingLedger {
 /** A stored text that was already checked, so that saving over the same text need not parse it again. */
 type CheckedText = { readonly text: string | null; readonly valid: boolean };
 
+/**
+ * The JSON text of each attempt written before. A write changes one or two of up to 500 attempts, which hold most of the
+ * ledger's text, and entries are never changed in place, so the others are serialized once and reused while they last.
+ * Exposures are small and many: remembering each one would cost more than serializing them again.
+ */
+const entryJson = new WeakMap<object, string>();
+
+function entriesJson(entries: Readonly<Record<string, object>>): string {
+  const parts: string[] = [];
+  for (const key of Object.keys(entries)) {
+    const value = entries[key];
+    let json = entryJson.get(value);
+    if (json === undefined) {
+      json = JSON.stringify(value);
+      entryJson.set(value, json);
+    }
+    parts.push(JSON.stringify(key) + ':' + json);
+  }
+  return '{' + parts.join(',') + '}';
+}
+
+/** The same text as JSON.stringify(ledger), with the attempts built from their remembered text. */
+export function srtSerializeLedger(ledger: SightReadingLedger): string {
+  const parts: string[] = [];
+  for (const key of Object.keys(ledger) as (keyof SightReadingLedger)[]) {
+    const value = ledger[key];
+    if (value === undefined) continue;
+    const json = key === 'attempts' ? entriesJson(ledger.attempts) : JSON.stringify(value);
+    parts.push(JSON.stringify(key) + ':' + json);
+  }
+  return '{' + parts.join(',') + '}';
+}
+
 function saveLedger(storage: SightReadingStorage, ledger: SightReadingLedger, checked?: CheckedText): SightReadingLedgerResult {
   try {
     const previous = storage.getItem(SRT_LEDGER_KEY);
     if (previous !== null && !(checked && checked.text === previous ? checked.valid : readStored(storage).ledger !== null)) {
       storage.setItem(SRT_LEDGER_KEY + '-unreadable', previous);
     }
-    storage.setItem(SRT_LEDGER_KEY, JSON.stringify(ledger));
+    const text = srtSerializeLedger(ledger);
+    storage.setItem(SRT_LEDGER_KEY, text);
+    // This tab knows what it wrote: reading it back need not parse and check it again.
+    storedCache.set(storage, { text, value: ledger, ledger });
     return { ok: true, ledger };
   } catch {
     return { ok: false, reason: 'storage' };
