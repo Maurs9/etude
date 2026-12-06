@@ -1,0 +1,396 @@
+{
+ "rounds": [
+  {
+   "rate": 1,
+   "label": "before",
+   "samples": [
+    {
+     "open": {
+      "total": 2137.6999999999534,
+      "fromActive": 427.89999999990687,
+      "longest": 169
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 35.199999999953434,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 214.5999999998603,
+       "longest": 177
+      },
+      {
+       "key": "z",
+       "ms": 31.199999999953434,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 218.80000000004657,
+       "longest": 202
+      }
+     ]
+    },
+    {
+     "open": {
+      "total": 2048.3000000000466,
+      "fromActive": 369.5,
+      "longest": 156
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 50.800000000046566,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 231.5,
+       "longest": 205
+      },
+      {
+       "key": "z",
+       "ms": 49.799999999813735,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 184.4000000001397,
+       "longest": 156
+      }
+     ]
+    },
+    {
+     "open": {
+      "total": 2029.8000000000466,
+      "fromActive": 366.9000000001397,
+      "longest": 131
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 47.200000000186265,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 319.10000000009313,
+       "longest": 287
+      },
+      {
+       "key": "z",
+       "ms": 39.199999999953434,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 207.9000000001397,
+       "longest": 183
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rate": 1,
+   "label": "after",
+   "samples": [
+    {
+     "open": {
+      "total": 2224.9000000001397,
+      "fromActive": 459.70000000018626,
+      "longest": 179
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 50.10000000009313,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 122.89999999990687,
+       "longest": 83
+      },
+      {
+       "key": "z",
+       "ms": 32.5,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 86.30000000004657,
+       "longest": 68
+      }
+     ]
+    },
+    {
+     "open": {
+      "total": 2019.8999999999069,
+      "fromActive": 344.69999999995343,
+      "longest": 121
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 41,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 83.89999999990687,
+       "longest": 65
+      },
+      {
+       "key": "z",
+       "ms": 27.800000000046566,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 94.5999999998603,
+       "longest": 72
+      }
+     ]
+    },
+    {
+     "open": {
+      "total": 2047.3000000000466,
+      "fromActive": 345.30000000004657,
+      "longest": 107
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 47.199999999953434,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 111.60000000009313,
+       "longest": 91
+      },
+      {
+       "key": "z",
+       "ms": 23.5999999998603,
+       "longest": 0
+      },
+      {
+       "key": "Backspace",
+       "ms": 91.80000000004657,
+       "longest": 71
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rate": 4,
+   "label": "before",
+   "samples": [
+    {
+     "open": {
+      "total": 3327.899999999907,
+      "fromActive": 1515.1999999999534,
+      "longest": 695
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 173.5,
+       "longest": 114
+      },
+      {
+       "key": "Backspace",
+       "ms": 1202,
+       "longest": 1090
+      },
+      {
+       "key": "z",
+       "ms": 136.5999999998603,
+       "longest": 109
+      },
+      {
+       "key": "Backspace",
+       "ms": 1071.3000000000466,
+       "longest": 932
+      }
+     ]
+    },
+    {
+     "open": {
+      "total": 3233.100000000093,
+      "fromActive": 1463.6999999999534,
+      "longest": 665
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 138.0999999998603,
+       "longest": 104
+      },
+      {
+       "key": "Backspace",
+       "ms": 1137.5,
+       "longest": 999
+      },
+      {
+       "key": "z",
+       "ms": 128.80000000004657,
+       "longest": 102
+      },
+      {
+       "key": "Backspace",
+       "ms": 1277.7000000001863,
+       "longest": 1147
+      }
+     ]
+    },
+    {
+     "open": {
+      "total": 4185.5,
+      "fromActive": 2408.5,
+      "longest": 1463
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 154.60000000009313,
+       "longest": 97
+      },
+      {
+       "key": "Backspace",
+       "ms": 1062.1000000000931,
+       "longest": 930
+      },
+      {
+       "key": "z",
+       "ms": 131.10000000009313,
+       "longest": 104
+      },
+      {
+       "key": "Backspace",
+       "ms": 940.5,
+       "longest": 806
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rate": 4,
+   "label": "after",
+   "samples": [
+    {
+     "open": {
+      "total": 3197.5999999998603,
+      "fromActive": 1447.5999999998603,
+      "longest": 613
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 185.39999999990687,
+       "longest": 100
+      },
+      {
+       "key": "Backspace",
+       "ms": 699,
+       "longest": 563
+      },
+      {
+       "key": "z",
+       "ms": 127.10000000009313,
+       "longest": 100
+      },
+      {
+       "key": "Backspace",
+       "ms": 476.19999999995343,
+       "longest": 370
+      }
+     ]
+    },
+    {
+     "open": {
+      "total": 3645.8000000000466,
+      "fromActive": 1847.1000000000931,
+      "longest": 750
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 207.10000000009313,
+       "longest": 141
+      },
+      {
+       "key": "Backspace",
+       "ms": 540.5,
+       "longest": 422
+      },
+      {
+       "key": "z",
+       "ms": 157.30000000004657,
+       "longest": 133
+      },
+      {
+       "key": "Backspace",
+       "ms": 547.7999999998137,
+       "longest": 429
+      }
+     ]
+    },
+    {
+     "open": {
+      "total": 3418.6999999997206,
+      "fromActive": 1562.6999999997206,
+      "longest": 795
+     },
+     "keys": [
+      {
+       "key": "z",
+       "ms": 284.10000000009313,
+       "longest": 203
+      },
+      {
+       "key": "Backspace",
+       "ms": 470.8000000002794,
+       "longest": 368
+      },
+      {
+       "key": "z",
+       "ms": 104.10000000009313,
+       "longest": 81
+      },
+      {
+       "key": "Backspace",
+       "ms": 653.3999999999069,
+       "longest": 530
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "metadata": {
+  "captured": "2026-12-06",
+  "before": "9ba51b3c40a6bd05417397d1af5205d074cbcf49",
+  "after": "this commit",
+  "browser": "158.0.8127.88",
+  "host": {
+   "platform": "linux",
+   "release": "6.18.44-fc-v1252",
+   "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+   "availableParallelism": 4
+  },
+  "node": "v22.23.5",
+  "viewport": {
+   "width": 1440,
+   "height": 900
+  },
+  "serviceWorkers": "block",
+  "fixture": "1,000 four-measure MusicXML scores (titles Piece 0006..1000 and five Zebra), all rated by the built-in estimator (version 3) in one seeded browser profile; each sample copies the profile without its HTTP cache",
+  "method": "Today, then navigation to #analysis; opening ends one frame after 1,000 rows exist and the first has layout bounds. Keyboard: two z / Backspace pairs per context from the trusted keydown timestamp to one frame after the expected row count. Longest task: longest Long Tasks entry overlapping the interval. Before and after alternated, one context each, three rounds per CPU rate."
+ }
+}

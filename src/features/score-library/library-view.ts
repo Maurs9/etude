@@ -66,6 +66,10 @@ type Row = {
   download: HTMLButtonElement;
   remove: HTMLButtonElement;
   editor: LibraryEditor | null;
+  /** The render that last brought this row up to date: a search keeps rows only while nothing else changed. */
+  renderedVersion: number;
+  /** The busy state its controls were last enabled or disabled for. */
+  busyApplied: boolean;
 };
 
 /** Controls are created once. Refresh only reconciles library rows. */
@@ -277,7 +281,12 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
   let filtersOpen = false;
   let openTempoForId: string | null = null;
   const selectedIds = new Set<string>();
+  // Rows of the shown items, in `rows`, and rows that a filter hid, kept for when the items show again. A search
+  // that is cleared puts the hidden rows back instead of building every row anew.
   const rows = new Map<string, Row>();
+  const hiddenRows = new Map<string, Row>();
+  // Advances with every render but a search, since those can change what a row says.
+  let contentVersion = 0;
   // Set while a search keystroke renders: it changes which rows show, not what a shown row says.
   let searching = false;
   const estimates = new Map<string, LibraryEstimate>();
@@ -327,10 +336,18 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     for (const { button } of tabButtons) button.disabled = value;
     for (const button of activeChips.querySelectorAll('button')) button.disabled = value;
     deleteSelected.disabled = value || selectedIds.size === 0;
-    for (const control of list.querySelectorAll('button, input, select, textarea')) {
-      (control as HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).disabled = value;
-    }
+    // Every shown control, also those a render has just added.
+    for (const row of rows.values()) applyBusy(row, true);
     if (!value) autoRating.queueAutomaticRatings();
+  }
+
+  // A row's controls follow the busy state. Rows hidden by a filter catch up when they show again.
+  function applyBusy(row: Row, force = false): void {
+    if (!force && row.busyApplied === busy) return;
+    row.busyApplied = busy;
+    for (const control of row.node.querySelectorAll('button, input, select, textarea')) {
+      (control as HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).disabled = busy;
+    }
   }
 
   async function run(action: () => Promise<void>, errorKey: LibraryTextKey = 'action_failed'): Promise<void> {
@@ -387,7 +404,13 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
   function updateRowRating(id: string): void {
     const row = rows.get(id);
     const item = itemsById.get(id);
-    if (!row || !item) return;
+    if (!row) {
+      // A hidden row catches up when it shows again.
+      const hidden = hiddenRows.get(id);
+      if (hidden) hidden.renderedVersion = -1;
+      return;
+    }
+    if (!item) return;
     const locale = host.language();
     const result = currentEstimateFor(estimates, id, item)?.result;
     const stars = displayedStarsFor(estimates, item);
@@ -736,7 +759,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     return {
       node, groupHeading, select, rating, axes, ratingDetails, ratingToggle, more, secondary, toggleMore,
       composer, badges, badgeSignature: '', name, last, position, progress, metadata, userNote, open, statusBtn, favorite,
-      edit, download: original, remove, editor: null,
+      edit, download: original, remove, editor: null, renderedVersion: -1, busyApplied: busy,
     };
   }
 
@@ -801,6 +824,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       searchRenderFrame = 0;
     }
     const locale = host.language();
+    if (!searching) contentVersion++;
     summary.textContent = t('heading', { count: items.length });
     syncFilterOptions();
     const query = search.value.trim().toLocaleLowerCase();
@@ -862,20 +886,36 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     }
     for (const [id, row] of rows) {
       if (!visible.has(id)) {
-        if (openMoreId === id) openMoreId = null;
+        if (openMoreId === id) closeOpenMore();
         row.node.remove();
         rows.delete(id);
+        hiddenRows.set(id, row);
       }
     }
-    let index = 0;
+    for (const id of hiddenRows.keys()) {
+      if (!itemsById.has(id)) hiddenRows.delete(id);
+    }
+    // Walk the list with a cursor: indexing its children after each move would start from the top again.
+    let cursor = list.firstElementChild;
+    const place = (node: HTMLLIElement): void => {
+      // Do not detach focused controls when their row has not moved.
+      if (node === cursor) cursor = cursor.nextElementSibling;
+      else list.insertBefore(node, cursor);
+    };
     let previousGroup: string | null = null;
     for (const item of shown) {
       let row = rows.get(item.id);
-      const kept = searching && row !== undefined;
       if (!row) {
-        row = createRow(item.id);
+        row = hiddenRows.get(item.id);
+        if (row) {
+          hiddenRows.delete(item.id);
+          applyBusy(row);
+        } else {
+          row = createRow(item.id);
+        }
         rows.set(item.id, row);
       }
+      const kept = searching && row.renderedVersion === contentVersion;
       if (groupKey !== 'none') {
         const { label } = groupMetaFor(item, groupKey, tagFilter.value, labels);
         if (label !== previousGroup) {
@@ -889,10 +929,10 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
         row.groupHeading.hidden = true;
       }
       if (kept) {
-        if (list.children[index] !== row.node) list.insertBefore(row.node, list.children[index] ?? null);
-        index++;
+        place(row.node);
         continue;
       }
+      row.renderedVersion = contentVersion;
       const title = item.title || item.name;
       row.select.checked = selectedIds.has(item.id);
       row.select.disabled = busy;
@@ -1019,9 +1059,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
         row.editor.form.remove();
         row.editor = null;
       }
-      // Do not detach focused controls when their row has not moved.
-      if (list.children[index] !== row.node) list.insertBefore(row.node, list.children[index] ?? null);
-      index++;
+      place(row.node);
     }
     corruptStatus.hidden = corruptCount === 0;
     corruptStatus.textContent = corruptCount ? t('corrupt_entries', { count: corruptCount }) : '';
