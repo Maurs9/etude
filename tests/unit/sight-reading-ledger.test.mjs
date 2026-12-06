@@ -7,6 +7,7 @@ import {
   srtLedgerUpdate,
   srtReadLedger,
   srtReplaceLedgerTransaction,
+  srtSerializeLedger,
 } from '../../src/sight-reading/ledger.ts';
 
 const parses = vi.hoisted(() => ({ count: 0 }));
@@ -422,5 +423,70 @@ describe('reading the stored ledger', () => {
     expect(await srtLedgerUpdate(storage, { type: 'recordListen', fingerprint: 'piece', generation: ledger.generation })).toMatchObject({ ok: true });
     expect(srtReadLedger(storage).exposures.piece?.reason).toBe('listen');
     expect(srtReadLedger(storage).revision).toBe(ledger.revision + 1);
+  });
+});
+
+describe('writing the stored ledger', () => {
+  it('serializes exactly as JSON.stringify, also after entries were remembered', async () => {
+    const base = srtCreateLedger(), generation = base.generation;
+    const ledger = {
+      ...base,
+      revision: 3,
+      exposures: {
+        // Integer-like keys come first in both, and escaped characters stay escaped.
+        12: { firstSeenAt: 4, reason: 'listen' },
+        'v1:"quoted"\\path\u2028': { firstSeenAt: 2, reason: 'first-sight' },
+        'v1:é': { firstSeenAt: 3, reason: 'learn', claim: { attemptId: 'attempt-1', ownerTabId: 'tab-1', generation } },
+        3: { firstSeenAt: 1, reason: 'listen' },
+      },
+      attempts: { 'attempt-0': attempt({ attemptId: 'attempt-0', ownerTabId: 'tab-1', fingerprint: '12', generation }) },
+      sessions: { s: { nested: [1, 'two', { three: null }] } },
+    };
+    expect(srtSerializeLedger(ledger)).toBe(JSON.stringify(ledger));
+    expect(srtSerializeLedger(ledger)).toBe(JSON.stringify(ledger));
+
+    const storage = storageWith(ledger);
+    const finished = await srtLedgerUpdate(storage, {
+      type: 'finishAttempt', generation,
+      attempt: { ...attempt({ attemptId: 'attempt-1', ownerTabId: 'tab-1', fingerprint: 'v1:é', generation }), mixedInput: true },
+    });
+    expect(finished).toMatchObject({ ok: true });
+    expect(storage.getItem(SRT_LEDGER_KEY)).toBe(JSON.stringify(finished.ledger));
+    const listened = await srtLedgerUpdate(storage, { type: 'recordListen', fingerprint: 3, generation });
+    expect(storage.getItem(SRT_LEDGER_KEY)).toBe(JSON.stringify(listened.ledger));
+    expect(JSON.parse(storage.getItem(SRT_LEDGER_KEY)).exposures['v1:é']).toEqual({ firstSeenAt: 3, reason: 'learn' });
+  });
+
+  it('does not parse again what this tab wrote, but reads what another tab wrote', async () => {
+    const initial = claimedLedger(), generation = initial.generation;
+    const storage = storageWith(initial);
+    parses.count = 0;
+    const written = await srtLedgerUpdate(storage, { type: 'recordListen', fingerprint: 'piece', generation });
+    expect(parses.count).toBe(1);
+    expect(srtReadLedger(storage)).toBe(written.ledger);
+    expect(srtLedgerReadStatus(storage)).toBe('supported');
+    const finished = await srtLedgerUpdate(storage, {
+      type: 'finishAttempt', generation,
+      attempt: attempt({ attemptId: 'attempt-1', ownerTabId: 'tab-1', fingerprint: 'v1:test', generation }),
+    });
+    expect(finished).toMatchObject({ ok: true });
+    expect(srtReadLedger(storage)).toBe(finished.ledger);
+    expect(parses.count).toBe(1);
+
+    const other = { ...finished.ledger, revision: finished.ledger.revision + 1, exposures: {} };
+    storage.setItem(SRT_LEDGER_KEY, JSON.stringify(other));
+    expect(srtReadLedger(storage).revision).toBe(other.revision);
+    expect(srtReadLedger(storage).exposures).toEqual({});
+    expect(parses.count).toBe(2);
+  });
+
+  it('remembers nothing from a write that storage refused', async () => {
+    const initial = claimedLedger(), generation = initial.generation;
+    const storage = storageWith(initial);
+    const before = srtReadLedger(storage);
+    storage.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); };
+    expect(await srtLedgerUpdate(storage, { type: 'recordListen', fingerprint: 'piece', generation })).toEqual({ ok: false, reason: 'storage' });
+    expect(srtReadLedger(storage)).toBe(before);
+    expect(srtReadLedger(storage).exposures.piece).toBeUndefined();
   });
 });
