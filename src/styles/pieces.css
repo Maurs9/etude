@@ -128,7 +128,8 @@ body[data-stage=pieces] #an-panel{margin-top:0 !important; border-radius:0; bord
 .an-stage[data-mode="score"]:has(> #an-roll[aria-busy="true"]:not(.is-empty))::after{content:""; position:absolute; left:0; right:0; top:0; z-index:9; height:3px; background:var(--accent); transform-origin:0 50%; pointer-events:none; animation:an-busy-sweep 1.3s .3s ease-in-out infinite both}
 @keyframes an-busy-sweep{0%{transform:scaleX(0); opacity:.9} 70%{transform:scaleX(1); opacity:.9} 100%{transform:scaleX(1); opacity:0}}
 @media (prefers-reduced-motion:reduce){
-  .an-stage[data-mode="score"]:has(> #an-roll[aria-busy="true"]:not(.is-empty))::after{animation:an-busy-still .2s .3s both}
+  /* !important: the shared reduced-motion rule (etude.css) turns every pseudo-element animation off; this delayed fade has no movement and stays */
+  .an-stage[data-mode="score"]:has(> #an-roll[aria-busy="true"]:not(.is-empty))::after{animation:an-busy-still .2s .3s both !important}
 }
 @keyframes an-busy-still{from{opacity:0} to{opacity:.6}}
 
