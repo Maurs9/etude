@@ -335,7 +335,8 @@ function saveLedger(storage: SightReadingStorage, ledger: SightReadingLedger, ch
  * for all tabs, so the next tab sees that name however late the stored text is, and waits for the text to arrive.
  * Nothing is added to the stored ledger.
  */
-const SRT_LEDGER_WRITTEN_LOCK = 'etude-sight-ledger-v1-written:';
+const SRT_LEDGER_WRITTEN_LOCK_PREFIX = 'etude-sight-ledger-v1-written:';
+const SRT_WRITTEN_ROLLBACK_TAG = 'rollback:';
 /** How long a tab keeps saying what it wrote. Not for ever: a held lock can stop a browser from freezing a hidden tab or keeping the page for Back. */
 const SRT_WRITTEN_HOLD_MS = 5000;
 /** How long after a write its text is still waited for. Later, only what has already reached this tab is taken in. */
@@ -344,11 +345,21 @@ const SRT_WRITTEN_MIN_WAITS = 16;
 /** The bound when the clock does not move (a test with a stopped clock): a second or more of asking the browser. */
 const SRT_WRITTEN_MAX_WAITS = 10000;
 
-type WrittenMark = { readonly name: string; readonly writtenAt: number; readonly stamp: string };
+type WrittenMark = {
+  readonly name: string;
+  readonly writtenAt: number;
+  readonly stamp: string;
+  readonly rolledBack: boolean;
+};
 
-/** Counts the writes of the ledger's text in this tab, so that a locked operation knows whether it made one. */
+/** Counts the writes and rollbacks of the ledger's text in this tab, so a locked operation knows what it wrote. */
 let ledgerWrites = 0;
+let ledgerRollbacks = 0;
 let ownWrittenMark: { readonly name: string; readonly release: () => void } | null = null;
+
+function monotonicNow(): number {
+  return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+}
 
 function storedStamp(storage: SightReadingStorage): string {
   const { text, ledger } = readStored(storage);
@@ -356,12 +367,27 @@ function storedStamp(storage: SightReadingStorage): string {
   return ledger ? `${ledger.revision}:${text.length}:${ledger.generation}` : `unreadable:${text.length}`;
 }
 
+function formatWrittenMark(writtenAt: number, stamp: string, rolledBack: boolean): string {
+  return `${SRT_LEDGER_WRITTEN_LOCK_PREFIX}${writtenAt}:${rolledBack ? SRT_WRITTEN_ROLLBACK_TAG : ''}${stamp}`;
+}
+
 function parseWrittenMark(name: string): WrittenMark | null {
-  if (!name.startsWith(SRT_LEDGER_WRITTEN_LOCK)) return null;
-  const rest = name.slice(SRT_LEDGER_WRITTEN_LOCK.length);
+  if (!name.startsWith(SRT_LEDGER_WRITTEN_LOCK_PREFIX)) return null;
+  const rest = name.slice(SRT_LEDGER_WRITTEN_LOCK_PREFIX.length);
   const split = rest.indexOf(':');
   const writtenAt = split > 0 ? Number(rest.slice(0, split)) : NaN;
-  return Number.isFinite(writtenAt) ? { name, writtenAt, stamp: rest.slice(split + 1) } : null;
+  if (!Number.isFinite(writtenAt)) return null;
+  const payload = rest.slice(split + 1);
+  if (!payload) return null;
+  const rolledBack = payload.startsWith(SRT_WRITTEN_ROLLBACK_TAG);
+  const stamp = rolledBack ? payload.slice(SRT_WRITTEN_ROLLBACK_TAG.length) : payload;
+  return stamp ? { name, writtenAt, stamp, rolledBack } : null;
+}
+
+function releaseOwnWrittenMark(target: { readonly name: string; readonly release: () => void } | null): void {
+  if (!target) return;
+  if (ownWrittenMark === target) ownWrittenMark = null;
+  target.release();
 }
 
 async function latestWrittenMark(): Promise<WrittenMark | null> {
@@ -375,35 +401,62 @@ async function latestWrittenMark(): Promise<WrittenMark | null> {
 }
 
 /** Waits, under the ledger lock, until this tab has the last write another tab made. Returns when that write was made. */
-async function awaitLatestWrite(storage: SightReadingStorage): Promise<number> {
+async function awaitLatestWrite(storage: SightReadingStorage, drainRollback = true): Promise<number> {
   const latest = await latestWrittenMark();
   if (!latest) return 0;
   // A mark kept past its time (timers run late in a hidden tab) is older than writes whose marks are already gone.
   if (latest.name === ownWrittenMark?.name || Date.now() - latest.writtenAt > SRT_WRITTEN_HOLD_MS) return latest.writtenAt;
-  for (let waits = 0; storedStamp(storage) !== latest.stamp && waits < SRT_WRITTEN_MAX_WAITS; waits++) {
+  const startedAt = monotonicNow();
+  const mustDrainRollback = drainRollback && latest.rolledBack;
+  let sawIntermediate = false;
+  for (let waits = 0; waits < SRT_WRITTEN_MAX_WAITS; waits++) {
+    const matched = storedStamp(storage) === latest.stamp;
+    if (!matched) {
+      sawIntermediate = true;
+    } else if (!mustDrainRollback || sawIntermediate || waits >= SRT_WRITTEN_MIN_WAITS) {
+      break;
+    }
     // The text never comes when the tab that wrote it was followed by one that closed, or by a write made outside this module.
-    if (waits >= SRT_WRITTEN_MIN_WAITS && Date.now() - latest.writtenAt > SRT_WRITTEN_ARRIVAL_MS) break;
+    if (waits >= SRT_WRITTEN_MIN_WAITS && (monotonicNow() - startedAt > SRT_WRITTEN_ARRIVAL_MS || Date.now() - latest.writtenAt > SRT_WRITTEN_ARRIVAL_MS)) {
+      break;
+    }
     // Asking the browser gives the page a turn, in which a write that is on its way is taken in.
     await navigator.locks.query();
   }
   return latest.writtenAt;
 }
 
+async function syncAfterPrepare(storage: SightReadingStorage): Promise<void> {
+  if (!hasWebLocks() || typeof navigator.locks.query !== 'function') return;
+  try {
+    await awaitLatestWrite(storage, false);
+  } catch {
+    // The lock state cannot be read: keep going with what has reached this tab.
+  }
+}
+
 /** Holds a lock that tells the other tabs what this tab just wrote. Resolves once the lock is held, or cannot be. */
-function markWritten(storage: SightReadingStorage, after: number): Promise<void> {
-  const name = `${SRT_LEDGER_WRITTEN_LOCK}${Math.max(Date.now(), after + 1)}:${storedStamp(storage)}`;
+function markWritten(storage: SightReadingStorage, previousWriteAt: number, rolledBack: boolean): Promise<void> {
+  const name = formatWrittenMark(Math.max(Date.now(), previousWriteAt + 1), storedStamp(storage), rolledBack);
   const previous = ownWrittenMark;
   return new Promise<void>((settled) => {
-    const done = () => {
+    let acquired = false;
+    const finish = () => {
+      if (!acquired) releaseOwnWrittenMark(previous);
       if (ownWrittenMark?.name === name) ownWrittenMark = null;
       settled();
     };
-    navigator.locks.request(name, { mode: 'shared' }, () => new Promise<void>((release) => {
-      const timer = setTimeout(release, SRT_WRITTEN_HOLD_MS);
-      ownWrittenMark = { name, release: () => { clearTimeout(timer); release(); } };
-      previous?.release();
-      settled();
-    })).then(done, done);
+    try {
+      navigator.locks.request(name, { mode: 'shared' }, () => new Promise<void>((release) => {
+        acquired = true;
+        const timer = setTimeout(release, SRT_WRITTEN_HOLD_MS);
+        ownWrittenMark = { name, release: () => { clearTimeout(timer); release(); } };
+        releaseOwnWrittenMark(previous);
+        settled();
+      })).then(finish, finish);
+    } catch {
+      finish();
+    }
   });
 }
 
@@ -418,12 +471,13 @@ async function withLedgerLock<T>(storage: SightReadingStorage, callback: () => P
       // The lock state cannot be read: the lock still keeps the tabs in order.
     }
     const writesBefore = ledgerWrites;
+    const rollbacksBefore = ledgerRollbacks;
     try {
       return await callback();
     } finally {
       if (ledgerWrites !== writesBefore) {
         try {
-          await markWritten(storage, latestWriteAt);
+          await markWritten(storage, latestWriteAt, ledgerRollbacks !== rollbacksBefore);
         } catch {
           // The write stands; without the mark the next tab reads what has reached it, as it would without this.
         }
@@ -714,7 +768,10 @@ export async function srtImportLedgerTransaction(
   prepare?: () => Promise<boolean>,
 ): Promise<SightReadingLedgerResult | null> {
   return withLedgerLock(storage, async () => {
-    if (prepare && !await prepare()) return null;
+    if (prepare) {
+      if (!await prepare()) return null;
+      await syncAfterPrepare(storage);
+    }
     return writeLedgerTransaction(storage, ledger => mergeImported(ledger, imported), commit);
   });
 }
@@ -726,7 +783,10 @@ export async function srtReplaceLedgerTransaction(
   prepare?: () => Promise<boolean>,
 ): Promise<SightReadingLedgerResult | null> {
   return withLedgerLock(storage, async () => {
-    if (prepare && !await prepare()) return null;
+    if (prepare) {
+      if (!await prepare()) return null;
+      await syncAfterPrepare(storage);
+    }
     return writeLedgerTransaction(storage, ledger => replaceLedger(ledger, imported), commit);
   });
 }
@@ -738,6 +798,7 @@ export async function srtResetLedgerTransaction(
 ): Promise<SightReadingLedgerResult | null> {
   return withLedgerLock(storage, async () => {
     if (!await prepare()) return null;
+    await syncAfterPrepare(storage);
     return writeLedgerTransaction(storage, ledger => ({
       ok: true,
       ledger: { ...srtCreateLedger(), prefs: ledger.prefs },
@@ -771,8 +832,8 @@ async function writeLedgerTransaction(
     await commit();
     return saved;
   } catch (err) {
-    // Putting the old text back is a write too: other tabs may have taken in the one it undoes.
-    ledgerWrites += 1;
+    // Putting the old text back reuses its stamp: mark the write as a rollback so other tabs wait out the undone write.
+    ledgerRollbacks += 1;
     try {
       if (prevRaw === null) {
         storage.removeItem?.(SRT_LEDGER_KEY);
