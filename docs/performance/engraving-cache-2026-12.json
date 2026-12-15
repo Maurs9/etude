@@ -1,0 +1,1093 @@
+{
+ "note": "Medians. Scores: 3 fresh browser contexts per score; startup: 5 samples per profile, Today route. Test-surface production builds, gzip, local server.",
+ "reference": "8637104",
+ "updated": "6b58955",
+ "scores": {
+  "reference": {
+   "cpu1": {
+    "cpu": 1,
+    "scores": {
+     "mary (built-in, 41 notes)": {
+      "open": 461,
+      "openLongMax": 206,
+      "reopen": 222,
+      "reopenLongMax": 134,
+      "reopenLongSum": 144,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        461,
+        212
+       ],
+       [
+        463,
+        227
+       ],
+       [
+        453,
+        222
+       ]
+      ]
+     },
+     "canon (built-in, 77 notes)": {
+      "open": 477,
+      "openLongMax": 232,
+      "reopen": 260,
+      "reopenLongMax": 173,
+      "reopenLongSum": 179,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        472,
+        268
+       ],
+       [
+        517,
+        246
+       ],
+       [
+        477,
+        260
+       ]
+      ]
+     },
+     "Moonlight (MXL, 71 notes)": {
+      "open": 583,
+      "openLongMax": 296,
+      "reopen": 377,
+      "reopenLongMax": 224,
+      "reopenLongSum": 276,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        583,
+        369
+       ],
+       [
+        615,
+        384
+       ],
+       [
+        566,
+        377
+       ]
+      ]
+     },
+     "F\u00fcr Elise (MXL, 901 notes)": {
+      "open": 1803,
+      "openLongMax": 1429,
+      "reopen": 1561,
+      "reopenLongMax": 1332,
+      "reopenLongSum": 1420,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        1756,
+        1561
+       ],
+       [
+        1817,
+        1513
+       ],
+       [
+        1803,
+        1567
+       ]
+      ]
+     },
+     "Sur le fil (MXL, 953 notes)": {
+      "open": 1647,
+      "openLongMax": 1246,
+      "reopen": 1281,
+      "reopenLongMax": 1069,
+      "reopenLongSum": 1143,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        1676,
+        1284
+       ],
+       [
+        1584,
+        1247
+       ],
+       [
+        1647,
+        1281
+       ]
+      ]
+     }
+    }
+   },
+   "cpu4": {
+    "cpu": 4,
+    "scores": {
+     "mary (built-in, 41 notes)": {
+      "open": 1566,
+      "openLongMax": 897,
+      "reopen": 614,
+      "reopenLongMax": 366,
+      "reopenLongSum": 480,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        1719,
+        614
+       ],
+       [
+        1519,
+        624
+       ],
+       [
+        1566,
+        588
+       ]
+      ]
+     },
+     "canon (built-in, 77 notes)": {
+      "open": 1637,
+      "openLongMax": 1012,
+      "reopen": 698,
+      "reopenLongMax": 441,
+      "reopenLongSum": 559,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        1637,
+        712
+       ],
+       [
+        1741,
+        698
+       ],
+       [
+        1630,
+        672
+       ]
+      ]
+     },
+     "Moonlight (MXL, 71 notes)": {
+      "open": 1812,
+      "openLongMax": 884,
+      "reopen": 921,
+      "reopenLongMax": 576,
+      "reopenLongSum": 709,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        1805,
+        921
+       ],
+       [
+        1930,
+        901
+       ],
+       [
+        1812,
+        936
+       ]
+      ]
+     },
+     "F\u00fcr Elise (MXL, 901 notes)": {
+      "open": 4820,
+      "openLongMax": 3446,
+      "reopen": 3798,
+      "reopenLongMax": 3028,
+      "reopenLongSum": 3575,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        4820,
+        3751
+       ],
+       [
+        4792,
+        3846
+       ],
+       [
+        4861,
+        3798
+       ]
+      ]
+     },
+     "Sur le fil (MXL, 953 notes)": {
+      "open": 4777,
+      "openLongMax": 3459,
+      "reopen": 3353,
+      "reopenLongMax": 2683,
+      "reopenLongSum": 3149,
+      "restored": [
+       null,
+       null,
+       null
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       null,
+       null,
+       null
+      ],
+      "samples": [
+       [
+        4787,
+        3532
+       ],
+       [
+        4777,
+        3353
+       ],
+       [
+        4725,
+        3315
+       ]
+      ]
+     }
+    }
+   }
+  },
+  "updated": {
+   "cpu1": {
+    "cpu": 1,
+    "scores": {
+     "mary (built-in, 41 notes)": {
+      "open": 358,
+      "openLongMax": 112,
+      "reopen": 117,
+      "reopenLongMax": 64,
+      "reopenLongSum": 64,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       false,
+       false,
+       false
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        376,
+        112
+       ],
+       [
+        358,
+        129
+       ],
+       [
+        340,
+        117
+       ]
+      ]
+     },
+     "canon (built-in, 77 notes)": {
+      "open": 380,
+      "openLongMax": 128,
+      "reopen": 124,
+      "reopenLongMax": 79,
+      "reopenLongSum": 79,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       false,
+       false,
+       false
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        373,
+        125
+       ],
+       [
+        384,
+        124
+       ],
+       [
+        380,
+        118
+       ]
+      ]
+     },
+     "Moonlight (MXL, 71 notes)": {
+      "open": 491,
+      "openLongMax": 200,
+      "reopen": 237,
+      "reopenLongMax": 78,
+      "reopenLongSum": 131,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        491,
+        220
+       ],
+       [
+        484,
+        246
+       ],
+       [
+        504,
+        237
+       ]
+      ]
+     },
+     "F\u00fcr Elise (MXL, 901 notes)": {
+      "open": 1647,
+      "openLongMax": 1156,
+      "reopen": 491,
+      "reopenLongMax": 234,
+      "reopenLongSum": 338,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        1644,
+        506
+       ],
+       [
+        1711,
+        475
+       ],
+       [
+        1647,
+        491
+       ]
+      ]
+     },
+     "Sur le fil (MXL, 953 notes)": {
+      "open": 1395,
+      "openLongMax": 917,
+      "reopen": 510,
+      "reopenLongMax": 281,
+      "reopenLongSum": 345,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        1380,
+        498
+       ],
+       [
+        1443,
+        510
+       ],
+       [
+        1395,
+        511
+       ]
+      ]
+     }
+    }
+   },
+   "cpu4": {
+    "cpu": 4,
+    "scores": {
+     "mary (built-in, 41 notes)": {
+      "open": 1300,
+      "openLongMax": 608,
+      "reopen": 392,
+      "reopenLongMax": 201,
+      "reopenLongSum": 201,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       false,
+       false,
+       false
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        1367,
+        399
+       ],
+       [
+        1295,
+        392
+       ],
+       [
+        1300,
+        331
+       ]
+      ]
+     },
+     "canon (built-in, 77 notes)": {
+      "open": 1217,
+      "openLongMax": 590,
+      "reopen": 365,
+      "reopenLongMax": 208,
+      "reopenLongSum": 208,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       false,
+       false,
+       false
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        1217,
+        350
+       ],
+       [
+        1211,
+        365
+       ],
+       [
+        1220,
+        374
+       ]
+      ]
+     },
+     "Moonlight (MXL, 71 notes)": {
+      "open": 1595,
+      "openLongMax": 756,
+      "reopen": 661,
+      "reopenLongMax": 212,
+      "reopenLongSum": 401,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        1543,
+        589
+       ],
+       [
+        1595,
+        682
+       ],
+       [
+        1612,
+        661
+       ]
+      ]
+     },
+     "F\u00fcr Elise (MXL, 901 notes)": {
+      "open": 4168,
+      "openLongMax": 2559,
+      "reopen": 1809,
+      "reopenLongMax": 939,
+      "reopenLongSum": 1546,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        4168,
+        1865
+       ],
+       [
+        4267,
+        1809
+       ],
+       [
+        4151,
+        1782
+       ]
+      ]
+     },
+     "Sur le fil (MXL, 953 notes)": {
+      "open": 4015,
+      "openLongMax": 2449,
+      "reopen": 1851,
+      "reopenLongMax": 1061,
+      "reopenLongSum": 1564,
+      "restored": [
+       1,
+       1,
+       1
+      ],
+      "engraverOnReopen": [
+       true,
+       true,
+       true
+      ],
+      "kept": [
+       1,
+       1,
+       1
+      ],
+      "samples": [
+       [
+        3979,
+        1844
+       ],
+       [
+        4015,
+        1851
+       ],
+       [
+        4131,
+        1856
+       ]
+      ]
+     }
+    }
+   }
+  }
+ },
+ "startup": {
+  "reference": {
+   "desktop+gzip": {
+    "cold": {
+     "ready": 208,
+     "fcp": 104,
+     "lcp": 184,
+     "longTotal": 0,
+     "longMax": 0,
+     "htmlEnd": 3,
+     "dcl": 95,
+     "transfer": 729638,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 121,
+     "fcp": 72,
+     "lcp": 108,
+     "longTotal": 0,
+     "longMax": 0,
+     "htmlEnd": 3,
+     "dcl": 54,
+     "transfer": 32294,
+     "requests": 41
+    }
+   },
+   "desktop+gzip+sw": {
+    "cold": {
+     "ready": 216,
+     "fcp": 88,
+     "lcp": 172,
+     "longTotal": 0,
+     "longMax": 0,
+     "htmlEnd": 2,
+     "dcl": 85,
+     "transfer": 729638,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 169,
+     "fcp": 88,
+     "lcp": 140,
+     "longTotal": 0,
+     "longMax": 0,
+     "htmlEnd": 6,
+     "dcl": 73,
+     "transfer": 0,
+     "requests": 41
+    }
+   },
+   "mobile+gzip": {
+    "cold": {
+     "ready": 4856,
+     "fcp": 1332,
+     "lcp": 4888,
+     "longTotal": 375,
+     "longMax": 169,
+     "htmlEnd": 314,
+     "dcl": 1357,
+     "transfer": 729638,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 787,
+     "fcp": 284,
+     "lcp": 820,
+     "longTotal": 102,
+     "longMax": 102,
+     "htmlEnd": 318,
+     "dcl": 415,
+     "transfer": 32294,
+     "requests": 41
+    }
+   },
+   "mobile+gzip+sw": {
+    "cold": {
+     "ready": 3700,
+     "fcp": 1304,
+     "lcp": 3736,
+     "longTotal": 356,
+     "longMax": 159,
+     "htmlEnd": 314,
+     "dcl": 1330,
+     "transfer": 512478,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 775,
+     "fcp": 164,
+     "lcp": 824,
+     "longTotal": 98,
+     "longMax": 95,
+     "htmlEnd": 10,
+     "dcl": 332,
+     "transfer": 0,
+     "requests": 41
+    }
+   },
+   "mobile4g+gzip": {
+    "cold": {
+     "ready": 1356,
+     "fcp": 428,
+     "lcp": 1384,
+     "longTotal": 296,
+     "longMax": 171,
+     "htmlEnd": 69,
+     "dcl": 454,
+     "transfer": 729638,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 650,
+     "fcp": 172,
+     "lcp": 684,
+     "longTotal": 147,
+     "longMax": 98,
+     "htmlEnd": 74,
+     "dcl": 289,
+     "transfer": 32294,
+     "requests": 41
+    }
+   },
+   "mobile4g+gzip+sw": {
+    "cold": {
+     "ready": 1343,
+     "fcp": 420,
+     "lcp": 1392,
+     "longTotal": 294,
+     "longMax": 167,
+     "htmlEnd": 68,
+     "dcl": 446,
+     "transfer": 709129,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 737,
+     "fcp": 184,
+     "lcp": 796,
+     "longTotal": 98,
+     "longMax": 98,
+     "htmlEnd": 9,
+     "dcl": 317,
+     "transfer": 0,
+     "requests": 41
+    }
+   },
+   "mobile+raw": {
+    "cold": {
+     "ready": 9815,
+     "fcp": 3712,
+     "lcp": 9852,
+     "longTotal": 287,
+     "longMax": 161,
+     "htmlEnd": 2489,
+     "dcl": 3732,
+     "transfer": 1718601,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 1231,
+     "fcp": 280,
+     "lcp": 1264,
+     "longTotal": 96,
+     "longMax": 96,
+     "htmlEnd": 831,
+     "dcl": 869,
+     "transfer": 134868,
+     "requests": 41
+    }
+   }
+  },
+  "updated": {
+   "desktop+gzip": {
+    "cold": {
+     "ready": 194,
+     "fcp": 104,
+     "lcp": 176,
+     "longTotal": 0,
+     "longMax": 0,
+     "htmlEnd": 2,
+     "dcl": 91,
+     "transfer": 650145,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 113,
+     "fcp": 76,
+     "lcp": 116,
+     "longTotal": 0,
+     "longMax": 0,
+     "htmlEnd": 4,
+     "dcl": 56,
+     "transfer": 33618,
+     "requests": 41
+    }
+   },
+   "desktop+gzip+sw": {
+    "cold": {
+     "ready": 194,
+     "fcp": 80,
+     "lcp": 148,
+     "longTotal": 0,
+     "longMax": 0,
+     "htmlEnd": 2,
+     "dcl": 83,
+     "transfer": 650145,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 142,
+     "fcp": 100,
+     "lcp": 152,
+     "longTotal": 0,
+     "longMax": 0,
+     "htmlEnd": 5,
+     "dcl": 58,
+     "transfer": 0,
+     "requests": 41
+    }
+   },
+   "mobile+gzip": {
+    "cold": {
+     "ready": 4233,
+     "fcp": 1512,
+     "lcp": 4272,
+     "longTotal": 233,
+     "longMax": 126,
+     "htmlEnd": 321,
+     "dcl": 1529,
+     "transfer": 650145,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 748,
+     "fcp": 284,
+     "lcp": 784,
+     "longTotal": 78,
+     "longMax": 78,
+     "htmlEnd": 325,
+     "dcl": 402,
+     "transfer": 33618,
+     "requests": 41
+    }
+   },
+   "mobile+gzip+sw": {
+    "cold": {
+     "ready": 3183,
+     "fcp": 1504,
+     "lcp": 3220,
+     "longTotal": 270,
+     "longMax": 123,
+     "htmlEnd": 321,
+     "dcl": 1523,
+     "transfer": 443129,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 675,
+     "fcp": 132,
+     "lcp": 712,
+     "longTotal": 76,
+     "longMax": 76,
+     "htmlEnd": 9,
+     "dcl": 277,
+     "transfer": 0,
+     "requests": 41
+    }
+   },
+   "mobile4g+gzip": {
+    "cold": {
+     "ready": 1192,
+     "fcp": 452,
+     "lcp": 1220,
+     "longTotal": 270,
+     "longMax": 120,
+     "htmlEnd": 69,
+     "dcl": 475,
+     "transfer": 650145,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 640,
+     "fcp": 208,
+     "lcp": 676,
+     "longTotal": 76,
+     "longMax": 76,
+     "htmlEnd": 75,
+     "dcl": 277,
+     "transfer": 33618,
+     "requests": 41
+    }
+   },
+   "mobile4g+gzip+sw": {
+    "cold": {
+     "ready": 1172,
+     "fcp": 444,
+     "lcp": 1208,
+     "longTotal": 271,
+     "longMax": 116,
+     "htmlEnd": 70,
+     "dcl": 468,
+     "transfer": 627958,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 702,
+     "fcp": 192,
+     "lcp": 728,
+     "longTotal": 81,
+     "longMax": 81,
+     "htmlEnd": 9,
+     "dcl": 292,
+     "transfer": 0,
+     "requests": 41
+    }
+   },
+   "mobile+raw": {
+    "cold": {
+     "ready": 9231,
+     "fcp": 4344,
+     "lcp": 9272,
+     "longTotal": 227,
+     "longMax": 121,
+     "htmlEnd": 2939,
+     "dcl": 4363,
+     "transfer": 1649369,
+     "requests": 41
+    },
+    "warm": {
+     "ready": 1267,
+     "fcp": 304,
+     "lcp": 1300,
+     "longTotal": 88,
+     "longMax": 88,
+     "htmlEnd": 853,
+     "dcl": 880,
+     "transfer": 138345,
+     "requests": 41
+    }
+   }
+  }
+ }
+}
