@@ -1,6 +1,7 @@
 // Lightweight sight-reading book constants, state normalization, and tally helpers.
 // Kept separate from book.ts / book-prints.ts so Progress and reports never load the piece generators.
 import type { ReadingKeyId } from './levels.js';
+import { isRecord } from '../core/safe-json.js';
 
 export const SRT_BOOK_UNITS = 12;
 export const SRT_UNIT_PIECES = 8;
@@ -67,10 +68,9 @@ const READING_KEY_IDS: readonly ReadingKeyId[] = [
 export const srtBookId = (level: number, number: number): string => `b${level}.${number}`;
 
 const isDate = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
-const isLevel = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 8;
-const isKey = (value: unknown): value is ReadingKeyId => typeof value === 'string' && (READING_KEY_IDS as readonly string[]).includes(value);
+export const isLevel = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 8;
+export const isKey = (value: unknown): value is ReadingKeyId => typeof value === 'string' && (READING_KEY_IDS as readonly string[]).includes(value);
 const isScore = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100;
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const asList = (value: unknown): readonly unknown[] => (Array.isArray(value) ? (value as readonly unknown[]) : []);
 
 function readStars(value: unknown): 0 | 1 | 2 | 3 {

@@ -1,4 +1,4 @@
-import { SOLFEGE_LETTERS } from '../domain/score-types.js';
+import { SOLFEGE_LETTERS, escapeHtml } from '../domain/score-types.js';
 import type { createCoaching } from './coaching.js';
 import { LESSONS } from '../locales/catalog.js';
 import type { LessonMetadata as Lesson, Localised } from '../locales/content-types.js';
@@ -92,7 +92,6 @@ export function createShellHelpers(deps: ShellHelpersDeps) {
       return r;
   }
   function isReadDrillData(r: Partial<ReadDrillData>): r is ReadDrillData { return !!r.lv && !!r.nt && !!r.tot && !!r.prefs; }
-  function rdEsc(s: string | number | undefined) { return String(s).replace(/[&<>"]/g, (c) => c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'); }
   /* ---- sessions: intro → questions → summary ---- */
   function rdLvName(L: ReadDrillLevel) { return L.custom ? deps.t('rdx_custom') : deps.t('rdx_u_' + L.u) + ' · ' + L.n; }
   function rdStarCount(value: unknown) { return Math.floor(deps.clampPersistedNumber(value, 0, 3, 0)); }
@@ -196,7 +195,7 @@ export function createShellHelpers(deps: ShellHelpersDeps) {
     srPieceTitle,
     rdData,
     isReadDrillData,
-    rdEsc,
+    rdEsc: escapeHtml,
     rdLvName,
     rdStarCount,
     coachRefresh,

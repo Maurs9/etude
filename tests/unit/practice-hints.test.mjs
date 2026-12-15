@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ARPEGGIO_HINTS, CHORD_HINTS, CHORD_HINT_FAMILIES, SCALE_HINTS, SCALE_HINT_FAMILIES, PROGRESSION_HINTS, PROGRESSION_HINT_FAMILIES, TECHNIQUE_HINTS, MELODY_HINTS,
+  ARPEGGIO_HINTS, CHORD_HINTS, CHORD_HINT_FAMILIES, SCALE_HINTS, SCALE_HINT_FAMILIES, PROGRESSION_HINTS, PROGRESSION_HINT_FAMILIES, MELODY_HINTS,
   arpeggioHintSteps, arpeggioHintTones, chordHintFormula, chordHintInTier, chordHintInversionCount, chordHintTones, chordSingleSteps, defaultCompareChord, defaultCompareScale, hintPitchClassDiff,
   melodyHintExample, progressionHintChords, progressionHintResolution, progressionHintSteps, progressionHintVoicings, scaleHintFingering, scaleHintFormula, scaleHintTones, scaleSingleSteps,
-  techniqueHintSteps, techniqueHintTonic,
 } from '../../src/domain/practice-hints.ts';
 import { CHORD_TEMPLATES, PROGRESSION_TEMPLATES, SCALE_DEFINITIONS, TWELVE_BAR_BLUES_ROOTS, pitchClass, practiceTonicMidi } from '../../src/domain/theory.ts';
 import { SCALE_FINGERINGS } from '../../src/domain/technique.ts';
@@ -18,11 +17,9 @@ describe('Practice hint catalog', () => {
     expect(CHORD_HINTS.map(hint => hint.symbol).sort()).toEqual(CHORD_TEMPLATES.map(chord => chord.symbol).sort());
     expect(SCALE_HINTS.map(hint => hint.name).sort()).toEqual(Object.keys(SCALE_DEFINITIONS).sort());
     expect(PROGRESSION_HINTS.map(hint => hint.name).sort()).toEqual(PROGRESSION_TEMPLATES.map(prog => prog.name).sort());
-    expect(new Set(TECHNIQUE_HINTS.map(hint => hint.id)).size).toBe(6);
     const keys = [
       ...SCALE_HINTS.map(hint => `s_${hint.cue}`),
       ...PROGRESSION_HINTS.flatMap(hint => [`p_${hint.cue}`, `p_${hint.cue}_title`]),
-      ...TECHNIQUE_HINTS.flatMap(hint => [`t_${hint.id}`, `t_${hint.id}_title`]),
       ...['chord', 'scale', 'prog', 'technique', 'melody'].flatMap(topic => [`${topic}_title`, `${topic}_lede`]),
       'show_keys', 'stop', 'tonic_active', 'tonic_default', 'tonic_groups', 'semitones',
       'inv_group', 'inv_0', 'inv_0_full', 'inv_1', 'inv_1_full', 'inv_2', 'inv_2_full', 'inv_3', 'inv_3_full',
@@ -52,6 +49,29 @@ describe('Practice hint catalog', () => {
     expect(chordHintTones('7♭5', 0)[2]).toMatchObject({ li: 4, acc: -1, oct: 4, midi: 66 });
     expect(chordHintTones('7♯9', 0).at(-1)).toMatchObject({ li: 1, acc: 1, oct: 5, midi: 75 });
     expect(chordHintTones('13', 5).at(-1)).toMatchObject({ li: 1, acc: 0, oct: 6, midi: 86 });
+  });
+
+  it('spells minor-family chords from a minor-key root, and every other chord as before', () => {
+    const letters = 'CDEFGAB', accs = { '-2': '𝄫', '-1': '♭', 0: '', 1: '♯', 2: '𝄪' };
+    const spelled = (symbol, tonic) => chordHintTones(symbol, tonic).map(note => letters[note.li] + accs[note.acc]).join(' ');
+    // C♯ and G♯ minor-family chords, not D♭ and A♭ with F♭ and double flats.
+    expect(spelled('m', 1)).toBe('C♯ E G♯');
+    expect(spelled('dim', 1)).toBe('C♯ E G');
+    expect(spelled('dim7', 1)).toBe('C♯ E G B♭');
+    expect(spelled('m7♭5', 1)).toBe('C♯ E G B');
+    expect(spelled('m', 8)).toBe('G♯ B D♯');
+    expect(spelled('dim', 8)).toBe('G♯ B D');
+    expect(spelled('dim7', 8)).toBe('G♯ B D F');
+    expect(spelled('m7♭5', 8)).toBe('G♯ B D F♯');
+    expect(chordHintTones('dim7', 1, 2).map(note => letters[note.li] + accs[note.acc])).toEqual(['G', 'B♭', 'C♯', 'E']);
+    // Unchanged: other minor roots and major-family chords on the black keys.
+    expect(spelled('m', 3)).toBe('E♭ G♭ B♭');
+    expect(spelled('m', 6)).toBe('F♯ A C♯');
+    expect(spelled('m', 10)).toBe('B♭ D♭ F');
+    expect(spelled('dim7', 0)).toBe('C E♭ G♭ B𝄫');
+    expect(spelled('maj', 1)).toBe('D♭ F A♭');
+    expect(spelled('7', 8)).toBe('A♭ C E♭ G♭');
+    expect(spelled('aug', 1)).toBe('D♭ F A');
   });
 
   it('computes ascending inversions for every chord and updates playback voicing', () => {
@@ -177,30 +197,11 @@ describe('Practice hint catalog', () => {
       TWELVE_BAR_BLUES_ROOTS.flatMap((_, i) => Array(4).fill(String(i))));
   });
 
-  it('uses the existing one-octave fingerings and falls back to an allowed tonic for each card', () => {
-    const techniques = Object.fromEntries(TECHNIQUE_HINTS.map(hint => [hint.id, hint]));
-    const cMajor = techniqueHintSteps(techniques.major_common, 0, 'rh');
-    expect(cMajor.fragment.map(note => [note.midi, note.finger])).toEqual([[64, 3], [65, 1]]);
-    expect(notes(cMajor.fragmentSteps)).toEqual([[64], [65], [64], [65]]);
-    expect(cMajor.fragmentSteps.map(step => step.diagramKey)).toEqual(['2', '3', '2', '3']);
-    expect(notes(cMajor.runSteps).flat()).toEqual([60, 62, 64, 65, 67, 69, 71, 72, 71, 69, 67, 65, 64, 62, 60]);
-    expect(techniqueHintSteps(techniques.major_f_b, 5, 'rh').ascending.map(note => note.finger).join('')).toBe('12341234');
-    expect(techniqueHintSteps(techniques.major_f_b, 11, 'lh').ascending.map(note => note.finger).join('')).toBe('43214321');
-    expect(techniqueHintSteps(techniques.harmonic, 5, 'rh').fragment.map(note => note.finger)).toEqual([2, 3]);
-    expect(techniqueHintTonic(techniques.arp_major, 1)).toBe(0);
-    expect(techniqueHintTonic(techniques.arp_minor, 1)).toBe(9);
-    expect(techniqueHintSteps(techniques.arp_major, 2, 'lh').ascending.map(note => note.finger)).toEqual([5, 3, 2, 1]);
-  });
-
   it('generates valid notes and durations in every supported key', () => {
     const steps = Array.from({ length: 12 }, (_, tonic) => [
       ...CHORD_HINTS.flatMap(hint => Array.from({ length: chordHintInversionCount(hint.symbol) }, (_, inv) => chordSingleSteps(hint.symbol, tonic, inv)).flat()),
       ...SCALE_HINTS.flatMap(hint => scaleSingleSteps(hint.name, tonic)),
       ...PROGRESSION_HINTS.flatMap(hint => progressionHintSteps(hint, tonic)),
-      ...TECHNIQUE_HINTS.flatMap(hint => ['lh', 'rh'].flatMap(hand => {
-        const { fragmentSteps, runSteps } = techniqueHintSteps(hint, techniqueHintTonic(hint, tonic), hand);
-        return [...fragmentSteps, ...runSteps];
-      })),
     ]).flat();
     expect(steps.every(step => step.seconds > 0 && step.gap >= 0 && step.notes.length &&
       step.notes.every(note => Number.isInteger(note.midi) && note.midi >= 0 && note.midi <= 127))).toBe(true);

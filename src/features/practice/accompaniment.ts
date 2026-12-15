@@ -4,14 +4,11 @@ import {
   ACCOMP_PATTERNS, ACCOMP_PROGS, dispSym, progChordTpl,
   type AccompanimentChord, type AccompanimentEvent,
 } from '../../domain/repertoire-data.js';
+import { escapeHtml } from '../../domain/score-types.js';
 import type { AppHost } from '../../domain/views.js';
 
 const SCALES = theory.SCALE_DEFINITIONS;
 const pc = theory.pitchClass;
-
-function escHtml(s: string | number | undefined): string {
-  return String(s).replace(/[&<>"]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'));
-}
 
 export interface AccompanimentBuild {
   events: AccompanimentEvent[];
@@ -293,8 +290,8 @@ export function createAccompanimentController(deps: AccompanimentDeps): Accompan
     if (!prog) return;
     const k = key();
     el.innerHTML = prog.chords.map((ch) =>
-      '<span class="ch"><small class="ch-rn">' + escHtml(ch[2]) + '</small> <span class="ch-nm">' +
-      escHtml(host.i18n.formatChord(deps.rootName(((k + ch[0]) % 12 + 12) % 12), dispSym(ch[1]))) +
+      '<span class="ch"><small class="ch-rn">' + escapeHtml(ch[2]) + '</small> <span class="ch-nm">' +
+      escapeHtml(host.i18n.formatChord(deps.rootName(((k + ch[0]) % 12 + 12) % 12), dispSym(ch[1]))) +
       '</span></span>',
     ).join('<span class="sep" aria-hidden="true">·</span>');
   }
@@ -419,6 +416,8 @@ export function createAccompanimentController(deps: AccompanimentDeps): Accompan
     });
     ['ac-prog', 'ac-pat'].forEach((id) => byId(id).addEventListener('change', () => {
       updateChain();
+      // sync() only runs while playing; the "auto" impro scale must follow the new progression when stopped too.
+      state.progIdx = +(selectById('ac-prog').value || 0);
       paintImproScale();
       restartIfPlaying();
     }));

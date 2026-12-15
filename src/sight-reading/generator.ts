@@ -1,6 +1,5 @@
 import {
   srtIsRhythmProfile,
-  srtProfileLimits,
   srtValidatePiece,
   TICKS_PER_QUARTER,
   type SightReadingEvent,
@@ -9,6 +8,7 @@ import {
   type SightReadingProfile,
   type SightReadingRhythmProfile,
 } from './model.js';
+import { mulberry32 } from './melody.js';
 
 type ProfileConfig = { readonly meter: 3 | 4; readonly min: number; readonly max: number; readonly leap: number; readonly rests: boolean; readonly repeat: boolean };
 const configs: Record<SightReadingProfile, ProfileConfig> = {
@@ -32,16 +32,6 @@ const NATURAL_PCS = [0, 2, 4, 5, 7, 9, 11] as const;
 const MAJOR_TONICS = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'] as const;
 const MINOR_TONICS = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'] as const;
 const CHROMATIC_SPELLINGS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
-
-function mulberry32(seed: number): () => number {
-  let value = seed >>> 0;
-  return () => {
-    value += 0x6d2b79f5;
-    let result = Math.imul(value ^ (value >>> 15), 1 | value);
-    result ^= result + Math.imul(result ^ (result >>> 7), 61 | result);
-    return ((result ^ (result >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 function spelling(midi: number): string {
   const pitchClass = ((midi % 12) + 12) % 12;
@@ -302,8 +292,4 @@ export function srtGenerate(profile: SightReadingProfile, seed: number, hand: Si
 
 export function srtProfiles(): readonly SightReadingProfile[] {
   return ['P1.a', 'P1.b', 'P1.c', 'P2.a', 'P2.b', 'P2.c', 'P3.a', 'P3.b', 'P3.c', 'P3.d', 'P4.a', 'P4.b', 'P4.c'];
-}
-
-export function srtGeneratorConfig(profile: SightReadingProfile, hand: SightReadingHand = 'rh'): ProfileConfig & ReturnType<typeof srtProfileLimits> {
-  return { ...configs[profile], ...srtProfileLimits(profile, hand) };
 }

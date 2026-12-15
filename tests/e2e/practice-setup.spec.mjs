@@ -214,6 +214,23 @@ test.describe('Practice setup', () => {
     await expect.poll(async () => { const dark = await look(); return dark.bg !== light.bg && dark.ink !== light.ink; }).toBe(true);
   });
 
+  test('wide screens: "How to answer" lines up with "Key" beside it; Progressions keep their split above it', async ({ app, page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await app.open({ hash: 'practice' });
+    const tops = () => page.evaluate(() => ['pr-mode-h', 'pr-key-h', 'pr-prog-split'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().top)));
+    for (const topic of ['interval', 'chord', 'scale']) {
+      await page.locator(`#pr-t-${topic}`).click();
+      const [mode, key] = await tops();
+      expect(Math.abs(mode - key), topic).toBeLessThanOrEqual(1);
+    }
+    // Progressions: the Exercise / Play along split is the first row, level with Key; How to answer follows below it.
+    await page.locator('#pr-t-prog').click();
+    await expect(page.locator('#pr-prog-split')).toBeVisible();
+    const [mode, key, split] = await tops();
+    expect(Math.abs(split - key)).toBeLessThanOrEqual(1);
+    expect(mode).toBeGreaterThan(split + 20);
+  });
+
   test('wide screens: sub-config pills stay tight to content, 6x2 key grid sits beside options, Start closes at right', async ({ app, page }) => {
     for (const [width, height, cols] of [[1280, 800, 3], [1440, 900, 5], [1920, 1080, 5]]) {
       await page.setViewportSize({ width, height });

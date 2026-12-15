@@ -1,11 +1,11 @@
 import { hintSvg } from './hint-diagram-svg.js';
 import { control, element } from './practice-hint-dom.js';
 import {
-  progressionHintResolution, progressionHintSteps, progressionHintVoicings, techniqueHintSteps,
-  type PracticeHintDiagram, type PracticeHintStep, type ProgressionHint, type TechniqueHint,
+  progressionHintResolution, progressionHintSteps, progressionHintVoicings,
+  type PracticeHintDiagram, type PracticeHintStep, type ProgressionHint,
 } from './practice-hints.js';
-import { paintStudyKeys, progressionStudyStaffs, showStudyKeyboard, techniqueStudyStaff } from './practice-study-diagrams.js';
-import { techniqueSpellDegree, type TechniqueHand, type TechniqueNote } from './technique.js';
+import { paintStudyKeys, progressionStudyStaffs, showStudyKeyboard } from './practice-study-diagrams.js';
+import type { TechniqueHand } from './technique.js';
 
 export interface StudyHintOptions {
   readonly text: (key: string, ...args: string[]) => string;
@@ -100,78 +100,5 @@ export function renderProgressionStudy(
   visual.append(staffGroup, keys);
   section.append(actions, chords, visual);
   if (resolution.length) section.append(resolutionText);
-  return section;
-}
-
-export function renderTechniqueStudy(
-  hint: TechniqueHint, tonic: number, title: string, options: StudyHintOptions, state: StudyHintState,
-): HTMLElement {
-  const { text, spell, play, stop, disabled } = options;
-  const id = `technique:${hint.id}`;
-  const section = element('div', 'pr-study-layout');
-  const hands = element('div', 'pr-hint-actions');
-  const demo = element('div', 'pr-study-layout');
-  const handChoices = ['rh', 'lh'] as const;
-  const handLabel = (hand: TechniqueHand) => text(`tq_h_${hand}`);
-  const handButtons = handChoices.map(hand => control(`${id}:hand:${hand}`, handLabel(hand), title, false, () => {
-    if (state.hand === hand) return;
-    stop();
-    state.hand = hand;
-    render();
-  }));
-  hands.append(...handButtons);
-  section.append(hands, demo);
-
-  function render() {
-    const { hand } = state;
-    handButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(handChoices[i] === hand)));
-    const { ascending, fragment, run, fragmentSteps, runSteps } = techniqueHintSteps(hint, tonic, hand);
-    const label = (note: TechniqueNote) => {
-      const name = techniqueSpellDegree(hint.kind, tonic, note.degree);
-      return `${spell(name.letter, name.acc)}(${note.finger})`;
-    };
-    const fingers = element('p', 'pr-hint-detail pr-hint-fingers');
-    for (const [i, note] of ascending.entries()) {
-      if (i) fingers.append(' · ');
-      fingers.append(fragment.includes(note) ? element('strong', 'pr-hint-focus', label(note)) : label(note));
-    }
-    const visual = element('div', 'pr-study-visuals');
-    const staves = element('div', 'pr-study-staves');
-    const keyboard = hintSvg('pr-chord-keyboard pr-study-keyboard pr-technique-keyboard', '0 0 1 1');
-    keyboard.dataset.chordRoot = String(((tonic % 12) + 12) % 12);
-    const makeStaff = (notes: readonly TechniqueNote[], start: number, direction: 'up' | 'down') => {
-      const heading = text(`pr_hints_technique_${direction}`);
-      staves.append(element('p', 'pr-hint-detail pr-study-direction', heading),
-        techniqueStudyStaff(notes, start, hint.kind, tonic, hand, fragment, `${handLabel(hand)} · ${heading} · ${notes.map(label).join(' · ')}`));
-    };
-    makeStaff(ascending, 0, 'up');
-    makeStaff(run.slice(ascending.length), ascending.length, 'down');
-    const description = `${title} · ${handLabel(hand)}`;
-    showStudyKeyboard(keyboard, ascending.map((note, i) => ({ ...note, tonic: i === 0 || i === ascending.length - 1 })),
-      text('pr_hints_chord_keyboard', description, ascending.map(label).join(' · ')));
-    const positions = [...staves.querySelectorAll('[data-study-step]')];
-    const diagram: PracticeHintDiagram = {
-      followWithoutDock: true,
-      paint(diagramKey, sounding = []) {
-        for (const [i, note] of positions.entries()) {
-          note.classList.toggle('pr-study-playing', sounding.length > 0 && diagramKey === String(i));
-        }
-        paintStudyKeys(keyboard, sounding);
-      },
-    };
-
-    const actions = element('div', 'pr-hint-actions');
-    actions.append(
-      control(`${id}:fragment`, text('pr_hints_technique_hear_passage'), description, disabled,
-        () => play(`${id}:${hand}:fragment`, fragmentSteps, true, diagram, `${id}:fragment`)),
-      control(`${id}:full`, text('pr_hints_technique_hear_run'), description, disabled,
-        () => play(`${id}:${hand}:full`, runSteps, true, diagram, `${id}:full`)));
-    const keyboardWrap = element('div', 'pr-study-keyboard-wrap');
-    keyboardWrap.append(keyboard, fingers);
-    visual.append(staves, keyboardWrap);
-    demo.replaceChildren(actions, visual);
-  }
-
-  render();
   return section;
 }

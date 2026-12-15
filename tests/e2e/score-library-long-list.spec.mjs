@@ -26,11 +26,11 @@ async function openLongLibrary(app, page) {
   if (!await details.evaluate((node) => node.open)) await details.locator('summary').click();
   await expect(rows(page)).toHaveCount(PIECES);
   await page.locator('#library-sort').selectOption('title');
-  await expect(rows(page).first().locator('h3')).toHaveText(title(0));
+  await expect(rows(page).first().locator('h2')).toHaveText(title(0));
 }
 
 // Whether the browser draws the row's title: a row it skips is not drawn until it nears the screen.
-const drawn = (locator) => locator.locator('h3').evaluate((node) => node.checkVisibility({ contentVisibilityAuto: true }));
+const drawn = (locator) => locator.locator('h2').evaluate((node) => node.checkVisibility({ contentVisibilityAuto: true }));
 // Whether the middle of the element is what a tap there would reach: nothing clips or covers it.
 const reachable = (locator) => locator.evaluate((node) => {
   const box = node.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
@@ -46,7 +46,7 @@ for (const [name, size] of [['phone', { width: 390, height: 844 }], ['desktop', 
     await expect.poll(() => drawn(row(page, PIECES - 1))).toBe(true);
 
     const middle = row(page, 80);
-    await expect(middle.locator('h3')).toHaveText(title(80));
+    await expect(middle.locator('h2')).toHaveText(title(80));
     await middle.locator('[data-library-action=more]').click();
     const items = middle.locator('[role=menuitem]:visible');
     await expect(items.first()).toBeVisible();

@@ -5,7 +5,7 @@ import {
   ACCOMP_PATTERNS, ACCOMP_PROGS, LACC_CH, progChordTpl, type AccompanimentEvent,
 } from '../../domain/repertoire-data.js';
 import {
-  xmlEsc, type LStaffSpec, type SrHand, type SrRenderResult,
+  escapeHtml, xmlEsc, type LStaffSpec, type SrHand, type SrRenderResult,
 } from '../../domain/score-types.js';
 import type { LearnText } from '../../locales/content-types.js';
 import type { AppHost } from '../../domain/views.js';
@@ -21,10 +21,6 @@ export const LBLUES = theory.TWELVE_BAR_BLUES_ROOTS;
 
 type LDynMark = ['dyn', number, string];
 type LTieMark = ['slur' | 'tie', number, number, SrHand?];
-
-function escHtml(s: string | number | undefined): string {
-  return String(s).replace(/[&<>"]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'));
-}
 
 export function lVel(S: LStaffSpec, b: number): number {
   const M = S.marks || [];
@@ -182,9 +178,9 @@ export function createLearnStavesAndDemos(deps: LearnStavesDeps) {
       const n = r.notes[+id];
       if (!n) return tag;
       const label = host.i18n.t('lu_note_aria', host.i18n.noteName(n.midi, (P.keyN || 0) < 0), Math.floor(n.beat - (P.pickup || 0) + 1e-3) + 1);
-      return tag.slice(0, -1) + ' tabindex="0" role="button" aria-label="' + escHtml(label) + '">';
+      return tag.slice(0, -1) + ' tabindex="0" role="button" aria-label="' + escapeHtml(label) + '">';
     });
-    svg = svg.replace('<svg class="ss-svg"', '<svg class="ss-svg" role="group" aria-label="' + escHtml(host.i18n.t('lstaff_caption_' + key)) + '"');
+    svg = svg.replace('<svg class="ss-svg"', '<svg class="ss-svg" role="group" aria-label="' + escapeHtml(host.i18n.t('lstaff_caption_' + key)) + '"');
     return lStaffFit(svg.replace('</svg>', out + '</svg>'), r.W);
   }
 

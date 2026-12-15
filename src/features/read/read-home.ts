@@ -5,9 +5,6 @@ import { SRT_BOOK_PIECES, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_UNIT_PIECES, s
 import { srtBookId, srtBookTally, srtChooseLevel, srtEnsureDaily, srtFocusId, srtFocusTally, srtKeyStatus, srtLevelAverage, srtLevelReady, srtLongId, srtNormalizeBookState, srtPiecesRead, srtStreak, type PieceStat, type ReadingBookState } from '../../sight-reading/progress.js';
 import { srtReadLedger, type SightReadingLedgerResult } from '../../sight-reading/ledger.js';
 import type { AppHost } from '../../domain/views.js';
-import * as theory from '../../domain/theory.js';
-
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
 import type { SrState, RdnScreen, RdnCtx, RdnState, RdnWarmState, SrtStopReason, ReadDrillState, RdnPlanItem } from './read-model.js';
 
 

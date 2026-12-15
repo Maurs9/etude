@@ -17,7 +17,7 @@ import type { ScoreMidiNote } from '../../domain/score-midi.js';
 import type { LibraryController, LibraryItem, LibraryMetadata, LibraryResume } from '../../domain/score-library-types.js';
 import type { ImportedScoreDifficultyOptions } from '../../domain/score-difficulty-import.js';
 import { SCORE_QUARTER_UNIT, scoreTempoLabel, scoreTempoUnitAt, scoreTempoValue } from '../../domain/score-tempo-unit.js';
-import { byId, maybeById, inputById, selectById, buttonById, eventElement, eventClosest, queryHtml, queryAllHtml } from '../../domain/dom.js';
+import { byId, maybeById, inputById, selectById, buttonById, eventElement, eventClosest, queryHtml, queryAllHtml, focusIfLost } from '../../domain/dom.js';
 import { inputLag } from '../../domain/midi-timing.js';
 import type { PerformanceRange, PerformanceTimeline } from '../../domain/performance-timeline.js';
 import { SCORE_SIDE_TABS, type AppHost, type CoachTip, type ScorePlayerController, type ScorePlayerShell, type TestSurfaceRegistry, type UiPrefsSnapshot } from '../../domain/views.js';
@@ -25,7 +25,7 @@ import * as router from '../../domain/router.js';
 import type { AnalysisRoute } from '../../domain/router.js';
 import { localDayNumber } from '../../core/sync-merge.js';
 import { AN_SMUFL_NOTES, anAssignHands, anParse, anXmlTidy, bindScoreGestures, buildExpressiveTempos, buildScoreExpression, classifyUnmatchedKeyPress, computeFitWidthLayout, createCursorCurves, cursorCurveAt, defaultInflatedSize, ensureScoreModules, extractSustainMistakes, gradePracticeSustain, groupPracticeMistakes, importMxlPreflight, importReadXml, isScoreOsmdSheet, notationReloadMessage, performanceAt, performanceMarkers, performanceOf, performanceTimeline, performanceWindow, pracAcc, practicePassageBounds, practicePercent, practiceSustainReference, rememberScorePedalLayout, repeatRanges, scoreBeams, scoreFeature, scoreFixFingerings, scoreFixPedalsDefault, scoreMidiToXml, scoreModulesReady, scoreNightSweep, scoreRingFit, scoreShiftY, scoreStyleHeader, scoreXmlEndings, scoreXmlLayout, scoreXmlNotes, scoreXmlRepeatBars } from './score-modules.js';
-import { createAnState, createPanelSide, createPracticeState, createScoreState, AN_POPS, AN_PROFILE, anClock, anKeyInfo, anLibraryMetadata, anMeasureIndex, anPieceToParsed, anSegIndexAt, anSignedSemi, defaultScoreTool, isPracChoice, isPracFlag, PRAC_FLAGS, PRAC_KEY, pracEveryNote, pracRaw, pracSegAt, SC_FIT, SCORE_BASE_MARGINS, SCORE_LOOK, scoreToUser, scoreVisibleEntries, type AnAnalysisModel, type AnCatalogTab, type AnExamplePiece, type AnListContext, type AnPanelFocus, type AnPanelSide, type AnPanelSpanRow, type AnScreen, type AnSelectionFocus, type AnSpanBeatFacts, type AnSpanChordFacts, type AnSpanNctFacts, type AnSpanNoteFacts, type AnState, type PracticeBarrier, type PracticeBeat, type PracticeCarry, type PracticeCountIn, type PracticeRun, type PracticeSaved, type PracticeSegment, type PracticeStartOptions, type PracticeState, type PracticeTimedNote, type ScoreCrossLink, type ScoreCursorPos, type ScoreEngravingRules, type ScoreLoopState, type ScoreMeasureRange, type ScoreState } from './score-state.js';
+import { createAnState, createPanelSide, createPracticeState, createScoreState, AN_POPS, AN_PROFILE, anClock, anKeyInfo, anLibraryMetadata, anMeasureIndex, anPieceToParsed, anSegIndexAt, anSignedSemi, isPracChoice, isPracFlag, PRAC_FLAGS, PRAC_KEY, pracEveryNote, pracRaw, pracSegAt, SC_FIT, SCORE_BASE_MARGINS, SCORE_LOOK, scoreToUser, scoreVisibleEntries, type AnAnalysisModel, type AnCatalogTab, type AnExamplePiece, type AnListContext, type AnPanelFocus, type AnPanelSide, type AnPanelSpanRow, type AnScreen, type AnSelectionFocus, type AnSpanBeatFacts, type AnSpanChordFacts, type AnSpanNctFacts, type AnSpanNoteFacts, type AnState, type PracticeBarrier, type PracticeBeat, type PracticeCarry, type PracticeCountIn, type PracticeRun, type PracticeSaved, type PracticeSegment, type PracticeStartOptions, type PracticeState, type PracticeTimedNote, type ScoreCrossLink, type ScoreCursorPos, type ScoreEngravingRules, type ScoreLoopState, type ScoreMeasureRange, type ScoreState } from './score-state.js';
 import { createFallState, FALL_BLACK, FALL_COL, FALL_FONT, FALL_NUDGE, FALL_PAL, FALL_SEC, FALL_SEL, FALL_YOU, fallDrawBlackKey, fallKeyPath, fallKeys, fallPalette, fallRR, type FallGeo, type FallHandColours, type FallKeyRect, type FallPalette, type FallState } from './score-falling.js';
 import { samePitch } from '../../core/pitch-match.js';
 import { readScoreDirectories, scoreFileDrop } from '../../infra/score-file-drop.js';
@@ -132,11 +132,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   }
   /* Score & analysis · practice summary: the next step from how the run went — clean, slips bunched in a bar or two, missed notes,
      wrong keys, or loose timing — with a button that sets it up and plays the same passage again. */
-  function pracWeakHand() { let rh = 0, lh = 0; PRAC.res.forEach((r, i) => { if (r !== 'miss')
+  function pracWeakHand(): 'lh' | 'rh' | null { let rh = 0, lh = 0; PRAC.res.forEach((r, i) => { if (r !== 'miss')
       return; const n = AN.notes[i]; if (n && scoreFeature.harmony.anHandOf(n) === 'lh')
       lh++;
   else
-      rh++; }); return lh > rh ? 'lh' : 'rh'; }
+      rh++; }); return lh + rh === 0 ? null : lh > rh ? 'lh' : 'rh'; }
   function pracLoopBars(i: number, j: number) {
       const ms = anMeasures(), lo = ms[i].start, hi = ms[j].end, g = SCORE.geo, gi = (b: number) => g ? g.measures.findIndex((m) => m && b >= m.b0 - 1e-6 && b < m.b1 - 1e-6) : -1, a = gi(lo + 1e-4), b = gi(hi - 1e-4);
       if (a >= 0 && b >= 0)
@@ -210,7 +210,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   let anLibraryWrites: Promise<void> = Promise.resolve();
   const anLibraryDirty = new Map<string, LibraryResume>();
   const anLibrarySaved = new Map<string, string>();
-  // A checkpoint saved during playback that the hidden library list has not redrawn yet.
+  // A checkpoint saved while the catalog was hidden that the library list has not redrawn yet.
   let anLibraryStale = false;
   function anLibrarySyncPlayTimer() {
       const want = SCORE.playing && !!anLibraryActive && anLibraryActive.source === AN.source && !anLibrarySuspended;
@@ -256,9 +256,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLibraryTimer = setTimeout(() => { void anLibraryFlush().catch(() => {}); }, 350);
   }
   /**
-   * Saves the pending checkpoints. While a score plays this does not redraw the library when the catalog is hidden, no
-   * matter what queued the save (the play timer, or a delayed one after a tap or a setting change): with hundreds of
-   * pieces that redraw blocked the main thread mid-playback. The library redraws when the catalog is shown again.
+   * Saves the pending checkpoints. While the catalog is hidden this does not redraw the library, playing or paused, no
+   * matter what queued the save (the play timer, or a delayed one after a stop, seek, tap or setting change): with
+   * hundreds of pieces that redraw re-read every record and rewrote every row, blocking playback and every paused
+   * interaction. Nothing on the player screen reads the list; anSetScreen('catalog') redraws it when it is shown again.
    */
   async function anLibraryFlush(capture = true): Promise<void> {
       clearTimeout(anLibraryTimer);
@@ -280,7 +281,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLibraryWrites = operation.catch(() => {});
       try {
           await operation;
-          if (pending.length && SCORE.playing && anScreen !== 'catalog')
+          if (pending.length && anScreen !== 'catalog')
               anLibraryStale = true;
           else if (pending.length) {
               anLibraryStale = false;
@@ -542,6 +543,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           const cat = maybeById('an-catalog'), panel = maybeById('an-panel');
           if (cat) cat.hidden = screen !== 'catalog';
           if (panel) panel.hidden = screen !== 'player';
+          anPlayerFocus(screen);
           return;
       }
       anScreen = screen;
@@ -554,6 +556,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anSideSync();
       anUpdateControls();
       anLayoutVars();
+      anPlayerFocus(screen);
+  }
+  // The piece button that opened the player is hidden with the list: once the piece has finished loading and has its
+  // title, it takes the focus (not a control, so Space and the other shortcuts act as before). Waiting for !AN.loading
+  // avoids focusing the previous piece's stale title while a second piece opens. Focus on something shown stays there.
+  function anPlayerFocus(screen: AnScreen) {
+      if (screen === 'player' && view0() === 'analysis' && !AN.loading)
+          focusIfLost(maybeById('an-name'), maybeById('an-panel'));
   }
   function anSyncPlayerHistory(route: AnalysisRoute, fromHistory = false, forceReplace = false) {
       if (fromHistory || view0() !== 'analysis' || anScreen !== 'player') return;
@@ -2151,7 +2161,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   function scoreSymText(sym: Pick<ScoreSym, 'kind' | 'val'>) { return scoreFeature.scoreSymText(sym, t, host.i18n.lang()); }
   function scoreSymAt(e: Event) {
       const hit = eventElement(e)?.closest('#an-roll [data-sym]'), pt = e instanceof MouseEvent ? e : null;
-      const box = byId('an-roll'), list: ScoreSym[] = SCORE.syms || [], el = hit instanceof HTMLElement || hit instanceof SVGElement ? hit : null;
+      const list: ScoreSym[] = SCORE.syms || [], el = hit instanceof HTMLElement || hit instanceof SVGElement ? hit : null;
       if (el && list[+(el.dataset.sym ?? '')] && list[+(el.dataset.sym ?? '')].el === el)
           return list[+(el.dataset.sym ?? '')];
       if (!pt || !list.length)
@@ -4333,7 +4343,16 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!ron)
           anReconOpen(false);
       byId('score-credit').hidden = anScreen !== 'player' || !has || fall;
-      byId('st-hint').textContent = t(fall ? 'fall_hint' : 'an_hint');
+      const hint = byId('st-hint'), hintText = t(fall ? 'fall_hint' : 'an_hint');
+      if (hint.dataset.text !== hintText) {
+          // One span per " · " part: a bar too narrow for the whole hint shows the parts that fit, never half a word (etude.css).
+          hint.dataset.text = hintText;
+          hint.replaceChildren(...hintText.split(' · ').flatMap((part, i) => {
+              const span = document.createElement('span');
+              span.textContent = i ? '· ' + part : part;
+              return i ? [' ', span] : [span];
+          }));
+      }
       // toolbar per view: sheet-only controls (zoom, paper/night, docked keyboard) give way to falling-notes display options
       byId('an-disp-sheet').hidden = fall && has;
       byId('fall-pop').hidden = !(fall && has);
@@ -6176,7 +6195,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (k)
               fallDrawWhiteKey(kctx, m, k, 0, kh, r, dark, lab, null, false, 0);
       }
-      for (const [m, k] of G.keys) {
+      for (const [, k] of G.keys) {
           if (!k.black)
               continue;
           const bhKey = Math.round(kh * .66), br = Math.min(3, k.w * .15);

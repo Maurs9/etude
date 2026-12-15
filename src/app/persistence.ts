@@ -325,7 +325,7 @@ export function createPersistence(deps: PersistenceDeps) {
   }
    // for sliders — avoid a localStorage write per pixel
   // Data safety: storage the browser keeps, a visible save failure, rolling copies, and records this build must not overwrite.
-  const STORE = { blocked: '' as '' | 'too-new' | 'quarantine' | 'upgrade', failed: false, unreadable: false, persist: 'unsupported' as safety.PersistState, usage: null as { usage: number; quota: number } | null, snaps: [] as safety.SnapshotInfo[], snapDay: -1, snapPending: false };
+  const STORE = { blocked: '' as '' | 'too-new' | 'quarantine' | 'upgrade', failed: false, unreadable: false, persist: 'unsupported' as safety.PersistState, usage: null as { usage: number; quota: number } | null, snaps: [] as safety.SnapshotInfo[], snapDay: -1, snapPending: false, quarantinedAt: 0 };
   // The old timestamp could be set by progress-only exports.
   const STORE_LAST_EXPORT = 'etude-last-complete-export', STORE_SNAPSHOTS_CHANGED = 'etude-snapshots-changed', STORE_UNREADABLE = KEY + '-unreadable', STORE_EXPORT_DUE_MS = 14 * 864e5;
   /** The Export file: the saved record plus the sight-reading ledger. Uses memory when the last save failed. */
@@ -374,10 +374,11 @@ export function createPersistence(deps: PersistenceDeps) {
           return false;
       }
   }
-  /** One copy a day, taken on the first save of the day. An empty record is not worth a slot. */
+  /** One copy a day, taken on the first save of the day. An empty record is not worth a slot.
+   * Not while an unreadable record waits for the user's choice: the fresh start would be copied over a good backup. */
   function storeDaily() {
       const day = deps.todayN();
-      if (STORE.blocked || STORE.snapPending || STORE.snapDay === day || !storeHasProgress())
+      if (STORE.blocked || STORE.unreadable || STORE.snapPending || STORE.snapDay === day || !storeHasProgress())
           return;
       STORE.snapPending = true;
       void Promise.resolve().then(async () => {
@@ -423,6 +424,7 @@ export function createPersistence(deps: PersistenceDeps) {
   /** A record that does not parse is kept before anything can save over it. */
   function storeQuarantine(text: string) {
       STORE.unreadable = true;
+      STORE.quarantinedAt = Date.now();
       let kept = false;
       try {
           localStorage.setItem(STORE_UNREADABLE, text);
@@ -444,6 +446,10 @@ export function createPersistence(deps: PersistenceDeps) {
               deps.saveAll();
           }
       });
+  }
+  /** The copy "Restore backup" offers after a quarantine: the newest one taken before this session started fresh. */
+  function storeUnreadableRestoreId(): number | undefined {
+      return safety.latestSnapshotBefore(STORE.snaps, STORE.quarantinedAt)?.id;
   }
   function storeBackupBlocked(): boolean {
       if (STORE.blocked === 'too-new')
@@ -600,6 +606,8 @@ export function createPersistence(deps: PersistenceDeps) {
   async function storeRefresh() {
       try {
           STORE.snaps = await safety.listSnapshots();
+          if (!safety.needsDailySnapshot(STORE.snaps, deps.todayN()))
+              STORE.snapDay = deps.todayN(); // today's copy exists: the first save need not build a backup to find out
       }
       catch (_) {
           STORE.snaps = [];
@@ -647,7 +655,7 @@ export function createPersistence(deps: PersistenceDeps) {
       }
       if (!mode)
           return;
-      const restorable = STORE.snaps.some(x => x.reason !== 'unreadable');
+      const restorable = storeUnreadableRestoreId() !== undefined;
       const key = mode === 'too-new' ? 'store_too_new' : mode === 'stuck' ? 'store_stuck' : mode === 'upgrade' ? 'store_upgrade_stuck' : mode === 'failed' ? 'store_fail' : restorable ? 'store_unreadable' : 'store_unreadable_nobk';
       txt.dataset.i18n = key; // applyI18n keeps it in the current language
       txt.textContent = deps.t(key);
@@ -898,6 +906,7 @@ export function createPersistence(deps: PersistenceDeps) {
     storeSnapshot,
     storeQuarantine,
     storeBackupBlocked,
+    storeUnreadableRestoreId,
     get progressRestorePending() { return progressRestorePending; },
     set progressRestorePending(value: boolean) { progressRestorePending = value; },
     /** The pending saveSoon() timer (the restore path clears it before replacing the record). */

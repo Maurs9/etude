@@ -172,7 +172,7 @@ async function bootLocale(): Promise<void> {
     });
     delete document.documentElement.dataset.localePending;
 }
-const KEY = storage.PTT_KEY, isBackupPayload = storage.isBackupPayload, isRecord = storage.isRecord, legacySettings = storage.legacySettings, parsePttV3 = storage.parsePttV3, readPttV3 = storage.readPttV3, restoreSettings = storage.restoreSettings, writePttV3 = storage.writePttV3;
+const KEY = storage.PTT_KEY, isBackupPayload = storage.isBackupPayload, isRecord = storage.isRecord, readPttV3 = storage.readPttV3, restoreSettings = storage.restoreSettings, writePttV3 = storage.writePttV3;
 const CHORD_DEGREE_LABELS = theory.CHORD_DEGREE_LABELS, SCALE_DEGREE_LABELS = theory.SCALE_DEGREE_LABELS, anFnKey = theory.analysisFunction, anDiatonic = theory.anDiatonic, anIntervalName = theory.anIntervalName, anPcWeights = theory.anPcWeights, anResolveKey = theory.anResolveKey, CHORD_TEMPLATES = theory.CHORD_TEMPLATES, chordDegreeMap = theory.chordDegreeMap, chordInversion = theory.chordInversion, chordPitches = theory.chordPitches, srKeyName = theory.circleKeyPitchClass, formatChordFormula = theory.formatChordFormula, formatScaleFormula = theory.formatScaleFormula, identifyChordDomain = theory.identifyChord, keyFifths = theory.keyFifths, keyFromFifths = theory.keyFromFifths, midiToFrequency = theory.midiToFrequency, pitchClass = theory.pitchClass, PROGRESSION_TEMPLATES = theory.PROGRESSION_TEMPLATES, rdSpellMidi = theory.readingSpelling, romanFor = theory.romanFor, SCALE_DEFINITIONS = theory.SCALE_DEFINITIONS, scorePitch = theory.scorePitchXml, spellMidi = theory.spellMidi;
 const AudioEngine = audio.AudioEngine;
 const loadOsmd = () => import('./notation.js').then((m) => m.loadOsmd());
@@ -331,7 +331,7 @@ const { tf, coachList, coachText, coachHTML } = coaching;
 /* ---------- HELPERS ---------- */
 const midiToFreq = midiToFrequency;
 const pc = pitchClass;
-const isFlatKey = (p: number) => [1, 3, 5, 8, 10].includes(((p % 12) + 12) % 12);
+const isFlatKey = theory.isFlatKey;
 const rootName = (p: number) => NOTE_SYS[notation].root[((p % 12) + 12) % 12];
 function pcName(p: number, flat: boolean) { return (flat ? NOTE_SYS[notation].flat : NOTE_SYS[notation].sharp)[((p % 12) + 12) % 12]; }
 function noteName(m: number, flat: boolean) { return pcName(pc(m), flat) + (Math.floor(m / 12) - 1); }
@@ -596,7 +596,7 @@ const keyboardDock = createKeyboardDock({
     bleLive: () => bleLive(),
     bleName: () => bleName(),
 });
-const { LAND_PHONE, bindKeyA11y, blackEl, blurInputField, buildKeyboard, chooseView, dockForced, dockKeepEnd, dockKeyInSight, dockLabels, dockOpen, dockReflowListeners, dockReveal, dockSet, dockShown, dockSync, dockWanted, fixedBottomTop, foldToView, initPointer, kbClear, kbClearAll, kbDegrees, kbPress, kbState, keyAt, keyDg, keyEl, keyMk, midiLive, notifyDockReflow, pointerKey, positionBlacks, reflowKeys, repaintHeld, sesNeedsKeys, stageDock, syncKeyboardPan, touchInput, viewHigh, whiteEl, BLACK_NUDGE } = keyboardDock;
+const { bindKeyA11y, blackEl, blurInputField, buildKeyboard, chooseView, dockKeepEnd, dockKeyInSight, dockLabels, dockOpen, dockReflowListeners, dockReveal, dockSet, dockShown, dockSync, dockWanted, fixedBottomTop, foldToView, initPointer, kbClear, kbClearAll, kbDegrees, kbPress, kbState, keyAt, keyEl, midiLive, notifyDockReflow, pointerKey, positionBlacks, reflowKeys, repaintHeld, syncKeyboardPan, touchInput, viewHigh, whiteEl, BLACK_NUDGE } = keyboardDock;
 const { handleNoteOff, handleNoteOn, held, heldMidis, heldOrder, heldPcs, inputBusListeners, inputOwners, midiChannels, midiSustainOwners, onInputChange, panic, pedalUp, releaseFocusInput, releaseLiveInput, sustained } = inputBus;
 /* ---------- PERSISTENCE (src/app/persistence.ts); the write gateway stays below (syncWrite, storeApplyBackup, syncPayload) ---------- */
 // Created before anything below captures saveSoon or the sync state; shell values it needs are read through getters.
@@ -658,7 +658,7 @@ const persistence = createPersistence({
     syncPayload: () => syncPayload(),
     saveAll: () => saveAll(),
 });
-const { clampPersistedNumber, SYNC, SYNC_ID, SYNC_THEMES, SYNC_NOTATIONS, SYNC_LABELS, SYNC_TONES, syncOneOf, syncIsLang, syncParseJson, SYNC_PREFS, syncIsPrefName, syncGen, syncGenTime, syncNextGen, syncId, syncRemember, syncCurrent, syncPair, syncInitial, syncPref, syncBusy, syncIdle, syncNote, syncAfter, syncRefresh, flushSaveSoon, saveSoon, STORE, STORE_LAST_EXPORT, STORE_SNAPSHOTS_CHANGED, STORE_UNREADABLE, STORE_EXPORT_DUE_MS, backupJson, storeSaved, storeFailed, storeBlock, storeHasProgress, storeDaily, storeSnapshotsChanged, UPGRADE_SNAPSHOT_TIMEOUT_MS, storeSnapshot, storeQuarantine, storeBackupBlocked, storeRestore, storeReset, storeExported, storeLastExport, storeWhen, storeSize, storeRefresh, storeI18nReady, renderDataSafety, storeNote, storeDiagnostics, storeMs, storeDiagRender, storeInit, applyTopLevelPrefs, loadAll } = persistence;
+const { clampPersistedNumber, SYNC, SYNC_ID, SYNC_THEMES, SYNC_NOTATIONS, SYNC_TONES, syncOneOf, SYNC_PREFS, syncGen, syncNextGen, syncId, syncRemember, syncCurrent, syncPair, syncInitial, syncPref, syncBusy, syncIdle, syncNote, syncAfter, syncRefresh, flushSaveSoon, saveSoon, STORE, STORE_LAST_EXPORT, STORE_SNAPSHOTS_CHANGED, backupJson, storeSaved, storeFailed, storeHasProgress, storeDaily, storeSnapshot, storeBackupBlocked, storeRestore, storeReset, storeExported, storeRefresh, renderDataSafety, storeNote, storeDiagnostics, storeInit, loadAll } = persistence;
 /* ---------- SETTINGS, DIALOGS AND CONTROL WIRING (src/app/shell-controls.ts) ---------- */
 const shellControls = createShellControls({
     get anLayoutVars() { return anLayoutVars; },
@@ -2129,10 +2129,9 @@ catch (err) {
     pianoStatus();
     console.warn(err);
 }
-// These internal setters and getters belong to browser tests and development.
+// These internal setters and getters belong to browser tests and development. The tables below are maintained by hand.
 declare const __ETUDE_TEST_SURFACE__: boolean;
 if (import.meta.env.DEV || __ETUDE_TEST_SURFACE__) {
-/* @generated etude test surface */
 const __etude: EtudeSurface = {};
 const __etudeGetters: Record<string, () => unknown> = {
   "LESSONS": () => LESSONS,

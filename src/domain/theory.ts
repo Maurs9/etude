@@ -127,6 +127,9 @@ export function pitchClass(midi: number): PitchClass {
   return normalizeSemitones(midi);
 }
 
+/** Whether a key on this pitch class is written with flats by default (D♭, E♭, F, A♭, B♭). */
+export const isFlatKey = (p: number): boolean => [1, 3, 5, 8, 10].includes(((p % 12) + 12) % 12);
+
 /** MIDI tonic in the register used to present and explain a practice question. */
 export function practiceTonicMidi(key: number, register: 'c4-octave' | 'near-middle-c' = 'c4-octave'): number {
   const tonic = pitchClass(key);
@@ -173,10 +176,6 @@ export type ChordIdentification<T extends ChordDefinition = ChordDefinition> = {
   inversion: number;
   bassPc: PitchClass;
 };
-
-export function chordTargetPitches(root: PitchClass, intervals: readonly number[]): PitchClass[] {
-  return chordPitches(root, intervals);
-}
 
 export function formatChordSymbol(rootName: string, symbol: string, notationMode: string): string {
   if (!symbol || symbol === 'maj') return rootName;
@@ -484,8 +483,9 @@ export function romanFor(
   if (degree < 0) {
     const flatDegree = majorScale.indexOf(normalizeSemitones(relative + 1));
     const sharpDegree = majorScale.indexOf(normalizeSemitones(relative - 1));
-    // Prefer conventional borrowed degrees when both spellings fit the key.
-    const preferFlat = flatDegree === 1 || flatDegree === 2 || flatDegree === 5 || flatDegree === 6;
+    // Prefer the conventional borrowed degrees (♭II, ♭III, ♭VI, ♭VII) by distance from the key root, so a
+    // minor key's raised 6th (9 semitones) reads ♯vi against natural minor rather than ♭vii.
+    const preferFlat = relative === 1 || relative === 3 || relative === 8 || relative === 10;
     if (flatDegree >= 0 && (preferFlat || sharpDegree < 0)) {
       degree = flatDegree;
       accidental = '♭';

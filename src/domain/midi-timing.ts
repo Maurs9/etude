@@ -16,7 +16,6 @@ export interface LatencyOffsets { touch: number; usb: number; ble: number; }
 export const MAX_EVENT_AGE_MS = 1000;
 /** Calibrated offsets are latencies: clamped to 0…this many ms. */
 export const MAX_OFFSET_MS = 500;
-export const ZERO_OFFSETS: Readonly<LatencyOffsets> = Object.freeze({ touch: 0, usb: 0, ble: 0 });
 
 /** The event time a stamp stands for, or now when the stamp cannot be trusted. */
 export function eventTime(stamp: unknown, now: number, maxAge = MAX_EVENT_AGE_MS): number {

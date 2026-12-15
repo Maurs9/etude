@@ -1,8 +1,8 @@
 // What the Read page remembers about the book, the key runs and the daily set. Everything here is a pure function of
 // a state object: the app keeps the state under `data.reading.book` and saves it with the rest of its data.
-import { SRT_BOOK_PIECES, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_SECURE_SCORE, srtBookId, srtBookStateDefault, srtBookTally, srtNormalizeBookState, srtPiecesRead, type DailySlot, type DailyState, type PieceStat, type ReadingBookState } from './book-stats.js';
+import { SRT_FOCUS_PIECES, SRT_SECURE_SCORE, isKey, isLevel, srtBookId, srtBookStateDefault, srtBookTally, srtNormalizeBookState, srtPiecesRead, type DailyState, type PieceStat, type ReadingBookState } from './book-stats.js';
 import { srtDailyPlan } from './book.js';
-import { srtKeyPool, srtReadingKeys, type ReadingKeyId } from './levels.js';
+import { srtKeyPool, type ReadingKeyId } from './levels.js';
 
 export { SRT_SECURE_SCORE, srtBookId, srtBookStateDefault, srtBookTally, srtNormalizeBookState, srtPiecesRead, type DailyState, type PieceStat, type ReadingBookState };
 
@@ -22,7 +22,6 @@ const KEY_SCORES = 8;
 const LEVEL_SCORES = 16;
 const MIN_KEY_SCORES = 4;
 const MAX_DAYS = 400;
-const KEY_IDS: readonly string[] = srtReadingKeys().map((key) => key.id);
 
 /** Experimental exercises are keyed by their music. Their results never attach to numbered books. */
 export const srtScoredId = (fingerprint: string): string => `x1.${fingerprint}`;
@@ -31,8 +30,6 @@ export const srtDailyId = (date: string, slot: number): string => `d${date}.${sl
 /** The id of a long piece of a day (book.ts srtLongPiece). Its result is stored under this id like any other piece. */
 export const srtLongId = (date: string, index: number): string => `l${date}.${index}`;
 
-const isLevel = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 8;
-const isKey = (value: unknown): value is ReadingKeyId => typeof value === 'string' && KEY_IDS.includes(value);
 const mean = (scores: readonly number[]): number => scores.reduce((sum, score) => sum + score, 0) / scores.length;
 
 /** The state after a piece was played. */

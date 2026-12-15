@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clipLibraryText,
   LibraryError,
+  normalizeLibraryTags,
   validateLibraryDifficultyRating,
   validateLibraryLevel,
   validateLibraryMetadata,
@@ -71,6 +73,33 @@ describe('local library validation boundary', () => {
   });
   it.each(['not-array', {}, [123], ['x'.repeat(65)], ['bad\0tag'], Array.from({ length: 21 }, (_, i) => `tag-${i}`)])('rejects invalid tags %#', value => {
     expect(() => validateLibraryTags(value)).toThrow(LibraryError);
+  });
+  it('cuts long text to the stored limit without leaving half of a surrogate pair', () => {
+    expect(clipLibraryText('short', 512)).toBe('short');
+    expect(clipLibraryText('x'.repeat(600), 512)).toHaveLength(512);
+    // '𝄞' is two UTF-16 units; placed at units 511-512 its high surrogate would be the 512th unit.
+    const straddling = 'x'.repeat(511) + '𝄞' + 'y'.repeat(10);
+    expect(clipLibraryText(straddling, 512)).toBe('x'.repeat(511));
+    const whole = 'x'.repeat(510) + '𝄞' + 'y'.repeat(10);
+    expect(clipLibraryText(whole, 512)).toBe('x'.repeat(510) + '𝄞');
+  });
+  it('normalizes entered tags to what the store accepts, in entered order', () => {
+    const long = 'L'.repeat(80);
+    const entered = [' Bach ', '', 'bach', long, ...Array.from({ length: 22 }, (_, i) => `tag-${i}`), 'BACH'];
+    const tags = normalizeLibraryTags(entered);
+    expect(tags).toEqual(['Bach', 'L'.repeat(64), ...Array.from({ length: 18 }, (_, i) => `tag-${i}`)]);
+    expect(validateLibraryTags(tags)).toEqual(tags);
+    expect(normalizeLibraryTags(['x'.repeat(63) + '𝄞'])).toEqual(['x'.repeat(63)]);
+    expect(normalizeLibraryTags([' ', ''])).toEqual([]);
+  });
+  it('library metadata from a long-titled score is cut to what the store accepts', async () => {
+    const { anLibraryMetadata } = await import('../../src/features/score-player/score-state.ts');
+    const title = 'T'.repeat(600);
+    const source = { kind: 'midi', title, label: title, parsed: { ppq: 480, format: 1, tracks: 1, names: [], notes: [], meta: [] } };
+    const metadata = anLibraryMetadata(source);
+    expect(metadata.title).toHaveLength(512);
+    expect(validateLibraryMetadata(metadata)).toEqual({ title: 'T'.repeat(512), composer: '' });
+    expect(source.title).toBe(title);
   });
   it('normalizes and validates optional status, progress and notes', () => {
     expect(validateLibraryStatus(undefined)).toBeUndefined();

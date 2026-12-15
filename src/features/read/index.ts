@@ -5,7 +5,7 @@ import { type SrLayout, type SrRenderResult, type SrScore, type SrStaffNote } fr
 import { PIECES } from '../../domain/repertoire-data.js';
 import { renderGrandStaff } from '../../domain/grand-staff.js';
 import type { LibraryItem } from '../../domain/score-library-types.js';
-import { byId, maybeById, inputById, selectById, eventElement, eventClosest, queryAllHtml } from '../../domain/dom.js';
+import { byId, maybeById, inputById, selectById, eventClosest, queryAllHtml } from '../../domain/dom.js';
 import { type CoachTip } from '../../domain/views.js';
 import { inputTime, inputTimeForRelease } from '../../domain/midi-timing.js';
 import { srtReadingKeys } from '../../sight-reading/levels.js';
@@ -30,7 +30,7 @@ import { createReadPlayEngine } from './read-play-engine.js';
 import type { AppHost, ReadController, ReadShell, TestSurfaceRegistry } from '../../domain/views.js';
 import * as theory from '../../domain/theory.js';
 
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
+const pc = theory.pitchClass;
 import type { SrSlip, SrState, RdnState, RdnWarmState } from './read-model.js';
 
 export function createReadFeature(host: AppHost, shell: ReadShell): ReadController {
@@ -43,7 +43,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
   const reduceMotion = host.reduceMotion;
   const {
     view0, todayN, ensureAudio, audioLockCheck, kbState, kbClear, buildKeyboard, repaintHeld, foldToView, dockKeyInSight,
-    anLayoutVars, syncMobileStartBars, touchInput, inField, panic, appConfirm, scoreFocusUi, scoreFocusExit, scoreFocusEnter,
+    anLayoutVars, syncMobileStartBars, touchInput, inField, panic, scoreFocusUi, scoreFocusExit, scoreFocusEnter,
     readScoreZoom, rdFocusDispSet, touchDay, markReadDoneToday, storeDaily, storeBackupBlocked, setWeakSpotInjection,
     currentStreak, masteredCount, itemLabel, withPractice, rdData, rdLvName, rdStarCount, rdEsc, statHTML, srPieceTitle,
     spelledName, tl, anNum, coachHTML, coachText,

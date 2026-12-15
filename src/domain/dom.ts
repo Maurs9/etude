@@ -84,6 +84,20 @@ export function rovingFocus(container: Element, itemSelector: string, isCurrent:
   });
 }
 
+/**
+ * After a screen change hid or replaced the control that had focus, moves focus to the first shown anchor (a title or the
+ * screen's container with tabindex="-1", never a control, so Space, Enter and the single-key shortcuts act as before).
+ * Focus that is still on something shown, such as a control inside the new screen, stays where it is.
+ */
+export function focusIfLost(...anchors: (HTMLElement | null)[]): void {
+  const active = document.activeElement;
+  if (active instanceof Element && active !== document.body && active.isConnected && active.getClientRects().length) return;
+  for (const anchor of anchors) {
+    anchor?.focus({ preventScroll: true }); // does nothing on an anchor that is not shown, so the next one is tried
+    if (anchor && document.activeElement === anchor) return;
+  }
+}
+
 type PageDocument = Pick<Document, 'visibilityState' | 'addEventListener'>;
 type PageWindow = Pick<Window, 'addEventListener'>;
 

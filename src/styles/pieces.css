@@ -23,7 +23,7 @@
 .an-continue-btn{flex:none; min-height:44px; padding-inline:16px}
 .an-cat-tabs{display:flex; gap:6px; margin-top:16px; padding:4px; border:1px solid var(--line); border-radius:12px; background:var(--paper2)}
 .an-cat-tabs [role=tab]{appearance:none; flex:1 1 0; min-height:44px; padding:8px 12px; border:0; border-radius:9px; background:none; color:var(--muted); font:600 14px/1.25 var(--sans); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px}
-.an-cat-tabs [role=tab][aria-selected=true]{background:var(--card); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.an-cat-tabs [role=tab][aria-selected=true]{background:var(--sel-bg); color:var(--sel-ink); box-shadow:inset 0 0 0 1px var(--sel-border)}
 .an-cat-tabs [role=tab]:focus-visible{outline:2.5px solid var(--accent); outline-offset:1px}
 .an-tab-count{font-size:12px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums}
 .an-tab-count:empty{display:none}
@@ -85,14 +85,6 @@
 /* Note names on the engraved score (scoreNamesSync): each name right of its notehead, with a halo in the page colour */
 .an-score .sc-nn{font-family:var(--sans); font-weight:700; fill:#a2401f; stroke:#fffefa; paint-order:stroke; stroke-linejoin:round; dominant-baseline:central; pointer-events:none}
 .an-score[data-look="night"] .sc-nn{fill:#ffab86; stroke:#1d1a17}
-/* the status bar's view toggles (Note names, Full window): the toolbar has no room left at laptop widths */
-.st-tg{appearance:none; flex:none; display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); font:600 11px/1.4 var(--sans); white-space:nowrap; cursor:pointer}
-.st-tg svg{width:12px; height:12px; flex:none}
-.st-tg:hover:not(:disabled){color:var(--ink); border-color:var(--line2)}
-.st-tg[aria-pressed="true"]{color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); background:color-mix(in srgb, var(--accent) 12%, transparent)}
-.st-tg:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
-.st-tg:disabled{opacity:.4; cursor:not-allowed}
-.st-tg[hidden]{display:none}
 
 /* Phones: the floating Analysis button steps aside while it would cover an open piece list (pcFabSync) */
 .an-fab.pc-fab-off{display:none}
@@ -114,7 +106,6 @@ body[data-stage=pieces] .bottomnav{display:none}
 body[data-stage=pieces] main{padding:0}
 body[data-stage=pieces] #view-analysis > .wrap{max-width:none; padding:0}
 body[data-stage=pieces] #an-panel{margin-top:0 !important; border-radius:0; border-left:0; border-right:0}
-@media (pointer:coarse){ .st-tg{min-height:36px; padding:3px 9px; position:relative} .st-tg::after{content:""; position:absolute; inset:-4px} }
 
 /* Bound score noteheads: style via CSS rather than thousands of inline style writes during layout. */
 #an-roll .vf-notehead[data-i]{cursor:pointer; pointer-events:bounding-box}
@@ -128,7 +119,8 @@ body[data-stage=pieces] #an-panel{margin-top:0 !important; border-radius:0; bord
 .an-stage[data-mode="score"]:has(> #an-roll[aria-busy="true"]:not(.is-empty))::after{content:""; position:absolute; left:0; right:0; top:0; z-index:9; height:3px; background:var(--accent); transform-origin:0 50%; pointer-events:none; animation:an-busy-sweep 1.3s .3s ease-in-out infinite both}
 @keyframes an-busy-sweep{0%{transform:scaleX(0); opacity:.9} 70%{transform:scaleX(1); opacity:.9} 100%{transform:scaleX(1); opacity:0}}
 @media (prefers-reduced-motion:reduce){
-  .an-stage[data-mode="score"]:has(> #an-roll[aria-busy="true"]:not(.is-empty))::after{animation:an-busy-still .2s .3s both}
+  /* !important: the shared reduced-motion rule (etude.css) turns every pseudo-element animation off; this delayed fade has no movement and stays */
+  .an-stage[data-mode="score"]:has(> #an-roll[aria-busy="true"]:not(.is-empty))::after{animation:an-busy-still .2s .3s both !important}
 }
 @keyframes an-busy-still{from{opacity:0} to{opacity:.6}}
 

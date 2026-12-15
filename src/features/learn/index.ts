@@ -1,12 +1,13 @@
 import * as theory from '../../domain/theory.js';
 import { byId, eventClosest, eventElement, maybeById, queryAllHtml, queryHtml, rovingFocus } from '../../domain/dom.js';
-import type { LStaffSpec } from '../../domain/score-types.js';
+import { escapeHtml, type LStaffSpec } from '../../domain/score-types.js';
 import type { AppHost, FeatureController, TestSurfaceRegistry } from '../../domain/views.js';
 import {
   LEARN_GAPS, LEARN_OLD_ORDER, learnComplete, learnData, learnDueDays,
   learnGap, learnMarkLesson, learnUnitDone, learnUnitOf, type LearnReview,
 } from '../../core/learn-progress.js';
 import { localDayNumber } from '../../core/sync-merge.js';
+import { shuffle } from '../../core/collections.js';
 import { LEARN_UNITS, LESSONS } from '../../locales/catalog.js';
 import { loadLearn } from '../../locales/loader.js';
 import type {
@@ -22,19 +23,6 @@ import {
 } from './learn-widgets.js';
 
 const pc = theory.pitchClass;
-
-function escHtml(s: string | number | undefined): string {
-  return String(s).replace(/[&<>"]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'));
-}
-
-function shuffle<T>(src: readonly T[]): T[] {
-  const a = src.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
 
 /** A quiz question while it is being answered. */
 interface LearnQuizRunQuestion extends LearnQuizSpec {
@@ -273,17 +261,17 @@ export function createLearnFeature(host: AppHost): FeatureController {
     const lastDay = typeof rv.last === 'number' && Number.isFinite(rv.last) ? (rv.last | 0) : 0;
     const bestScore = typeof rv.best === 'number' && Number.isFinite(rv.best) ? rv.best : null;
     const tn = localDayNumber();
-    let h = '<h4 id="lq-h">✎ ' + escHtml(host.i18n.t('lu_quiz')) + '</h4>';
+    let h = '<h4 id="lq-h">✎ ' + escapeHtml(host.i18n.t('lu_quiz')) + '</h4>';
     if (!LQ || LQ.id !== L.id) {
-      h += '<p class="lq-d">' + escHtml(host.i18n.t('lu_quiz_d', qz.length, lqNeed(qz.length))) + '</p>';
+      h += '<p class="lq-d">' + escapeHtml(host.i18n.t('lu_quiz_d', qz.length, lqNeed(qz.length))) + '</p>';
       if (done) {
         h += '<p class="lq-st">' + (learnDueDays(d, L.id, tn) != null
-          ? '<span class="lq-due">↻ ' + escHtml(host.i18n.t('lu_due_now')) + '</span>'
-          : '<span class="read-ok">' + escHtml(host.i18n.t('lu_complete_rev', Math.max(0, learnGap(d, L.id) - (tn - lastDay)))) + '</span>') +
-          (bestScore != null ? ' · ' + escHtml(host.i18n.t('lu_q_score', bestScore)) : '') + '</p>';
+          ? '<span class="lq-due">↻ ' + escapeHtml(host.i18n.t('lu_due_now')) + '</span>'
+          : '<span class="read-ok">' + escapeHtml(host.i18n.t('lu_complete_rev', Math.max(0, learnGap(d, L.id) - (tn - lastDay)))) + '</span>') +
+          (bestScore != null ? ' · ' + escapeHtml(host.i18n.t('lu_q_score', bestScore)) : '') + '</p>';
       }
-      h += '<div class="lq-act"><button type="button" class="btn primary" data-lq="start">' + escHtml(host.i18n.t('lu_q_start')) + '</button>' +
-        (done ? '' : '<button type="button" class="btn ghost sm" data-ln="mark">' + escHtml(host.i18n.t('lu_mark_manual')) + '</button>') + '</div>';
+      h += '<div class="lq-act"><button type="button" class="btn primary" data-lq="start">' + escapeHtml(host.i18n.t('lu_q_start')) + '</button>' +
+        (done ? '' : '<button type="button" class="btn ghost sm" data-ln="mark">' + escapeHtml(host.i18n.t('lu_mark_manual')) + '</button>') + '</div>';
     } else if (LQ.done) {
       const n = LQ.qs.length;
       const need = lqNeed(n);
@@ -612,8 +600,8 @@ export function createLearnFeature(host: AppHost): FeatureController {
     }
     // Section names without their leading icon ("✎ Check yourself" → "Check yourself").
     const items = heads.map((h, i) => '<li><button type="button" data-lsec="' + i + '">' +
-      escHtml((h.textContent ?? '').replace(/^[^\p{L}\p{N}]+/u, '')) + '</button></li>').join('');
-    rail.innerHTML = '<nav class="lrail-out" aria-labelledby="lrail-h"><h4 id="lrail-h">' + escHtml(host.i18n.t('lu_outline')) + '</h4><ul>' + items + '</ul></nav>';
+      escapeHtml((h.textContent ?? '').replace(/^[^\p{L}\p{N}]+/u, '')) + '</button></li>').join('');
+    rail.innerHTML = '<nav class="lrail-out" aria-labelledby="lrail-h"><h4 id="lrail-h">' + escapeHtml(host.i18n.t('lu_outline')) + '</h4><ul>' + items + '</ul></nav>';
     grid.classList.add('has-rail');
     learnRailPlace();
   }

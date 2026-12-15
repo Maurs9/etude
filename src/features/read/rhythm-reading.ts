@@ -6,9 +6,6 @@ import { byId, maybeById, queryHtml } from '../../domain/dom.js';
 import { inputTime } from '../../domain/midi-timing.js';
 
 import type { AppHost } from '../../domain/views.js';
-import * as theory from '../../domain/theory.js';
-
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
 import type { ReadDrillState, RdRhythmUnit, RdRhythmEvent, RdRhythmTapResult, RdRhythmTapGrade, RdLeftHandPattern, RdRhythmRender, RdRhythmPiece, RdRhythmPress, RdRhythmGrade, RdRhythmState, RdRhythmNoteResult, RdRhythmHandGrade, RdRhythmCountKey, RdRhythmAllGrade } from './read-model.js';
 
 

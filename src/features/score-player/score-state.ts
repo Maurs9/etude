@@ -8,6 +8,7 @@ import type { ScoreGeometry, ScoreSym } from '../../domain/score-symbols.js';
 import { PIECES } from '../../domain/repertoire-data.js';
 import { srEvents } from '../../domain/grand-staff.js';
 import type { LibraryMetadata } from '../../domain/score-library-types.js';
+import { clipLibraryText, LIBRARY_TEXT_MAX } from '../../domain/score-library-store.js';
 
 const anKeyRank = theory.anKeyRank;
 
@@ -30,7 +31,8 @@ export function defaultScoreTool(): 'hand' | 'select' {
 }
 export function anLibraryMetadata(source: AnSource): LibraryMetadata {
     const document = source.kind === 'xml' ? new DOMParser().parseFromString(source.xml, 'application/xml') : null;
-    return { title: source.title, composer: document?.querySelector('identification > creator[type="composer"]')?.textContent?.trim() ?? '' };
+    // The store keeps at most LIBRARY_TEXT_MAX units; the player header and analysis keep the full source title.
+    return { title: clipLibraryText(source.title, LIBRARY_TEXT_MAX), composer: clipLibraryText(document?.querySelector('identification > creator[type="composer"]')?.textContent?.trim() ?? '', LIBRARY_TEXT_MAX) };
 }
 export type AnScreen = 'catalog' | 'player';
 export type AnCatalogTab = 'library' | 'builtin';

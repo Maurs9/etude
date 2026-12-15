@@ -21,7 +21,8 @@
 /* Setup columns wrapper: vertical below 1000px, balanced 2-column grid on desktop */
 .pr-setup-cols{margin-top:16px}
 .pr-setup-main,.pr-setup-key{min-width:0}
-.pr-setup-main > .pr-sec:first-child{margin-top:0}
+/* The first heading shown: the Progressions split (#pr-prog-split) comes first in the markup but is hidden for other topics. */
+.pr-setup-main > .pr-prog-split[hidden] + .pr-sec{margin-top:0}
 
 /* Progressions top-level split (Exercise vs Play along) */
 .pr-prog-split{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:3px; width:fit-content; max-width:100%; margin:0 0 12px; padding:3px; border:1px solid var(--ctl-line); border-radius:10px; background:var(--paper2)}
@@ -118,7 +119,7 @@
 .pr-hint-grid,.pr-songs .songs{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr)); gap:10px}
 .pr-hint-card{display:flex; flex-direction:column; align-items:stretch; gap:8px; padding:12px 14px; overflow-wrap:anywhere; transition:border-color .15s, box-shadow .15s}
 .pr-hint-card.is-playing{border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent)}
-.pr-hint-card p,.pr-hint-name,.pr-hint-method{margin:0}
+.pr-hint-card p,.pr-hint-name{margin:0}
 .pr-hint-hd{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; min-width:0; margin-bottom:0}
 .pr-hint-hd-main{display:grid; gap:2px; min-width:0; flex:1 1 auto}
 .pr-hint-name{font-family:var(--serif); font-size:16.5px; font-weight:600; line-height:1.2; color:var(--ink)}
@@ -133,8 +134,7 @@
 .pr-hint-card .pr-hint-play[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
 .pr-hint-card .pr-hint-play[aria-pressed="true"] .pr-ic-play{display:none}
 .pr-hint-card .pr-hint-play[aria-pressed="true"] .pr-ic-stop{display:block}
-.pr-hint-cue,.pr-hint-detail,.pr-hint-method{color:var(--ink2); font-size:13.5px; line-height:1.4}
-.pr-hint-method{grid-column:1/-1}
+.pr-hint-cue,.pr-hint-detail{color:var(--ink2); font-size:13.5px; line-height:1.4}
 .pr-hint-focus{color:var(--ink); text-decoration:underline}
 .pr-hint-stage{background:var(--paper2); border:1px solid color-mix(in srgb, var(--line) 75%, transparent); border-radius:10px; padding:8px; min-width:0}
 .pr-scale-stage{padding:10px}
@@ -167,9 +167,6 @@
 
 .pr-chord-visuals{display:grid; gap:6px; width:100%; min-width:0; justify-items:center}
 .pr-hint-visuals{display:grid; gap:6px; width:100%; min-width:0; justify-items:center}
-.pr-hint-hand{display:grid; gap:6px; border-top:1px solid var(--line); padding-top:8px; min-width:0}
-.pr-hint-hand-hd{display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0}
-.pr-hint-hand-title{margin:0; font:700 13px/1.3 var(--sans); color:var(--ink)}
 
 /* Progressions clickable sequence + study toggle button */
 .pr-progression-sequence{display:flex; flex-wrap:wrap; width:100%; gap:6px; padding:0; margin:0; list-style:none}
@@ -268,9 +265,6 @@
 .pr-chord-note.pr-chord-root .ss-head{stroke-width:2.5}
 .pr-chord-note.pr-chord-changed .ss-head{stroke:var(--accent); stroke-width:2.5}
 .pr-chord-note.pr-chord-sounding .ss-head{fill:var(--staffink); stroke:var(--staffink)}
-.pr-study-toggle{display:flex; align-items:center; gap:8px; padding:0; min-height:44px; background:none; border:0; color:inherit; text-align:start; font:inherit; cursor:pointer}
-.pr-study-toggle::before{content:''; width:6px; height:6px; margin-inline-end:3px; flex:none; border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(-45deg)}
-.pr-study-toggle[aria-expanded=true]::before{transform:rotate(45deg)}
 .pr-study-card,.pr-study-detail{min-width:0}
 .pr-study-card.pr-study-open{grid-column:1/-1; border-color:var(--accent)}
 .pr-study-detail{width:100%; padding-top:8px}

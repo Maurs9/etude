@@ -17,6 +17,23 @@ async function openRaw(page, raw) {
 }
 
 const snapshots = page => page.evaluate(async () => { await window.__etude.storeRefresh(); return window.__etude.STORE.snaps.map(s => s.reason); });
+const dailyDays = page => page.evaluate(async () => { await window.__etude.storeRefresh(); return window.__etude.STORE.snaps.filter(s => s.reason === 'daily').map(s => s.day); });
+
+// Writes one automatic backup copy straight into IndexedDB, as an earlier session would have.
+const addSnapshot = (page, snap) => page.evaluate(entry => new Promise((resolve, reject) => {
+  const open = indexedDB.open('etude-backups', 1);
+  open.onupgradeneeded = () => { if (!open.result.objectStoreNames.contains('snapshots')) open.result.createObjectStore('snapshots', { keyPath: 'id' }); };
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const db = open.result, tx = db.transaction('snapshots', 'readwrite');
+    tx.objectStore('snapshots').put(entry);
+    tx.oncomplete = () => { db.close(); resolve(); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  };
+}), snap);
+
+// Yesterday's progress, as a daily copy keeps it.
+const goodYesterday = today => ({ v: 3, schema: 1, gen: '', data: { srs: {}, streak: 3, bestStreak: 9, lastActive: today - 1, todayDay: today - 1, todayCount: 4, newToday: 0, totalReviews: 50, totalCorrect: 40, placed: true, history: {}, singCleared: {}, sheet: {}, settings: {} } });
 
 test.describe('data safety', () => {
   test.beforeEach(async ({ page }) => {
@@ -69,6 +86,95 @@ test.describe('data safety', () => {
     await expect.poll(() => page.evaluate(() => localStorage.getItem('ptt-v3-unreadable'))).toBeNull();
     await page.locator('#storeNoteOk').click();
     await expect(page.locator('#storeNote')).toBeHidden();
+  });
+
+  test('after an unreadable record, Restore backup brings back the last good copy, not the fresh start', async ({ app, page }) => {
+    await app.open();
+    const day = todayN();
+    await addSnapshot(page, { id: Date.now() - 864e5, day: day - 1, reason: 'daily', raw: JSON.stringify(goodYesterday(day)) });
+    await page.evaluate(() => localStorage.setItem('ptt-v3', '{"v":3,"data":{ corrupt'));
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__etude?.show === 'function' && document.querySelector('#keys .key'));
+    await expect(page.locator('#storeNoteText')).toHaveText(/Restore an automatic backup/);
+    await expect.poll(() => snapshots(page)).toEqual(['unreadable', 'daily']);
+    await expect(page.locator('#storeNoteRestore')).toBeVisible();
+
+    // One answer while the notice is up saves progress, but must not copy the fresh start as today's daily backup.
+    await page.evaluate(() => window.__etude.reviewItem('iv:7', true));
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')).data.totalReviews)).toBe(1);
+    await expect.poll(() => page.evaluate(() => window.__etude.STORE.snapPending)).toBe(false);
+    expect(await dailyDays(page)).toEqual([day - 1]);
+
+    const reloaded = page.waitForEvent('load');
+    await page.locator('#storeNoteRestore').click();
+    await handleAppDialog(page, 'accept', { waitHidden: false });
+    await reloaded;
+    await page.waitForFunction(() => typeof window.__etude?.show === 'function' && document.querySelector('#keys .key'));
+    expect(await page.evaluate(() => ({ totalReviews: window.__etude.data.totalReviews, bestStreak: window.__etude.data.bestStreak })))
+      .toEqual({ totalReviews: 50, bestStreak: 9 });
+  });
+
+  test('a copy taken after the unreadable record was set aside is not offered as its backup', async ({ app, page }) => {
+    await openRaw(page, '{"v":3,"data":{"totalReviews":7');
+    await expect.poll(() => snapshots(page)).toEqual(['unreadable']);
+    await expect(page.locator('#storeNoteText')).toHaveText(/Import an exported backup/);
+    await addSnapshot(page, { id: Date.now(), day: todayN(), reason: 'before-import', raw: JSON.stringify({ v: 3, data: {} }) });
+    await expect.poll(() => snapshots(page)).toEqual(['before-import', 'unreadable']);
+    await expect(page.locator('#storeNote')).toBeVisible();
+    await expect(page.locator('#storeNoteRestore')).toBeHidden();
+    await expect(page.locator('#storeNoteText')).toHaveText(/Import an exported backup/);
+  });
+
+  test('dismissing the unreadable notice lets the next save take the daily copy again', async ({ app, page }) => {
+    await openRaw(page, '{"v":3,"data":{"totalReviews":7');
+    await expect.poll(() => snapshots(page)).toEqual(['unreadable']);
+    await page.evaluate(() => window.__etude.reviewItem('iv:7', true));
+    await expect.poll(() => page.evaluate(() => window.__etude.STORE.snapPending)).toBe(false);
+    expect(await snapshots(page)).toEqual(['unreadable']);
+    await page.locator('#storeNoteOk').click();
+    await expect(page.locator('#storeNote')).toBeHidden();
+    await page.evaluate(() => window.__etude.reviewItem('iv:7', true));
+    await expect.poll(() => dailyDays(page)).toEqual([todayN()]);
+  });
+
+  test('opening again on a day that already has its daily copy does not rebuild the backup', async ({ app, page }) => {
+    await page.addInitScript(() => {
+      window.__snapshotReads = 0;
+      const getAll = IDBObjectStore.prototype.getAll;
+      IDBObjectStore.prototype.getAll = function (...args) { if (this.name === 'snapshots') window.__snapshotReads++; return getAll.apply(this, args); };
+    });
+    await app.open({ saved });
+    await expect.poll(() => snapshots(page)).toEqual(['daily']);
+    await page.reload();
+    await page.waitForFunction(() => typeof window.__etude?.show === 'function' && document.querySelector('#keys .key'));
+    // Boot's listing finds today's copy and remembers it.
+    await expect.poll(() => page.evaluate(() => window.__etude.STORE.snapDay)).toBe(todayN());
+    await expect.poll(() => page.evaluate(() => window.__etude.STORE.snapPending)).toBe(false);
+    const before = await page.evaluate(() => window.__snapshotReads);
+    const started = await page.evaluate(() => {
+      window.__etude.data.totalReviews++;
+      window.__etude.saveAll();
+      return window.__etude.STORE.snapPending;
+    });
+    expect(started).toBe(false);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')).data.totalReviews)).toBe(8);
+    expect(await page.evaluate(() => window.__snapshotReads)).toBe(before);
+  });
+
+  test('hiding the page writes a pending slider save at once', async ({ app, page }) => {
+    await app.open();
+    const bpm = await page.evaluate(() => {
+      const bpm = document.getElementById('bpm');
+      bpm.value = '123';
+      bpm.dispatchEvent(new Event('input', { bubbles: true }));
+      const queued = JSON.parse(localStorage.getItem('ptt-v3')).bpm;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+      return { queued, written: JSON.parse(localStorage.getItem('ptt-v3')).bpm };
+    });
+    expect(bpm.queued).not.toBe(123); // still waiting for the 400 ms debounce
+    expect(bpm.written).toBe(123);
   });
 
   test('a record from a newer build is never overwritten', async ({ page }) => {

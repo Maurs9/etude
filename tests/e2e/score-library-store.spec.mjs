@@ -407,3 +407,21 @@ test('v2 difficulty ratings round-trip through backup and invalid v2 ratings are
   expect(result.rating.drivers).toEqual({ motor: ['speed', 'wide_span'] });
   expect(result.badCode).toBe('backup');
 });
+
+test('a MusicXML score with a title and composer longer than the stored limit still saves to the library', async ({ page }) => {
+  const result = await page.evaluate(async ({ path, statePath }) => {
+    const lib = await import(path);
+    const { anLibraryMetadata } = await import(statePath);
+    const title = 'T'.repeat(600);
+    // The composer's 512th unit is the high surrogate of '𝄞': the cut must drop it rather than split the pair.
+    const composer = 'C'.repeat(511) + '𝄞' + 'c'.repeat(100);
+    const xml = `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${title}</work-title></work>`
+      + `<identification><creator type="composer">${composer}</creator></identification><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"/></score-partwise>`;
+    const metadata = anLibraryMetadata({ kind: 'xml', title, label: title, xml });
+    const { item } = await lib.librarySave(new File([xml], 'long.musicxml'), metadata);
+    return { metadata, validated: lib.validateLibraryMetadata(metadata), stored: (await lib.libraryGet(item.id)).item };
+  }, { path: modulePath, statePath: '/src/features/score-player/score-state.ts' });
+  expect(result.metadata).toEqual({ title: 'T'.repeat(512), composer: 'C'.repeat(511) });
+  expect(result.validated).toEqual(result.metadata);
+  expect(result.stored).toMatchObject(result.metadata);
+});

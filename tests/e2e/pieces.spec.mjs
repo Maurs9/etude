@@ -643,7 +643,7 @@ test.describe('score controls on touch screens', () => {
 });
 
 const xmlScore = (title) => `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>${title}</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${Array.from({ length: 2 }, (_, bar) => `<measure number="${bar + 1}">${bar ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}${Array.from({ length: 4 }, () => '<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>').join('')}</measure>`).join('')}</part></score-partwise>`;
-const libraryRow = (page, title) => page.locator('#library-items > li').filter({ has: page.locator('h3', { hasText: title }) });
+const libraryRow = (page, title) => page.locator('#library-items > li').filter({ has: page.locator('h2', { hasText: title }) });
 async function openLibrary(page) {
   if (await page.locator('#an-back').isVisible()) {
     await page.locator('#an-back').click();
@@ -1031,4 +1031,84 @@ test('a legacy library checkpoint keeps its cursor and uses the mobile Fit width
   await page.evaluate(id => { location.hash = '#analysis/lib/' + id; }, id);
   await expect.poll(() => page.evaluate(() => window.__etude.FALL.position)).toBe(1);
   await expect(page.locator('#an-roll')).toHaveAttribute('data-layout', 'fit');
+});
+
+test('a piece opened from the keyboard gives its title the focus, and Space still plays; Back returns to the piece', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  const piece = page.locator('#pc-list .pc-item[data-piece="w5rh"]');
+  await piece.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !window.__etude.AN.loading && window.__etude.AN.source?.id === 'w5rh' && !!window.__etude.SCORE.geo);
+  // The title is a heading and a programmatic focus target only: not a control, not a new Tab stop.
+  const name = page.locator('#an-name');
+  await expect(name).toHaveAttribute('role', 'heading');
+  await expect(name).toHaveAttribute('aria-level', '1'); // the screen's main heading: the Pieces h1 is hidden with the list
+  await expect(name).toHaveAttribute('tabindex', '-1');
+  await expect(name).toBeFocused();
+  // The notation symbols are exposed as named images and stay keyboard-reachable.
+  const syms = await page.locator('#an-roll [data-sym]').evaluateAll(els => els.map(el => [el.getAttribute('role'), el.getAttribute('tabindex'), !!el.getAttribute('aria-label')]));
+  expect(syms.length).toBeGreaterThan(0);
+  expect(syms.every(([role, tab, named]) => role === 'img' && tab === '0' && named)).toBe(true);
+  await page.keyboard.press(' ');
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing)).toBe(true);
+  await page.keyboard.press(' ');
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing)).toBe(false);
+  await page.locator('#an-back').click();
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await expect(piece).toBeFocused();
+  // Opening a second piece must not focus #an-name while it still holds the first piece's title.
+  const firstTitle = await name.textContent();
+  await page.evaluate(() => {
+    const focusedTitles = [];
+    document.getElementById('an-name').addEventListener('focus', (e) => focusedTitles.push(e.currentTarget.textContent));
+    window.__anFocusedTitles = focusedTitles;
+  });
+  const second = page.locator('#pc-list .pc-item[data-piece="twinkle"]');
+  await second.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !window.__etude.AN.loading && window.__etude.AN.source?.id === 'twinkle' && !!window.__etude.SCORE.geo);
+  await expect(name).toBeFocused();
+  const secondTitle = await name.textContent();
+  expect(secondTitle).not.toBe(firstTitle);
+  expect(await page.evaluate(() => window.__anFocusedTitles)).toEqual([secondTitle]);
+});
+
+// The status bar's gesture hint keeps to its one row: where the whole hint does not fit (a tablet, a long language) it
+// ends after a whole part, never inside a word, and the bar keeps its height; on a laptop it reads in full as before.
+test('the status bar hint ends after a whole part when it does not fit, and reads in full at 1280px', async ({ app, page }) => {
+  await page.setViewportSize({ width: 1280, height: 1024 });
+  await app.open({ hash: 'analysis' });
+  await openPiece(page, 'twinkle');
+  const hint = () => page.evaluate(() => {
+    const box = document.getElementById('st-hint'), parts = [...box.children], frame = box.getBoundingClientRect();
+    const range = document.createRange();
+    let cut = false, shown = 0;
+    for (const part of parts) {
+      range.selectNodeContents(part);
+      for (const r of range.getClientRects()) {
+        if (r.top >= frame.bottom - 1) continue;              // on the hidden second line
+        if (r.left < frame.left - 0.5 || r.right > frame.right + 0.5) cut = true;
+      }
+      if (part.getBoundingClientRect().top < frame.bottom - 1) shown++;
+    }
+    const right = document.querySelector('.st-right');
+    return { text: box.textContent, cut, shown, parts: parts.length, clipped: right.scrollWidth > right.clientWidth + 0.5,
+      bar: Math.round(document.getElementById('an-status').getBoundingClientRect().height) };
+  });
+  for (const lang of ['en', 'de']) {
+    await page.evaluate(value => window.__etude.setLang(value), lang);
+    await expect(page.locator('html')).toHaveAttribute('lang', lang);
+    for (const width of [768, 900, 1024]) {
+      await page.setViewportSize({ width, height: 1024 });
+      const narrow = await hint();
+      expect(narrow, `${lang} at ${width}px`).toMatchObject({ cut: false, clipped: false, bar: 33 });
+      expect(narrow.shown, `${lang} at ${width}px`).toBeGreaterThanOrEqual(1);
+    }
+  }
+  await page.evaluate(() => window.__etude.setLang('en'));
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.setViewportSize({ width: 1280, height: 1024 });
+  const full = await hint();
+  expect(full).toMatchObject({ cut: false, clipped: false, bar: 33, shown: 3, parts: 3 });
+  expect(full.text).toBe('Tap a note · Select: circle with one finger · Two fingers: move and zoom');
 });

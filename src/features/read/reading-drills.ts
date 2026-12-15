@@ -5,7 +5,7 @@ import { RD_ALL, RD_ALLIV, RD_LV, RD_UNITS, isReadClef, isReadDrillType, type Re
 import { samePitch } from '../../core/pitch-match.js';
 import { SR_LET, srPitch, ssAccGlyph, ssFlat, ssKeyAcc, ssMidiOf, ssNotehead, ssSharp, ssStepOf, type SrToken } from '../../domain/score-types.js';
 import { srClef, srLedger2 } from '../../domain/grand-staff.js';
-import { byId, maybeById, inputById, selectById, eventElement, queryHtml, queryAllHtml, rovingFocus } from '../../domain/dom.js';
+import { byId, maybeById, inputById, selectById, eventElement, queryHtml, queryAllHtml, rovingFocus, focusIfLost } from '../../domain/dom.js';
 import { type CoachTip, type ReadDrillCustom, type ReadDrillLevelStat } from '../../domain/views.js';
 import { inputTime } from '../../domain/midi-timing.js';
 import { type SightReadingPiece, type SightReadingProfile } from '../../sight-reading/model.js';
@@ -21,7 +21,7 @@ import { ARCADE_LIVES, TIME_ATTACK_MS, srtArcadeComplete, srtArcadeMultiplier, s
 import type { AppHost, ReadShell } from '../../domain/views.js';
 import * as theory from '../../domain/theory.js';
 
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
+const pc = theory.pitchClass, rdSpellMidi = theory.readingSpelling;
 import type { SrState, RdnScreen, RdnState, RdnWarmState, SrtStopReason, ReadDrillPitch, ReadDrillStaffNote, ReadDrillSvgOptions, ReadDrillSvgItem, ReadDrillMode, ReadDrillState, ReadQuestionNote, ReadQuestion, ReadDockMark, ReadDrillButton, ReadDrillGiven, RdRhythmUnit, RdLeftHandPattern, RdSightLevel, RdSightPiece } from './read-model.js';
 
 
@@ -996,7 +996,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       read(localStorage);
       return [...new Set(values)].slice(-SRT_RECENT_FINGERPRINT_LIMIT);
   }
-    function srtLegacyPiece(piece: SightReadingPiece, L: RdSightLevel): RdSightPiece {
+    function srtToPlayerPiece(piece: SightReadingPiece, L: RdSightLevel): RdSightPiece {
       const hand = L.clef === 'bass' ? 'lh' : 'rh';
       // A note that crosses a beat is written as tied notes; only the first one is played.
       const events = (voice: 'rh'|'lh'): SrToken[] => srtNotationSegments(piece, voice)
@@ -1122,7 +1122,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       deps.srtPendingUi(false);
       deps.srtNotice(null);
       void deps.srtProgressLedgerUpdate({ type: 'recoverOrphanClaims', generation: srtReadLedger(localStorage).generation });
-      deps.SR.gen = srtLegacyPiece(srtPiece, L);
+      deps.SR.gen = srtToPlayerPiece(srtPiece, L);
       RD.on = false;
       rdTab('pieces');
       deps.SR.modeSel = mode === 'test' ? 'assess' : 'learn';
@@ -1377,6 +1377,8 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
           deps.rdFlowStart();
       else
           rdNext();
+      // The mode card that started the drill is gone: the level title takes the focus (not an answer, so keys act as before).
+      focusIfLost(byId('rdx-title'), byId('rdx-stage'));
   }
     function rdClear() {
       RD.timers.forEach(clearTimeout);
@@ -1548,7 +1550,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       const visibleUnits = RD_UNITS.filter((u) => (u.u !== 'cc' || rdxShowOrch) && (rdxFilter === 'all' || RD_UNIT_CAT[u.u] === rdxFilter));
       byId('rdx-ladder').innerHTML = visibleUnits.map((u) => {
           const done = u.lv.filter((L: ReadDrillLevel) => deps.rdStarCount(d.lv[L.id]?.s) > 0).length;
-          return `<section class="rdx-unit"${u.lv.length >= 6 ? ' data-many="1"' : ''}><h3><span class="ic" aria-hidden="true">${u.icon}</span><span>${deps.t('rdx_u_' + u.u)}</span><small>${done}/${u.lv.length}</small></h3><p>${deps.t('rdx_ud_' + u.u)}</p><div class="rdx-lvs">${u.lv.map((L: ReadDrillLevel) => {
+          return `<section class="rdx-unit"${u.lv.length >= 6 ? ' data-many="1"' : ''}><h2><span class="ic" aria-hidden="true">${u.icon}</span><span>${deps.t('rdx_u_' + u.u)}</span><small>${done}/${u.lv.length}</small></h2><p>${deps.t('rdx_ud_' + u.u)}</p><div class="rdx-lvs">${u.lv.map((L: ReadDrillLevel) => {
               const s = deps.rdStarCount(d.lv[L.id]?.s);
               return `<button class="rdx-lv${s ? ' s' + s : ''}" data-lv="${L.id}" title="${deps.rdEsc(rdLvDetail(L))}" aria-label="${deps.rdEsc(deps.rdLvName(L) + ': ' + rdLvDetail(L) + (s ? ' — ' + deps.t('rdx_stars_n', s) : ''))}"><span class="n">${L.n}</span><span class="d"><b>${deps.t('rdx_ty_' + L.ty)}</b><i>${deps.rdEsc(rdLvSub(L))}</i></span><span class="st" aria-hidden="true">${'★'.repeat(s)}<i>${'☆'.repeat(3 - s)}</i></span></button>`;
           }).join('')}</div></section>`;
@@ -1912,7 +1914,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
     srtSeedForLevel,
     srtRememberGeneratedFingerprint,
     srtRecentGeneratedFingerprints,
-    srtLegacyPiece,
+    srtToPlayerPiece,
     rdSightGen,
     rdSightStart,
     rdGenMelody,

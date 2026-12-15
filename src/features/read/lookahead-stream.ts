@@ -7,7 +7,7 @@ import { MARATHON_NOTES_PER_BAR } from '../../sight-reading/arcade.js';
 import type { ReadShell } from '../../domain/views.js';
 import * as theory from '../../domain/theory.js';
 
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
+const rdSpellMidi = theory.readingSpelling;
 import type { ReadDrillPitch, ReadDrillStaffNote, ReadDrillSvgOptions, ReadDrillState, ReadQuestionNote, ReadQuestion, ReadDockMark, ReadDrillButton, ReadDrillFlow, ReadDrillGiven } from './read-model.js';
 
 

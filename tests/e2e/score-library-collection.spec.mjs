@@ -13,7 +13,8 @@ test('the local score collection can be imported once, retained and reopened wit
   test.setTimeout(180_000);
   const originals = files.map(path => ({ name: basename(path), id: digest(path) }));
   await app.open({ hash: 'analysis' });
-  await page.locator('#score-library summary').click();
+  // An empty library opens by itself; clicking its summary then would close it.
+  if (!await page.locator('#score-library').evaluate(node => node.open)) await page.locator('#score-library summary').click();
   await page.locator('#library-files').setInputFiles(files);
   await expect(page.locator('#library-status')).toContainText(`Added: ${files.length}. Already stored: 0. Failed: 0.`, { timeout: 120_000 });
   const stored = await page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList()).map(item => ({ name: item.name, id: item.id })));

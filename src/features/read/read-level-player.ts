@@ -14,9 +14,6 @@ import { srtReadLedger, type SightReadingLedgerOperation, type SightReadingLedge
 import { SRT_INITIAL_STATE } from '../../sight-reading/flow.js';
 import type { ReadShell } from '../../domain/views.js';
 import { srtLevelPatterns } from '../../sight-reading/levels.js';
-import * as theory from '../../domain/theory.js';
-
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
 import type { SrState, RdnCtx, RdnState, SrtStopReason } from './read-model.js';
 
 
@@ -303,6 +300,9 @@ export function createReadLevelPlayer(deps: ReadLevelPlayerDeps) {
       if (deps.RDN.autoTimer && e.key !== 'Tab' && deps.view0() === 'read' && deps.RDN.screen === 'player')
           rdnAutoCancel();
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')
+          return false;
+      // The focused staff scrolls sideways with the arrows while it is wider than its box (narrow screens); otherwise they stay Next/Previous.
+      if (e.target instanceof HTMLElement && e.target.id === 'rd-staff' && e.target.scrollWidth > e.target.clientWidth)
           return false;
       if (deps.view0() !== 'read' || deps.RDN.screen !== 'player' || !deps.RDN.ctx || deps.SR.active || deps.SR.listening || deps.inField() || rdnBusy())
           return false;

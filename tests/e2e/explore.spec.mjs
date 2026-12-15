@@ -58,6 +58,8 @@ test('picking a key on the circle sets the key context, and the Roman numerals a
   await expect(page.locator('#ro-roman')).toHaveText('vii°');
   await hold(page, [67, 71, 74]);                                         // G major: the natural seventh
   await expect(page.locator('#ro-roman')).toHaveText('VII');
+  await hold(page, [66, 69, 72]);                                         // F♯ diminished: on the raised 6th, not ♭vii°
+  await expect(page.locator('#ro-roman')).toHaveText('♯vi°');
   await hold(page, [57, 60, 64]);
   await expect(page.locator('#circle #cof-now')).toHaveAttribute('data-at', 'min0');
 
@@ -179,3 +181,32 @@ test('360px phone: minor ring is enlarged and hub labels fit inside the center c
     }
   }
 });
+
+// Both the narrow desktop chord column (beside the fingering) and narrow phones (320px) must keep every chord name
+// whole (no ellipsis), inside its chip and on one line, for letter and solfège names alike.
+for (const notation of ['letter', 'solfege']) {
+  test(`chord chips show whole ${notation} names on narrow phones (320–360px) and desktop (1000–1440px)`, async ({ app, page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await app.open({ hash: 'explore', saved: { v: 3, lang: 'en', notation, data: {} } });
+    await expect(page.locator('#cof-chords .cof-chip')).toHaveCount(7);
+    const clipped = () => page.locator('#cof-chords .cof-chip').evaluateAll(chips => chips.flatMap(chip => {
+      const name = chip.querySelector('b'), cs = getComputedStyle(chip), box = chip.getBoundingClientRect();
+      const left = box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) - 0.5;
+      const right = box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) + 0.5;
+      const range = document.createRange();
+      range.selectNodeContents(name);
+      const rects = [...range.getClientRects()];
+      const outside = rects.some(r => r.left < left || r.right > right) || name.scrollWidth > name.clientWidth;
+      const split = new Set(rects.map(r => Math.round(r.top))).size > 1;
+      return outside || split ? [name.textContent] : [];
+    }));
+    // F♯ major and E♭ minor: the longest names of each ring (C♯m, A♯°, Sol♯ m, La♯°…).
+    for (const key of ['#circle .cof-k[data-ring="maj"][data-i="6"]', '#circle .cof-k[data-ring="min"][data-i="6"]', '#circle .cof-k[data-ring="maj"][data-i="0"]']) {
+      await page.locator(key).first().dispatchEvent('click');
+      for (const width of [320, 360, 1000, 1100, 1200, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await clipped(), `${key} at ${width}px`).toEqual([]);
+      }
+    }
+  });
+}

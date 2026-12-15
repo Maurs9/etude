@@ -7,7 +7,7 @@ function score(title = 'Library Alpha', composer = 'Composer Alpha', step = 'C')
 }
 const file = (name, text = score()) => ({ name, mimeType: 'application/xml', buffer: Buffer.from(text) });
 const rows = page => page.locator('#library-items > li');
-const row = (page, title) => rows(page).filter({ has: page.locator('h3', { hasText: title }) });
+const row = (page, title) => rows(page).filter({ has: page.locator('h2', { hasText: title }) });
 async function library(page) {
   if (await page.locator('#an-back').isVisible()) {
     await page.locator('#an-back').click();
@@ -141,6 +141,115 @@ test('on a phone a failed import is scrolled into view and says why each file fa
   await expect.poll(() => failures.last().evaluate(seen)).toBe(true);
 });
 
+// WCAG contrast of two computed CSS colours (rgb()/rgba() over an opaque background).
+const contrastIn = (page, fgSelector, bgSelector) => page.evaluate(([fgSel, bgSel]) => {
+  const rgb = str => str.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  const lum = c => rgb(c).map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; })
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const a = lum(getComputedStyle(document.querySelector(fgSel)).color), b = lum(getComputedStyle(document.querySelector(bgSel)).backgroundColor);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}, [fgSelector, bgSelector]);
+
+for (const theme of ['light', 'dark']) {
+  test(`a failed import reads as an error in the ${theme} theme; a clean import keeps the plain status`, async ({ app, page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await app.open({ hash: 'analysis', saved: { v: 3, lang: 'en', theme, data: {} } });
+    await library(page);
+    const plain = await page.locator('#library-protection').evaluate(node => getComputedStyle(node).color);
+    await page.locator('#library-files').setInputFiles([file('good.musicxml'), file('broken.mxl', 'not an archive')]);
+    await expect(page.locator('#library-status')).toContainText('Failed: 1.');
+    await settled(page);
+    const look = await page.evaluate(() => {
+      const status = getComputedStyle(document.getElementById('library-status'));
+      const list = getComputedStyle(document.getElementById('library-failures'));
+      const bad = getComputedStyle(document.documentElement).getPropertyValue('--bad').trim();
+      const probe = document.createElement('i');
+      probe.style.color = bad;
+      document.body.append(probe);
+      const badColor = getComputedStyle(probe).color;
+      probe.remove();
+      return { badColor, statusColor: status.color, statusWeight: status.fontWeight, listColor: list.color, border: list.borderLeftStyle, borderWidth: list.borderLeftWidth, borderColor: list.borderLeftColor };
+    });
+    expect(look.statusColor).toBe(look.badColor);
+    expect(Number(look.statusWeight)).toBeGreaterThanOrEqual(600);
+    expect(look.listColor).toBe(look.badColor);
+    expect(look.listColor).not.toBe(plain);
+    expect(look).toMatchObject({ border: 'solid', borderWidth: '3px', borderColor: look.badColor });
+    expect(await contrastIn(page, '#library-failures', '#score-library')).toBeGreaterThanOrEqual(4.5);
+    expect(await contrastIn(page, '#library-status', '#score-library')).toBeGreaterThanOrEqual(4.5);
+
+    // The next import without failures looks as it always did.
+    await page.locator('#library-files').setInputFiles(file('another.musicxml', score('Library Beta', 'Composer Beta', 'D')));
+    await expect(page.locator('#library-status')).toContainText('Added: 1. Already stored: 0. Failed: 0.');
+    await settled(page);
+    await expect(page.locator('#library-status')).not.toHaveAttribute('data-failed');
+    await expect(page.locator('#library-failures')).toBeHidden();
+    const ink = await page.locator('#score-library').evaluate(node => getComputedStyle(node).color);
+    await expect(page.locator('#library-status')).toHaveCSS('color', ink);
+    await expect(page.locator('#library-status')).toHaveCSS('font-weight', '400');
+  });
+}
+
+test('an empty library opens by itself with its message first and no search, sort or filters; one score restores them', async ({ app, page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await app.open({ hash: 'analysis' });
+  await page.locator('#an-tab-library').click();
+  const details = page.locator('#score-library');
+  await expect(details).toHaveAttribute('open', '');
+  await expect(page.locator('.score-library-empty')).toBeVisible();
+  await expect(page.locator('.score-library-empty')).toHaveText('No scores yet. Add MusicXML, MXL or MIDI files.');
+  await expect(page.locator('.score-library-toolbar')).toBeHidden();
+  await expect(page.locator('#library-search')).toBeHidden();
+  // The message is the first thing in the open library; the import controls above it still work.
+  expect(await page.locator('.score-library-content').evaluate(node => node.firstElementChild?.classList.contains('score-library-empty'))).toBe(true);
+  await expect(page.locator('#an-choose-files')).toBeVisible();
+  await expect(page.locator('#an-choose-files')).toBeEnabled();
+
+  // Closing it is kept: a redraw (here for a new language) does not open it again.
+  await details.locator('summary').click();
+  await expect(details).not.toHaveAttribute('open', '');
+  await page.evaluate(() => window.__etude.setLang('fr'));
+  await expect(details.locator('summary')).toHaveText('Ma bibliothèque (0)');
+  await expect(details).not.toHaveAttribute('open', '');
+  await page.evaluate(() => window.__etude.setLang('en'));
+  await expect(details.locator('summary')).toHaveText('My Library (0)');
+  await details.locator('summary').click();
+
+  await page.locator('#library-files').setInputFiles(file('alpha.musicxml'));
+  await expect(rows(page)).toHaveCount(1);
+  await expect(page.locator('.score-library-toolbar')).toBeVisible();
+  await expect(page.locator('#library-search')).toBeVisible();
+  // A search that finds nothing keeps the toolbar, and its message comes after it, as before.
+  await page.locator('#library-search').fill('no such piece');
+  await expect(page.locator('.score-library-empty')).toBeVisible();
+  await expect(page.locator('.score-library-toolbar')).toBeVisible();
+  expect(await page.evaluate(() => {
+    const toolbar = document.querySelector('.score-library-toolbar'), empty = document.querySelector('.score-library-empty');
+    return !!(toolbar.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })).toBe(true);
+});
+
+test('a library row separates title and composer without a dot that could start the composer line', async ({ app, page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles(file('long.musicxml', score('Für Elise in A Minor', 'Ludwig van Beethoven (1770–1827)')));
+  const composer = rows(page).first().locator('.score-library-composer');
+  await expect(composer).toHaveText('Ludwig van Beethoven (1770–1827)');
+  const layout = () => composer.evaluate(node => {
+    const title = node.parentElement.querySelector('h2').getBoundingClientRect(), box = node.getBoundingClientRect();
+    return { before: getComputedStyle(node, '::before').content, wrapped: box.top >= title.bottom - 1, gap: box.left - title.right };
+  });
+  const phone = await layout();
+  expect(phone.wrapped).toBe(true);
+  expect(phone.before).toBe('none');
+  // On a wide screen both share a line, apart by a clear gap.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const desk = await layout();
+  expect(desk.wrapped).toBe(false);
+  expect(desk.gap).toBeGreaterThanOrEqual(10);
+});
+
 test('MusicXML imports recover titles and composers from credits and repair reimported placeholders', async ({ app, page }) => {
   const withCredits = (title, composer, step) => score('Untitled score', 'Composer / arranger', step)
     .replace('<part-list>', `<credit page="1"><credit-type>title</credit-type><credit-words>${title}</credit-words></credit><credit page="1"><credit-type>composer</credit-type><credit-words>${composer}</credit-words></credit><part-list>`);
@@ -217,7 +326,7 @@ test('library multi-import is persistent, searchable, duplicate-safe, and resume
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#library-search').fill('composer beta');
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).locator('h3')).toHaveText('Library Beta');
+  await expect(rows(page).locator('h2')).toHaveText('Library Beta');
   await page.locator('#library-search').fill('');
   await openRow(page, 'Library Alpha');
   await page.locator('#an-tools-btn').click();
@@ -512,7 +621,7 @@ for (const width of [320, 600, 1024]) {
     const title = '<img src=x onerror=alert(1)> — Studiu cu un titlu foarte lung pentru bibliotecă';
     await page.locator('#library-files').setInputFiles(file('untrusted.xml', score(title)));
     await expect(rows(page)).toHaveCount(1);
-    await expect(rows(page).locator('h3')).toHaveText(title);
+    await expect(rows(page).locator('h2')).toHaveText(title);
     expect(await rows(page).locator('img,script').count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const controls = await page.locator('#score-library button:visible,#an-drop button:visible,#library-search,#library-sort').evaluateAll(nodes => nodes.map(node => { const r = node.getBoundingClientRect(); return { height: r.height, right: r.right }; }));
@@ -571,7 +680,7 @@ test('library supports inline organization, study status, progress, notes, sorti
   await expect(row(page, 'Waltz in A Minor').locator('.score-library-badge-status')).toContainText('În lucru');
   await page.locator('[data-library-tab=in_progress]').click();
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).locator('h3')).toHaveText('Waltz in A Minor');
+  await expect(rows(page).locator('h2')).toHaveText('Waltz in A Minor');
   await page.locator('[data-library-tab=all]').click();
 
   await row(page, 'Prelude in C').locator('[data-library-action=more]').click();
@@ -604,13 +713,13 @@ test('library supports inline organization, study status, progress, notes, sorti
 
   await page.locator('[data-library-tab=mastered]').click();
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).locator('h3')).toHaveText('Warmup Study');
+  await expect(rows(page).locator('h2')).toHaveText('Warmup Study');
   await page.locator('[data-library-tab=all]').click();
 
   await page.locator('#library-sort').selectOption('title');
-  expect(await rows(page).locator('h3').allTextContents()).toEqual(['Prelude in C', 'Waltz in A Minor', 'Warmup Study']);
+  expect(await rows(page).locator('h2').allTextContents()).toEqual(['Prelude in C', 'Waltz in A Minor', 'Warmup Study']);
   await page.locator('#library-sort').selectOption('progress_desc');
-  expect(await rows(page).locator('h3').allTextContents()).toEqual(['Warmup Study', 'Prelude in C', 'Waltz in A Minor']);
+  expect(await rows(page).locator('h2').allTextContents()).toEqual(['Warmup Study', 'Prelude in C', 'Waltz in A Minor']);
   await page.locator('#library-sort').selectOption('added');
 
   await expect(page.locator('#library-reset-filters')).toHaveCount(0);
@@ -631,7 +740,7 @@ test('library supports inline organization, study status, progress, notes, sorti
 
   await page.locator('#library-tag-filter').selectOption('Examen');
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).locator('h3')).toHaveText('Prelude in C');
+  await expect(rows(page).locator('h2')).toHaveText('Prelude in C');
   await page.locator('#library-tag-filter').selectOption('');
 
   await page.locator('#library-group').selectOption('composer');
@@ -674,6 +783,31 @@ test('library supports inline organization, study status, progress, notes, sorti
     await expect(row(other, 'Prelude in C').locator('.score-library-badges')).toContainText('Examen');
     await expect(row(other, 'Prelude in C').locator('.score-library-user-note')).toContainText('Note: Măsurile 1-4 mâna stângă lent');
   } finally { await context.close(); }
+});
+
+test('the editor saves too many, repeated and too long tags as the library keeps them', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles([file('tags.xml', score('Tag Study', 'Composer'))]);
+  await expect(rows(page)).toHaveCount(1);
+  await settled(page);
+  const long = 'L'.repeat(80);
+  // 25 entries: two repeats of "Alpha" in other cases, an 80-character tag, and 22 distinct tags.
+  const entered = ['Alpha', 'alpha', long, 'ALPHA', ...Array.from({ length: 21 }, (_, i) => `Tag ${i + 1}`)];
+  expect(entered).toHaveLength(25);
+  await row(page, 'Tag Study').locator('[data-library-action=more]').click();
+  await row(page, 'Tag Study').locator('[data-library-action=edit]').click();
+  const editor = row(page, 'Tag Study').locator('.score-library-editor');
+  await editor.locator('[data-library-field=tags]').fill(entered.join(', '));
+  await editor.locator('[data-library-action=save-edit]').click();
+  await settled(page);
+  await expect(editor).toHaveCount(0);
+  const expected = ['Alpha', 'L'.repeat(64), ...Array.from({ length: 18 }, (_, i) => `Tag ${i + 1}`)];
+  const stored = await page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList())[0].tags);
+  expect(stored).toEqual(expected);
+  await row(page, 'Tag Study').locator('[data-library-action=more]').click();
+  await row(page, 'Tag Study').locator('[data-library-action=edit]').click();
+  await expect(editor.locator('[data-library-field=tags]')).toHaveValue(expected.join(', '));
 });
 
 test('library search preserves filter controls and keyboard focus on an active filter chip', async ({ app, page }) => {
@@ -792,6 +926,43 @@ test('row action menu (⋯) supports keyboard navigation and Escape return focus
   await expect(more).toBeFocused();
 });
 
+test('row menu items carry no aria-pressed, titles are h2 and the search and sort fields have a 3:1 boundary', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles(file('menu-state.xml', score('Menu State')));
+  await expect(rows(page)).toHaveCount(1);
+  await settled(page);
+  const item = row(page, 'Menu State');
+  expect(await item.locator('h2').count()).toBe(1);
+  await expect(page.locator('#library-items h3')).toHaveCount(0);
+  const status = item.locator('[data-library-action=status]'), edit = item.locator('[data-library-action=edit]');
+  for (const button of [status, edit]) {
+    await expect(button).toHaveAttribute('role', 'menuitem');
+    await expect(button).not.toHaveAttribute('aria-pressed', /.*/);
+  }
+  await item.locator('[data-library-action=more]').click();
+  await status.click();
+  await settled(page);
+  await expect(status).toHaveAttribute('data-status', /^(?!none$)/);
+  await expect(status).not.toHaveAttribute('aria-pressed', /.*/);
+  // The set state keeps its highlight without the attribute.
+  await expect(status).toHaveAttribute('data-active', 'true');
+  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  expect(accent).toBe('#1e4266');
+  await expect(status).toHaveCSS('border-top-color', 'rgb(30, 66, 102)');
+  const ratios = await page.evaluate(() => {
+    const rgb = s => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const lum = c => c.map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    // The fields are filled with the card colour they sit on, so the border is the whole boundary.
+    return ['#library-search', '#library-sort'].map(sel => {
+      const cs = getComputedStyle(document.querySelector(sel));
+      return ratio(rgb(cs.borderTopColor), rgb(cs.backgroundColor));
+    });
+  });
+  for (const r of ratios) expect(r).toBeGreaterThanOrEqual(3);
+});
+
 test('typing in search keeps the shown rows and their current state', async ({ app }) => {
   const page = await app.open({ hash: 'analysis' });
   await library(page);
@@ -815,8 +986,9 @@ test('typing in search keeps the shown rows and their current state', async ({ a
   await expect(row(page, 'Prelude')).toContainText('J. S. Bach');
 });
 
-// Opens a long library piece in the player and waits until the hidden library has drawn everything the open saves,
-// including the open's own delayed checkpoint, so that later mutations belong to what the test does next.
+// Opens a long library piece in the player and waits until the hidden library has drawn what the open saves and the
+// open's own delayed checkpoint is stored (the hidden list does not redraw for checkpoints), so that later mutations and
+// reads belong to what the test does next.
 async function openLongPiece(app, page) {
   const bars = Array.from({ length: 24 }, (_, bar) => `<measure number="${bar + 1}">${bar ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}${'<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>'.repeat(4)}</measure>`).join('');
   const long = `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>Library Long</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${bars}</part></score-partwise>`;
@@ -826,9 +998,14 @@ async function openLongPiece(app, page) {
   await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
   await expect(page.locator('#an-catalog')).toBeHidden();
   await expect(page.locator('#library-items [data-rated="true"]')).toHaveCount(1);
-  await expect(page.locator('#library-items')).toContainText('Resume: bar 1,');
+  await expect.poll(async () => (await storedResume(page))?.measure).toBe('1');
 }
 const savedResume = page => page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList())[0].resume);
+// Reads the open piece's checkpoint by id, without listing the library (a list is what the tests below count).
+const storedResume = page => page.evaluate(async () => {
+  const id = /#analysis\/lib\/([^/?]+)/.exec(location.hash)?.[1];
+  return id ? (await window.__etude.scoreLibraryStore.libraryGet(decodeURIComponent(id)))?.item.resume ?? null : null;
+});
 async function playWatchingLibrary(page) {
   await page.evaluate(async () => {
     window.libraryWrites = 0;
@@ -859,6 +1036,60 @@ test('the delayed checkpoint of a setting changed during playback does not redra
   await expect.poll(async () => (await savedResume(page)).position, { timeout: 10_000 }).toBeGreaterThan(position);
   expect(await page.evaluate(() => window.__etude.SCORE.playing)).toBe(true);
   expect(await page.evaluate(() => window.libraryWrites)).toBe(0);
+});
+
+// Counts every list of the library's metadata store from the first page load on.
+async function countMetadataLists(page) {
+  await page.addInitScript(() => {
+    window.metadataLists = 0;
+    const getAll = IDBObjectStore.prototype.getAll;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.name === 'metadata') window.metadataLists++;
+      return getAll.apply(this, args);
+    };
+  });
+}
+// Steps bars on the paused player and checks the hidden library was neither listed nor redrawn for their checkpoints.
+async function pausedSeeksWithoutRedraw(page) {
+  await page.evaluate(() => {
+    window.metadataLists = 0;
+    window.libraryWrites = 0;
+    new MutationObserver(records => { window.libraryWrites += records.length; })
+      .observe(document.getElementById('library-items'), { subtree: true, childList: true, characterData: true, attributes: true });
+  });
+  expect(await page.evaluate(() => window.__etude.SCORE.playing)).toBe(false);
+  // Each bar step queues its own delayed checkpoint; wait until it is stored before the next one.
+  for (const measure of ['2', '3', '4']) {
+    await page.evaluate(() => window.__etude.scoreSeekBar(1));
+    await expect.poll(async () => (await storedResume(page))?.measure).toBe(measure);
+  }
+  await expect(page.locator('#an-catalog')).toBeHidden();
+  expect(await page.evaluate(() => ({ lists: window.metadataLists, writes: window.libraryWrites }))).toEqual({ lists: 0, writes: 0 });
+}
+
+test('checkpoints saved while the player is paused do not re-list or redraw the hidden library; Back shows them', async ({ app, page }) => {
+  await countMetadataLists(page);
+  await openLongPiece(app, page);
+  await pausedSeeksWithoutRedraw(page);
+  await library(page);
+  await expect(row(page, 'Library Long')).toContainText('Resume: bar 4,');
+  expect(await page.evaluate(() => window.metadataLists)).toBeGreaterThan(0);
+  await openRow(page, 'Library Long');
+  await expect(page.locator('#an-catalog')).toBeHidden();
+  // The resume state shown in the list is the one the piece reopens at.
+  expect(await page.evaluate(() => String(window.__etude.anMeasureAt(window.__etude.scoreBeatAt(window.__etude.fallTime())).number))).toBe('4');
+});
+
+test('a paused checkpoint is shown in the library after leaving Pieces and coming back', async ({ app, page }) => {
+  await countMetadataLists(page);
+  await openLongPiece(app, page);
+  await pausedSeeksWithoutRedraw(page);
+  await page.evaluate(() => window.__etude.show('today'));
+  await expect(page.locator('#view-analysis')).toBeHidden();
+  await page.evaluate(() => { location.hash = '#analysis'; });
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await library(page);
+  await expect(row(page, 'Library Long')).toContainText('Resume: bar 4,');
 });
 
 test('redrawing the library replaces only the row text and badges that changed', async ({ app }) => {

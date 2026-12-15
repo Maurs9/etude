@@ -7,9 +7,6 @@ import { srtKeyPool } from '../../sight-reading/levels.js';
 import { type ReadingBookState } from '../../sight-reading/progress.js';
 import { srtFlashMatches, srtWarmupPlan, type FlashCard, type WarmupStep } from '../../sight-reading/warmup.js';
 import type { AppHost, ReadShell } from '../../domain/views.js';
-import * as theory from '../../domain/theory.js';
-
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
 import type { RdnScreen, RdnWarmState, SrtStopReason, ReadDrillState } from './read-model.js';
 
 

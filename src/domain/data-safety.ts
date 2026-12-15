@@ -62,6 +62,15 @@ export function needsDailySnapshot(list: readonly SnapshotInfo[], today: number)
   return !list.some(item => item.reason === 'daily' && item.day === today);
 }
 
+/** The newest restorable copy taken before `beforeMs` (ids are milliseconds); unreadable copies hold no backup. */
+export function latestSnapshotBefore(list: readonly SnapshotInfo[], beforeMs: number): SnapshotInfo | undefined {
+  let best: SnapshotInfo | undefined;
+  for (const item of list) {
+    if (item.reason !== 'unreadable' && item.id < beforeMs && (!best || item.id > best.id)) best = item;
+  }
+  return best;
+}
+
 const DB_NAME = 'etude-backups', STORE = 'snapshots';
 
 function open(factory: IDBFactory | undefined = globalThis.indexedDB): Promise<IDBDatabase> {

@@ -2,7 +2,7 @@ import {
   CHORD_TEMPLATES, PROGRESSION_TEMPLATES, SCALE_DEFINITIONS, TWELVE_BAR_BLUES_ROOTS,
   formatChordFormula, formatScaleFormula, keyFifths, pitchClass, practiceTonicMidi, spellDiatonicDegree, spellMidi, transposePitchClass, type SpelledMidi,
 } from './theory.js';
-import { ARPEGGIO_TONICS, SCALE_FINGERINGS, techniqueKeyAllowed, techniqueSteps, type TechniqueHand, type TechniqueKind } from './technique.js';
+import { SCALE_FINGERINGS, type TechniqueHand } from './technique.js';
 
 export interface PracticeHintNote {
   readonly midi: number;
@@ -45,14 +45,6 @@ export interface ProgressionHint {
   readonly minor?: boolean;
   readonly referenceTonic?: boolean;
   readonly resolution?: readonly [readonly [number, number], readonly [number, number]];
-}
-
-export interface TechniqueHint {
-  readonly id: string;
-  readonly kind: TechniqueKind;
-  readonly tonics: readonly number[];
-  readonly defaultTonic: number;
-  readonly namedTonics?: readonly number[];
 }
 
 export type ChordHintFamily = 'major' | 'minor' | 'dominant' | 'suspended';
@@ -292,16 +284,6 @@ export function melodyHintExample(hint: (typeof MELODY_HINTS)[number], tonic: nu
   return { notes, steps, fifths };
 }
 
-const allTonics = Array.from({ length: 12 }, (_, i) => i);
-export const TECHNIQUE_HINTS: readonly TechniqueHint[] = [
-  { id: 'major_common', kind: 'major', tonics: [0, 2, 4, 7, 9], defaultTonic: 0 },
-  { id: 'major_f_b', kind: 'major', tonics: [5, 11], defaultTonic: 5, namedTonics: [5, 11] },
-  { id: 'major_black', kind: 'major', tonics: [1, 3, 6, 8, 10], defaultTonic: 1 },
-  { id: 'harmonic', kind: 'minor', tonics: allTonics, defaultTonic: 9 },
-  { id: 'arp_major', kind: 'arpMajor', tonics: ARPEGGIO_TONICS.arpMajor, defaultTonic: 0, namedTonics: [0, 2] },
-  { id: 'arp_minor', kind: 'arpMinor', tonics: ARPEGGIO_TONICS.arpMinor, defaultTonic: 9, namedTonics: [9, 0] },
-];
-
 function chordTemplate(symbol: string) {
   const chord = CHORD_TEMPLATES.find(template => template.symbol === symbol);
   if (!chord) throw new Error(`Unknown practice hint chord ${symbol}`);
@@ -328,7 +310,9 @@ export function chordHintInversionCount(symbol: string): number {
 
 export function chordHintTones(symbol: string, tonic: number, inversion = 0): ChordHintTone[] {
   const root = practiceTonicMidi(tonic, 'near-middle-c');
-  const tones = spellHintChord(symbol, root, spellMidi(root, keyFifths(tonic, false)));
+  // Minor-family chords spell their root as a minor-key tonic (C♯m, not D♭m with F♭).
+  const minor = /^m(?!aj)|^dim/.test(symbol);
+  const tones = spellHintChord(symbol, root, spellMidi(root, keyFifths(tonic, minor), minor));
   const inv = Math.max(0, Math.min(inversion, chordHintInversionCount(symbol) - 1));
   if (!inv) return tones;
   const bassMidi = tones[inv].midi;
@@ -599,30 +583,4 @@ export function progressionHintSteps(hint: ProgressionHint, tonic: number, part:
   const bass = voicings.map(({ bass }, i) => ({ ...block([bass.midi], 0.32), diagramKey: String(i) }));
   const resolution = progressionHintResolution(hint, tonic).map(notes => ({ notes, seconds: 0.56, gap: 0.07 }));
   return [...reference, ...bass, ...voicings.map((_, i) => chord(i, 0.57)), ...resolution];
-}
-
-export function techniqueHintTonic(hint: TechniqueHint, tonic: number | null): number {
-  return tonic !== null && hint.tonics.includes(tonic) && techniqueKeyAllowed(hint.kind, tonic) ? tonic : hint.defaultTonic;
-}
-
-export function techniqueHintSteps(hint: TechniqueHint, tonic: number, hand: TechniqueHand) {
-  const steps = techniqueSteps({ kind: hint.kind, tonicPc: tonic, octaves: 1, hands: hand });
-  const arpeggio = hint.kind === 'arpMinor' || hint.kind === 'arpMajor';
-  const ascending = steps.slice(0, arpeggio ? 4 : 8).flatMap(step => step.notes);
-  // For the left hand the last thumb may end the scale. Highlight a crossing inside the run instead.
-  const crossing = ascending.findIndex((note, i) => i > 0 &&
-    (hand === 'rh' ? i < ascending.length - 1 && note.finger === 1 : ascending[i - 1].finger === 1));
-  const focusAt = hint.kind === 'minor' ? 5 : arpeggio ? 0 : Math.max(0, crossing - 1);
-  const fragment = ascending.slice(focusAt, focusAt + 2);
-  const run = steps.flatMap(step => step.notes);
-  const preview = (notes: readonly PracticeHintNote[], start: number, seconds: number, lastGap: number) =>
-    notes.map((note, i): PracticeHintStep =>
-      ({ notes: [note], seconds, gap: i === notes.length - 1 ? lastGap : 0.04, diagramKey: String(start + i) }));
-  const fragmentSteps = preview(fragment, focusAt, 0.36, 0.3);
-  return {
-    ascending, fragment, run,
-    steps: [...preview(fragment, focusAt, 0.33, 0.2), ...preview(fragment, focusAt, 0.33, 0.23), ...preview(run, 0, 0.21, 0)],
-    fragmentSteps: [...fragmentSteps, ...fragmentSteps],
-    runSteps: preview(run, 0, 0.22, 0),
-  };
 }
