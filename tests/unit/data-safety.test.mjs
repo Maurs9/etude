@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listSnapshots, needsDailySnapshot, persistState, requestPersist, saveSnapshot, snapshotsToDrop, storageUsage } from '../../src/domain/data-safety.ts';
+import { latestSnapshotBefore, listSnapshots, needsDailySnapshot, persistState, requestPersist, saveSnapshot, snapshotsToDrop, storageUsage } from '../../src/domain/data-safety.ts';
 
 function mockIdbFactory(initialRows = [], { throwOnTransaction = false } = {}) {
   const rows = new Map(initialRows.map(row => [row.id, row]));
@@ -101,6 +101,17 @@ describe('automatic backup rotation', () => {
     expect(needsDailySnapshot([item(5, 'before-reset', 10)], 10)).toBe(true);
     expect(needsDailySnapshot([item(5, 'daily', 10)], 10)).toBe(false);
     expect(needsDailySnapshot([item(5, 'daily', 9)], 10)).toBe(true);
+  });
+
+  it('picks the newest restorable copy taken before a cut-off', () => {
+    const list = [item(400, 'daily', 12), item(300, 'unreadable', 11), item(250, 'before-restore', 11), item(200, 'daily', 11), item(100, 'before-import', 10)];
+    expect(latestSnapshotBefore(list, 300)).toEqual(item(250, 'before-restore', 11));
+    expect(latestSnapshotBefore([...list].reverse(), 300)).toEqual(item(250, 'before-restore', 11));
+    expect(latestSnapshotBefore(list, 250)).toEqual(item(200, 'daily', 11));
+    expect(latestSnapshotBefore(list, 1000)).toEqual(item(400, 'daily', 12));
+    expect(latestSnapshotBefore([item(300, 'unreadable', 11), item(400, 'daily', 12)], 350)).toBeUndefined();
+    expect(latestSnapshotBefore(list, 100)).toBeUndefined();
+    expect(latestSnapshotBefore([], Date.now())).toBeUndefined();
   });
 
   it('avoids id collisions with corrupt rows whose id is >= Date.now() and closes db on sync transaction throws', async () => {

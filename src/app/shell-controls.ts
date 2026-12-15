@@ -533,7 +533,7 @@ export function createShellControls(deps: ShellControlsDeps) {
       byId('prog-export').addEventListener('click', exportProgress);
       byId('storeNoteReload').addEventListener('click', () => location.reload());
       byId('storeNoteOk').addEventListener('click', () => { deps.STORE.unreadable = false; deps.storeNote(); });
-      byId('storeNoteRestore').addEventListener('click', () => { void deps.storeRestore(deps.STORE.snaps.find(x => x.reason !== 'unreadable')?.id); });
+      byId('storeNoteRestore').addEventListener('click', () => { void deps.storeRestore(deps.persistence.storeUnreadableRestoreId()); });
       selectById('set-snaps').addEventListener('change', (event) => {
           if (event.currentTarget instanceof HTMLSelectElement) event.currentTarget.dataset.selected = event.currentTarget.value;
       });
@@ -623,8 +623,11 @@ export function createShellControls(deps: ShellControlsDeps) {
       // playback, recording, accompaniment and drills keep running
       window.addEventListener('blur', deps.releaseFocusInput);
       // a hidden tab throttles timers and stops animation frames: timed playback, accompaniment, mic capture and drills stop cleanly (score playback pauses resumably)
-      document.addEventListener('visibilitychange', () => { if (document.hidden)
-          deps.panic(); });
+      // and a backgrounded app may be frozen or killed without pagehide, so the pending slider save is written now
+      document.addEventListener('visibilitychange', () => { if (document.hidden) {
+          deps.panic();
+          deps.flushSaveSoon();
+      } });
       // coming back: restart audio the phone suspended in the background. The notice asks for a tap while it stays locked.
       onPageReturn(() => {
           void deps.audioEngine.resumeOnReturn().then((state) => { if (state === 'running') deps.audioLockSync(); else if (state) deps.audioLockCheck(); });
