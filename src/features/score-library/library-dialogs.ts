@@ -1,6 +1,6 @@
 import type { ImportedDifficultyEstimate } from '../../domain/score-difficulty-import.js';
 import type { LibraryHost, LibraryItem, LibraryStudyStatus } from '../../domain/score-library-types.js';
-import { libraryGet, libraryUpdate } from '../../domain/score-library-store.js';
+import { libraryGet, libraryUpdate, normalizeLibraryTags } from '../../domain/score-library-store.js';
 import type { LibraryTextKey } from '../../locales/library-runtime.js';
 import {
   AXES, parseEnteredTempo, referenceTempo, type DifficultyRange,
@@ -299,7 +299,8 @@ export function createLibraryEditor(
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (ctx.isBusy()) return;
-    const tags = tagsField.input.value.split(',').map((part) => part.trim()).filter(Boolean);
+    // Saved as the store keeps them, so too many or too long tags cannot fail the whole save.
+    const tags = normalizeLibraryTags(tagsField.input.value.split(','));
     const rawProgress = progressField.input.value.trim();
     const parsedProgress = rawProgress === '' ? null : Math.max(0, Math.min(100, Math.round(Number(rawProgress))));
     const progress = parsedProgress !== null && Number.isNaN(parsedProgress) ? null : parsedProgress;

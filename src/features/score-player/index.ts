@@ -132,11 +132,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   }
   /* Score & analysis · practice summary: the next step from how the run went — clean, slips bunched in a bar or two, missed notes,
      wrong keys, or loose timing — with a button that sets it up and plays the same passage again. */
-  function pracWeakHand() { let rh = 0, lh = 0; PRAC.res.forEach((r, i) => { if (r !== 'miss')
+  function pracWeakHand(): 'lh' | 'rh' | null { let rh = 0, lh = 0; PRAC.res.forEach((r, i) => { if (r !== 'miss')
       return; const n = AN.notes[i]; if (n && scoreFeature.harmony.anHandOf(n) === 'lh')
       lh++;
   else
-      rh++; }); return lh > rh ? 'lh' : 'rh'; }
+      rh++; }); return lh + rh === 0 ? null : lh > rh ? 'lh' : 'rh'; }
   function pracLoopBars(i: number, j: number) {
       const ms = anMeasures(), lo = ms[i].start, hi = ms[j].end, g = SCORE.geo, gi = (b: number) => g ? g.measures.findIndex((m) => m && b >= m.b0 - 1e-6 && b < m.b1 - 1e-6) : -1, a = gi(lo + 1e-4), b = gi(hi - 1e-4);
       if (a >= 0 && b >= 0)
@@ -210,7 +210,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   let anLibraryWrites: Promise<void> = Promise.resolve();
   const anLibraryDirty = new Map<string, LibraryResume>();
   const anLibrarySaved = new Map<string, string>();
-  // A checkpoint saved during playback that the hidden library list has not redrawn yet.
+  // A checkpoint saved while the catalog was hidden that the library list has not redrawn yet.
   let anLibraryStale = false;
   function anLibrarySyncPlayTimer() {
       const want = SCORE.playing && !!anLibraryActive && anLibraryActive.source === AN.source && !anLibrarySuspended;
@@ -256,9 +256,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLibraryTimer = setTimeout(() => { void anLibraryFlush().catch(() => {}); }, 350);
   }
   /**
-   * Saves the pending checkpoints. While a score plays this does not redraw the library when the catalog is hidden, no
-   * matter what queued the save (the play timer, or a delayed one after a tap or a setting change): with hundreds of
-   * pieces that redraw blocked the main thread mid-playback. The library redraws when the catalog is shown again.
+   * Saves the pending checkpoints. While the catalog is hidden this does not redraw the library, playing or paused, no
+   * matter what queued the save (the play timer, or a delayed one after a stop, seek, tap or setting change): with
+   * hundreds of pieces that redraw re-read every record and rewrote every row, blocking playback and every paused
+   * interaction. Nothing on the player screen reads the list; anSetScreen('catalog') redraws it when it is shown again.
    */
   async function anLibraryFlush(capture = true): Promise<void> {
       clearTimeout(anLibraryTimer);
@@ -280,7 +281,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLibraryWrites = operation.catch(() => {});
       try {
           await operation;
-          if (pending.length && SCORE.playing && anScreen !== 'catalog')
+          if (pending.length && anScreen !== 'catalog')
               anLibraryStale = true;
           else if (pending.length) {
               anLibraryStale = false;

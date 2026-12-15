@@ -48,9 +48,33 @@ function choice<T extends string>(value: unknown, values: readonly T[]): T {
   if (typeof value !== 'string' || !values.includes(value as T)) invalid('Invalid library setting.');
   return value as T;
 }
+/** Longest stored title or composer, and the tag limits, in UTF-16 code units as the validators count them. */
+export const LIBRARY_TEXT_MAX = 512;
+export const LIBRARY_TAG_MAX = 64;
+export const LIBRARY_TAGS_MAX = 20;
+/** Cuts text to at most `max` UTF-16 code units without leaving half of a surrogate pair at the end. */
+export function clipLibraryText(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const code = value.charCodeAt(max - 1);
+  return value.slice(0, code >= 0xd800 && code <= 0xdbff ? max - 1 : max);
+}
+/** Tags as the store keeps them: trimmed, non-empty, cut to length, case-insensitively unique, at most twenty. */
+export function normalizeLibraryTags(tags: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const entry of tags) {
+    const tag = clipLibraryText(entry.trim(), LIBRARY_TAG_MAX).trim();
+    const key = tag.toLocaleLowerCase();
+    if (!tag || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(tag);
+    if (unique.length === LIBRARY_TAGS_MAX) break;
+  }
+  return unique;
+}
 export function validateLibraryMetadata(value: unknown): LibraryMetadata {
   const v = record(value);
-  return { title: text(v.title, 512), composer: text(v.composer, 512) };
+  return { title: text(v.title, LIBRARY_TEXT_MAX), composer: text(v.composer, LIBRARY_TEXT_MAX) };
 }
 export function validateLibraryLevel(value: unknown): string | undefined {
   if (value === undefined || value === null) return undefined;
@@ -156,11 +180,11 @@ export function validateLibraryDifficultyRating(value: unknown): LibraryDifficul
 const readDifficultyRating = validateLibraryDifficultyRating;
 export function validateLibraryTags(value: unknown): string[] | undefined {
   if (value === undefined || value === null) return undefined;
-  if (!Array.isArray(value) || value.length > 20) invalid('Invalid library tags.');
+  if (!Array.isArray(value) || value.length > LIBRARY_TAGS_MAX) invalid('Invalid library tags.');
   const seen = new Set<string>();
   const unique: string[] = [];
   for (const entry of value) {
-    const tag = text(entry, 64).trim();
+    const tag = text(entry, LIBRARY_TAG_MAX).trim();
     if (!tag) continue;
     const key = tag.toLocaleLowerCase();
     if (!seen.has(key)) {

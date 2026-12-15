@@ -196,3 +196,24 @@ test('See mistakes lists measure-grouped errors, jumps to the measure with symbo
   await expect(loop).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => window.__etude.SCORE.loop.ab)).toBe(true);
 });
+
+test('the many-wrong-keys tip offers a hand only when missed notes point to one', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.evaluate(() => window.__etude.pcOpen('clair'));
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
+  const tip = misses => page.evaluate(misses => {
+    const api = window.__etude, P = api.PRAC;
+    api.pracSet('hands', 'both');
+    const lh = api.AN.notes.map((n, i) => [n, i]).filter(([n]) => api.anHandOf(n) === 'lh').map(([, i]) => i);
+    P.res = new Map(lh.slice(0, misses).map(i => [i, 'miss']));
+    P.stats = { perfect: 10, good: 0, miss: misses, wrong: 5, streak: 0, best: 0, passHit: 0, passAll: 0, lastPass: null };
+    P.next = api.pracNextStep({ sel: false, a: 0, b: 0 });
+    api.pracNextRender();
+    const box = document.getElementById('pr-sum-next');
+    return { k: P.next?.k, act: P.next?.act?.k ?? null, hands: new Set(api.AN.notes.map(api.anHandOf)).size, button: box.querySelectorAll('#pr-next-act').length, shown: !box.hidden };
+  }, misses);
+  // Wrong keys carry no hand: with nothing missed, no hand is offered.
+  expect(await tip(0)).toEqual({ k: 'pn_wrong', act: null, hands: 2, button: 0, shown: true });
+  // Missed notes in the left hand still offer the left hand.
+  expect(await tip(2)).toEqual({ k: 'pn_wrong', act: 'rd_lh', hands: 2, button: 1, shown: true });
+});

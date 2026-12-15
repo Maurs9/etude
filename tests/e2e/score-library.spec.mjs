@@ -676,6 +676,31 @@ test('library supports inline organization, study status, progress, notes, sorti
   } finally { await context.close(); }
 });
 
+test('the editor saves too many, repeated and too long tags as the library keeps them', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles([file('tags.xml', score('Tag Study', 'Composer'))]);
+  await expect(rows(page)).toHaveCount(1);
+  await settled(page);
+  const long = 'L'.repeat(80);
+  // 25 entries: two repeats of "Alpha" in other cases, an 80-character tag, and 22 distinct tags.
+  const entered = ['Alpha', 'alpha', long, 'ALPHA', ...Array.from({ length: 21 }, (_, i) => `Tag ${i + 1}`)];
+  expect(entered).toHaveLength(25);
+  await row(page, 'Tag Study').locator('[data-library-action=more]').click();
+  await row(page, 'Tag Study').locator('[data-library-action=edit]').click();
+  const editor = row(page, 'Tag Study').locator('.score-library-editor');
+  await editor.locator('[data-library-field=tags]').fill(entered.join(', '));
+  await editor.locator('[data-library-action=save-edit]').click();
+  await settled(page);
+  await expect(editor).toHaveCount(0);
+  const expected = ['Alpha', 'L'.repeat(64), ...Array.from({ length: 18 }, (_, i) => `Tag ${i + 1}`)];
+  const stored = await page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList())[0].tags);
+  expect(stored).toEqual(expected);
+  await row(page, 'Tag Study').locator('[data-library-action=more]').click();
+  await row(page, 'Tag Study').locator('[data-library-action=edit]').click();
+  await expect(editor.locator('[data-library-field=tags]')).toHaveValue(expected.join(', '));
+});
+
 test('library search preserves filter controls and keyboard focus on an active filter chip', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   await library(page);
@@ -815,8 +840,9 @@ test('typing in search keeps the shown rows and their current state', async ({ a
   await expect(row(page, 'Prelude')).toContainText('J. S. Bach');
 });
 
-// Opens a long library piece in the player and waits until the hidden library has drawn everything the open saves,
-// including the open's own delayed checkpoint, so that later mutations belong to what the test does next.
+// Opens a long library piece in the player and waits until the hidden library has drawn what the open saves and the
+// open's own delayed checkpoint is stored (the hidden list does not redraw for checkpoints), so that later mutations and
+// reads belong to what the test does next.
 async function openLongPiece(app, page) {
   const bars = Array.from({ length: 24 }, (_, bar) => `<measure number="${bar + 1}">${bar ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}${'<note><pitch><step>C</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>'.repeat(4)}</measure>`).join('');
   const long = `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>Library Long</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${bars}</part></score-partwise>`;
@@ -826,9 +852,14 @@ async function openLongPiece(app, page) {
   await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
   await expect(page.locator('#an-catalog')).toBeHidden();
   await expect(page.locator('#library-items [data-rated="true"]')).toHaveCount(1);
-  await expect(page.locator('#library-items')).toContainText('Resume: bar 1,');
+  await expect.poll(async () => (await storedResume(page))?.measure).toBe('1');
 }
 const savedResume = page => page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList())[0].resume);
+// Reads the open piece's checkpoint by id, without listing the library (a list is what the tests below count).
+const storedResume = page => page.evaluate(async () => {
+  const id = /#analysis\/lib\/([^/?]+)/.exec(location.hash)?.[1];
+  return id ? (await window.__etude.scoreLibraryStore.libraryGet(decodeURIComponent(id)))?.item.resume ?? null : null;
+});
 async function playWatchingLibrary(page) {
   await page.evaluate(async () => {
     window.libraryWrites = 0;
@@ -859,6 +890,60 @@ test('the delayed checkpoint of a setting changed during playback does not redra
   await expect.poll(async () => (await savedResume(page)).position, { timeout: 10_000 }).toBeGreaterThan(position);
   expect(await page.evaluate(() => window.__etude.SCORE.playing)).toBe(true);
   expect(await page.evaluate(() => window.libraryWrites)).toBe(0);
+});
+
+// Counts every list of the library's metadata store from the first page load on.
+async function countMetadataLists(page) {
+  await page.addInitScript(() => {
+    window.metadataLists = 0;
+    const getAll = IDBObjectStore.prototype.getAll;
+    IDBObjectStore.prototype.getAll = function (...args) {
+      if (this.name === 'metadata') window.metadataLists++;
+      return getAll.apply(this, args);
+    };
+  });
+}
+// Steps bars on the paused player and checks the hidden library was neither listed nor redrawn for their checkpoints.
+async function pausedSeeksWithoutRedraw(page) {
+  await page.evaluate(() => {
+    window.metadataLists = 0;
+    window.libraryWrites = 0;
+    new MutationObserver(records => { window.libraryWrites += records.length; })
+      .observe(document.getElementById('library-items'), { subtree: true, childList: true, characterData: true, attributes: true });
+  });
+  expect(await page.evaluate(() => window.__etude.SCORE.playing)).toBe(false);
+  // Each bar step queues its own delayed checkpoint; wait until it is stored before the next one.
+  for (const measure of ['2', '3', '4']) {
+    await page.evaluate(() => window.__etude.scoreSeekBar(1));
+    await expect.poll(async () => (await storedResume(page))?.measure).toBe(measure);
+  }
+  await expect(page.locator('#an-catalog')).toBeHidden();
+  expect(await page.evaluate(() => ({ lists: window.metadataLists, writes: window.libraryWrites }))).toEqual({ lists: 0, writes: 0 });
+}
+
+test('checkpoints saved while the player is paused do not re-list or redraw the hidden library; Back shows them', async ({ app, page }) => {
+  await countMetadataLists(page);
+  await openLongPiece(app, page);
+  await pausedSeeksWithoutRedraw(page);
+  await library(page);
+  await expect(row(page, 'Library Long')).toContainText('Resume: bar 4,');
+  expect(await page.evaluate(() => window.metadataLists)).toBeGreaterThan(0);
+  await openRow(page, 'Library Long');
+  await expect(page.locator('#an-catalog')).toBeHidden();
+  // The resume state shown in the list is the one the piece reopens at.
+  expect(await page.evaluate(() => String(window.__etude.anMeasureAt(window.__etude.scoreBeatAt(window.__etude.fallTime())).number))).toBe('4');
+});
+
+test('a paused checkpoint is shown in the library after leaving Pieces and coming back', async ({ app, page }) => {
+  await countMetadataLists(page);
+  await openLongPiece(app, page);
+  await pausedSeeksWithoutRedraw(page);
+  await page.evaluate(() => window.__etude.show('today'));
+  await expect(page.locator('#view-analysis')).toBeHidden();
+  await page.evaluate(() => { location.hash = '#analysis'; });
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await library(page);
+  await expect(row(page, 'Library Long')).toContainText('Resume: bar 4,');
 });
 
 test('redrawing the library replaces only the row text and badges that changed', async ({ app }) => {
