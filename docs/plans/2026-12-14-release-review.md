@@ -3,6 +3,8 @@
 Data: 2026-12-14. Bază: `main` la `43fd7bf` (versiunea 0.9.1), ramura de lucru `claude/funny-hopper-vqbmx2`.
 Faza 1 (review) a fost doar citire: niciun fișier din repo nu a fost modificat. Acest document este rezultatul fazei 2 (consolidare) și așteaptă aprobare înainte de orice remediere.
 
+Actualizare 2026-12-15: toate cele cinci loturi au fost aprobate și aplicate. Rezultatele, validarea și riscurile rămase sunt în secțiunea 9; secțiunile 1–8 descriu starea de dinaintea remedierii.
+
 Scop: găsirea și repararea bugurilor, îmbunătățirea performanței și finisarea interfeței, fără funcții noi și fără schimbări ale funcționalității de bază.
 
 ## 1. Rezumat
@@ -243,3 +245,104 @@ Agenții le-au raportat separat, fără dovadă. Nu intră în plan.
 - Tema închisă pentru Read, Explore, Voice, Learn, Practice și Pieces (capturi făcute, nedeschise).
 - Cardul de rezultat din Read și rulările arcade în interfață, starea de microfon refuzat, dialogul de resetare a progresului.
 - Mărimea fișierului standalone.
+
+## 9. Rezultatul remedierii (2026-12-15)
+
+Toate cele cinci loturi au fost aprobate și aplicate pe ramura `claude/funny-hopper-vqbmx2`. Pentru D1 (BT-01) s-a ales notația „♯vi°”. D2 și D3 au rămas pe varianta implicită (titlul din Read neschimbat, scripturile de calibrare păstrate), iar pentru D4 lotul 5 a intrat înainte de lansare. Cele 11 constatări din secțiunea 5 au rămas amânate.
+
+### Commituri
+
+| Lot | Commit | Constatări |
+| --- | --- | --- |
+| 1 – siguranța datelor | `b2e02fd` | BS-01, BS-02, PF-02 |
+| 2 – teorie și Read | `da0e59b` | BT-01, BT-02, BT-03, BR-H1 |
+| 2 – partituri și bibliotecă | `08ed5f5` | PF-01, BC-01, BC-02, BC-03 |
+| 3 – accesibilitate | `c195b88`, `bbd9671` | AX-01, AX-02 + UX-04, AX-03, AX-05, AX-07, AX-08, AX-09 + UX-11, AX-10, AX-11, AX-12, AX-13, AX-14 |
+| 4 – finisaj UI | `07328e3` | UX-01, UX-02, UX-03, UX-05, UX-06, UX-07, UX-08, UX-09, UX-10, UX-12, UX-13 |
+| 5 – curățenie de cod | `cbcfb16` | CQ-01, CQ-02, CQ-03, CQ-04, CQ-05, CQ-06, CQ-07, CQ-08, CQ-09, CQ-10, CQ-12, CQ-16 |
+
+Fiecare lot a fost implementat de un subagent (Opus) într-o copie de lucru izolată, revizuit de sesiunea principală și abia apoi adus în ramură.
+
+### Reparate parțial
+
+| ID | Ce a rămas | De ce |
+| --- | --- | --- |
+| AX-10 | Sesiunea din Today/Practice nu are titlu expus ca heading; pe telefon (≤480 px), titlul exercițiului de citire rămâne ascuns în modul pe tot ecranul. | Sesiunea nu are un text de titlu; ar fi fost nevoie de text nou în 7 limbi. |
+| CQ-04 | 7 din cele 63 de nume nefolosite. | Parametri de callback sau de funcții de pe suprafața de test; în `score-svg-post.ts` citirea nefolosită declanșează un cache în OSMD, deci a rămas. |
+| CQ-07 | A treia copie a generatorului (`score-difficulty-calibration.ts`). | Corp scris diferit; importul ar trage generatorul de melodii în fragmentul de calibrare. |
+| CQ-08 | `isKey`, `isDate` și `isRecord` din `safe-json.ts` au rămas separate. | Corpurile nu sunt identice. |
+| CQ-02 | `ViewSessionState` și `ViewData` au rămas. | Sunt folosite de `ViewApplicationState.session`; nu erau cod mort. |
+
+### Abateri de la remedierea recomandată
+
+- **AX-07:** evidențierea vizuală a butoanelor din meniul de rând s-a păstrat, mutată de pe `aria-pressed` pe `data-active`.
+- **AX-08:** pe lângă `tabindex`, săgețile derulează portativul focalizat cât timp e mai lat decât cutia lui; altfel rămân „piesa următoare/anterioară”.
+- **AX-12:** regula comună oprește acum și animațiile de pe pseudo-elemente. Bara de progres întârziată de pe scena partiturii, care e varianta fără mișcare a baleiajului, a fost exceptată explicit (`bbd9671`), după ce validarea completă a prins regresia.
+- **UX-01:** în loc de o singură regulă, interogări de container: rândul îngust de acorduri trece pe două rânduri de câte patru, iar numele scad la 16/15 px în coloana cea mai îngustă.
+- **UX-03:** biblioteca goală se deschide singură o singură dată pe sesiune (nu există o preferință salvată); închisă de utilizator, rămâne închisă.
+- **UX-05:** sub 350 px, „Today's set” are 3 casete pe rând; la 320 px cuvintele „Herausforderung” și „provocare” nu încap altfel întregi.
+- **UX-08:** grila s-a aplicat și contoarelor `.counts` (Today și Read), unde era de fapt ruperea din germană.
+- **UX-12:** indiciul din bara de stare e construit din părți și se oprește după o parte întreagă; ascunderea sub 900 px nu ar fi rezolvat germana, tăiată până la circa 1180 px.
+- **CQ-06:** funcția comună `escapeHtml` stă în `src/domain/score-types.ts`, nu în `src/core/`, ca setul de fragmente încărcate la pornire să rămână același. Cele cinci copii HTML escapează acum și apostroful (`&apos;`); ieșirea `xmlEsc` e neschimbată.
+
+### Măsurători
+
+| Ce | Înainte | După |
+| --- | --- | --- |
+| PF-01: citiri complete ale bibliotecii la 3 derulări în pauză (1.000 de partituri) | 3 | 0 |
+| PF-01: modificări DOM în lista ascunsă, aceeași secvență | 84.768 | 1.200 |
+| PF-02: citiri ale listei de copii de siguranță la a doua și a treia reîncărcare din aceeași zi | 3 | 1 |
+| PF-02: serializări mari ale progresului, aceeași secvență | 2 | 1 (doar salvarea propriu-zisă) |
+| Lotul 5: JavaScript construit, total | 4.240.015 octeți | 4.238.694 octeți |
+| Lotul 5: CSS construit, total | 238.921 octeți | 237.159 octeți |
+| Lotul 5: nume nefolosite raportate de `tsc --noUnusedLocals --noUnusedParameters` | 63 | 7 |
+
+Câștigul de mărime al lotului 5 e neglijabil; valoarea lui e în codul mai puțin de întreținut, nu în viteză. Rapoartele de contrast și capturile înainte/după pentru loturile 3 și 4 sunt în rapoartele subagenților.
+
+### Validare după fiecare lot
+
+Lanțul complet: `npm run typecheck`, verificarea strictă din CI, `npm run lint`, `npm run test:unit`, `npm run test:i18n`, `node scripts/split-locales.mjs --check`, `npm run build`, `npm test`, `npm run build:standalone -- --test-surface`, `npm run test:dev`. Loturile 2 și 3 au avut o singură rulare completă comună, pe vârful lotului 3; fiecare fusese testat separat de subagentul lui pe specificațiile din zona sa.
+
+| Punct | Teste unitare | Browser, site construit | Browser, server de dezvoltare |
+| --- | --- | --- | --- |
+| Înainte de modificări (`43fd7bf`) | 1.050 | 1.127 trecute, 11 sărite, 1 picat | nerulat |
+| Lotul 1 (`b2e02fd`) | 1.051 | 1.132 trecute, 11 sărite, 1 picat | 1.125 trecute, 11 sărite, 4 picate |
+| Loturile 2 și 3 (`c195b88`) | 1.056 | 1.152 trecute, 11 sărite, 2 picate | 1.149 trecute, 11 sărite, 2 picate |
+| Lotul 4 (`07328e3`) | 1.056 | 1.172 trecute, 11 sărite, 1 picat | 1.169 trecute, 11 sărite, 1 picat |
+| Lotul 5 (`cbcfb16`) | 1.059 | 1.171 trecute, 11 sărite, 2 picate | 1.169 trecute, 11 sărite, 1 picat |
+
+Eșecurile, toate reluate izolat:
+
+- `tests/e2e/sight-reading/claim-races.spec.mjs:33` pică la fiecare rulare completă prin depășirea limitei de 60 s. Pe această mașină (4 nuclee) durează 58 s rulat singur chiar înainte de orice modificare; cu o limită mai mare trece (72 s pe lotul 1 și pe lotul 5). Nu ține de aceste loturi.
+- Lotul 1, serverul de dezvoltare: `navigation-recovery.spec.mjs:409` și `:454` au picat pentru că pagina s-a reîncărcat când un subagent și-a creat copia de lucru în directorul urmărit de server; `technique.spec.mjs:33` măsoară uniformitatea în timp real și a picat sub încărcare. Toate trei trec rulate singure pe `b2e02fd`. Validările următoare au rulat într-o copie din afara directorului urmărit.
+- Loturile 2 și 3: `performance-recovery.spec.mjs:316` a fost o regresie reală din AX-12, reparată în `bbd9671`.
+- Lotul 5, site construit: `tests/e2e/sight-reading/full-matrix.spec.mjs:438` (două taburi revendică aceeași piesă în același moment) a picat o dată: ambele taburi au primit revendicarea. Lotul 5 nu a schimbat logica de revendicare. Repetat de 30 de ori, testul pică de 3 ori pe `cbcfb16` și de 2 ori pe codul de dinaintea oricărei modificări (`43fd7bf`), deci e o instabilitate care exista deja.
+- Testele unitare din `domain-boundaries.test.mjs` depășesc 5 s sub încărcare (lotul 1: 2 picate din 1.051) și trec rulate singure (14 din 14).
+- Cele 11 teste sărite au nevoie de un director local de partituri (`ETUDE_SCORES_DIR`).
+
+Liniile de bază golden nu s-au schimbat. `node scripts/generate-book-prints.mjs` nu produce nicio diferență după lotul 5.
+
+### Riscuri rămase
+
+- **CI:** fluxul Tests rulează doar pe `main` și pe pull requesturi, deci nu a rulat pe această ramură. Toate rezultatele de mai sus sunt locale, cu Chrome for Testing 158 pe Linux.
+- **`claim-races.spec.mjs:33`** e la limita de timp și poate pica și în CI. Remedierea ar fi o limită mai mare pentru acest test; nu a fost aprobată în acest plan.
+- **Revendicarea din două taburi** (`full-matrix.spec.mjs:438`): când două taburi revendică aceeași piesă de citire la prima vedere în aceeași clipă, uneori reușesc amândouă (2–3 din 30 de repetări ale testului, și înainte de modificări). Cauza nu e confirmată; ipoteza este că al doilea tab citește `localStorage` înainte să vadă scrierea primului, deși blocarea Web Locks e luată. În folosire reală cere aceeași piesă pornită simultan în două taburi, iar efectul e că ambele o socotesc „prima vedere”. Nereparat: nu făcea parte din plan.
+- **Dispozitive reale** (`docs/runbooks/device-smoke.md`), neverificate; emularea din browser nu le înlocuiește:
+  - „Storage and backups”: copia zilnică și restaurarea (BS-01, PF-02), plus salvarea la trecerea aplicației în fundal pe iOS și Android (BS-02).
+  - AX-11 la zoom real de 400% și pe un telefon ținut pe lat; AX-05 pe un ecran real în tema întunecată.
+  - Sunetul, MIDI și modul offline nu au fost atinse de aceste loturi.
+- **CQ-06:** apostroful e acum escapat în cinci constructori de HTML. Fiecare apel a fost verificat prin citirea codului (toate ajung în `innerHTML` sau în șabloane HTML) și testele de localizare trec, dar verificarea nu e exhaustivă prin rulare.
+- **Cititor de ecran real:** mutarea focusului (AX-03) și rolurile noi (AX-01, AX-10, AX-14) au fost verificate cu axe și prin teste, nu cu un cititor de ecran.
+- Suspiciunile neconfirmate din secțiunea 6 și zonele neverificate din secțiunea 8 rămân valabile.
+
+### Observate în timpul remedierii, nereparate
+
+Nu făceau parte din constatările aprobate:
+
+- Read: panourile din ecranul Stats sunt `h3` direct sub `h1`.
+- My Library: marginile butoanelor au contrast 1,4:1 (câmpurile au fost reparate la AX-02); rândul de stare pentru `save_failed`, `unavailable` și `action_failed` nu are stilul de eroare dat importului eșuat; separatorii „· ” dintre note pot ajunge la început de rând, ca la UX-13.
+- Partituri: fiecare simbol e o oprire Tab separată; în bara de stare, indiciul atinge butonul Shortcuts fără spațiu.
+- Practice, Melodies: primul element vizibil stă cu 10 px sub „Key”.
+- Voice: cea mai lungă opțiune de nivel în franceză e cu 1 px mai lată decât lista la 320 px.
+- După CQ-01: clasele CSS `pr-technique-staff` și `pr-hint-fingers` nu mai au utilizatori, iar `pr-study-passage`, `pr-study-finger`, `pr-technique-keyboard` și `pr-study-direction` apar doar în `practice.css`; câmpurile `StudyHintState.hand` și `open.technique` par nefolosite. `storage.ts` are propriul `isRecord`.
+- `docs/plans/2026-11-13-read-redesign-integration-map.md` mai pomenește `srtLegacyPiece` (redenumit `srtToPlayerPiece`).
