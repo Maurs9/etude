@@ -484,8 +484,9 @@ export function romanFor(
   if (degree < 0) {
     const flatDegree = majorScale.indexOf(normalizeSemitones(relative + 1));
     const sharpDegree = majorScale.indexOf(normalizeSemitones(relative - 1));
-    // Prefer conventional borrowed degrees when both spellings fit the key.
-    const preferFlat = flatDegree === 1 || flatDegree === 2 || flatDegree === 5 || flatDegree === 6;
+    // Prefer the conventional borrowed degrees (♭II, ♭III, ♭VI, ♭VII) by distance from the key root, so a
+    // minor key's raised 6th (9 semitones) reads ♯vi against natural minor rather than ♭vii.
+    const preferFlat = relative === 1 || relative === 3 || relative === 8 || relative === 10;
     if (flatDegree >= 0 && (preferFlat || sharpDegree < 0)) {
       degree = flatDegree;
       accidental = '♭';

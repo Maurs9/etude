@@ -54,6 +54,29 @@ describe('Practice hint catalog', () => {
     expect(chordHintTones('13', 5).at(-1)).toMatchObject({ li: 1, acc: 0, oct: 6, midi: 86 });
   });
 
+  it('spells minor-family chords from a minor-key root, and every other chord as before', () => {
+    const letters = 'CDEFGAB', accs = { '-2': '𝄫', '-1': '♭', 0: '', 1: '♯', 2: '𝄪' };
+    const spelled = (symbol, tonic) => chordHintTones(symbol, tonic).map(note => letters[note.li] + accs[note.acc]).join(' ');
+    // C♯ and G♯ minor-family chords, not D♭ and A♭ with F♭ and double flats.
+    expect(spelled('m', 1)).toBe('C♯ E G♯');
+    expect(spelled('dim', 1)).toBe('C♯ E G');
+    expect(spelled('dim7', 1)).toBe('C♯ E G B♭');
+    expect(spelled('m7♭5', 1)).toBe('C♯ E G B');
+    expect(spelled('m', 8)).toBe('G♯ B D♯');
+    expect(spelled('dim', 8)).toBe('G♯ B D');
+    expect(spelled('dim7', 8)).toBe('G♯ B D F');
+    expect(spelled('m7♭5', 8)).toBe('G♯ B D F♯');
+    expect(chordHintTones('dim7', 1, 2).map(note => letters[note.li] + accs[note.acc])).toEqual(['G', 'B♭', 'C♯', 'E']);
+    // Unchanged: other minor roots and major-family chords on the black keys.
+    expect(spelled('m', 3)).toBe('E♭ G♭ B♭');
+    expect(spelled('m', 6)).toBe('F♯ A C♯');
+    expect(spelled('m', 10)).toBe('B♭ D♭ F');
+    expect(spelled('dim7', 0)).toBe('C E♭ G♭ B𝄫');
+    expect(spelled('maj', 1)).toBe('D♭ F A♭');
+    expect(spelled('7', 8)).toBe('A♭ C E♭ G♭');
+    expect(spelled('aug', 1)).toBe('D♭ F A');
+  });
+
   it('computes ascending inversions for every chord and updates playback voicing', () => {
     for (let tonic = 0; tonic < 12; tonic++) {
       for (const template of CHORD_TEMPLATES) {

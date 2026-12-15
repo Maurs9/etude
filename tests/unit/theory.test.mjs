@@ -60,6 +60,32 @@ describe('pure theory helpers', () => {
     expect(roman(11, 'dim7')).toBe('vii°⁷');
   });
 
+  it('reads chromatic chords in a minor key against natural minor, with the raised 6th as ♯vi', () => {
+    const chord = symbol => CHORD_TEMPLATES.find(template => template.symbol === symbol);
+    const aeolian = SCALE_DEFINITIONS['Aeolian (Natural minor)'];
+    const harmonic = SCALE_DEFINITIONS['Harmonic minor'];
+    const roman = (scale, rootPc, symbol) => romanFor(0, { rootPc, chord: chord(symbol) }, scale);
+    const row = (scale, rootPc) => ['maj', 'm', 'dim'].map(symbol => roman(scale, rootPc, symbol));
+    // Major keys keep their conventional borrowed degrees.
+    expect([1, 3, 6, 8, 10].map(root => row(undefined, root))).toEqual([
+      ['♭II', '♭ii', '♭ii°'], ['♭III', '♭iii', '♭iii°'], ['♯IV', '♯iv', '♯iv°'], ['♭VI', '♭vi', '♭vi°'], ['♭VII', '♭vii', '♭vii°'],
+    ]);
+    // Natural minor: the chromatic roots; 9 semitones above the tonic is the raised 6th, not a flat 7th.
+    expect(aeolian).toEqual([0, 2, 3, 5, 7, 8, 10]);
+    expect([1, 4, 6, 9, 11].map(root => row(aeolian, root))).toEqual([
+      ['♭II', '♭ii', '♭ii°'], ['♯III', '♯iii', '♯iii°'], ['♯IV', '♯iv', '♯iv°'], ['♯VI', '♯vi', '♯vi°'], ['♯VII', '♯vii', '♯vii°'],
+    ]);
+    expect([0, 2, 3, 5, 7, 8, 10].map(root => roman(aeolian, root, 'maj'))).toEqual(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']);
+    // Harmonic minor (used on the raised leading tone): vii° stays, ♭VII and ♯vi too.
+    expect(harmonic).toEqual([0, 2, 3, 5, 7, 8, 11]);
+    expect(roman(harmonic, 11, 'dim')).toBe('vii°');
+    expect(roman(harmonic, 11, 'dim7')).toBe('vii°⁷');
+    expect(row(harmonic, 10)).toEqual(['♭VII', '♭vii', '♭vii°']);
+    expect(row(harmonic, 9)).toEqual(['♯VI', '♯vi', '♯vi°']);
+    // In A minor, F♯ A C is ♯vi°.
+    expect(romanFor(9, { rootPc: 6, chord: chord('dim') }, aeolian)).toBe('♯vi°');
+  });
+
   it('ranks keys and provides diatonic harmony without browser dependencies', () => {
     const notes = [0, 4, 7].map((midi, index) => ({ midi: 60 + midi, start: index, end: index + 1 }));
     expect(anKeyRank(notes)[0]).toHaveProperty('root');

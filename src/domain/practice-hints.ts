@@ -328,7 +328,9 @@ export function chordHintInversionCount(symbol: string): number {
 
 export function chordHintTones(symbol: string, tonic: number, inversion = 0): ChordHintTone[] {
   const root = practiceTonicMidi(tonic, 'near-middle-c');
-  const tones = spellHintChord(symbol, root, spellMidi(root, keyFifths(tonic, false)));
+  // Minor-family chords spell their root as a minor-key tonic (C♯m, not D♭m with F♭).
+  const minor = /^m(?!aj)|^dim/.test(symbol);
+  const tones = spellHintChord(symbol, root, spellMidi(root, keyFifths(tonic, minor), minor));
   const inv = Math.max(0, Math.min(inversion, chordHintInversionCount(symbol) - 1));
   if (!inv) return tones;
   const bassMidi = tones[inv].midi;

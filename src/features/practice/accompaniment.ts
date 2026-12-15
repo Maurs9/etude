@@ -419,6 +419,8 @@ export function createAccompanimentController(deps: AccompanimentDeps): Accompan
     });
     ['ac-prog', 'ac-pat'].forEach((id) => byId(id).addEventListener('change', () => {
       updateChain();
+      // sync() only runs while playing; the "auto" impro scale must follow the new progression when stopped too.
+      state.progIdx = +(selectById('ac-prog').value || 0);
       paintImproScale();
       restartIfPlaying();
     }));

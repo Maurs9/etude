@@ -66,6 +66,32 @@ test.describe('Practice Wave 2 redesign', () => {
     await expect(page.locator('#keys .key[data-impro="1"]')).toHaveCount(0);
   });
 
+  test('an auto impro scale follows a progression change while the loop is stopped', async ({ app }) => {
+    const page = await app.open({ hash: 'practice', dock: true });
+    await page.locator('#pr-t-prog').click();
+    await page.locator('#pr-prog-split [data-v="along"]').click();
+    const idx = await page.evaluate(() => {
+      const progs = window.__etude.ACCOMP_PROGS;
+      return { major: progs.findIndex(p => p.name === 'I–V–vi–IV (pop)'), minor: progs.findIndex(p => p.name === 'Andalusian i–♭VII–♭VI–V') };
+    });
+    expect(idx.major).toBeGreaterThanOrEqual(0);
+    expect(idx.minor).toBeGreaterThanOrEqual(0);
+    // Pitch classes of the keys the overlay marks (All keys plays in C).
+    const improPcs = () => page.locator('#keys .key[data-impro="1"]').evaluateAll(keys =>
+      [...new Set(keys.map(k => Number(k.dataset.midi) % 12))].sort((a, b) => a - b));
+    await page.locator('#ac-prog').selectOption(String(idx.major));
+    await page.locator('#ac-more summary').click();
+    await page.locator('#ac-impro-scale').selectOption('auto');
+    await expect(page.locator('#pr-start')).toHaveText('Play loop');
+    await expect.poll(improPcs).toEqual([0, 2, 4, 5, 7, 9, 11]);
+    await page.locator('#ac-prog').selectOption(String(idx.minor));
+    await expect(page.locator('#pr-start')).toHaveText('Play loop');
+    expect(await page.evaluate(() => window.__etude.accomp.on)).toBe(false);
+    await expect.poll(improPcs).toEqual([0, 2, 3, 5, 7, 8, 10]);
+    await page.locator('#ac-prog').selectOption(String(idx.major));
+    await expect.poll(improPcs).toEqual([0, 2, 4, 5, 7, 9, 11]);
+  });
+
   test('Melodies by ear preserves confirmed prefix on wrong note while flagging missed accuracy honestly', async ({ app }) => {
     const page = await app.open({ hash: 'practice', dock: true });
     await page.clock.install();

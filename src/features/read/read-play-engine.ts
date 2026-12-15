@@ -914,7 +914,20 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const epoch = deps.srtOperationEpoch;
       const state = deps.SR.srtState;
       const lease = deps.SR.srtLease ?? null;
-      const result = await srtProgressLedgerUpdate({ type: 'finishAttempt', attempt, generation: attempt.generation });
+      const retryFailed = (reason: SrtLedgerFailureReason) => {
+          srtPendingUi(true);
+          srtNotice(srtLedgerFailureMessage(reason, 'pending'));
+      };
+      let result: Awaited<ReturnType<typeof srtProgressLedgerUpdate>>;
+      try {
+          result = await srtProgressLedgerUpdate({ type: 'finishAttempt', attempt, generation: attempt.generation });
+      }
+      catch (error) {
+          console.warn('sight-reading result save failed', error);
+          if (srtOperationStillCurrent(epoch, state, attempt.attemptId))
+              retryFailed('storage');
+          return;
+      }
       if (!srtOperationStillCurrent(epoch, state, attempt.attemptId)) {
           if (result.ok || srtAttemptStatus(attempt.attemptId)) {
               srtClearPendingAttempt(attempt.attemptId);
@@ -953,8 +966,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           srRenderAssessResult();
       }
       else {
-          srtPendingUi(true);
-          srtNotice(srtLedgerFailureMessage(result.reason, 'pending'));
+          retryFailed(result.reason);
       }
   }
     async function srtContinueWithoutSave() {
@@ -1544,6 +1556,12 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           const saveOperation = deps.srtOperationEpoch;
           const completedState = deps.SR.srtState;
           const saveLease = deps.SR.srtLease ?? null;
+          const saveFailed = (reason: SrtLedgerFailureReason) => {
+              srtSetState({ type: 'saveFailed' });
+              srtPendingUi(true);
+              srtNotice(srtLedgerFailureMessage(reason, 'pending'));
+              srRenderAssessResult();
+          };
           void srtProgressLedgerUpdate({ type: 'finishAttempt', attempt, generation: attempt.generation }).then(async (result) => {
               if (!srtOperationStillCurrent(saveOperation, completedState, attempt.attemptId)) {
                   if (result.ok || srtAttemptStatus(attempt.attemptId)) {
@@ -1578,11 +1596,12 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
                   srtReleaseLease(saveLease);
                   srtPendingUi(false);
               } else {
-                  srtSetState({ type: 'saveFailed' });
-                  srtPendingUi(true);
-                  srtNotice(srtLedgerFailureMessage(result.reason, 'pending'));
-                  srRenderAssessResult();
+                  saveFailed(result.reason);
               }
+          }).catch((error: unknown) => {
+              console.warn('sight-reading result save failed', error);
+              if (srtOperationStillCurrent(saveOperation, completedState, attempt.attemptId))
+                  saveFailed('storage');
           });
       }
       srPaintAll();

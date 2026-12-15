@@ -58,6 +58,8 @@ test('picking a key on the circle sets the key context, and the Roman numerals a
   await expect(page.locator('#ro-roman')).toHaveText('vii°');
   await hold(page, [67, 71, 74]);                                         // G major: the natural seventh
   await expect(page.locator('#ro-roman')).toHaveText('VII');
+  await hold(page, [66, 69, 72]);                                         // F♯ diminished: on the raised 6th, not ♭vii°
+  await expect(page.locator('#ro-roman')).toHaveText('♯vi°');
   await hold(page, [57, 60, 64]);
   await expect(page.locator('#circle #cof-now')).toHaveAttribute('data-at', 'min0');
 
