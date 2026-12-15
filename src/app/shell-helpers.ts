@@ -138,11 +138,15 @@ export function createShellHelpers(deps: ShellHelpersDeps) {
   // adds its toolbar and status bar rows (scorePlayer.layoutVars) in the same frame.
   function anLayoutVars() {
       const st = document.documentElement.style, h = (el: HTMLElement|null) => el && !el.hidden ? Math.round(el.getBoundingClientRect().height) : 0, dock = byId('dock');
+      // Measure everything, then write. A custom property changed on the root restyles the whole page at the next
+      // measurement, which is slow under an open score; the three bars do not depend on these values, so one pass is enough.
       const topBarH = deps.scorePlayer?.stageOn() ? h(maybeById('an-fs-top')) : h(document.querySelector('header'));
-      st.setProperty('--hdr-h', topBarH + 'px');
       const bnav = h(byId('bottomNav')); // 0 while the bar is not displayed (wide screens, short landscape, the practice stage)
-      st.setProperty('--bnav-h', bnav + 'px');
-      st.setProperty('--dock-h', ((document.body.classList.contains('kb') ? h(dock) : 0) + bnav) + 'px');
+      const dockH = document.body.classList.contains('kb') ? h(dock) : 0;
+      const set = (name: string, value: string) => { if (st.getPropertyValue(name) !== value) st.setProperty(name, value); };
+      set('--hdr-h', topBarH + 'px');
+      set('--bnav-h', bnav + 'px');
+      set('--dock-h', (dockH + bnav) + 'px');
       deps.scorePlayer?.layoutVars();
       deps.notifyDockReflow(); // Explore's staff is sized from the room these leave
       syncMobileStartBars();
@@ -180,7 +184,15 @@ export function createShellHelpers(deps: ShellHelpersDeps) {
       document.documentElement.classList.toggle('has-mobile-start-bar', mobileBarVisible);
       document.body.classList.toggle('has-mobile-start-bar', mobileBarVisible);
   }
-  function anNum(x: number, d: number, minDigits = 0) { return (Math.round(x * Math.pow(10, d)) / Math.pow(10, d)).toLocaleString(deps.LOCALE_TAGS[deps.lang] || deps.lang, { minimumFractionDigits: minDigits }); }
+  // One formatter per language and precision: toLocaleString builds a new one on every call, and the Pieces workspace
+  // formats hundreds of numbers each time a score is analysed.
+  const numberFormats = new Map<string, Intl.NumberFormat>();
+  function anNum(x: number, d: number, minDigits = 0) {
+      const tag = deps.LOCALE_TAGS[deps.lang] || deps.lang, key = tag + '|' + minDigits;
+      let format = numberFormats.get(key);
+      if (!format) numberFormats.set(key, format = new Intl.NumberFormat(tag, { minimumFractionDigits: minDigits }));
+      return format.format(Math.round(x * Math.pow(10, d)) / Math.pow(10, d));
+  }
 
   return {
     learnTitle,

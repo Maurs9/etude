@@ -3985,9 +3985,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // --hdr-h, --bnav-h and --dock-h (anLayoutVars there) and calls this for the Score Player's own rows in the same frame.
   function scoreLayoutVars() {
       const st = document.documentElement.style, h = (el: HTMLElement|null) => el && !el.hidden ? Math.round(el.getBoundingClientRect().height) : 0;
-      st.setProperty('--an-tb-h', h(byId('an-tbwrap')) + 'px');
-      st.setProperty('--an-sb-h', h(byId('an-status')) + 'px');
-      st.setProperty('--an-low', h(SIDE.sheet && anNarrow() ? byId('an-side') : byId('an-status')) + 'px');
+      // Both rows are measured before either value is written: a write restyles the whole page, engraving included, at the
+      // next measurement. Only the analysis sheet is sized from these values, so it alone is measured after them.
+      const toolbar = h(byId('an-tbwrap')), status = h(byId('an-status'));
+      const set = (name: string, value: string) => { if (st.getPropertyValue(name) !== value) st.setProperty(name, value); };
+      set('--an-tb-h', toolbar + 'px');
+      set('--an-sb-h', status + 'px');
+      set('--an-low', (SIDE.sheet && anNarrow() ? h(byId('an-side')) : status) + 'px');
       anPinToolbarLater();
   }
   /* Pieces: the full window. The player fills the window while practising: the toolbar button turns it on and off, Esc and
