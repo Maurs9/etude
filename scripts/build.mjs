@@ -6,6 +6,7 @@ import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as viteBuild } from 'vite';
+import { bootPreloadInputs, bootPreloadMap, collectChunks, injectBootPreload } from './boot-preload.mjs';
 import { generateWorker } from './generate-sw.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -79,9 +80,11 @@ async function prepareOutDir(outDir) {
 export async function build(outDir = OUT_DIR, { input = join(ROOT, 'etude.html'), singleFile = false, testSurface = false } = {}) {
   outDir = resolve(outDir);
   await prepareOutDir(outDir);
+  const splitApp = !singleFile && resolve(input) === resolve(join(ROOT, 'etude.html'));
+  const chunks = [];
   const chunkOutput = singleFile
     ? { output: { codeSplitting: false } }
-    : resolve(input) === resolve(join(ROOT, 'etude.html'))
+    : splitApp
       ? {
           output: {
             manualChunks(id) {
@@ -104,15 +107,19 @@ export async function build(outDir = OUT_DIR, { input = join(ROOT, 'etude.html')
     configFile: join(ROOT, 'vite.config.mjs'),
     root: dirname(input),
     define: { __ETUDE_TEST_SURFACE__: JSON.stringify(testSurface) },
+    plugins: splitApp ? [collectChunks(chunks)] : [],
     build: {
       outDir,
       emptyOutDir: false,
       rolldownOptions: { input, ...chunkOutput },
     },
   });
-  if (!singleFile && resolve(input) === resolve(join(ROOT, 'etude.html'))) {
+  if (splitApp) {
+    // The head script starts the saved language's strings and the opening route's feature while the entry loads. The map
+    // goes in before injectCsp hashes the inline scripts and before the worker hashes the published files.
     const builtHtmlPath = join(outDir, 'etude.html');
-    await writeFile(builtHtmlPath, injectCsp(await readFile(builtHtmlPath, 'utf8')));
+    const preload = bootPreloadMap({ chunks, ...await bootPreloadInputs(ROOT) });
+    await writeFile(builtHtmlPath, injectCsp(injectBootPreload(await readFile(builtHtmlPath, 'utf8'), preload)));
   }
   await writeFile(join(outDir, 'index.html'), INDEX_HTML);
   await generateWorker(outDir, join(outDir, 'sw.js'));

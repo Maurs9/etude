@@ -22,7 +22,18 @@
 <script>/* Paint the saved theme from the first frame; applyTheme() takes over once the app runs. */
 { let saved; try{ const t=localStorage.getItem('etude-theme'); saved=t==='dark'||t==='light'||t==='auto'?t:JSON.parse(localStorage.getItem('ptt-v3')).theme; }catch{ /* no storage or no save: follow the system */ }
   document.documentElement.dataset.theme=saved==='dark'||(saved!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';
-  document.documentElement.dataset.boot=''; }</script>
+  document.documentElement.dataset.boot=''; }
+/* Start the saved language's strings and the opening route's feature now, beside the entry module, instead of after it
+   has run. The build writes the map (#etude-boot-preload); the dev server and the standalone file have none. The language
+   follows loadAll(): a saved record's language, English when it names none or an unknown one, else the browser's. */
+{ const map=document.getElementById('etude-boot-preload');
+  if(map) try{ const {ui,views}=JSON.parse(map.textContent), has=(o,k)=>typeof k==='string'&&Object.hasOwn(o,k), rec=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+    let saved=null, lang; try{ saved=JSON.parse(localStorage.getItem('ptt-v3')); }catch{ /* no storage or an unreadable save */ }
+    if(rec(saved)&&saved.v===3&&rec(saved.data)) lang=has(ui,saved.lang)?saved.lang:'en';
+    else for(const tag of navigator.languages?.length?navigator.languages:[navigator.language]){ const p=String(tag||'').toLowerCase().split('-')[0], l=p==='pt'?'pt-BR':p; if(has(ui,l)){ lang=l; break; } }
+    const route=location.hash.replace(/^#/,''), files=[...(ui[has(ui,lang)?lang:'en']||[]), ...(has(views,route)?views[route]:/^analysis\/(builtin|lib)\/[^/]+$/.test(route)?views.analysis:views.today)||[]];
+    for(const href of new Set(files)){ const l=document.createElement('link'); l.rel='modulepreload'; l.crossOrigin=''; l.href=href; document.head.appendChild(l); }
+  }catch{ /* a preload is only a head start: the app loads the same files itself */ } }</script>
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
 <script>/* The web app manifest only means something over http(s); opened as a file it would just log a CORS error. */
 if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='manifest'; l.href='manifest.webmanifest'; document.head.appendChild(l); }</script>

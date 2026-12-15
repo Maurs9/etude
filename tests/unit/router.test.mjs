@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAnalysisHash, parseAnalysisHash, viewFromHash } from '../../src/domain/router.ts';
+import { featureView, formatAnalysisHash, parseAnalysisHash, ROUTE_NAMES, viewFromHash } from '../../src/domain/router.ts';
 
 describe('analysis sub-route parser & formatter', () => {
   it('parses catalog, builtin, and library sub-routes cleanly', () => {
@@ -32,5 +32,19 @@ describe('analysis sub-route parser & formatter', () => {
     expect(viewFromHash('#analysis/unknown')).toBe('today');
     expect(viewFromHash('#analysis/builtin/%E0%A4%A')).toBe('today');
     expect(viewFromHash('#missing')).toBe('today');
+  });
+});
+
+describe('feature views of routes', () => {
+  it('opens moved screens in Practice and merged ones in the screen that holds them', () => {
+    expect(featureView('songs')).toBe('practice');
+    expect(featureView('accompany')).toBe('practice');
+    expect(featureView('transcribe')).toBe('sing');
+    expect(featureView('read')).toBe('read');
+  });
+
+  it('names every route viewFromHash keeps as itself', () => {
+    for (const route of ROUTE_NAMES) expect(viewFromHash(`#${route}`)).toBe(route);
+    expect(ROUTE_NAMES).toEqual(expect.arrayContaining(['today', 'method', 'analysis', 'songs', 'transcribe']));
   });
 });
