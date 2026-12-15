@@ -21,7 +21,8 @@
 /* Setup columns wrapper: vertical below 1000px, balanced 2-column grid on desktop */
 .pr-setup-cols{margin-top:16px}
 .pr-setup-main,.pr-setup-key{min-width:0}
-.pr-setup-main > .pr-sec:first-child{margin-top:0}
+/* The first heading shown: the Progressions split (#pr-prog-split) comes first in the markup but is hidden for other topics. */
+.pr-setup-main > .pr-prog-split[hidden] + .pr-sec{margin-top:0}
 
 /* Progressions top-level split (Exercise vs Play along) */
 .pr-prog-split{display:inline-grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:3px; width:fit-content; max-width:100%; margin:0 0 12px; padding:3px; border:1px solid var(--ctl-line); border-radius:10px; background:var(--paper2)}

@@ -280,6 +280,8 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
   let axesInfoOpen = false;
   let filtersOpen = false;
   let openTempoForId: string | null = null;
+  // An empty library opens once by itself, so its message is seen; a later choice to close it is kept.
+  let openedWhileEmpty = false;
   const selectedIds = new Set<string>();
   // Rows of the shown items, in `rows`, and rows that a filter hid, kept for when the items show again. A search
   // that is cleared puts the hidden rows back instead of building every row anew.
@@ -315,6 +317,8 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
   function notice(key: LibraryTextKey, values?: LibraryValues): void {
     statusCopy = { key, values };
     status.textContent = t(key, values);
+    // An import that failed for some files is styled as an error (score-library.css), a clean one as before.
+    status.toggleAttribute('data-failed', key === 'import_result' && Number(values?.errors) > 0);
     if (key === 'save_failed' || key === 'unavailable' || key === 'action_failed') details.open = true;
   }
 
@@ -1065,6 +1069,18 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     corruptStatus.hidden = corruptCount === 0;
     corruptStatus.textContent = corruptCount ? t('corrupt_entries', { count: corruptCount }) : '';
     const emptyVisible = loaded && shown.length === 0 && !(corruptCount > 0 && !items.length);
+    // No scores at all: no search, sort or filters to offer, and the message comes first. A search that finds nothing
+    // in a library with scores keeps the toolbar and the message below it.
+    toolbar.hidden = items.length === 0;
+    const emptyAfter = items.length === 0 ? null : scroll;
+    if (emptyAfter ? emptyBox.previousElementSibling !== emptyAfter : content.firstElementChild !== emptyBox) {
+      if (emptyAfter) emptyAfter.after(emptyBox);
+      else content.prepend(emptyBox);
+    }
+    if (loaded && items.length === 0 && !openedWhileEmpty) {
+      openedWhileEmpty = true;
+      details.open = true;
+    }
     emptyBox.hidden = !emptyVisible;
     empty.hidden = !emptyVisible;
     empty.textContent = t(items.length ? 'no_matches' : 'empty');

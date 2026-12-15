@@ -260,6 +260,38 @@ test.describe('Read home', () => {
     expect(second.daily.slots).not.toEqual(first.daily.slots);
   });
 
+  test("Today's set on a narrow phone: each slot role breaks only between words or at its soft hyphen, in every language", async ({ app, page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openHome(app);
+    await expect(page.locator('.rdn-slot')).toHaveCount(5);
+    const broken = () => page.locator('.rdn-slot').evaluateAll(slots => slots.flatMap(slot => {
+      const small = slot.querySelector('small'), text = small.firstChild, box = slot.getBoundingClientRect(), bad = [];
+      if (small.scrollWidth > small.clientWidth + 1) bad.push(`${small.textContent} overflows`);
+      // Each word (a soft hyphen also ends one) must sit on one line, inside the slot.
+      for (const match of text.data.matchAll(/[^\s­]+/g)) {
+        const range = document.createRange();
+        // Chrome reports the first letter after a soft-hyphen break on the line before; the rest of the word is enough.
+        range.setStart(text, match.index + (text.data[match.index - 1] === '\u00ad' ? 1 : 0));
+        range.setEnd(text, match.index + match[0].length);
+        const rects = [...range.getClientRects()].filter(r => r.width > 0.5);
+        if (new Set(rects.map(r => Math.round(r.top))).size > 1) bad.push(`${match[0]} split`);
+        if (rects.some(r => r.left < box.left || r.right > box.right)) bad.push(`${match[0]} outside`);
+      }
+      return bad;
+    }));
+    for (const lang of ['de', 'ro', 'en', 'es', 'fr', 'it', 'pt-BR']) {
+      await page.evaluate(value => window.__etude.setLang(value), lang);
+      await expect(page.locator('#rdn-today-h')).toHaveText(STRINGS[lang].rdn_today_title);
+      await expect(page.locator('html')).toHaveAttribute('lang', lang);
+      for (const width of [360, 320]) {
+        await page.setViewportSize({ width, height: 740 });
+        expect(await broken(), `${lang} at ${width}px`).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${lang} at ${width}px`).toBe(true);
+      }
+      await page.setViewportSize({ width: 360, height: 740 });
+    }
+  });
+
   test('suggests the next level after 16 first-sight scores of 90', async ({ app, page }) => {
     await openHome(app, withBook({ v: 2, level: 3, focusKey: null, pieces: {}, recent: { 3: Array(16).fill(90) }, daily: null, days: [] }));
     await expect(page.locator('#rdn-suggest')).toBeVisible();

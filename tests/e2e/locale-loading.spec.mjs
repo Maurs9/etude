@@ -343,3 +343,31 @@ test('locale split: failed switch preserves the complete committed language unti
   await expect(page.locator('#learnBody .learn-content')).toContainText('12 verschiedene Töne');
   await expect(page.locator('#locale-load-error')).toHaveCount(0);
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`a language that fails to load in Settings says so at the drawer's text size, as an error (${theme})`, async ({ app, page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await app.open({ saved: { v: 3, lang: 'en', theme, data: {} } });
+    await page.route(germanUI, route => route.abort());
+    await page.locator('#settingsBtn').click();
+    await page.locator('#set-lang button[data-v="de"]').click();
+    const message = page.locator('#drawer #locale-load-error p').first();
+    await expect(message).toBeVisible();
+    const look = await message.evaluate(node => {
+      const probe = document.createElement('i');
+      probe.style.color = 'var(--bad)';
+      node.append(probe);
+      const bad = getComputedStyle(probe).color;
+      probe.remove();
+      const rgb = str => str.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+      const lum = c => rgb(c).map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; })
+        .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const cs = getComputedStyle(node), fg = lum(cs.color), bg = lum(getComputedStyle(document.getElementById('drawer')).backgroundColor);
+      return { bad, color: cs.color, size: cs.fontSize, border: `${cs.borderLeftWidth} ${cs.borderLeftStyle}`, borderColor: cs.borderLeftColor,
+        contrast: (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05) };
+    });
+    expect(look).toMatchObject({ color: look.bad, size: '13px', border: '3px solid', borderColor: look.bad });
+    expect(look.contrast).toBeGreaterThanOrEqual(4.5);
+    await expect(page.locator('#drawer #locale-load-error [data-lazy-retry]')).toBeVisible();
+  });
+}

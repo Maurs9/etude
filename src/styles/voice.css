@@ -36,6 +36,12 @@
   .vo-sing-panel > .row:first-child{gap:4px 8px !important}
   .vo-sing-panel > .row:first-child .field{font-size:12.5px}
   .vo-sing-panel > .row:first-child select{padding:4px 25px 4px 6px; font-size:13px}
+  /* Level, Voice and Clef on a two-column grid: names in the first column, the three selects at one left edge and one
+     width. The labels switch keeps its own row, its select beside it. */
+  .vo-sing-panel > .row:first-child{display:grid; grid-template-columns:fit-content(40%) minmax(0,1fr); align-items:center}
+  .vo-sing-panel > .row:first-child > :is(.seg,.si-labels){grid-column:1 / -1}
+  .vo-sing-panel > .row:first-child > label.field{display:grid; grid-template-columns:subgrid; grid-column:1 / -1; align-items:center}
+  .vo-sing-panel > .row:first-child > label.field select{width:100%; max-width:320px}
   #view-sing .ss-wrap{margin-top:4px; padding:4px 8px}
   #vo-sing > .lede{display:none}
   #si-verdict,#si-live-row{margin-top:3px !important}

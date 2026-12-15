@@ -141,6 +141,115 @@ test('on a phone a failed import is scrolled into view and says why each file fa
   await expect.poll(() => failures.last().evaluate(seen)).toBe(true);
 });
 
+// WCAG contrast of two computed CSS colours (rgb()/rgba() over an opaque background).
+const contrastIn = (page, fgSelector, bgSelector) => page.evaluate(([fgSel, bgSel]) => {
+  const rgb = str => str.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+  const lum = c => rgb(c).map(v => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; })
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const a = lum(getComputedStyle(document.querySelector(fgSel)).color), b = lum(getComputedStyle(document.querySelector(bgSel)).backgroundColor);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}, [fgSelector, bgSelector]);
+
+for (const theme of ['light', 'dark']) {
+  test(`a failed import reads as an error in the ${theme} theme; a clean import keeps the plain status`, async ({ app, page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await app.open({ hash: 'analysis', saved: { v: 3, lang: 'en', theme, data: {} } });
+    await library(page);
+    const plain = await page.locator('#library-protection').evaluate(node => getComputedStyle(node).color);
+    await page.locator('#library-files').setInputFiles([file('good.musicxml'), file('broken.mxl', 'not an archive')]);
+    await expect(page.locator('#library-status')).toContainText('Failed: 1.');
+    await settled(page);
+    const look = await page.evaluate(() => {
+      const status = getComputedStyle(document.getElementById('library-status'));
+      const list = getComputedStyle(document.getElementById('library-failures'));
+      const bad = getComputedStyle(document.documentElement).getPropertyValue('--bad').trim();
+      const probe = document.createElement('i');
+      probe.style.color = bad;
+      document.body.append(probe);
+      const badColor = getComputedStyle(probe).color;
+      probe.remove();
+      return { badColor, statusColor: status.color, statusWeight: status.fontWeight, listColor: list.color, border: list.borderLeftStyle, borderWidth: list.borderLeftWidth, borderColor: list.borderLeftColor };
+    });
+    expect(look.statusColor).toBe(look.badColor);
+    expect(Number(look.statusWeight)).toBeGreaterThanOrEqual(600);
+    expect(look.listColor).toBe(look.badColor);
+    expect(look.listColor).not.toBe(plain);
+    expect(look).toMatchObject({ border: 'solid', borderWidth: '3px', borderColor: look.badColor });
+    expect(await contrastIn(page, '#library-failures', '#score-library')).toBeGreaterThanOrEqual(4.5);
+    expect(await contrastIn(page, '#library-status', '#score-library')).toBeGreaterThanOrEqual(4.5);
+
+    // The next import without failures looks as it always did.
+    await page.locator('#library-files').setInputFiles(file('another.musicxml', score('Library Beta', 'Composer Beta', 'D')));
+    await expect(page.locator('#library-status')).toContainText('Added: 1. Already stored: 0. Failed: 0.');
+    await settled(page);
+    await expect(page.locator('#library-status')).not.toHaveAttribute('data-failed');
+    await expect(page.locator('#library-failures')).toBeHidden();
+    const ink = await page.locator('#score-library').evaluate(node => getComputedStyle(node).color);
+    await expect(page.locator('#library-status')).toHaveCSS('color', ink);
+    await expect(page.locator('#library-status')).toHaveCSS('font-weight', '400');
+  });
+}
+
+test('an empty library opens by itself with its message first and no search, sort or filters; one score restores them', async ({ app, page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await app.open({ hash: 'analysis' });
+  await page.locator('#an-tab-library').click();
+  const details = page.locator('#score-library');
+  await expect(details).toHaveAttribute('open', '');
+  await expect(page.locator('.score-library-empty')).toBeVisible();
+  await expect(page.locator('.score-library-empty')).toHaveText('No scores yet. Add MusicXML, MXL or MIDI files.');
+  await expect(page.locator('.score-library-toolbar')).toBeHidden();
+  await expect(page.locator('#library-search')).toBeHidden();
+  // The message is the first thing in the open library; the import controls above it still work.
+  expect(await page.locator('.score-library-content').evaluate(node => node.firstElementChild?.classList.contains('score-library-empty'))).toBe(true);
+  await expect(page.locator('#an-choose-files')).toBeVisible();
+  await expect(page.locator('#an-choose-files')).toBeEnabled();
+
+  // Closing it is kept: a redraw (here for a new language) does not open it again.
+  await details.locator('summary').click();
+  await expect(details).not.toHaveAttribute('open', '');
+  await page.evaluate(() => window.__etude.setLang('fr'));
+  await expect(details.locator('summary')).toHaveText('Ma bibliothèque (0)');
+  await expect(details).not.toHaveAttribute('open', '');
+  await page.evaluate(() => window.__etude.setLang('en'));
+  await expect(details.locator('summary')).toHaveText('My Library (0)');
+  await details.locator('summary').click();
+
+  await page.locator('#library-files').setInputFiles(file('alpha.musicxml'));
+  await expect(rows(page)).toHaveCount(1);
+  await expect(page.locator('.score-library-toolbar')).toBeVisible();
+  await expect(page.locator('#library-search')).toBeVisible();
+  // A search that finds nothing keeps the toolbar, and its message comes after it, as before.
+  await page.locator('#library-search').fill('no such piece');
+  await expect(page.locator('.score-library-empty')).toBeVisible();
+  await expect(page.locator('.score-library-toolbar')).toBeVisible();
+  expect(await page.evaluate(() => {
+    const toolbar = document.querySelector('.score-library-toolbar'), empty = document.querySelector('.score-library-empty');
+    return !!(toolbar.compareDocumentPosition(empty) & Node.DOCUMENT_POSITION_FOLLOWING);
+  })).toBe(true);
+});
+
+test('a library row separates title and composer without a dot that could start the composer line', async ({ app, page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles(file('long.musicxml', score('Für Elise in A Minor', 'Ludwig van Beethoven (1770–1827)')));
+  const composer = rows(page).first().locator('.score-library-composer');
+  await expect(composer).toHaveText('Ludwig van Beethoven (1770–1827)');
+  const layout = () => composer.evaluate(node => {
+    const title = node.parentElement.querySelector('h2').getBoundingClientRect(), box = node.getBoundingClientRect();
+    return { before: getComputedStyle(node, '::before').content, wrapped: box.top >= title.bottom - 1, gap: box.left - title.right };
+  });
+  const phone = await layout();
+  expect(phone.wrapped).toBe(true);
+  expect(phone.before).toBe('none');
+  // On a wide screen both share a line, apart by a clear gap.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const desk = await layout();
+  expect(desk.wrapped).toBe(false);
+  expect(desk.gap).toBeGreaterThanOrEqual(10);
+});
+
 test('MusicXML imports recover titles and composers from credits and repair reimported placeholders', async ({ app, page }) => {
   const withCredits = (title, composer, step) => score('Untitled score', 'Composer / arranger', step)
     .replace('<part-list>', `<credit page="1"><credit-type>title</credit-type><credit-words>${title}</credit-words></credit><credit page="1"><credit-type>composer</credit-type><credit-words>${composer}</credit-words></credit><part-list>`);

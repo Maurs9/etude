@@ -4341,7 +4341,16 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!ron)
           anReconOpen(false);
       byId('score-credit').hidden = anScreen !== 'player' || !has || fall;
-      byId('st-hint').textContent = t(fall ? 'fall_hint' : 'an_hint');
+      const hint = byId('st-hint'), hintText = t(fall ? 'fall_hint' : 'an_hint');
+      if (hint.dataset.text !== hintText) {
+          // One span per " · " part: a bar too narrow for the whole hint shows the parts that fit, never half a word (etude.css).
+          hint.dataset.text = hintText;
+          hint.replaceChildren(...hintText.split(' · ').flatMap((part, i) => {
+              const span = document.createElement('span');
+              span.textContent = i ? '· ' + part : part;
+              return i ? [' ', span] : [span];
+          }));
+      }
       // toolbar per view: sheet-only controls (zoom, paper/night, docked keyboard) give way to falling-notes display options
       byId('an-disp-sheet').hidden = fall && has;
       byId('fall-pop').hidden = !(fall && has);
