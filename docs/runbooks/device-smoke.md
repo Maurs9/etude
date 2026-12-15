@@ -24,6 +24,8 @@ Before you start, open **Settings → Your data → Diagnostics** and tap **Copy
 6. Update a disposable installed app that previously used a difficulty calibration profile. Import an older library-only backup through **Settings → Your data → Backup → Import** and verify its scores are recalculated with the built-in model. For a score without a written tempo, use **Set BPM**, save the recalculated rating, and confirm it survives a reload.
 7. Reimport a MusicXML or MXL score previously saved as “Untitled score” and “Composer / arranger” with real printed credits. Verify that there is still one entry, the printed credits appear, and its favorite and practice checkpoint survive a reload.
 
+Kept engravings follow-up (physical Android/TWA and iOS PWA pending). In the installed app, open an imported score in Pieces and leave the page untouched for about ten seconds. Close the app fully, open it again and open the same score: it should appear without the long wait of the first opening, and playback, note selection and the explanations of markings should work as before. Zoom in once and check that the page is drawn again at the new size. Rotate the phone and check that the score is drawn for the new width. Delete a score from **My Library**, then open another one and check that it opens and plays. After the app updates to a new `App version`, the first opening of each score takes the long wait once more; that is expected.
+
 ## Update while open
 
 1. Leave the app open on Today. Deploy a new build to GitHub Pages.

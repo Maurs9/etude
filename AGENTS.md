@@ -69,6 +69,7 @@ Use a full-history checkout for unit tests: `tests/unit/split-etude.test.mjs` re
 | `src/domain/storage.ts` | `ptt-v3` schema, validation, adapters, settings, and ordered migrations. |
 | `src/domain/data-safety.ts` | Persistent-storage requests and automatic IndexedDB backups. |
 | `src/domain/score-library-*.ts` | Imported-score types, IndexedDB persistence, and library UI. |
+| `src/domain/engraving-cache.ts` | Engravings kept between visits (own IndexedDB database, bounded, best-effort). A cache only: never part of backups or exports; published builds only. |
 | `src/domain/audio.ts` | Sample loading, Web Audio, piano voices, metronome, and recovery. |
 | `src/domain/notation.ts`, `score-*-markings.ts` | OSMD adapter, score conversion, and notation-specific processing. |
 | `src/domain/midi-timing.ts` | Input timestamps and latency calibration. |

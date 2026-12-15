@@ -1,4 +1,5 @@
 import { downloadBlob } from '../../domain/dom.js';
+import { engravingCacheClear } from '../../domain/engraving-cache.js';
 import type { DifficultyAxis } from '../../domain/score-difficulty.js';
 import type {
   LibraryController, LibraryHost, LibraryItem, LibraryStudyStatus,
@@ -755,6 +756,8 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
       void run(async () => {
         await host.flush();
         await libraryRemove(id);
+        // A deleted score leaves nothing behind: the engravings kept for faster opening go with it.
+        await engravingCacheClear();
         await refresh();
         if (statusCopy?.key !== 'unavailable') notice('deleted');
         search.focus();
@@ -1242,6 +1245,7 @@ export function initScoreLibrary(root: HTMLElement, host: LibraryHost): LibraryC
     void run(async () => {
       await host.flush();
       const removed = await libraryRemoveMany(ids);
+      await engravingCacheClear();
       selectedIds.clear();
       await refresh();
       if (statusCopy?.key !== 'unavailable') notice('deleted_many', { count: removed });

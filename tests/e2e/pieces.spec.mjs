@@ -808,6 +808,22 @@ test('Pieces deep-links directly into the player and handles missing library ids
   await expect(page).toHaveURL(/#analysis$/);
 });
 
+// The link's answer (not found) can arrive before a score that started opening earlier has been drawn.
+test('a link to a missing library score stops a score that is still opening, so the message stays', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await page.waitForFunction(() => typeof window.__etude.pcOpen === 'function');
+  await page.evaluate(() => {
+    void window.__etude.pcOpen('canon');
+    location.hash = '#analysis/lib/does-not-exist';
+  });
+  await expect(page.locator('#an-catalog-status')).toBeVisible();
+  await page.waitForFunction(() => !window.__etude.AN.loading);
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await expect(page.locator('#an-catalog-status')).toBeVisible();
+  await expect(page.locator('#an-panel')).toBeHidden();
+  await expect(page).toHaveURL(/#analysis$/);
+});
+
 test('browser Back keeps the catalog open when a library deep link is still loading', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   const id = await page.evaluate(async (xml) => {

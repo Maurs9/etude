@@ -77,12 +77,64 @@ export const SCORE_MARKING_TERMS: readonly TermDefinition[] = [
   symbol('ottava', '8va', '8va alta', 'ottava alta'), symbol('ottavabassa', '8vb', '8va bassa', 'ottava bassa'),
 ];
 
-const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const compiled = SCORE_MARKING_TERMS.map((definition) => ({
-  ...definition,
-  re: new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}_])(${[...new Set(definition.forms.map(normalizeScoreMarkingText))]
-    .sort((a, b) => b.length - a.length).map(escapeRegex).join('|')})(?=$|[^\\p{L}\\p{M}\\p{N}_])`, 'gu'),
+// The vocabulary is matched by a plain scan instead of one regular expression per term: compiling about a hundred
+// expressions with Unicode property classes cost tens of milliseconds on the first score of a visit, twice (the
+// engine compiles each expression again when it is used a second time).
+const scanners = SCORE_MARKING_TERMS.map((definition) => ({
+  key: definition.key,
+  term: definition.term,
+  // Normalized spellings, longest first: at one place in the text the longest spelling that fits wins.
+  forms: [...new Set(definition.forms.map(normalizeScoreMarkingText))].sort((a, b) => b.length - a.length),
 }));
+// For each first character, the terms (in vocabulary order) with a spelling that starts with it.
+const scannersByFirstCharacter = new Map<string, number[]>();
+scanners.forEach((scanner, index) => {
+  for (const first of new Set(scanner.forms.map((form) => form[0]))) {
+    const starting = scannersByFirstCharacter.get(first);
+    if (starting) starting.push(index);
+    else scannersByFirstCharacter.set(first, [index]);
+  }
+});
+const WORD_CHARACTER = /[\p{L}\p{M}\p{N}_]/u;
+/** A letter, mark, number or underscore: a term never starts or ends in the middle of a run of these. */
+function isWordCodePoint(code: number | undefined): boolean {
+  if (code === undefined) return false;
+  if (code < 128) return (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || code === 95;
+  return WORD_CHARACTER.test(String.fromCodePoint(code));
+}
+
+/** Every place a vocabulary term stands as a whole word, in reading order. A term is found the way a global
+ * regular expression `(^|non-word)(spellings)(?=$|non-word)` finds it: its matches do not overlap each other,
+ * and after one match the next needs a separating character of its own. Different terms may overlap; the
+ * caller keeps the earliest and longest.
+ */
+function vocabularyCandidates(text: string, candidates: ScoreMarkingMeaning[]): void {
+  // Per term: where the character before its next match may start (the end of its previous match).
+  const resume = new Int32Array(scanners.length);
+  for (let at = 0; at < text.length; at++) {
+    const starting = scannersByFirstCharacter.get(text[at]);
+    if (!starting) continue;
+    // The character before `at`, as one code point; -1 at the start of the text.
+    let before = at - 1;
+    if (before > 0) {
+      const unit = text.charCodeAt(before), lead = text.charCodeAt(before - 1);
+      if (unit >= 0xdc00 && unit <= 0xdfff && lead >= 0xd800 && lead <= 0xdbff) before--;
+    }
+    if (before >= 0 && isWordCodePoint(text.codePointAt(before))) continue;
+    for (const index of starting) {
+      if (before >= 0 && before < resume[index]) continue;
+      const scanner = scanners[index];
+      for (const form of scanner.forms) {
+        if (!text.startsWith(form, at)) continue;
+        const end = at + form.length;
+        if (end < text.length && isWordCodePoint(text.codePointAt(end))) continue;
+        candidates.push({ key: scanner.key, params: [], term: scanner.term, at, end, text: form });
+        resume[index] = end;
+        break;
+      }
+    }
+  }
+}
 
 /** Recognize only documented musical vocabulary, in reading order, longest phrase first.
  * No title/chord inference and no fabricated meaning for editorial prose. By default,
@@ -97,13 +149,7 @@ export function recognizeScoreMarkings(input: string, options: ScoreMarkingOptio
   const section = /^(intro|verse|bridge)(?:\s*(\d+))?$/.exec(text);
   if (section) candidates.push({ key: `sym_section_${section[1]}`, params: section[1] === 'intro' ? [] : [section[2] ?? ''],
     term: `section_${section[1]}`, at: 0, end: text.length, text });
-  for (const definition of compiled) {
-    // matchAll clones the RegExp: there is no state shared between calls.
-    for (const match of text.matchAll(definition.re)) {
-      const at = (match.index ?? 0) + match[1].length;
-      candidates.push({ key: definition.key, params: [], term: definition.term, at, end: at + match[2].length, text: match[2] });
-    }
-  }
+  vocabularyCandidates(text, candidates);
   // A BMP or supplementary-plane *complete note* glyph, optionally dotted, or explicit BPM.
   // Never accept a bare high surrogate as a beat symbol or a bare '= 60' as a metronome mark.
   const metro = /(?:[♩♪♫♬\u{1D15D}-\u{1D164}]\s*[.·]?\s*=\s*(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?(?:\s*bpm)?|(?<![\p{L}\p{N}_])(\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?)\s*bpm)(?![\p{L}\p{N}_])/gu;

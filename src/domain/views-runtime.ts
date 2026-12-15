@@ -2069,7 +2069,7 @@ document.documentElement.setAttribute('data-app-pending', '');
 await loadAll();
 const bootHash = location.hash;
 const bootView = viewFromHash(bootHash);
-const bootFeatureView: router.AppView = isMovedView(bootView) ? 'practice' : isMergedView(bootView) ? MERGED_VIEWS[bootView] : bootView;
+const bootFeatureView: router.AppView = router.featureView(bootView);
 // Start loading the saved locale and the initial route's module in parallel; mounting waits until translations are installed.
 const bootFeaturePreload = preloadFeatureModule(bootFeatureView);
 void bootFeaturePreload?.catch(() => {});

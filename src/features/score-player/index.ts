@@ -10,6 +10,8 @@ import * as scoreLibraryStore from '../../domain/score-library-store.js';
 import { AN_MAX_BYTES, AN_MAX_NOTES, SC_BASE, SC_PAGE_W, anError, isScoreFileName, scoreHasKey, xmlEsc, type AnMidiKeyMeta, type AnMidiMeta, type AnNote, type AnSource, type ScoreMeasure, type ScoreXmlKey } from '../../domain/score-types.js';
 import type { AnHarmonySeg, AnSpanReading, ChordSelectionAnalysis, IsolatedNoteAnalysis, LassoPoint, ScoreSelectionAnalysis, SelectedNoteNeighbor, SelectionNeighborSummary, TwoNoteSelectionAnalysis } from '../../domain/score-harmony.js';
 import type { ScoreGeoAnchor, ScoreGeoMeasure, ScoreGeoSystem, ScoreGeometry, ScoreSym } from '../../domain/score-symbols.js';
+import { engravingCacheAvailable, engravingCacheClear, engravingCacheGeneration, engravingCacheId, engravingCacheRead, engravingCacheRemove, engravingCacheWrite } from '../../domain/engraving-cache.js';
+import { RestoredScoreEngine, decodeScoreSnapshot, encodeScoreSnapshot, scoreSnapshotLayout, scoreSnapshotSignature } from './score-snapshot.js';
 import type { ExpressiveNotePlan } from '../../domain/score-expression.js';
 import { PIECES } from '../../domain/repertoire-data.js';
 import type { ScoreOsmdSystem } from '../../domain/score-svg-post.js';
@@ -591,6 +593,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!fromHistory) shell.bumpNavigation();
       anCancelOpening();
       scoreCancelPrewarm();
+      scoreSnapshotCancel();
       if (anScreen === 'player') anRecordBuiltinProgress();
       if (SCORE.playing)
           anStopAtCursor();
@@ -635,6 +638,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (route.kind === 'builtin') {
           const exists = PIECES.some((p) => p.id === route.id);
           if (!exists) {
+              anCancelOpening();
               anSetScreen('catalog');
               anCatalogStatus(t('an_piece_not_found'));
               if (location.hash !== '#analysis') {
@@ -649,6 +653,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const stored = await scoreLibraryStore.libraryGet(route.id).catch(() => null);
       if (navigation !== shell.navigationToken() || hash !== location.hash || opening !== AN.loadToken) return;
       if (!stored) {
+          // A score that is still opening (Back to the player, then this link) is stopped: finishing later, it would
+          // take the screen from the catalog and clear the message.
+          anCancelOpening();
           anSetScreen('catalog');
           anCatalogStatus(t('an_piece_not_found'));
           if (location.hash !== '#analysis') {
@@ -1004,8 +1011,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return null;
       return engine;
   }
-  async function scoreRender()  {
+  async function scoreRender(restoreSaved = false)  {
       scoreCancelLayout();
+      scoreSnapshotCancel();
+      scoreSnapshotEpoch = engravingCacheGeneration();
       scoreClearCachedLayouts();
       const version = ++SCORE.version, box = byId('an-roll');
       if (!SCORE.xml) {
@@ -1029,6 +1038,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); // let the loading state paint before the engraver blocks
       if (version !== SCORE.version)
           return false;
+      SCORE.fixedWidth = AN.source?.kind !== 'xml';
+      SCORE.fit = null;
+      // An engraving kept from an earlier visit goes on the desk as it is. The engraver is loaded when it is drawn again.
+      if (restoreSaved && await scoreSnapshotRestore(box, version))
+          return true;
+      if (version !== SCORE.version)
+          return false;
       try {
           await loadOsmd();
       }
@@ -1041,10 +1057,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       if (version !== SCORE.version)
           return false;
-      SCORE.fixedWidth = AN.source?.kind !== 'xml';
-      SCORE.fit = null;
       const engine = await scoreLoadRenderer(box.firstElementChild || box, () => version === SCORE.version);
       if (!engine)
+          return false;
+      // Loading and drawing are each a long task. Break between them, so the loading state keeps moving and a tap
+      // (Back, another piece) is handled before the drawing starts.
+      await scoreYieldFrame();
+      if (version !== SCORE.version)
           return false;
       SCORE.engine = engine;
       const result = scoreLayout();
@@ -1073,6 +1092,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       namesSignature: string | null;
       // Drawn in the background on a hidden copy of the panel rather than taken off the desk.
       prewarmed?: boolean;
+      // Language, note naming and pixel ratio the labels and measurements in this drawing were made for.
+      drawnFor: string;
       presentation: Pick<ScoreState, 'geo' | 'heads' | 'headSpell' | 'syms' | 'pedalsOk' | 'xLineSignature' | 'fit' | 'hasPaint'>;
   };
   let scoreLayoutGeneration = 0;
@@ -1300,6 +1321,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               version, layout, look, zoom, signature: plan.renderSig, engine, container, width: host.clientWidth,
               viewport,
               scrollTop: 0, scrollLeft: 0, pedalUnresolved: host.dataset.pedalUnresolved, namesSignature: null, prewarmed: true,
+              drawnFor: scoreSnapshotLocale(),
               presentation: { geo: presentation.geo, heads: presentation.heads, headSpell: presentation.headSpell, syms: presentation.syms,
                   pedalsOk: presentation.pedalsOk, xLineSignature: state.xLineSignature, fit: state.fit, hasPaint: false },
           });
@@ -1343,6 +1365,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           viewport: renderedViewport,
           scrollTop: box.scrollTop, scrollLeft: box.scrollLeft, pedalUnresolved: box.dataset.pedalUnresolved,
           namesSignature: scoreNamesSig,
+          drawnFor: scoreDrawnFor,
           presentation: { geo, heads, headSpell, syms, pedalsOk, xLineSignature, fit, hasPaint: hasPaint || scoreNeedsPaint() },
       };
   }
@@ -1376,6 +1399,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (FALL.position > 0) scoreCursorUpdate(true, undefined, undefined, true);
       }
       box.setAttribute('aria-busy', 'false');
+      scoreDrawnFor = entry.drawnFor;
+      scoreSnapshotSaveSoon();
       scoreSchedulePrewarm();
       if (focusedNote !== null && focusedNote !== undefined) {
           const head = SCORE.heads.get(Number(focusedNote))?.[0];
@@ -1464,6 +1489,225 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           saveAll();
           anStatus(t('an_err_render'), true);
           return false;
+      })();
+      return scoreLayoutPending;
+  }
+
+  /* Engravings kept between visits. The first time a score is drawn the engraver lays it out, which takes seconds on a
+     phone; the finished page is then saved (its markup and what the player read from the engraver), and the next visit
+     puts it back on the desk without engraving. A saved page is used only for the same score, view, look, zoom, panel
+     width, language, note naming and build; anything else draws as before. While a restored page is on the desk a
+     RestoredScoreEngine stands in for the engraver, and scoreLayout loads the real one before the page is drawn again. */
+  // Tests of the engraver itself turn this off; a build without an identifier (dev server, standalone file) never saves.
+  let scoreSnapshotEnabled = true;
+  let scoreSnapshotTimer = 0;
+  let scoreSnapshotGeneration = 0;
+  // Language, note naming and pixel ratio of the drawing on the desk; '' when unknown.
+  let scoreDrawnFor = '';
+  // How many times the saved engravings had been emptied when the open score was loaded. After a score is deleted from
+  // the library they are emptied, and the page still on the desk (perhaps that score) is not saved again.
+  let scoreSnapshotEpoch = 0;
+  const scoreSnapshotStats = { restored: 0, saved: 0 };
+  const SCORE_SNAPSHOT_DELAY = 2500;
+  const SCORE_SNAPSHOT_OVERLAYS = '.sc-cursor, .sc-mrect, .sc-nn-layer';
+
+  function scoreSnapshotBuild() {
+      return document.querySelector<HTMLMetaElement>('meta[name="etude-build"]')?.content ?? '';
+  }
+
+  function scoreSnapshotLocale() {
+      return [host.i18n.lang(), host.i18n.notation(), window.devicePixelRatio].join('|');
+  }
+
+  function scoreSnapshotUsable() {
+      return scoreSnapshotEnabled && !!scoreSnapshotBuild() && engravingCacheAvailable();
+  }
+
+  const scoreSnapshotKept = () => scoreSnapshotEpoch === engravingCacheGeneration();
+
+  // What a drawing with this layout signature, made now, is valid for.
+  function scoreSnapshotKey(renderSig: string) {
+      return scoreSnapshotSignature({
+          build: scoreSnapshotBuild(), kind: AN.source?.kind ?? '', notes: AN.notes.length,
+          language: host.i18n.lang(), notation: host.i18n.notation(), pixelRatio: window.devicePixelRatio,
+          layout: scoreSnapshotLayout(renderSig),
+      });
+  }
+
+  function scoreSnapshotCancel() {
+      scoreSnapshotGeneration++;
+      clearTimeout(scoreSnapshotTimer);
+      scoreSnapshotTimer = 0;
+  }
+
+  function scoreSnapshotSaveSoon(delay = SCORE_SNAPSHOT_DELAY) {
+      scoreSnapshotCancel();
+      if (!scoreSnapshotUsable() || !scoreSnapshotKept() || !SCORE.engine || SCORE.engine instanceof RestoredScoreEngine) return;
+      scoreSnapshotTimer = window.setTimeout(() => { void scoreSnapshotSave(); }, delay);
+  }
+
+  // The page on the desk as markup, without what the player lays over it (cursor, selection bands, note names: all are
+  // drawn again from the player's state), and what was read from the engraver with each element as a position in it.
+  function scoreSnapshotCapture(box: HTMLElement, sheet: HTMLElement) {
+      const { geo, engine } = SCORE, copy = sheet.cloneNode(true);
+      if (!geo || !engine || !(copy instanceof HTMLElement)) return null;
+      const live = sheet.querySelectorAll('*'), copied = copy.querySelectorAll('*');
+      if (live.length !== copied.length) return null;
+      const position = new Map<Element, number>(), dropped = new Set<Element>();
+      copied.forEach((element, index) => {
+          if ((element.parentElement && dropped.has(element.parentElement)) || element.matches(SCORE_SNAPSHOT_OVERLAYS)) dropped.add(element);
+          else position.set(live[index], position.size);
+      });
+      dropped.forEach((element) => element.remove());
+      const data = encodeScoreSnapshot({
+          heads: SCORE.heads, spelling: (element) => element instanceof SVGElement ? SCORE.headSpell?.get(element) : undefined,
+          geo, syms: SCORE.syms ?? [], pedalUnresolved: box.dataset.pedalUnresolved, fit: SCORE.fit,
+          hasPaint: !!SCORE.hasPaint || scoreNeedsPaint(), zoom: engine.getZoom(),
+      }, position.size, (element) => position.get(element) ?? -1);
+      return data ? { markup: copy.innerHTML, data } : null;
+  }
+
+  async function scoreSnapshotSave(immediate = false): Promise<boolean> {
+      scoreSnapshotTimer = 0;
+      const generation = ++scoreSnapshotGeneration, box = byId('an-roll'), sheet = queryHtml(box, '.an-sheet');
+      const { version, engine, renderedSig, xml } = SCORE;
+      if (!scoreSnapshotUsable() || !scoreSnapshotKept() || !sheet || !engine || engine instanceof RestoredScoreEngine || !renderedSig || !SCORE.pedalsOk || !SCORE.geo || !xml
+          || scoreDrawnFor !== scoreSnapshotLocale())
+          return false;
+      const current = () => generation === scoreSnapshotGeneration && SCORE.version === version && SCORE.engine === engine && SCORE.renderedSig === renderedSig
+          && !SCORE.stale && queryHtml(box, '.an-sheet') === sheet;
+      // Taking the page off the desk blocks for a moment: only while nothing plays and nobody is using the page.
+      const idle = () => !SCORE.playing && !PRAC.active && !AN.loading && !scorePendingSignature && !scoreLayoutPending && FALL.mode === 'score'
+          && pinchBaseZoom === null && view0() === 'analysis' && anScreen === 'player' && !box.hidden && box.clientWidth > 0
+          && document.visibilityState === 'visible';
+      if (!immediate) {
+          if (idle()) await scorePrewarmQuiet(current);
+          if (!current()) return false;
+          if (!idle()) {
+              if (view0() === 'analysis' && anScreen === 'player') scoreSnapshotSaveSoon();
+              return false;
+          }
+      }
+      try {
+          const signature = scoreSnapshotKey(renderedSig), captured = scoreSnapshotCapture(box, sheet);
+          if (!captured) return false;
+          const id = await engravingCacheId(xml);
+          if ((!current() && !immediate) || !scoreSnapshotKept()) return false;
+          if (!await engravingCacheWrite(id, signature, captured)) return false;
+          scoreSnapshotStats.saved++;
+          return true;
+      } catch (error) {
+          console.warn('The engraving was not kept:', error);
+          return false;
+      }
+  }
+
+  // Puts a saved engraving of the open score on the desk. False: nothing usable was saved, and the engraver draws it.
+  async function scoreSnapshotRestore(box: HTMLElement, version: number): Promise<boolean> {
+      if (!scoreSnapshotUsable() || FALL.mode !== 'score' || !box.clientWidth) return false;
+      const layout = SCORE.layout, zoom = SCORE.zoom, look = SCORE.look;
+      box.dataset.layout = layout;
+      const plan = scoreLayoutPlan(box, layout), signature = scoreSnapshotKey(plan.renderSig), drawnFor = scoreSnapshotLocale();
+      let id = '';
+      try {
+          id = await engravingCacheId(SCORE.xml);
+          const saved = version === SCORE.version ? await engravingCacheRead(id, signature) : null;
+          const sheet = queryHtml(box, '.an-sheet');
+          // The panel, the view or the settings may have changed while the record was read.
+          if (!saved || version !== SCORE.version || !sheet || FALL.mode !== 'score' || SCORE.layout !== layout || SCORE.zoom !== zoom || SCORE.look !== look
+              || drawnFor !== scoreSnapshotLocale() || scoreLayoutPlan(box, layout).renderSig !== plan.renderSig)
+              return false;
+          sheet.innerHTML = saved.markup;
+          const presentation = decodeScoreSnapshot(saved.data, sheet.querySelectorAll('*'),
+              (element): element is SVGElement => element instanceof SVGElement, (element): element is HTMLElement => element instanceof HTMLElement);
+          if (!presentation || !presentation.heads.size) {
+              sheet.replaceChildren();
+              void engravingCacheRemove(id);
+              return false;
+          }
+          const data = presentation, headSpell = new WeakMap<SVGElement, { letter: number; alter: number }>();
+          for (const [element, letter, alter] of presentation.spelling) headSpell.set(element, { letter, alter });
+          sheet.style.width = plan.cont ? '' : plan.sheetW + 'px';
+          scoreOutgoingLayout = null;
+          Object.assign(SCORE, {
+              engine: new RestoredScoreEngine(data.zoom), heads: presentation.heads, headSpell, geo: presentation.geo, syms: presentation.syms,
+              pedalsOk: true, fit: data.fit, xLineSignature: undefined,
+              stale: false, renderedSig: plan.renderSig, renderedLayout: layout, layoutWidth: box.clientWidth,
+              renderedLook: look, renderedZoom: zoom, renderedViewport: scoreViewport(),
+              followSys: -1, hasPaint: data.hasPaint, cursorStyle: null, markGeo: null, panAt: -Infinity,
+          });
+          scoreBindGen++;
+          scoreNamesSig = null;
+          scoreDrawnFor = drawnFor;
+          box.classList.remove('is-loading', 'is-empty');
+          box.dataset.look = look;
+          if (data.pedalUnresolved === null) delete box.dataset.pedalUnresolved;
+          else box.dataset.pedalUnresolved = data.pedalUnresolved;
+          box.hidden = false;
+          scoreEmptySync();
+          scoreRingFit(data.zoom);
+          scorePaint();
+          SCORE.xLineSignature = scoreXLinesCurrentSignature();
+          box.setAttribute('aria-busy', 'false');
+          scoreSnapshotStats.restored++;
+          scoreSchedulePrewarm();
+          return true;
+      } catch (error) {
+          console.warn('The saved engraving was not used:', error);
+          if (version === SCORE.version) queryHtml(box, '.an-sheet')?.replaceChildren();
+          if (id) void engravingCacheRemove(id);
+          return false;
+      }
+  }
+
+  // A restored engraving is to be drawn again (another zoom, look or width). The engraver is loaded first, on a sheet of
+  // its own, while the restored page stays on the desk; then the sheet replaces it and the layout runs as after any load.
+  function scoreLoadEngraver(box: HTMLElement, signature: string, restored: RestoredScoreEngine, useModeCache: boolean, reportError: boolean) {
+      const generation = ++scoreLayoutGeneration, version = SCORE.version;
+      const current = () => generation === scoreLayoutGeneration && SCORE.version === version && SCORE.engine === restored;
+      scoreAlternateLoading = false;
+      scorePendingSignature = signature;
+      box.setAttribute('aria-busy', 'true');
+      const container = document.createElement('div');
+      container.className = 'an-sheet';
+      scoreLayoutPending = (async () => {
+          try {
+              await scoreYieldFrame();
+              if (!current()) return false;
+              try {
+                  await loadOsmd();
+              } catch (error) {
+                  if (current()) showNotationReloadPrompt();
+                  throw error;
+              }
+              if (!current()) return false;
+              pracReserveLayoutAudio();
+              const engine = await scoreLoadRenderer(container, current);
+              if (!engine || !current()) return false;
+              await scoreYieldFrame();
+              if (!current()) return false;
+              box.replaceChildren(container);
+              SCORE.engine = engine;
+              SCORE.fit = null;
+              SCORE.renderedSig = '';
+              SCORE.renderedLayout = undefined;
+              SCORE.stale = true;
+              scorePendingSignature = '';
+              scoreLayoutPending = null;
+              pracReserveLayoutAudio();
+              return await scoreLayout(useModeCache, reportError) !== false;
+          } catch (error) {
+              if (!current()) return false;
+              console.error(error);
+              box.setAttribute('aria-busy', 'false');
+              if (reportError) anShowError('an_err_render');
+              return false;
+          } finally {
+              if (current()) {
+                  scorePendingSignature = '';
+                  scoreLayoutPending = null;
+              }
+          }
       })();
       return scoreLayoutPending;
   }
@@ -1597,6 +1841,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           box.dataset.layout = SCORE.renderedLayout;
           return scoreLoadAlternate(box, renderSig, layout);
       }
+      if (engine instanceof RestoredScoreEngine)
+          return scoreLoadEngraver(box, renderSig, engine, useModeCache, reportError);
       const generation = ++scoreLayoutGeneration;
       if (sheet) {
           if (pinchBaseZoom === null) {
@@ -1643,6 +1889,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           SCORE.xLineSignature = scoreXLinesCurrentSignature();
           rememberScorePedalLayout(box);
           box.setAttribute('aria-busy', 'false');
+          scoreDrawnFor = scoreSnapshotLocale();
+          scoreSnapshotSaveSoon();
           scoreSchedulePrewarm();
           if (!presentation.pedalsOk && reportError) {
               anSetLoading(false);
@@ -3985,9 +4233,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // --hdr-h, --bnav-h and --dock-h (anLayoutVars there) and calls this for the Score Player's own rows in the same frame.
   function scoreLayoutVars() {
       const st = document.documentElement.style, h = (el: HTMLElement|null) => el && !el.hidden ? Math.round(el.getBoundingClientRect().height) : 0;
-      st.setProperty('--an-tb-h', h(byId('an-tbwrap')) + 'px');
-      st.setProperty('--an-sb-h', h(byId('an-status')) + 'px');
-      st.setProperty('--an-low', h(SIDE.sheet && anNarrow() ? byId('an-side') : byId('an-status')) + 'px');
+      // Both rows are measured before either value is written: a write restyles the whole page, engraving included, at the
+      // next measurement. Only the analysis sheet is sized from these values, so it alone is measured after them.
+      const toolbar = h(byId('an-tbwrap')), status = h(byId('an-status'));
+      const set = (name: string, value: string) => { if (st.getPropertyValue(name) !== value) st.setProperty(name, value); };
+      set('--an-tb-h', toolbar + 'px');
+      set('--an-sb-h', status + 'px');
+      set('--an-low', (SIDE.sheet && anNarrow() ? h(byId('an-side')) : status) + 'px');
       anPinToolbarLater();
   }
   /* Pieces: the full window. The player fills the window while practising: the toolbar button turns it on and off, Esc and
@@ -5381,7 +5633,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       let ok = false;
       try {
-          ok = await scoreRender();
+          ok = await scoreRender(true);
       }
       catch (err) {
           console.error(err);
@@ -7231,6 +7483,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       cancelScoreGesture?.();
       anCancelOpening();
       scoreCancelPrewarm();
+      scoreSnapshotCancel();
       anLibraryNavigationResume = anLibraryCapture();
       if (anScreen === 'player') {
           anRecordBuiltinProgress();
@@ -7508,6 +7761,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
         "scoreBind": { get: () => scoreBind },
         "scoreCachedLayouts": { get: () => scoreCachedLayouts },
         "scoreClearCachedLayouts": { get: () => scoreClearCachedLayouts },
+        "scoreSnapshotClear": { get: () => engravingCacheClear },
+        "scoreSnapshotSave": { get: () => () => scoreSnapshotSave(true) },
+        "scoreSnapshotStats": { get: () => scoreSnapshotStats },
         "scoreCoralBars": { get: () => scoreCoralBars },
         "scoreCursorAt": { get: () => scoreCursorAt },
         "scoreCursorEl": { get: () => scoreCursorEl },
@@ -7575,6 +7831,10 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       // Intentionally mutable: browser regressions replace these dependencies in place and verify the caller's behaviour.
       registry.defineMutable('anInflatedSize', () => anInflatedSize, (value) => { anInflatedSize = value; });
       registry.defineMutable('scoreFixPedals', () => scoreFixPedals, (value) => { scoreFixPedals = value; });
+      registry.defineMutable('scoreSnapshotEnabled', () => scoreSnapshotEnabled, (value) => {
+          scoreSnapshotEnabled = value === true;
+          if (!scoreSnapshotEnabled) scoreSnapshotCancel();
+      });
       registry.defineMutable('scorePrewarmEnabled', () => scorePrewarmEnabled, (value) => {
           scorePrewarmEnabled = value === true;
           if (scorePrewarmEnabled) scoreSchedulePrewarm(0);

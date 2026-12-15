@@ -37,6 +37,20 @@ export function isMergedView(view: string): view is MergedView {
   return Object.hasOwn(MERGED_VIEWS, view);
 }
 
+/** The screen whose feature module a route needs: a moved screen opens in Practice, a merged one in the screen that holds it. */
+export function featureView(view: AppView | MovedView | MergedView): AppView {
+  if (isMovedView(view)) return 'practice';
+  if (isMergedView(view)) return MERGED_VIEWS[view];
+  return view;
+}
+
+/** Every hash name viewFromHash accepts as itself (the analysis sub-routes aside); any other hash opens Today. */
+export const ROUTE_NAMES: ReadonlyArray<AppView | MovedView | MergedView> = [
+  ...Object.values(NAV_GROUPS).flat(),
+  ...MOVED_VIEWS,
+  ...(Object.keys(MERGED_VIEWS) as MergedView[]),
+];
+
 export type AnalysisRoute =
   | { kind: 'catalog' }
   | { kind: 'builtin'; id: string }

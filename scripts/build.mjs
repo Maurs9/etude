@@ -6,7 +6,8 @@ import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build as viteBuild } from 'vite';
-import { generateWorker } from './generate-sw.mjs';
+import { bootPreloadInputs, bootPreloadMap, collectChunks, injectBootPreload } from './boot-preload.mjs';
+import { generateWorker, publishedManifest } from './generate-sw.mjs';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const OUT_DIR = join(ROOT, 'dist', 'etude');
@@ -68,6 +69,21 @@ export function injectCsp(html, { extraScripts = [], standalone = false } = {}) 
   return replaced;
 }
 
+/** One identifier for a published build, from the bytes of every file in it: any change to any file gives another one. */
+export function buildIdentifier(manifest) {
+  const hash = createHash('sha256');
+  for (const { url, hash: fileHash } of [...manifest].sort((a, b) => (a.url < b.url ? -1 : a.url > b.url ? 1 : 0))) hash.update(`${url}:${fileHash}\n`);
+  return hash.digest('hex').slice(0, 16);
+}
+
+/** Write the build identifier into the page. Engravings saved on the device are used only by the build that drew them. */
+export function injectBuildId(html, id) {
+  if (!/^[0-9a-f]{16}$/.test(id)) throw new Error('Could not inject the build identifier: it is not 16 hex digits');
+  const replaced = html.replace(/(<meta\s+charset=["']utf-8["']\s*\/?>)/i, `$1\n<meta name="etude-build" content="${id}" />`);
+  if (replaced === html) throw new Error('Could not inject the build identifier: missing <meta charset="utf-8">');
+  return replaced;
+}
+
 // The build empties only its own dist/etude/. Any other folder must be new or empty, so a mistyped path (the repo, a
 // home folder, or the repo under another letter case on macOS) is refused instead of deleted.
 async function prepareOutDir(outDir) {
@@ -79,9 +95,11 @@ async function prepareOutDir(outDir) {
 export async function build(outDir = OUT_DIR, { input = join(ROOT, 'etude.html'), singleFile = false, testSurface = false } = {}) {
   outDir = resolve(outDir);
   await prepareOutDir(outDir);
+  const splitApp = !singleFile && resolve(input) === resolve(join(ROOT, 'etude.html'));
+  const chunks = [];
   const chunkOutput = singleFile
     ? { output: { codeSplitting: false } }
-    : resolve(input) === resolve(join(ROOT, 'etude.html'))
+    : splitApp
       ? {
           output: {
             manualChunks(id) {
@@ -104,15 +122,21 @@ export async function build(outDir = OUT_DIR, { input = join(ROOT, 'etude.html')
     configFile: join(ROOT, 'vite.config.mjs'),
     root: dirname(input),
     define: { __ETUDE_TEST_SURFACE__: JSON.stringify(testSurface) },
+    plugins: splitApp ? [collectChunks(chunks)] : [],
     build: {
       outDir,
       emptyOutDir: false,
       rolldownOptions: { input, ...chunkOutput },
     },
   });
-  if (!singleFile && resolve(input) === resolve(join(ROOT, 'etude.html'))) {
+  if (splitApp) {
+    // The head script starts the saved language's strings and the opening route's feature while the entry loads. The map
+    // goes in before injectCsp hashes the inline scripts and before the worker hashes the published files.
     const builtHtmlPath = join(outDir, 'etude.html');
-    await writeFile(builtHtmlPath, injectCsp(await readFile(builtHtmlPath, 'utf8')));
+    const preload = bootPreloadMap({ chunks, ...await bootPreloadInputs(ROOT) });
+    // The identifier covers every emitted file, the page included, as Vite wrote them: before anything is added here.
+    const buildId = buildIdentifier(await publishedManifest(outDir));
+    await writeFile(builtHtmlPath, injectCsp(injectBuildId(injectBootPreload(await readFile(builtHtmlPath, 'utf8'), preload), buildId)));
   }
   await writeFile(join(outDir, 'index.html'), INDEX_HTML);
   await generateWorker(outDir, join(outDir, 'sw.js'));

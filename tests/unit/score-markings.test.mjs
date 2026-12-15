@@ -145,3 +145,101 @@ describe('localized music education', () => {
     expect(STRINGS.en.sym_timestamp).toContain('%s');
   });
 });
+
+// The vocabulary used to be matched with one global regular expression per term. The scan that replaced them must
+// return the same meanings for any label; the expressions stay here as the reference.
+describe('vocabulary scan', () => {
+  const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const compiled = SCORE_MARKING_TERMS.map((definition) => ({
+    ...definition,
+    re: new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}_])(${[...new Set(definition.forms.map(normalizeScoreMarkingText))]
+      .sort((a, b) => b.length - a.length).map(escapeRegex).join('|')})(?=$|[^\\p{L}\\p{M}\\p{N}_])`, 'gu'),
+  }));
+  function reference(input, options = {}) {
+    const text = normalizeScoreMarkingText(input);
+    if (!text || text.length > 4096) return [];
+    const candidates = [];
+    const section = /^(intro|verse|bridge)(?:\s*(\d+))?$/.exec(text);
+    if (section) candidates.push({ key: `sym_section_${section[1]}`, params: section[1] === 'intro' ? [] : [section[2] ?? ''],
+      term: `section_${section[1]}`, at: 0, end: text.length, text });
+    for (const definition of compiled) {
+      for (const match of text.matchAll(definition.re)) {
+        const at = (match.index ?? 0) + match[1].length;
+        candidates.push({ key: definition.key, params: [], term: definition.term, at, end: at + match[2].length, text: match[2] });
+      }
+    }
+    const metro = /(?:[♩♪♫♬\u{1D15D}-\u{1D164}]\s*[.·]?\s*=\s*(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?(?:\s*bpm)?|(?<![\p{L}\p{N}_])(\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?)\s*bpm)(?![\p{L}\p{N}_])/gu;
+    for (const match of text.matchAll(metro)) {
+      const value = match[0].replace(/^.*?=\s*/, '').replace(/\s*bpm$/, '').trim();
+      candidates.push({ key: 'sym_metro', params: [value], term: 'metro', at: match.index, end: match.index + match[0].length, text: match[0] });
+    }
+    candidates.sort((a, b) => a.at - b.at || (b.end - b.at) - (a.end - a.at));
+    const selected = [];
+    let end = -1;
+    for (const candidate of candidates) {
+      if (candidate.at < end) continue;
+      selected.push(candidate);
+      end = candidate.end;
+    }
+    if (!options.allowPartial) {
+      let remainder = text;
+      for (const part of [...selected].reverse()) remainder = remainder.slice(0, part.at) + ' '.repeat(part.end - part.at) + remainder.slice(part.end);
+      if (selected.length > 1) remainder = remainder.replace(/\b(?:e|ed|and)\b/gu, ' ');
+      if (/[\p{L}\p{M}\p{N}_]/u.test(remainder)) return [];
+    }
+    const seen = new Set();
+    return selected.filter((part) => {
+      const identity = JSON.stringify([part.key, part.params]);
+      if (seen.has(identity)) return false;
+      seen.add(identity);
+      return true;
+    });
+  }
+  // mulberry32: the same labels on every run.
+  const random = (seed) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const forms = SCORE_MARKING_TERMS.flatMap(definition => definition.forms);
+  // Separators, word characters that must block a match (letters, digits, marks, an astral letter), note glyphs,
+  // surrogate halves, and fragments that begin or end other terms.
+  const glue = [' ', ' ', ' ', '  ', '.', ',', '-', '–', '(', ')', '/', ':', '_', '', '', 'x', 'é', 'ß', '9', '́', '𝐀', '𝅘𝅥', '♩',
+    '\ud834', '\udd5e', ' e ', ' ed ', ' and ', ' = ', ' 60', ' bpm', '♩ = 72', '120 bpm', ' al', ' poco', ' a', ' con', 'Verse 2', 'intro',
+    'Tempo', ' I', ' 1', '8va', ' bassa', 'D.S.', ' al fine', ' coda', 'm.', ' d.', 'l', '.h.', 'p', 'f', 'tr', 'rit', 'ped'];
+
+  it('agrees with the regular expressions on generated labels', () => {
+    const next = random(20261215);
+    const pick = (list) => list[Math.floor(next() * list.length)];
+    let explained = 0;
+    for (let i = 0; i < 6000; i++) {
+      let label = '';
+      for (let parts = 1 + Math.floor(next() * 5); parts > 0; parts--) {
+        const form = pick(forms);
+        label += (next() < 0.7 ? (next() < 0.2 ? form.toUpperCase() : form) : '') + pick(glue) + (next() < 0.3 ? pick(glue) : '');
+      }
+      for (const allowPartial of [false, true]) {
+        const options = { context: 'direction', allowPartial };
+        const found = recognizeScoreMarkings(label, options);
+        expect(found, JSON.stringify(label)).toEqual(reference(label, options));
+        explained += found.length;
+      }
+    }
+    // The labels are not all rejected: thousands of meanings were compared, not empty lists.
+    expect(explained).toBeGreaterThan(3000);
+  });
+
+  it('agrees with the regular expressions on every spelling next to every kind of neighbour', () => {
+    for (const form of forms) {
+      for (const neighbour of ['', ' ', '.', '-', 'x', 'é', '9', '_', '́', '𝐀', '𝅘𝅥', '\ud834', '\udd5e']) {
+        for (const label of [neighbour + form, form + neighbour, neighbour + form + neighbour, form + neighbour + form, form + ' ' + neighbour + form]) {
+          for (const allowPartial of [false, true]) {
+            const options = { context: 'direction', allowPartial };
+            expect(recognizeScoreMarkings(label, options), JSON.stringify(label)).toEqual(reference(label, options));
+          }
+        }
+      }
+    }
+  });
+});
