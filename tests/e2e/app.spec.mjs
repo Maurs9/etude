@@ -3712,7 +3712,7 @@ test.describe('UI/UX polish, accessibility, contrast and runtime regressions', (
     await expect(dock).toHaveAttribute('aria-label', 'Klaviatur');
   });
 
-  test('at 320x256 (400% zoom) the dock scrolls with the page; landscape phones keep it fixed', async ({ app, page }) => {
+  test('at 400% zoom (320x256 and 480x270) the dock scrolls with the page; landscape phones keep it fixed', async ({ app, page }) => {
     await page.setViewportSize({ width: 320, height: 256 });
     await app.open({ hash: 'learn', dock: true });
     const dock = page.locator('#dock');
@@ -3721,11 +3721,24 @@ test.describe('UI/UX polish, accessibility, contrast and runtime regressions', (
     await expect.poll(state).toEqual({ pos: 'static', pad: '0px' });
     await dock.scrollIntoViewIfNeeded();
     await expect(page.locator('#keys .key.white').first()).toBeInViewport();
+    await page.setViewportSize({ width: 480, height: 270 });
+    await expect.poll(state).toEqual({ pos: 'static', pad: '0px' });
     for (const [width, height] of [[568, 280], [740, 360], [360, 740]]) {
       await page.setViewportSize({ width, height });
       await expect.poll(async () => (await state()).pos).toBe('fixed');
       await expect.poll(async () => parseFloat((await state()).pad)).toBeGreaterThan(0);
     }
+  });
+
+  test('an active Today/Practice session exposes a localized visually-hidden h1', async ({ app, page }) => {
+    await app.open({ hash: 'practice' });
+    await page.locator('#pr-start').click();
+    await expect(page.locator('#session')).toBeVisible();
+    const h1 = page.locator('#session h1');
+    await expect(h1).toHaveClass(/visually-hidden/);
+    await expect(h1).toHaveText('Practice');
+    await page.evaluate(() => window.__etude.setLang('de'));
+    await expect(h1).toHaveText('Üben');
   });
 
   for (const reduce of [true, false]) {

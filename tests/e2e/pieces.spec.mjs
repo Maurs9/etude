@@ -1056,6 +1056,21 @@ test('a piece opened from the keyboard gives its title the focus, and Space stil
   await page.locator('#an-back').click();
   await expect(page.locator('#an-catalog')).toBeVisible();
   await expect(piece).toBeFocused();
+  // Opening a second piece must not focus #an-name while it still holds the first piece's title.
+  const firstTitle = await name.textContent();
+  await page.evaluate(() => {
+    const focusedTitles = [];
+    document.getElementById('an-name').addEventListener('focus', (e) => focusedTitles.push(e.currentTarget.textContent));
+    window.__anFocusedTitles = focusedTitles;
+  });
+  const second = page.locator('#pc-list .pc-item[data-piece="twinkle"]');
+  await second.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !window.__etude.AN.loading && window.__etude.AN.source?.id === 'twinkle' && !!window.__etude.SCORE.geo);
+  await expect(name).toBeFocused();
+  const secondTitle = await name.textContent();
+  expect(secondTitle).not.toBe(firstTitle);
+  expect(await page.evaluate(() => window.__anFocusedTitles)).toEqual([secondTitle]);
 });
 
 // The status bar's gesture hint keeps to its one row: where the whole hint does not fit (a tablet, a long language) it

@@ -84,6 +84,13 @@ describe('pure theory helpers', () => {
     expect(row(harmonic, 9)).toEqual(['♯VI', '♯vi', '♯vi°']);
     // In A minor, F♯ A C is ♯vi°.
     expect(romanFor(9, { rootPc: 6, chord: chord('dim') }, aeolian)).toBe('♯vi°');
+    // Every key root (all 12 pitch classes) produces the same numerals in both major and minor.
+    for (let keyRoot = 0; keyRoot < 12; keyRoot++) {
+      const at = (scale, semi, symbol) => romanFor(keyRoot, { rootPc: (keyRoot + semi) % 12, chord: chord(symbol) }, scale);
+      expect([1, 3, 6, 8, 10].map(semi => at(undefined, semi, 'maj'))).toEqual(['♭II', '♭III', '♯IV', '♭VI', '♭VII']);
+      expect([1, 4, 6, 9, 11].map(semi => at(aeolian, semi, 'dim'))).toEqual(['♭ii°', '♯iii°', '♯iv°', '♯vi°', '♯vii°']);
+      expect([at(harmonic, 9, 'dim'), at(harmonic, 10, 'maj'), at(harmonic, 11, 'dim')]).toEqual(['♯vi°', '♭VII', 'vii°']);
+    }
   });
 
   it('ranks keys and provides diatonic harmony without browser dependencies', () => {

@@ -558,10 +558,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anLayoutVars();
       anPlayerFocus(screen);
   }
-  // The piece button that opened the player is hidden with the list: once the piece has a title, it takes the focus (not a
-  // control, so Space and the other shortcuts act as before). Focus that is on something shown stays there.
+  // The piece button that opened the player is hidden with the list: once the piece has finished loading and has its
+  // title, it takes the focus (not a control, so Space and the other shortcuts act as before). Waiting for !AN.loading
+  // avoids focusing the previous piece's stale title while a second piece opens. Focus on something shown stays there.
   function anPlayerFocus(screen: AnScreen) {
-      if (screen === 'player' && view0() === 'analysis') focusIfLost(maybeById('an-name'));
+      if (screen === 'player' && view0() === 'analysis' && !AN.loading)
+          focusIfLost(maybeById('an-name'), maybeById('an-panel'));
   }
   function anSyncPlayerHistory(route: AnalysisRoute, fromHistory = false, forceReplace = false) {
       if (fromHistory || view0() !== 'analysis' || anScreen !== 'player') return;
@@ -2159,7 +2161,6 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   function scoreSymText(sym: Pick<ScoreSym, 'kind' | 'val'>) { return scoreFeature.scoreSymText(sym, t, host.i18n.lang()); }
   function scoreSymAt(e: Event) {
       const hit = eventElement(e)?.closest('#an-roll [data-sym]'), pt = e instanceof MouseEvent ? e : null;
-      byId('an-roll');
       const list: ScoreSym[] = SCORE.syms || [], el = hit instanceof HTMLElement || hit instanceof SVGElement ? hit : null;
       if (el && list[+(el.dataset.sym ?? '')] && list[+(el.dataset.sym ?? '')].el === el)
           return list[+(el.dataset.sym ?? '')];

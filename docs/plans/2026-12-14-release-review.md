@@ -267,23 +267,29 @@ Fiecare lot a fost implementat de un subagent (Opus) într-o copie de lucru izol
 
 | ID | Ce a rămas | De ce |
 | --- | --- | --- |
-| AX-10 | Sesiunea din Today/Practice nu are titlu expus ca heading; pe telefon (≤480 px), titlul exercițiului de citire rămâne ascuns în modul pe tot ecranul. | Sesiunea nu are un text de titlu; ar fi fost nevoie de text nou în 7 limbi. |
+| AX-10 | Pe telefon (≤480 px), titlul exercițiului de citire rămâne ascuns în modul pe tot ecranul; `#session` a primit `<h1 class="visually-hidden">` cu textul existent `nav_practice`. | În modul pe tot ecranul pe telefon nu există bară de titlu vizibilă. |
 | CQ-04 | 7 din cele 63 de nume nefolosite. | Parametri de callback sau de funcții de pe suprafața de test; în `score-svg-post.ts` citirea nefolosită declanșează un cache în OSMD, deci a rămas. |
 | CQ-07 | A treia copie a generatorului (`score-difficulty-calibration.ts`). | Corp scris diferit; importul ar trage generatorul de melodii în fragmentul de calibrare. |
-| CQ-08 | `isKey`, `isDate` și `isRecord` din `safe-json.ts` au rămas separate. | Corpurile nu sunt identice. |
+| CQ-08 | `isDate` din `book-stats.ts` a rămas local (nu are duplicat); `isRecord` e acum importat din `src/core/safe-json.ts` în `ledger.ts` și `book-stats.ts`, iar `isLevel` și `isKey` sunt partajate din `book-stats.ts`. | Nu mai există duplicate ale acestor validatori. |
 | CQ-02 | `ViewSessionState` și `ViewData` au rămas. | Sunt folosite de `ViewApplicationState.session`; nu erau cod mort. |
 
 ### Abateri de la remedierea recomandată
 
+- **BT-02:** pe treapta 8 (`A♭` pe jeton), acordurile de tip minor/diminuate se scriu ca `G♯` (ex. `G♯ B D♯`), nu `A♭ C♭ E♭`, evitând `C♭` și dublu-bemoli.
+- **AX-03:** în `anSetScreen('player')`, focusul merge pe `#an-name` (cu `#an-panel` de rezervă) după terminarea încărcării, nu pe `#an-back`, ca Space și scurtăturile să rămână neschimbate și să nu se focalizeze titlul piesei precedente.
 - **AX-07:** evidențierea vizuală a butoanelor din meniul de rând s-a păstrat, mutată de pe `aria-pressed` pe `data-active`.
 - **AX-08:** pe lângă `tabindex`, săgețile derulează portativul focalizat cât timp e mai lat decât cutia lui; altfel rămân „piesa următoare/anterioară”.
+- **AX-11:** interogarea include și `and (max-width:500px)` (acoperă 320×256 și 480×270 la zoom 400%, păstrând claviatura fixă pe telefoanele ținute pe lat ≥568 px) și setează `--dock-h:0px!important`.
 - **AX-12:** regula comună oprește acum și animațiile de pe pseudo-elemente. Bara de progres întârziată de pe scena partiturii, care e varianta fără mișcare a baleiajului, a fost exceptată explicit (`bbd9671`), după ce validarea completă a prins regresia.
-- **UX-01:** în loc de o singură regulă, interogări de container: rândul îngust de acorduri trece pe două rânduri de câte patru, iar numele scad la 16/15 px în coloana cea mai îngustă.
+- **AX-14:** `#dock` folosește eticheta existentă `an_kb` („Keyboard”) în loc de `aria_keys`, ca să nu dubleze numele grupului `#keys` din interior.
+- **UX-01:** în loc de o singură regulă, interogări de container aplicate la toate lățimile (inclusiv telefoane de 320 px): rândul îngust de acorduri trece pe două rânduri de câte patru, iar numele scad la 16/15 px în coloana cea mai îngustă.
+- **UX-02:** folosit selectorul `.pr-setup-main > .pr-prog-split[hidden] + .pr-sec` în locul `:first-of-type`, pentru a păstra alinierea când `#pr-prog-split` e vizibil la Progressions.
 - **UX-03:** biblioteca goală se deschide singură o singură dată pe sesiune (nu există o preferință salvată); închisă de utilizator, rămâne închisă.
 - **UX-05:** sub 350 px, „Today's set” are 3 casete pe rând; la 320 px cuvintele „Herausforderung” și „provocare” nu încap altfel întregi.
 - **UX-08:** grila s-a aplicat și contoarelor `.counts` (Today și Read), unde era de fapt ruperea din germană.
 - **UX-12:** indiciul din bara de stare e construit din părți și se oprește după o parte întreagă; ascunderea sub 900 px nu ar fi rezolvat germana, tăiată până la circa 1180 px.
 - **CQ-06:** funcția comună `escapeHtml` stă în `src/domain/score-types.ts`, nu în `src/core/`, ca setul de fragmente încărcate la pornire să rămână același. Cele cinci copii HTML escapează acum și apostroful (`&apos;`); ieșirea `xmlEsc` e neschimbată.
+- **CQ-16:** `isFlatKey` e exportat din `src/domain/theory.ts` și folosit direct din Explore și `views-runtime.ts`.
 
 ### Măsurători
 
@@ -344,5 +350,5 @@ Nu făceau parte din constatările aprobate:
 - Partituri: fiecare simbol e o oprire Tab separată; în bara de stare, indiciul atinge butonul Shortcuts fără spațiu.
 - Practice, Melodies: primul element vizibil stă cu 10 px sub „Key”.
 - Voice: cea mai lungă opțiune de nivel în franceză e cu 1 px mai lată decât lista la 320 px.
-- După CQ-01: clasele CSS `pr-technique-staff` și `pr-hint-fingers` nu mai au utilizatori, iar `pr-study-passage`, `pr-study-finger`, `pr-technique-keyboard` și `pr-study-direction` apar doar în `practice.css`; câmpurile `StudyHintState.hand` și `open.technique` par nefolosite. `storage.ts` are propriul `isRecord`.
+- După CQ-01: clasele CSS `pr-technique-staff` și `pr-hint-fingers` nu mai au utilizatori, iar `pr-study-passage`, `pr-study-finger`, `pr-technique-keyboard` și `pr-study-direction` apar doar în `practice.css`; câmpurile `StudyHintState.hand` și `open.technique` par nefolosite.
 - `docs/plans/2026-11-13-read-redesign-integration-map.md` mai pomenește `srtLegacyPiece` (redenumit `srtToPlayerPiece`).

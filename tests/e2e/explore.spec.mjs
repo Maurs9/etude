@@ -182,10 +182,10 @@ test('360px phone: minor ring is enlarged and hub labels fit inside the center c
   }
 });
 
-// The two-column desktop layout gives the chord chips a narrow column beside the fingering: every name must still be
+// Both the narrow desktop chord column (beside the fingering) and narrow phones (320px) must keep every chord name
 // whole (no ellipsis), inside its chip and on one line, for letter and solfège names alike.
 for (const notation of ['letter', 'solfege']) {
-  test(`chord chips show whole ${notation} names from 1000 to 1440px`, async ({ app, page }) => {
+  test(`chord chips show whole ${notation} names on narrow phones (320–360px) and desktop (1000–1440px)`, async ({ app, page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await app.open({ hash: 'explore', saved: { v: 3, lang: 'en', notation, data: {} } });
     await expect(page.locator('#cof-chords .cof-chip')).toHaveCount(7);
@@ -203,7 +203,7 @@ for (const notation of ['letter', 'solfege']) {
     // F♯ major and E♭ minor: the longest names of each ring (C♯m, A♯°, Sol♯ m, La♯°…).
     for (const key of ['#circle .cof-k[data-ring="maj"][data-i="6"]', '#circle .cof-k[data-ring="min"][data-i="6"]', '#circle .cof-k[data-ring="maj"][data-i="0"]']) {
       await page.locator(key).first().dispatchEvent('click');
-      for (const width of [1000, 1100, 1200, 1280, 1440]) {
+      for (const width of [320, 360, 1000, 1100, 1200, 1280, 1440]) {
         await page.setViewportSize({ width, height: 800 });
         expect(await clipped(), `${key} at ${width}px`).toEqual([]);
       }

@@ -412,9 +412,10 @@
   body{padding-bottom:var(--dock-h)} /* the dock and, on phones, the bottom bar; 0 when neither shows */
   body.kb main{padding-bottom:24px}
   html{scroll-padding-top:calc(var(--hdr-h, 62px) + 8px); scroll-padding-bottom:var(--dock-h)}
-  /* 400% zoom (320x256 CSS px): a fixed dock would cover most of the screen, so it scrolls with the page and nothing reserves room for it.
-     Only when narrow as well: phones on their side are short but wide and keep the fixed keys (landscape.css). !important beats the inline --dock-h. */
-  @media (max-height:300px) and (max-width:420px){ .dock{position:static} :root{--dock-h:0px!important} }
+  /* 400% zoom (320x256 at 1280x1024, 480x270 at 1920x1080): a fixed dock would cover most of the screen, so it scrolls
+     with the page and nothing reserves room for it. Narrow only: phones on their side (>=568px wide) keep the fixed keys
+     (landscape.css). !important beats the inline --dock-h. */
+  @media (max-height:300px) and (max-width:500px){ .dock{position:static} :root{--dock-h:0px!important} }
   .legend{display:flex; gap:10px; flex-wrap:wrap}
   .lg{display:inline-flex; align-items:center; gap:4px}
   .sw{width:11px; height:11px; border-radius:3px; border:1px solid var(--line); display:inline-grid; place-items:center; font-size:7.5px; font-weight:900}

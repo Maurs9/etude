@@ -1,5 +1,5 @@
 import type { SightReadingEvaluation } from './evaluate.js';
-import { parseJson } from '../core/safe-json.js';
+import { isRecord, parseJson } from '../core/safe-json.js';
 
 export const SRT_LEDGER_KEY = 'etude-sight-v1' as const;
 export const SRT_LEDGER_SCHEMA = 1 as const;
@@ -120,10 +120,6 @@ function isAttempt(value: unknown): value is SightReadingAttempt {
       return typeof input.id === 'string' && Number.isInteger(input.midi) &&
         isFiniteNumber(input.onMs) && (input.offMs === undefined || input.offMs === null || isFiniteNumber(input.offMs));
     });
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isFiniteNumber(value: unknown): value is number {
