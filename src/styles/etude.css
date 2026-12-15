@@ -609,8 +609,6 @@
   .ss-playhead{stroke:var(--gold); stroke-width:2}
   .ss-num{fill:var(--staffink); font-family:var(--serif); font-weight:900; font-size:26px; text-anchor:middle}
   .si-hint{font-size:14px; font-weight:700; color:var(--gold-ink); min-height:20px}
-  .ss-pip{display:inline-block; width:9px; height:9px; border-radius:50%; margin:0 2px; background:var(--line,#ddd)}
-  .ss-pip.on{background:#3c8f57}
   .btn.rec-on{background:#a84b2c; border-color:#a84b2c; color:#fff}
   .key .mk{position:absolute; top:5px; left:0; right:0; text-align:center; font-size:12px; font-weight:900; opacity:0; z-index:3}
   .white .mk{color:var(--ink)} .black .mk{color:#fff}
@@ -808,7 +806,6 @@
   @media (min-width:861px) and (min-height:561px){
     .an-tb > .tb-g:not(.tb-tempo):not(.tb-end){padding:2px; border-radius:9px; background:color-mix(in srgb, var(--paper) 62%, transparent)}
   }
-  .tb-sep{width:1px; height:22px; background:var(--line)}
   .tb-end{display:inline-flex; align-items:center; gap:4px; margin-left:auto; flex-shrink:0}
   .btn.tb-b{appearance:none; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:32px; height:32px; padding:0 8px; border:1px solid transparent; border-radius:8px; background:none; color:var(--ink2); font:600 13px/1 var(--sans); cursor:pointer; white-space:nowrap; transition:background-color .12s, color .12s, border-color .12s}
   .tb-b svg{width:16px; height:16px; flex:none}
@@ -1149,7 +1146,6 @@
     .tool{grid-template-columns:1fr auto; gap:2px 12px}
     .tool-d{grid-column:1; grid-row:2}
     .tool-go{grid-column:2; grid-row:1 / span 2; align-self:center}
-    .tb-sep{display:none}
     .btn.dock-kb-toggle{height:36px}
     .dock:not(.is-rail) .btn.dock-kb-toggle{width:38px; padding:0; justify-content:center}
     .dock:not(.is-rail) .dock-kb-label{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}

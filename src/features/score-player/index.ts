@@ -25,7 +25,7 @@ import * as router from '../../domain/router.js';
 import type { AnalysisRoute } from '../../domain/router.js';
 import { localDayNumber } from '../../core/sync-merge.js';
 import { AN_SMUFL_NOTES, anAssignHands, anParse, anXmlTidy, bindScoreGestures, buildExpressiveTempos, buildScoreExpression, classifyUnmatchedKeyPress, computeFitWidthLayout, createCursorCurves, cursorCurveAt, defaultInflatedSize, ensureScoreModules, extractSustainMistakes, gradePracticeSustain, groupPracticeMistakes, importMxlPreflight, importReadXml, isScoreOsmdSheet, notationReloadMessage, performanceAt, performanceMarkers, performanceOf, performanceTimeline, performanceWindow, pracAcc, practicePassageBounds, practicePercent, practiceSustainReference, rememberScorePedalLayout, repeatRanges, scoreBeams, scoreFeature, scoreFixFingerings, scoreFixPedalsDefault, scoreMidiToXml, scoreModulesReady, scoreNightSweep, scoreRingFit, scoreShiftY, scoreStyleHeader, scoreXmlEndings, scoreXmlLayout, scoreXmlNotes, scoreXmlRepeatBars } from './score-modules.js';
-import { createAnState, createPanelSide, createPracticeState, createScoreState, AN_POPS, AN_PROFILE, anClock, anKeyInfo, anLibraryMetadata, anMeasureIndex, anPieceToParsed, anSegIndexAt, anSignedSemi, defaultScoreTool, isPracChoice, isPracFlag, PRAC_FLAGS, PRAC_KEY, pracEveryNote, pracRaw, pracSegAt, SC_FIT, SCORE_BASE_MARGINS, SCORE_LOOK, scoreToUser, scoreVisibleEntries, type AnAnalysisModel, type AnCatalogTab, type AnExamplePiece, type AnListContext, type AnPanelFocus, type AnPanelSide, type AnPanelSpanRow, type AnScreen, type AnSelectionFocus, type AnSpanBeatFacts, type AnSpanChordFacts, type AnSpanNctFacts, type AnSpanNoteFacts, type AnState, type PracticeBarrier, type PracticeBeat, type PracticeCarry, type PracticeCountIn, type PracticeRun, type PracticeSaved, type PracticeSegment, type PracticeStartOptions, type PracticeState, type PracticeTimedNote, type ScoreCrossLink, type ScoreCursorPos, type ScoreEngravingRules, type ScoreLoopState, type ScoreMeasureRange, type ScoreState } from './score-state.js';
+import { createAnState, createPanelSide, createPracticeState, createScoreState, AN_POPS, AN_PROFILE, anClock, anKeyInfo, anLibraryMetadata, anMeasureIndex, anPieceToParsed, anSegIndexAt, anSignedSemi, isPracChoice, isPracFlag, PRAC_FLAGS, PRAC_KEY, pracEveryNote, pracRaw, pracSegAt, SC_FIT, SCORE_BASE_MARGINS, SCORE_LOOK, scoreToUser, scoreVisibleEntries, type AnAnalysisModel, type AnCatalogTab, type AnExamplePiece, type AnListContext, type AnPanelFocus, type AnPanelSide, type AnPanelSpanRow, type AnScreen, type AnSelectionFocus, type AnSpanBeatFacts, type AnSpanChordFacts, type AnSpanNctFacts, type AnSpanNoteFacts, type AnState, type PracticeBarrier, type PracticeBeat, type PracticeCarry, type PracticeCountIn, type PracticeRun, type PracticeSaved, type PracticeSegment, type PracticeStartOptions, type PracticeState, type PracticeTimedNote, type ScoreCrossLink, type ScoreCursorPos, type ScoreEngravingRules, type ScoreLoopState, type ScoreMeasureRange, type ScoreState } from './score-state.js';
 import { createFallState, FALL_BLACK, FALL_COL, FALL_FONT, FALL_NUDGE, FALL_PAL, FALL_SEC, FALL_SEL, FALL_YOU, fallDrawBlackKey, fallKeyPath, fallKeys, fallPalette, fallRR, type FallGeo, type FallHandColours, type FallKeyRect, type FallPalette, type FallState } from './score-falling.js';
 import { samePitch } from '../../core/pitch-match.js';
 import { readScoreDirectories, scoreFileDrop } from '../../infra/score-file-drop.js';
@@ -2159,7 +2159,8 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   function scoreSymText(sym: Pick<ScoreSym, 'kind' | 'val'>) { return scoreFeature.scoreSymText(sym, t, host.i18n.lang()); }
   function scoreSymAt(e: Event) {
       const hit = eventElement(e)?.closest('#an-roll [data-sym]'), pt = e instanceof MouseEvent ? e : null;
-      const box = byId('an-roll'), list: ScoreSym[] = SCORE.syms || [], el = hit instanceof HTMLElement || hit instanceof SVGElement ? hit : null;
+      byId('an-roll');
+      const list: ScoreSym[] = SCORE.syms || [], el = hit instanceof HTMLElement || hit instanceof SVGElement ? hit : null;
       if (el && list[+(el.dataset.sym ?? '')] && list[+(el.dataset.sym ?? '')].el === el)
           return list[+(el.dataset.sym ?? '')];
       if (!pt || !list.length)
@@ -6193,7 +6194,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (k)
               fallDrawWhiteKey(kctx, m, k, 0, kh, r, dark, lab, null, false, 0);
       }
-      for (const [m, k] of G.keys) {
+      for (const [, k] of G.keys) {
           if (!k.black)
               continue;
           const bhKey = Math.round(kh * .66), br = Math.min(3, k.w * .15);

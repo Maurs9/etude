@@ -22,7 +22,7 @@ import { TECHNIQUE_TOPIC } from '../../domain/technique-drill.js';
 import type { AppHost, ReadShell } from '../../domain/views.js';
 import * as theory from '../../domain/theory.js';
 
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
+const srKeyName = theory.circleKeyPitchClass;
 import type { SrState, RdnState, RdnWarmState, SrtAttemptCleanup, SrSvgNoteRef, SrSvgCacheEntry, SrtStopReason, SrtLedgerFailureReason, SrtLedgerFailureContext, SrNoteStartEvent, RdKeyInfo, ReadDrillState, RdSightLevel } from './read-model.js';
 
 import type { TranslateFn } from '../../domain/views.js';

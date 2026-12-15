@@ -1,6 +1,5 @@
 import type { LearnText, Localised } from '../locales/content-types.js';
 import type { LevelMarkings } from '../sight-reading/markings.js';
-import type * as theory from './theory.js';
 
 export type NotationSystem = 'letter' | 'german' | 'solfege';
 
@@ -170,7 +169,9 @@ export function isScoreFileName(name: string): boolean {
 
 export function anError(code: string, detail?: string) { const e = Object.assign(new Error(detail || code), { code }); return e; }
 export const XML_ESC: Record<string, string> = { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' };
-export function xmlEsc(s: string) { return String(s).replace(/[<>&"']/g, (c) => XML_ESC[c]); }
+/** Escapes text for HTML or XML markup: `& < > " '`, the apostrophe as `&apos;`. */
+export function escapeHtml(s: string | number | undefined): string { return String(s).replace(/[<>&"']/g, (c) => XML_ESC[c]); }
+export function xmlEsc(s: string) { return escapeHtml(s); }
 export function scoreHasKey<T extends object>(table: T, key: PropertyKey): key is keyof T { return Object.prototype.hasOwnProperty.call(table, key); }
 export function rdPercClef(x: number, top: number) { return `<g class="rdx-cclef"><rect x="${x}" y="${top + 12}" width="4" height="24"/><rect x="${x + 8}" y="${top + 12}" width="4" height="24"/></g>`; }
 

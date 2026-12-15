@@ -98,7 +98,3 @@ export class SightReadingRecorder {
     return this.inputs.slice().sort((a, b) => a.onMs - b.onMs || a.id.localeCompare(b.id));
   }
 }
-
-export function srtCreateRecorder(options: SightReadingRecorderOptions): SightReadingRecorder {
-  return new SightReadingRecorder(options);
-}

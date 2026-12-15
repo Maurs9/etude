@@ -6,6 +6,7 @@ import {
   techniqueSpellDegree, techniqueStart, techniqueSteps, techniqueTonicSpelling,
   type TechniqueHands, type TechniqueKind, type TechniqueRun, type TechniqueSpec, type TechniqueStep,
 } from './technique.js';
+import { escapeHtml as esc } from './score-types.js';
 import '../styles/technique.css';
 
 /** The Practice topic value (the `pr-cat` option) that opens this drill. */
@@ -42,7 +43,6 @@ let preferred: { kind: TechniqueKind; octaves: 1 | 2; hands: TechniqueHands } = 
 const cleared = new Set<string>();
 let badTimer = 0;
 
-const esc = (text: string) => text.replace(/[&<>"]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;'));
 const isKind = (value: string | undefined): value is TechniqueKind => TECHNIQUE_KINDS.some((kind) => kind === value);
 const isHands = (value: string | undefined): value is TechniqueHands => TECHNIQUE_HANDS.some((hands) => hands === value);
 
@@ -73,7 +73,7 @@ function title(host: TechniqueHost, spec: TechniqueSpec): string {
 
 function fingeringShown(s: DrillState): boolean { return s.peek || !cleared.has(techniqueSpecKey(s.spec)); }
 
-function seg(host: TechniqueHost, name: string, label: string, options: readonly { value: string; text: string; on: boolean; disabled?: boolean }[]): string {
+function seg(name: string, label: string, options: readonly { value: string; text: string; on: boolean; disabled?: boolean }[]): string {
   return `<div class="seg tq-seg" role="group" aria-label="${esc(label)}" data-tq="${name}">${options.map((o) =>
     `<button type="button" data-v="${o.value}" aria-pressed="${o.on}"${o.disabled ? ' disabled' : ''}>${esc(o.text)}</button>`).join('')}</div>`;
 }
@@ -103,9 +103,9 @@ function render(host: TechniqueHost): void {
   }).join('');
   box.innerHTML =
     `<div class="tq-opts">` +
-    seg(host, 'kind', host.t('tq_kind'), TECHNIQUE_KINDS.map((kind) => ({ value: kind, text: host.t('tq_k_' + kind), on: kind === s.spec.kind, disabled: fixed !== null && !techniqueKeyAllowed(kind, fixed) }))) +
-    seg(host, 'octaves', host.t('tq_octaves'), [1, 2].map((n) => ({ value: String(n), text: host.t('tq_oct' + n), on: n === s.spec.octaves }))) +
-    seg(host, 'hands', host.t('tq_hands'), TECHNIQUE_HANDS.map((hands) => ({ value: hands, text: host.t('tq_h_' + hands), on: hands === s.spec.hands }))) +
+    seg('kind', host.t('tq_kind'), TECHNIQUE_KINDS.map((kind) => ({ value: kind, text: host.t('tq_k_' + kind), on: kind === s.spec.kind, disabled: fixed !== null && !techniqueKeyAllowed(kind, fixed) }))) +
+    seg('octaves', host.t('tq_octaves'), [1, 2].map((n) => ({ value: String(n), text: host.t('tq_oct' + n), on: n === s.spec.octaves }))) +
+    seg('hands', host.t('tq_hands'), TECHNIQUE_HANDS.map((hands) => ({ value: hands, text: host.t('tq_h_' + hands), on: hands === s.spec.hands }))) +
     `</div>` +
     `<p class="tq-how">${esc(host.t('tq_how'))}${s.spec.kind === 'melodicMinor' ? ' ' + esc(host.t('tq_melodic_desc')) : s.spec.kind === 'arpMajor' || s.spec.kind === 'arpMinor' ? ' ' + esc(arpeggioKeys(host)) : ''}</p>` +
     `<ol class="tq-strip${shown ? '' : ' tq-nofing'}" aria-label="${esc(host.t('tq_fing'))}">${cells}</ol>` +

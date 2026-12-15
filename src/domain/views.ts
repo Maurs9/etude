@@ -1,7 +1,7 @@
-import type { AppLanguage, InterfaceLanguage } from '../types/architecture.js';
+import type { InterfaceLanguage } from '../types/architecture.js';
 import type { AppSettings, StoredSrsEntry } from './storage.js';
 import type { AudioEngine, AudioTone, AudioVoice, PianoStatus, PianoVoiceOptions } from './audio.js';
-import type { identifyChord as identifyChordFn } from './theory.js';
+import type { ChordTemplate, ProgressionTemplate, identifyChord as identifyChordFn } from './theory.js';
 import type { Localised } from '../locales/content-types.js';
 import type { TechniqueKind } from './technique.js';
 import type { TrainerItem } from '../core/trainer-items.js';
@@ -10,34 +10,14 @@ import type { buildPracticeReport } from './progress-report.js';
 import type { LibraryItem } from './score-library-types.js';
 import type { AnalysisRoute, AppView } from './router.js';
 import type { NotationSystem } from './score-types.js';
-import type { ChordTemplate, ProgressionTemplate, ScaleDefinitions } from './view-contracts.js';
 import type { ReadingBookState } from '../sight-reading/progress.js';
 
 /**
- * The view entry point is deliberately small: it owns the typed browser
- * boundary and shared decomposition contracts. Keeping these contracts here
- * means new feature, infra, and shell modules can be checked without
- * re-introducing untyped application-global state.
+ * Shared decomposition contracts: application state, view events, feature
+ * controllers, shell services and the test-surface registry. Keeping these
+ * contracts here means new feature, infra, and shell modules can be checked
+ * without re-introducing untyped application-global state.
  */
-
-export interface ViewElement extends HTMLElement {
-  value: string;
-  checked: boolean;
-  disabled: boolean;
-  hidden: boolean;
-  _filled?: boolean;
-}
-
-export interface ViewLocaleRecord {
-  readonly [key: string]: string;
-}
-
-export interface ViewLocaleContent {
-  readonly language: AppLanguage;
-  readonly strings: ViewLocaleRecord;
-  readonly music: Readonly<Record<string, unknown>>;
-  readonly lessons: Readonly<Record<string, unknown>>;
-}
 
 export interface ViewSessionState {
   active: boolean;
@@ -80,20 +60,6 @@ export interface ViewEventMap {
 export type ViewEventName = keyof ViewEventMap;
 export type ViewEventHandler<Name extends ViewEventName> =
   (event: ViewEventMap[Name]) => void;
-export type ViewCallback<T = void> = () => T;
-export type ViewUpdate<T> = (value: T) => void;
-
-export interface ViewDomainData {
-  readonly scales: ScaleDefinitions;
-  readonly chords: readonly ChordTemplate[];
-  readonly progressions: readonly ProgressionTemplate[];
-}
-
-export interface ViewRuntimeBoundary {
-  readonly getElement: (id: string) => ViewElement;
-  readonly getSurface: () => EtudeSurface | null;
-}
-
 export interface EtudeSurface {
   [name: string]: unknown;
 }
@@ -855,12 +821,6 @@ export interface ReadController extends FeatureController {
   renderStats(): void;
 }
 
-declare global {
-  interface Window {
-    __etude?: Record<string, unknown>;
-  }
-}
-
 export function createTestSurfaceRegistry(target: EtudeSurface): TestSurfaceRegistry {
   const defineGetter = (key: string, get: () => unknown): void => {
     Object.defineProperty(target, key, { configurable: true, get });
@@ -886,27 +846,3 @@ export function createTestSurfaceRegistry(target: EtudeSurface): TestSurfaceRegi
   };
   return { target, define, defineGetter, defineMutable, defineValue };
 }
-
-function requireElement(id: string): ViewElement {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing view element: ${id}`);
-  return element as ViewElement;
-}
-
-function isEtudeSurface(value: unknown): value is EtudeSurface {
-  return typeof value === 'object' && value !== null;
-}
-
-function getSurface(): EtudeSurface | null {
-  const candidate: unknown = window.__etude;
-  return isEtudeSurface(candidate) ? candidate : null;
-}
-
-/**
- * Typed helpers for new view modules. All newly added view code should use
- * this boundary rather than reading arbitrary globals or casting DOM nodes inline.
- */
-export const viewRuntime: ViewRuntimeBoundary = {
-  getElement: requireElement,
-  getSurface,
-};

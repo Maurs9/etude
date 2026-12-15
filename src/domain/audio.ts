@@ -419,10 +419,6 @@ export class AudioEngine {
     );
   }
 
-  private notifyPiano(): void {
-    this.options.onPianoStatus?.(this.pianoBank.status);
-  }
-
   ensureAudio(): AudioContext | null {
     if (this.context?.state === 'closed') {
       this.liveVoices.clear();

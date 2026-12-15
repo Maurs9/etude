@@ -1,4 +1,4 @@
-import { SRT_LEDGER_SCHEMA, isFutureSightLedgerStorage, isSightReadingLedger, srtImportLedgerTransaction, srtReplaceLedgerTransaction, type SightReadingLedger, type SightReadingStorage } from '../sight-reading/ledger.js';
+import { SRT_LEDGER_SCHEMA, isFutureSightLedgerStorage, isSightReadingLedger, srtImportLedgerTransaction, srtReplaceLedgerTransaction, type SightReadingStorage } from '../sight-reading/ledger.js';
 import { isRecord, isSafeRecordKey, parseJson } from '../core/safe-json.js';
 import { restoreSrs, restoreSrsEntry, type StoredSrsEntry } from '../core/srs-entry.js';
 

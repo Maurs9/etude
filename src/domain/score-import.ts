@@ -6,7 +6,6 @@ import {
   AN_MAX_XML_CHARS,
   SC_BASE,
   anError,
-  type AnHand,
   type AnMidiMeta,
   type AnParsedNote,
   type ScoreFermata,
@@ -21,8 +20,6 @@ import {
   type ScoreXmlExpression,
   type ScoreXmlHarmony,
   type ScoreXmlKey,
-  type ScoreXmlLayout,
-  type ScoreXmlLink,
   type ScoreXmlNote,
   type ScoreXmlRest,
 } from './score-types.js';

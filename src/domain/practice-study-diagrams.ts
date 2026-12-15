@@ -1,8 +1,7 @@
 import { packChordColumn, srClef, srLedger2 } from './grand-staff.js';
 import { hintAccidental, hintKeyboardKeys, hintKeyboardLayout, hintStaffY, hintSvg } from './hint-diagram-svg.js';
 import type { PracticeHintNote, ProgressionHintVoicing } from './practice-hints.js';
-import { ssMidiOf, ssNotehead, ssStepOf } from './score-types.js';
-import { techniqueSpellDegree, type TechniqueHand, type TechniqueKind, type TechniqueNote } from './technique.js';
+import { ssNotehead, ssStepOf } from './score-types.js';
 import type { SpelledMidi } from './theory.js';
 
 type Clef = 'treble' | 'bass';
@@ -55,35 +54,6 @@ export function progressionStudyStaffs(voicings: readonly ProgressionHintVoicing
     rows.push(svg);
   }
   return rows;
-}
-
-export function techniqueStudyStaff(
-  notes: readonly TechniqueNote[], start: number, kind: TechniqueKind, tonic: number, hand: TechniqueHand,
-  fragment: readonly TechniqueNote[], label: string,
-): SVGSVGElement {
-  const clef = hand === 'rh' ? 'treble' : 'bass';
-  const spelled = notes.map(note => {
-    const { letter: li, acc } = techniqueSpellDegree(kind, tonic, note.degree);
-    return { ...note, li, acc, oct: (note.midi - ssMidiOf(li, 0, acc)) / 12 };
-  });
-  const positions = spelled.map(note => staffY(note, clef));
-  const top = Math.min(-19, ...positions.map(y => y - 25));
-  const bottom = Math.max(65, ...positions.map(y => y + 14));
-  const width = 48 + 29 * notes.length;
-  const svg = hintSvg('pr-study-staff pr-technique-staff', `0 ${top} ${width} ${bottom - top}`);
-  svg.setAttribute('aria-label', label);
-  const prior = new Map<number, number>();
-  const groups = spelled.map((note, i) => {
-    const x = 59 + i * 29, y = positions[i];
-    const step = ssStepOf(note.li, note.oct);
-    const mark = note.acc === (prior.get(step) ?? 0) ? '' : hintAccidental('chord', note.acc, x - 14, y);
-    prior.set(step, note.acc);
-    const finger = `<text class="pr-study-finger" x="${x}" y="${Math.min(-4, y - 11)}" text-anchor="middle">${note.finger}</text>`;
-    const focus = start === 0 && fragment.includes(notes[i]) ? ' class="pr-study-passage"' : '';
-    return `<g data-study-step="${start + i}"${focus}>${writtenNote(note, x, y, 0, mark, finger)}</g>`;
-  });
-  svg.innerHTML = staffLines(clef, width) + groups.join('');
-  return svg;
 }
 
 export function showStudyKeyboard(

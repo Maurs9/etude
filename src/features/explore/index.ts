@@ -16,7 +16,6 @@ import type {
 const SCALES = theory.SCALE_DEFINITIONS;
 const CHORDS = theory.CHORD_TEMPLATES;
 const pc = theory.pitchClass;
-const isFlatKey = (p: number): boolean => [1, 3, 5, 8, 10].includes(((p % 12) + 12) % 12);
 
 // Bass on the left and treble on the right, as on the keyboard. The frame never changes, so nothing moves while you play: each clef shows
 // the exact sounding octave up to EX_LEDGERS ledger lines, and lists any note further away beside an arrow at its edge.
@@ -402,7 +401,7 @@ export function createExploreFeature(host: AppHost): FeatureController {
     // Without a chord to name, a key with a signature spells the notes its own way (G♭ in a flat key, F♯ in a sharp one).
     let nameLabel = '—';
     let roman = '—';
-    let spell = notes.length ? (fifths ? fifths < 0 : isFlatKey(pc(notes[0]))) : false;
+    let spell = notes.length ? (fifths ? fifths < 0 : theory.isFlatKey(pc(notes[0]))) : false;
     let degrees: Map<number, string> | null = null;
     let chord: ReturnType<typeof theory.identifyChord> = null;
     let spelledNotes: Map<number, theory.SpelledMidi> | undefined;
@@ -412,7 +411,7 @@ export function createExploreFeature(host: AppHost): FeatureController {
       if (id) {
         const chordSp = exploreChordSpelling(notes, id, keyCtx);
         spelledNotes = chordSp.byMidi;
-        spell = chordSp.rootSp.acc < 0 || (!chordSp.rootSp.acc && isFlatKey(id.rootPc));
+        spell = chordSp.rootSp.acc < 0 || (!chordSp.rootSp.acc && theory.isFlatKey(id.rootPc));
         nameLabel = host.i18n.slashLabel(id, chordSp.rootSp, chordSp.bassSp) + (id.inversion > 0 ? ' · ' + host.i18n.invName(id.inversion) : '');
         // Minor reads in natural minor, except on the raised leading tone, whose chord is vii°, not ♯vii°.
         const minorScale = keyCtx && (id.rootPc - keyCtx.pc + 12) % 12 === 11

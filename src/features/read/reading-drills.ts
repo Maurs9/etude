@@ -21,7 +21,7 @@ import { ARCADE_LIVES, TIME_ATTACK_MS, srtArcadeComplete, srtArcadeMultiplier, s
 import type { AppHost, ReadShell } from '../../domain/views.js';
 import * as theory from '../../domain/theory.js';
 
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
+const pc = theory.pitchClass, rdSpellMidi = theory.readingSpelling;
 import type { SrState, RdnScreen, RdnState, RdnWarmState, SrtStopReason, ReadDrillPitch, ReadDrillStaffNote, ReadDrillSvgOptions, ReadDrillSvgItem, ReadDrillMode, ReadDrillState, ReadQuestionNote, ReadQuestion, ReadDockMark, ReadDrillButton, ReadDrillGiven, RdRhythmUnit, RdLeftHandPattern, RdSightLevel, RdSightPiece } from './read-model.js';
 
 
@@ -996,7 +996,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       read(localStorage);
       return [...new Set(values)].slice(-SRT_RECENT_FINGERPRINT_LIMIT);
   }
-    function srtLegacyPiece(piece: SightReadingPiece, L: RdSightLevel): RdSightPiece {
+    function srtToPlayerPiece(piece: SightReadingPiece, L: RdSightLevel): RdSightPiece {
       const hand = L.clef === 'bass' ? 'lh' : 'rh';
       // A note that crosses a beat is written as tied notes; only the first one is played.
       const events = (voice: 'rh'|'lh'): SrToken[] => srtNotationSegments(piece, voice)
@@ -1122,7 +1122,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       deps.srtPendingUi(false);
       deps.srtNotice(null);
       void deps.srtProgressLedgerUpdate({ type: 'recoverOrphanClaims', generation: srtReadLedger(localStorage).generation });
-      deps.SR.gen = srtLegacyPiece(srtPiece, L);
+      deps.SR.gen = srtToPlayerPiece(srtPiece, L);
       RD.on = false;
       rdTab('pieces');
       deps.SR.modeSel = mode === 'test' ? 'assess' : 'learn';
@@ -1914,7 +1914,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
     srtSeedForLevel,
     srtRememberGeneratedFingerprint,
     srtRecentGeneratedFingerprints,
-    srtLegacyPiece,
+    srtToPlayerPiece,
     rdSightGen,
     rdSightStart,
     rdGenMelody,

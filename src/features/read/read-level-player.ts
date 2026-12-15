@@ -14,9 +14,6 @@ import { srtReadLedger, type SightReadingLedgerOperation, type SightReadingLedge
 import { SRT_INITIAL_STATE } from '../../sight-reading/flow.js';
 import type { ReadShell } from '../../domain/views.js';
 import { srtLevelPatterns } from '../../sight-reading/levels.js';
-import * as theory from '../../domain/theory.js';
-
-const pc = theory.pitchClass, srKeyName = theory.circleKeyPitchClass, rdSpellMidi = theory.readingSpelling;
 import type { SrState, RdnCtx, RdnState, SrtStopReason } from './read-model.js';
 
 

@@ -1,3 +1,5 @@
+import type { InterfaceLanguage } from '../types/architecture.js';
+
 type PedalLine = { Pedals?: readonly unknown[] };
 type PedalContext = {
   openGroup?: (name: string) => { scPedalOwner?: { staffLine: PedalLine; pedal: unknown }; firstChild?: unknown; remove?: () => void } | null;
@@ -95,8 +97,6 @@ export interface LayoutReader {
   readonly graphicSheet: unknown;
   readonly sheet: unknown;
 }
-
-export type AppLanguage = 'en' | 'ro' | 'de' | 'es' | 'fr' | 'it' | 'pt-BR';
 
 export type ScoreLayoutMode = 'fit' | 'page' | 'cont';
 
@@ -417,7 +417,7 @@ export async function mxlToXml(data: ArrayBuffer): Promise<string> {
   return osmd.MXLHelper.MXLtoXMLstring(data);
 }
 
-export function notationReloadMessage(language: AppLanguage): { message: string; button: string } {
+export function notationReloadMessage(language: InterfaceLanguage): { message: string; button: string } {
   switch (language) {
     case 'ro':
       return { message: 'Partitura nu s-a putut încărca. Reîncarcă pagina.', button: 'Reîncarcă' };

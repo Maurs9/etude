@@ -291,7 +291,3 @@ export function srtPairDrawn(
   }
   return pairs;
 }
-
-export function srtPieceDurationMs(piece: SightReadingPiece, bpm = 60): number {
-  return piece.bars * piece.meter.num * 60000 / bpm;
-}

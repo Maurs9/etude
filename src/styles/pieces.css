@@ -85,14 +85,6 @@
 /* Note names on the engraved score (scoreNamesSync): each name right of its notehead, with a halo in the page colour */
 .an-score .sc-nn{font-family:var(--sans); font-weight:700; fill:#a2401f; stroke:#fffefa; paint-order:stroke; stroke-linejoin:round; dominant-baseline:central; pointer-events:none}
 .an-score[data-look="night"] .sc-nn{fill:#ffab86; stroke:#1d1a17}
-/* the status bar's view toggles (Note names, Full window): the toolbar has no room left at laptop widths */
-.st-tg{appearance:none; flex:none; display:inline-flex; align-items:center; gap:4px; padding:2px 7px; border:1px solid var(--line); border-radius:6px; background:none; color:var(--muted); font:600 11px/1.4 var(--sans); white-space:nowrap; cursor:pointer}
-.st-tg svg{width:12px; height:12px; flex:none}
-.st-tg:hover:not(:disabled){color:var(--ink); border-color:var(--line2)}
-.st-tg[aria-pressed="true"]{color:var(--accent); border-color:color-mix(in srgb, var(--accent) 45%, transparent); background:color-mix(in srgb, var(--accent) 12%, transparent)}
-.st-tg:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
-.st-tg:disabled{opacity:.4; cursor:not-allowed}
-.st-tg[hidden]{display:none}
 
 /* Phones: the floating Analysis button steps aside while it would cover an open piece list (pcFabSync) */
 .an-fab.pc-fab-off{display:none}
@@ -114,7 +106,6 @@ body[data-stage=pieces] .bottomnav{display:none}
 body[data-stage=pieces] main{padding:0}
 body[data-stage=pieces] #view-analysis > .wrap{max-width:none; padding:0}
 body[data-stage=pieces] #an-panel{margin-top:0 !important; border-radius:0; border-left:0; border-right:0}
-@media (pointer:coarse){ .st-tg{min-height:36px; padding:3px 9px; position:relative} .st-tg::after{content:""; position:absolute; inset:-4px} }
 
 /* Bound score noteheads: style via CSS rather than thousands of inline style writes during layout. */
 #an-roll .vf-notehead[data-i]{cursor:pointer; pointer-events:bounding-box}
