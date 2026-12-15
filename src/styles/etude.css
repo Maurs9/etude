@@ -266,6 +266,9 @@
   #set-lang button{min-height:var(--ctrl-sm); border:1px solid var(--ctl-line); border-radius:var(--rad-sm); background:var(--card); padding:6px 11px; font-size:12.5px; font-weight:600; color:var(--muted); cursor:pointer; white-space:nowrap}
   #set-lang button:hover:not([aria-pressed="true"]){border-color:var(--accent); color:var(--ink); background:var(--card)}
   #set-lang button[aria-pressed="true"]{background:var(--sel-bg); color:var(--sel-ink); border-color:var(--sel-border)}
+  /* The closed drawer is still laid out (hidden, off-screen), and "Română" alone would make every other interface fetch
+     Inter latin-ext at startup. The unseen names use system fonts; open, they are drawn in Inter as before. */
+  .drawer:not(.on) #set-lang button{font-family:system-ui, -apple-system, sans-serif}
   /* A language being downloaded, and the page before the app runs: a moving bar says something is happening. */
   #set-lang button[aria-busy="true"]{position:relative; overflow:hidden; color:var(--ink); border-color:var(--accent); cursor:progress}
   #set-lang button[aria-busy="true"]::after,.boot-wait::after{content:""; position:absolute; bottom:0; left:0; width:40%; height:3px; background:var(--accent); animation:wait-run 1.1s ease-in-out infinite alternate}
