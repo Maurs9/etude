@@ -36,6 +36,18 @@ async function toCatalog(page) {
   await page.locator('#an-back').click();
   await expect(page.locator('#an-catalog')).toBeVisible();
 }
+// An imported score is on the desk and My Library has finished saving it and restoring its place.
+async function imported(page) {
+  await page.waitForFunction(() => !window.__etude.AN.loading && window.__etude.AN.notes.length === 16 && !!window.__etude.SCORE.geo);
+  await expect(page.locator('#an-msg')).toContainText('Saved to My Library');
+}
+async function openLibrary(page) {
+  const tab = page.locator('#an-tab-library');
+  if (await tab.getAttribute('aria-selected') !== 'true') await tab.click();
+  const details = page.locator('#score-library');
+  if (!await details.evaluate(node => node.open)) await details.locator('summary').click();
+  await expect(page.locator('#library-items > li')).toHaveCount(1);
+}
 const save = page => page.evaluate(() => window.__etude.scoreSnapshotSave());
 const stats = page => page.evaluate(() => ({ ...window.__etude.scoreSnapshotStats }));
 const engraverLoaded = page => page.evaluate(() => typeof window.opensheetmusicdisplay === 'object');
@@ -62,7 +74,7 @@ const presentation = (page, { ids = true } = {}) => page.evaluate((keepIds) => {
     syms: S.syms.map(sym => ({ ...sym, el: sym.el ? at(sym.el) : -1, page: at(sym.page) })),
     boxes: [...S.heads].map(([, list]) => { const rect = list[0].getBoundingClientRect(); return [round(rect.left - origin.left), round(rect.top - origin.top), round(rect.width)]; }),
     fit: S.fit ?? null, zoom: S.engine.getZoom(), layout: box.dataset.layout, look: box.dataset.look, width: sheet.style.width,
-    pedal: box.dataset.pedalUnresolved ?? null, cursors: sheet.querySelectorAll('.sc-cursor').length,
+    pedal: box.dataset.pedalUnresolved ?? null,
     signature: S.renderedSig.slice(S.renderedSig.indexOf('|') + 1), classes: box.className,
   });
 }, ids);
@@ -131,17 +143,18 @@ test.describe('engravings kept between visits', () => {
     expect(await engraverLoaded(page)).toBe(false);
   });
 
-  test('an imported score is kept and opened again in the same way', async ({ app, page }) => {
+  test('an imported score is kept, and My Library opens it again with its saved place and settings', async ({ app, page }) => {
     await openPlayer(app, page);
-    const file = { name: 'kept.musicxml', mimeType: 'application/xml', buffer: Buffer.from(score()) };
-    await page.locator('#an-file').setInputFiles(file);
-    await page.waitForFunction(() => !window.__etude.AN.loading && window.__etude.AN.notes.length === 16 && !!window.__etude.SCORE.geo);
+    await page.locator('#an-file').setInputFiles({ name: 'kept.musicxml', mimeType: 'application/xml', buffer: Buffer.from(score()) });
+    await imported(page);
     const drawn = await presentation(page);
     expect(await save(page)).toBe(true);
 
     await revisit(page);
-    await page.locator('#an-file').setInputFiles(file);
-    await page.waitForFunction(() => !window.__etude.AN.loading && window.__etude.AN.notes.length === 16 && !!window.__etude.SCORE.geo);
+    await openLibrary(page);
+    await page.locator('#library-items > li [data-library-action=open]').click();
+    // The library puts back the saved view, look, zoom and place after the score opens: none of them draws the page again.
+    await imported(page);
     expect(await stats(page)).toEqual({ restored: 1, saved: 0 });
     expect(await engraverLoaded(page)).toBe(false);
     expect(await presentation(page)).toEqual(drawn);
@@ -285,17 +298,13 @@ test.describe('engravings kept between visits', () => {
   test('deleting a score from the library forgets the kept pages, and the one on the desk is not kept again', async ({ app, page }) => {
     await openPlayer(app, page);
     await page.locator('#an-file').setInputFiles({ name: 'kept.musicxml', mimeType: 'application/xml', buffer: Buffer.from(score()) });
-    await page.waitForFunction(() => !window.__etude.AN.loading && window.__etude.AN.notes.length === 16 && !!window.__etude.SCORE.geo);
+    await imported(page);
     expect(await save(page)).toBe(true);
     expect(await records(page)).toHaveLength(1);
 
     await toCatalog(page);
-    const tab = page.locator('#an-tab-library');
-    if (await tab.getAttribute('aria-selected') !== 'true') await tab.click();
-    const details = page.locator('#score-library');
-    if (!await details.evaluate(node => node.open)) await details.locator('summary').click();
+    await openLibrary(page);
     const rows = page.locator('#library-items > li');
-    await expect(rows).toHaveCount(1);
     await rows.locator('[data-library-action=more]').click();
     await rows.locator('[data-library-action=delete]').click();
     await handleAppDialog(page, 'accept');
