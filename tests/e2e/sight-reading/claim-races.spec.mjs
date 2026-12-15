@@ -39,6 +39,9 @@ test('does not reveal a stale in-flight claim and consumes Learn eligibility', a
     await holder.waitForFunction(() => typeof window.__etude?.srtLedgerUpdate === 'function');
     await resetter.goto(claimPage.url());
     await resetter.waitForFunction(() => typeof window.__etude?.srtLedgerUpdate === 'function');
+    // The two tabs opened above are in front of the claim page, and a tab behind others gets about one animation frame
+    // a second. Each click below waits for frames: 32 clicks took 52 of this test's 57 seconds, at the 60-second limit.
+    await claimPage.bringToFront();
 
     for (const seed of [18001, 18002, 18003, 18004]) {
       await claimPage.evaluate(() => localStorage.removeItem('etude-sight-v1'));
