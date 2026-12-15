@@ -638,6 +638,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (route.kind === 'builtin') {
           const exists = PIECES.some((p) => p.id === route.id);
           if (!exists) {
+              anCancelOpening();
               anSetScreen('catalog');
               anCatalogStatus(t('an_piece_not_found'));
               if (location.hash !== '#analysis') {
@@ -652,6 +653,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const stored = await scoreLibraryStore.libraryGet(route.id).catch(() => null);
       if (navigation !== shell.navigationToken() || hash !== location.hash || opening !== AN.loadToken) return;
       if (!stored) {
+          // A score that is still opening (Back to the player, then this link) is stopped: finishing later, it would
+          // take the screen from the catalog and clear the message.
+          anCancelOpening();
           anSetScreen('catalog');
           anCatalogStatus(t('an_piece_not_found'));
           if (location.hash !== '#analysis') {
