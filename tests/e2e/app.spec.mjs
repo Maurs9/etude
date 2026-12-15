@@ -3568,6 +3568,183 @@ test.describe('UI/UX polish, accessibility, contrast and runtime regressions', (
     expect(results.segOverflow).toBe('visible');
   });
 
+  // Installs window.__ratio(fg, bg) for computed CSS colours (rgb(), rgba() over opaque, or color(srgb …) from color-mix).
+  const installRatio = page => page.evaluate(() => {
+    const rgb = str => {
+      const srgb = str.match(/color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+      if (srgb) return [srgb[1], srgb[2], srgb[3]].map(Number);
+      const m = str.match(/rgba?\((\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?),\s*(\d+(?:\.\d+)?)/);
+      return m ? [m[1], m[2], m[3]].map(n => Number(n) / 255) : null;
+    };
+    const lum = c => c.map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    window.__ratio = (fg, bg) => { const x = lum(rgb(fg)), y = lum(rgb(bg)); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  });
+  const THEMES = ['light', 'dark'];
+
+  for (const theme of THEMES) {
+    test(`Learn fields draw a 3:1 control border, the chapter picker keeps its chevron and placeholders meet 4.5:1 (${theme})`, async ({ app, page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await app.open({ hash: 'learn', saved: { v: 3, theme, data: {} } });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await installRatio(page);
+      const pick = page.locator('#learnPick');
+      await expect(pick).toBeVisible();
+      const p = await pick.evaluate(el => { const cs = getComputedStyle(el); return { border: window.__ratio(cs.borderTopColor, cs.backgroundColor), image: cs.backgroundImage, pr: cs.paddingRight, pl: cs.paddingLeft }; });
+      expect(p.border).toBeGreaterThanOrEqual(3);
+      expect(p.image).toContain('linear-gradient'); // the chevron every other select shows
+      expect(p.pr).toBe('30px');
+      expect(p.pl).toBe('10px');
+      await page.locator('#learnGlossBtn').click();
+      const q = page.locator('#lg-q');
+      await expect(q).toBeVisible();
+      const g = await q.evaluate(el => {
+        const cs = getComputedStyle(el), ph = getComputedStyle(el, '::placeholder');
+        const muted = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim();
+        const probe = document.createElement('i'); probe.style.color = muted; document.body.append(probe);
+        const mutedRgb = getComputedStyle(probe).color; probe.remove();
+        return { border: window.__ratio(cs.borderTopColor, cs.backgroundColor), ph: window.__ratio(ph.color, cs.backgroundColor), phColor: ph.color, mutedRgb, pr: cs.paddingRight };
+      });
+      expect(g.border).toBeGreaterThanOrEqual(3);
+      expect(g.phColor).toBe(g.mutedRgb);
+      expect(g.ph).toBeGreaterThanOrEqual(4.5);
+      expect(g.pr).toBe('10px');
+      // Quiz options are controls too: their border holds 3:1 on the paper fill.
+      const o = await page.evaluate(() => {
+        const b = document.createElement('button'); b.className = 'lq-o'; b.textContent = 'x'; document.querySelector('#learnBody').append(b);
+        const cs = getComputedStyle(b), r = window.__ratio(cs.borderTopColor, cs.backgroundColor); b.remove(); return r;
+      });
+      expect(o).toBeGreaterThanOrEqual(3);
+    });
+
+    test(`the selected Pieces collection tab has a 3:1 indicator against the track (${theme})`, async ({ app, page }) => {
+      await app.open({ hash: 'analysis', saved: { v: 3, theme, data: {} } });
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await installRatio(page);
+      const on = page.locator('#an-cat-tabs [role=tab][aria-selected=true]');
+      await expect(on).toBeVisible();
+      const r = await on.evaluate(el => {
+        const cs = getComputedStyle(el), track = getComputedStyle(el.parentElement).backgroundColor, off = el.parentElement.querySelector('[role=tab][aria-selected=false]');
+        return { ring: window.__ratio(cs.boxShadow, track), text: window.__ratio(cs.color, cs.backgroundColor), inset: cs.boxShadow.includes('inset'), offShadow: getComputedStyle(off).boxShadow, h: el.getBoundingClientRect().height, offH: off.getBoundingClientRect().height };
+      });
+      expect(r.inset).toBe(true);
+      expect(r.ring).toBeGreaterThanOrEqual(3);
+      expect(r.text).toBeGreaterThanOrEqual(4.5);
+      expect(r.offShadow).toBe('none');
+      expect(r.h).toBe(r.offH); // the indicator does not change the tab's size
+    });
+
+    test(`the digit hint on Read answer chips meets 4.5:1 on plain, correct and wrong chips (${theme})`, async ({ app, page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' }); // no colour transition: the chip fills are read at once
+      await app.open({ hash: 'read', saved: { v: 3, theme, data: {} } });
+      await installRatio(page);
+      await page.evaluate(() => { const e = window.__etude; e.rdData().prefs.stage = false; e.rdOpen(Object.values(e.RD_LV).find(l => l.ty === 'name')); e.rdStart('practice'); });
+      await expect(page.locator('#rdx-ans .rdx-a kbd').first()).toBeVisible();
+      const ratios = await page.evaluate(() => ['', 'correct', 'wrong'].map(cls => {
+        const chip = document.querySelector('#rdx-ans .rdx-a');
+        if (cls) chip.classList.add(cls);
+        const r = { ratio: window.__ratio(getComputedStyle(chip.querySelector('kbd')).color, getComputedStyle(chip).backgroundColor), bg: getComputedStyle(chip).backgroundColor };
+        if (cls) chip.classList.remove(cls);
+        return r;
+      }));
+      expect(new Set(ratios.map(r => r.bg)).size).toBe(3); // three different fills were measured
+      for (const r of ratios) expect(r.ratio).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  test('dark theme: a focused white key shows an inset navy ring with 3:1 on the key; black keys and the light theme keep the accent ring', async ({ app, page }) => {
+    await app.open({ hash: 'explore', dock: true, saved: { v: 3, theme: 'dark', data: {} } });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await installRatio(page);
+    const ring = sel => page.evaluate(s => {
+      const k = document.querySelector(s); k.focus(); const cs = getComputedStyle(k);
+      return { color: cs.outlineColor, offset: cs.outlineOffset, style: cs.outlineStyle, onKey: window.__ratio(cs.outlineColor, 'rgb(253, 246, 223)'), focused: document.activeElement === k };
+    }, sel);
+    await page.keyboard.press('Shift'); // keyboard modality, so :focus-visible applies
+    const white = await ring('#keys .key.white');
+    expect(white).toMatchObject({ color: 'rgb(30, 66, 102)', offset: '-3px', style: 'solid', focused: true });
+    expect(white.onKey).toBeGreaterThanOrEqual(3);
+    const black = await ring('#keys .key.black');
+    expect(black).toMatchObject({ color: 'rgb(212, 174, 100)', offset: '2px' });
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    expect(await ring('#keys .key.white')).toMatchObject({ color: 'rgb(30, 66, 102)', offset: '2px' });
+  });
+
+  test('keyboard start of a reading drill moves focus to the level title, and the digit shortcuts still answer', async ({ app, page }) => {
+    await app.open({ hash: 'read' });
+    await page.evaluate(() => { const e = window.__etude; e.rdData().prefs.stage = false; e.rdOpen(Object.values(e.RD_LV).find(l => l.ty === 'name')); });
+    await expect(page.locator('.rdx-mode-main')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => page.evaluate(() => window.__etude.RD.on)).toBe(true);
+    const title = page.locator('#rdx-title');
+    await expect(title).toBeFocused();
+    await expect(title).toHaveAttribute('role', 'heading');
+    await expect(title).toHaveAttribute('aria-level', '2');
+    await expect(title).toHaveAttribute('tabindex', '-1');
+    expect(await page.evaluate(() => document.activeElement !== document.body && document.querySelector('#rdx-stage').contains(document.activeElement))).toBe(true);
+    await expect(page.locator('#rdx-ans .rdx-a[data-k="1"]')).toBeEnabled();
+    expect(await page.evaluate(() => window.__etude.RD.n)).toBe(0);
+    await page.keyboard.press('1'); // the first answer chip, right or wrong
+    await expect.poll(() => page.evaluate(() => window.__etude.RD.n)).toBe(1);
+  });
+
+  test('reading drill units are h2 under the page h1 and keep their look', async ({ app, page }) => {
+    await app.open({ hash: 'read' });
+    await page.locator('#rdt-drills').click();
+    await expect(page.locator('.rdx-unit').first()).toBeVisible();
+    expect(await page.locator('.rdx-unit > h3').count()).toBe(0);
+    const unit = page.locator('.rdx-unit > h2').first();
+    await expect(unit).toBeVisible();
+    // Same look as before: the unit style, not the browser's h2 size.
+    await expect(unit).toHaveCSS('font-size', '16px');
+    await expect(unit).toHaveCSS('margin-top', '0px');
+  });
+
+  test('the Read player staff can take keyboard focus and the dock is a named region', async ({ app, page }) => {
+    await app.open({ hash: 'read', dock: true });
+    await expect(page.locator('#rd-staff')).toHaveAttribute('tabindex', '0');
+    const dock = page.locator('#dock');
+    await expect(dock).toHaveAttribute('role', 'region');
+    await expect(dock).toHaveAttribute('aria-label', 'Keyboard');
+    // A different name from the keys group inside it, so the two are not announced alike.
+    expect(await page.locator('#keys').getAttribute('aria-label')).not.toBe('Keyboard');
+    await page.evaluate(() => window.__etude.setLang('de'));
+    await expect(dock).toHaveAttribute('aria-label', 'Klaviatur');
+  });
+
+  test('at 320x256 (400% zoom) the dock scrolls with the page; landscape phones keep it fixed', async ({ app, page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await app.open({ hash: 'learn', dock: true });
+    const dock = page.locator('#dock');
+    await expect(dock).toBeVisible();
+    const state = () => page.evaluate(() => ({ pos: getComputedStyle(document.getElementById('dock')).position, pad: getComputedStyle(document.body).paddingBottom }));
+    await expect.poll(state).toEqual({ pos: 'static', pad: '0px' });
+    await dock.scrollIntoViewIfNeeded();
+    await expect(page.locator('#keys .key.white').first()).toBeInViewport();
+    for (const [width, height] of [[568, 280], [740, 360], [360, 740]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(async () => (await state()).pos).toBe('fixed');
+      await expect.poll(async () => parseFloat((await state()).pad)).toBeGreaterThan(0);
+    }
+  });
+
+  for (const reduce of [true, false]) {
+    test(`loading spinners and wait bars drawn on pseudo-elements ${reduce ? 'stop' : 'run'} with ${reduce ? 'reduced' : 'normal'} motion`, async ({ app, page }) => {
+      await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+      await app.open({ hash: 'learn' });
+      const names = await page.evaluate(() => {
+        const a = document.createElement('div'); a.className = 'view-loading';
+        const b = document.createElement('div'); b.className = 'boot-wait';
+        document.body.append(a, b);
+        const r = [getComputedStyle(a, '::before').animationName, getComputedStyle(b, '::after').animationName];
+        a.remove(); b.remove();
+        return r;
+      });
+      if (reduce) expect(names).toEqual(['none', 'none']);
+      else expect(names.every(n => n !== 'none')).toBe(true);
+    });
+  }
+
   test('Explore reference group uses ARIA role=group, Voice view has heading, and t() preserves dollar signs', async ({ app, page }) => {
     await app.open({ hash: 'explore' });
     const refGroup = page.locator('#ex-ref .ref-field');

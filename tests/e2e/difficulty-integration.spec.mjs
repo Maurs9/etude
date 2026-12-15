@@ -156,7 +156,7 @@ test('library rows show five difficulty axes and automatically save stars withou
   );
   const inline = item.locator('.score-library-axis-summary');
   await expect(inline).toBeVisible();
-  const title = item.locator('h3');
+  const title = item.locator('h2');
   expect((await inline.boundingBox()).y).toBeGreaterThan((await title.boundingBox()).y);
   await expect(inline.locator('dt')).toHaveText(['Technique', 'Rhythm', 'Hands', 'Texture', 'Notation']);
   await expect(inline.locator('dd')).toHaveText(Array(5).fill(/^[1-5]\.\d★$/));
@@ -214,7 +214,7 @@ test('library rows show five difficulty axes and automatically save stars withou
   expect(await stored()).toEqual(saved);
   await openLib(page);
   await expect(inline).toBeVisible();
-  await expect(item.locator('h3 [data-library-action=open]')).toHaveText('Rated');
+  await expect(item.locator('h2 [data-library-action=open]')).toHaveText('Rated');
 });
 
 test('the row menu stays clear of the sticky difficulty guide and remains usable near the bottom', async ({ app, page }) => {
@@ -336,7 +336,7 @@ test('Difficulty orders older and newly opened scores by their automatic star ra
   await expect(page.locator('#library-sort')).toHaveValue('difficulty');
   const stored = () => page.evaluate(() => window.__etude.scoreLibraryStore.libraryList());
   await expect.poll(async () => (await stored()).filter(item => item.difficultyRating?.assessment).length).toBe(2);
-  const titles = page.locator('#library-items h3');
+  const titles = page.locator('#library-items h2');
   await expect(titles).toHaveText(['Z Easy older score', 'A Fast older score']);
   const titleBox = await titles.first().boundingBox();
   const axesBox = await page.locator('#library-items .score-library-axis-summary').first().boundingBox();
@@ -398,7 +398,7 @@ test('Difficulty orders older and newly opened scores by their automatic star ra
   await expect(page.locator('#library-sort')).toHaveValue('difficulty');
   await page.locator('#library-sort-stars').click();
   await expect(page.locator('#library-sort')).toHaveValue('difficulty_desc');
-  await expect(page.locator('#library-items h3').first()).toHaveText('A Fast older score');
+  await expect(page.locator('#library-items h2').first()).toHaveText('A Fast older score');
 });
 
 test('library combines overall and axis ranges and clears each filter independently', async ({ app, page }) => {
@@ -417,7 +417,7 @@ test('library combines overall and axis ranges and clears each filter independen
   });
   await openLib(page);
   await page.locator('#library-sort').selectOption('title');
-  const titles = page.locator('#library-items h3');
+  const titles = page.locator('#library-items h2');
   await expect(titles).toHaveCount(4);
   const toggle = page.locator('#library-toggle-filters');
   await toggle.click();

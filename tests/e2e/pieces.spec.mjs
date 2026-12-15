@@ -643,7 +643,7 @@ test.describe('score controls on touch screens', () => {
 });
 
 const xmlScore = (title) => `<?xml version="1.0"?><score-partwise version="4.0"><work><work-title>${title}</work-title></work><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${Array.from({ length: 2 }, (_, bar) => `<measure number="${bar + 1}">${bar ? '' : '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>'}${Array.from({ length: 4 }, () => '<note><pitch><step>E</step><octave>4</octave></pitch><duration>1</duration><type>quarter</type></note>').join('')}</measure>`).join('')}</part></score-partwise>`;
-const libraryRow = (page, title) => page.locator('#library-items > li').filter({ has: page.locator('h3', { hasText: title }) });
+const libraryRow = (page, title) => page.locator('#library-items > li').filter({ has: page.locator('h2', { hasText: title }) });
 async function openLibrary(page) {
   if (await page.locator('#an-back').isVisible()) {
     await page.locator('#an-back').click();
@@ -1031,4 +1031,29 @@ test('a legacy library checkpoint keeps its cursor and uses the mobile Fit width
   await page.evaluate(id => { location.hash = '#analysis/lib/' + id; }, id);
   await expect.poll(() => page.evaluate(() => window.__etude.FALL.position)).toBe(1);
   await expect(page.locator('#an-roll')).toHaveAttribute('data-layout', 'fit');
+});
+
+test('a piece opened from the keyboard gives its title the focus, and Space still plays; Back returns to the piece', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  const piece = page.locator('#pc-list .pc-item[data-piece="w5rh"]');
+  await piece.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => !window.__etude.AN.loading && window.__etude.AN.source?.id === 'w5rh' && !!window.__etude.SCORE.geo);
+  // The title is a heading and a programmatic focus target only: not a control, not a new Tab stop.
+  const name = page.locator('#an-name');
+  await expect(name).toHaveAttribute('role', 'heading');
+  await expect(name).toHaveAttribute('aria-level', '1'); // the screen's main heading: the Pieces h1 is hidden with the list
+  await expect(name).toHaveAttribute('tabindex', '-1');
+  await expect(name).toBeFocused();
+  // The notation symbols are exposed as named images and stay keyboard-reachable.
+  const syms = await page.locator('#an-roll [data-sym]').evaluateAll(els => els.map(el => [el.getAttribute('role'), el.getAttribute('tabindex'), !!el.getAttribute('aria-label')]));
+  expect(syms.length).toBeGreaterThan(0);
+  expect(syms.every(([role, tab, named]) => role === 'img' && tab === '0' && named)).toBe(true);
+  await page.keyboard.press(' ');
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing)).toBe(true);
+  await page.keyboard.press(' ');
+  await expect.poll(() => page.evaluate(() => window.__etude.SCORE.playing)).toBe(false);
+  await page.locator('#an-back').click();
+  await expect(page.locator('#an-catalog')).toBeVisible();
+  await expect(piece).toBeFocused();
 });

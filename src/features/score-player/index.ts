@@ -17,7 +17,7 @@ import type { ScoreMidiNote } from '../../domain/score-midi.js';
 import type { LibraryController, LibraryItem, LibraryMetadata, LibraryResume } from '../../domain/score-library-types.js';
 import type { ImportedScoreDifficultyOptions } from '../../domain/score-difficulty-import.js';
 import { SCORE_QUARTER_UNIT, scoreTempoLabel, scoreTempoUnitAt, scoreTempoValue } from '../../domain/score-tempo-unit.js';
-import { byId, maybeById, inputById, selectById, buttonById, eventElement, eventClosest, queryHtml, queryAllHtml } from '../../domain/dom.js';
+import { byId, maybeById, inputById, selectById, buttonById, eventElement, eventClosest, queryHtml, queryAllHtml, focusIfLost } from '../../domain/dom.js';
 import { inputLag } from '../../domain/midi-timing.js';
 import type { PerformanceRange, PerformanceTimeline } from '../../domain/performance-timeline.js';
 import { SCORE_SIDE_TABS, type AppHost, type CoachTip, type ScorePlayerController, type ScorePlayerShell, type TestSurfaceRegistry, type UiPrefsSnapshot } from '../../domain/views.js';
@@ -543,6 +543,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           const cat = maybeById('an-catalog'), panel = maybeById('an-panel');
           if (cat) cat.hidden = screen !== 'catalog';
           if (panel) panel.hidden = screen !== 'player';
+          anPlayerFocus(screen);
           return;
       }
       anScreen = screen;
@@ -555,6 +556,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       anSideSync();
       anUpdateControls();
       anLayoutVars();
+      anPlayerFocus(screen);
+  }
+  // The piece button that opened the player is hidden with the list: once the piece has a title, it takes the focus (not a
+  // control, so Space and the other shortcuts act as before). Focus that is on something shown stays there.
+  function anPlayerFocus(screen: AnScreen) {
+      if (screen === 'player' && view0() === 'analysis') focusIfLost(maybeById('an-name'));
   }
   function anSyncPlayerHistory(route: AnalysisRoute, fromHistory = false, forceReplace = false) {
       if (fromHistory || view0() !== 'analysis' || anScreen !== 'player') return;

@@ -231,10 +231,10 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
             <div class="row" style="margin-top:12px"><button class="btn primary" id="rdx-c-go" data-i18n="rdx_c_go">Open drill</button></div>
           </details>
         </div>
-        <div id="rdx-stage" class="panel rdx-stage" hidden>
+        <div id="rdx-stage" class="panel rdx-stage" tabindex="-1" hidden>
           <div class="rdx-top">
             <button class="btn ghost sm" id="rdx-back" data-i18n="rdx_back">← Levels</button>
-            <div class="rdx-head"><div id="rdx-title" class="rdx-title"></div><div id="rdx-sub" class="rdx-sub"></div></div>
+            <div class="rdx-head"><div id="rdx-title" class="rdx-title" role="heading" aria-level="2" tabindex="-1"></div><div id="rdx-sub" class="rdx-sub"></div></div>
             <div id="rdx-hud" class="rdx-hud" aria-hidden="true"></div>
             <div id="rdx-award" class="rdx-award" aria-hidden="true" hidden></div>
             <button class="btn ghost sm stage-fs" id="rdx-fs" type="button" hidden aria-label="Full screen" title="Full screen" data-i18n-aria="stage_fs" data-i18n-title="stage_fs">⛶</button>
@@ -306,7 +306,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
         </div>
         <p id="rd-srt-notice" class="lede" hidden role="status"></p>
         <ul class="rdn-check" id="rdn-checklist" hidden></ul>
-        <div class="ss-wrap" id="rd-staff" style="margin-top:10px" role="img" aria-label="Sheet music" data-i18n-aria="rdx_sheet_aria"></div>
+        <div class="ss-wrap" id="rd-staff" style="margin-top:10px" role="img" tabindex="0" aria-label="Sheet music" data-i18n-aria="rdx_sheet_aria"></div>
         <div class="coach" id="rd-coach" aria-live="polite"></div>
         <div id="rd-verdict" class="verdict neutral" style="min-height:24px; margin-top:6px" role="status" aria-live="polite"></div>
         <section class="rdn-result" id="rdn-result" hidden aria-labelledby="rdn-r-score"></section>
@@ -377,7 +377,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
     <div class="panel an-panel" id="an-panel" style="margin-top:18px" data-score-empty hidden>
       <div class="an-src" id="an-src">
         <button type="button" class="btn ghost sm an-back-btn" id="an-back" data-i18n="an_back_pieces">← Back to pieces</button>
-        <div class="an-src-text"><span id="an-name" class="an-name"></span><span class="an-msg-row"><span id="an-msg" class="an-msg" role="status" aria-live="polite"></span><button type="button" class="btn sm ghost an-msg-retry" id="an-msg-retry" data-an-open data-i18n="an_try_another" hidden>Try another file</button></span></div>
+        <div class="an-src-text"><span id="an-name" class="an-name" role="heading" aria-level="1" tabindex="-1"></span><span class="an-msg-row"><span id="an-msg" class="an-msg" role="status" aria-live="polite"></span><button type="button" class="btn sm ghost an-msg-retry" id="an-msg-retry" data-an-open data-i18n="an_try_another" hidden>Try another file</button></span></div>
         <div class="an-src-actions">
           <button type="button" class="btn sm primary" data-an-open><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M1.8 4.2c0-.7.5-1.2 1.2-1.2h3l1.5 1.6H13c.7 0 1.2.5 1.2 1.2v6.2c0 .7-.5 1.2-1.2 1.2H3c-.7 0-1.2-.5-1.2-1.2z"/></svg><span data-i18n="an_file">Open file</span></button>
         </div>
@@ -922,7 +922,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
 </nav>
 
 <!-- keyboard dock -->
-<div class="dock" id="dock">
+<div class="dock" id="dock" role="region" aria-label="Keyboard" data-i18n-aria="an_kb">
   <div class="wrap">
     <p id="piano-status" class="piano-status" role="status" aria-live="polite" hidden></p>
     <div class="dock-tools">

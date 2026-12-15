@@ -304,6 +304,9 @@ export function createReadLevelPlayer(deps: ReadLevelPlayerDeps) {
           rdnAutoCancel();
       if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')
           return false;
+      // The focused staff scrolls sideways with the arrows while it is wider than its box (narrow screens); otherwise they stay Next/Previous.
+      if (e.target instanceof HTMLElement && e.target.id === 'rd-staff' && e.target.scrollWidth > e.target.clientWidth)
+          return false;
       if (deps.view0() !== 'read' || deps.RDN.screen !== 'player' || !deps.RDN.ctx || deps.SR.active || deps.SR.listening || deps.inField() || rdnBusy())
           return false;
       if (e.key === 'ArrowLeft' && (deps.RDN.ctx.kind === 'daily' || deps.RDN.ctx.kind === 'long' || deps.RDN.ctx.kind === 'scored' || deps.RDN.ctx.number <= 1))

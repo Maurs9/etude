@@ -278,6 +278,22 @@ test.describe('Read player', () => {
     await expect(page.locator('#rd-listen')).toHaveText(en.rd_stop);
   });
 
+  test('on a narrow screen the focused staff scrolls with the arrow keys; elsewhere they still change the piece', async ({ app, page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await openHome(app);
+    await page.evaluate(() => window.__etude.rdnOpen({ kind: 'book', level: 1, number: 5 }));
+    await expect(title(page)).toHaveText(fill(en.rdn_title_no, 5, 96));
+    const staff = page.locator('#rd-staff');
+    await expect.poll(() => staff.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(20);
+    await staff.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => staff.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    await expect(title(page)).toHaveText(fill(en.rdn_title_no, 5, 96));
+    await staff.evaluate((el) => el.blur());
+    await page.keyboard.press('ArrowRight');
+    await expect(title(page)).toHaveText(fill(en.rdn_title_no, 6, 96));
+  });
+
   test('Prev, Next and the arrow keys move through the book; past the last piece the home comes back', async ({ app, page }) => {
     await openHome(app);
     await page.evaluate(() => window.__etude.rdnOpen({ kind: 'book', level: 1, number: 5 }));

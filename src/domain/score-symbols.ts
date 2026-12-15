@@ -211,6 +211,7 @@ export function scoreSymbols(box: HTMLElement, sheet: unknown, context: ScoreSym
         sym.el.dataset.sym = String(sym.idx);
         sym.el.style.cursor = 'help';
         sym.el.tabIndex = 0;
+        sym.el.setAttribute('role', 'img');
         sym.el.setAttribute('aria-label', sym.label);
     }
     for (const fix of graceFixes) {

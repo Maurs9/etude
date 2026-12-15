@@ -2,8 +2,8 @@ import { test, expect } from '../helpers/fixtures.mjs';
 
 const TITLES = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'];
 const rows = (page) => page.locator('#library-items > li');
-const row = (page, title) => rows(page).filter({ has: page.locator('h3', { hasText: title }) });
-const shownTitles = (page) => rows(page).locator('h3').allTextContents();
+const row = (page, title) => rows(page).filter({ has: page.locator('h2', { hasText: title }) });
+const shownTitles = (page) => rows(page).locator('h2').allTextContents();
 
 // Saves the pieces, opens My Library and sorts it by title.
 async function openLibrary(app, page) {
@@ -25,7 +25,7 @@ async function openLibrary(app, page) {
 
 // Marks each row's element, so a row that comes back can be told from a row built anew.
 const markRows = (page) => page.locator('#library-items').evaluate((list) => {
-  for (const node of list.children) node.dataset.benchMark = node.querySelector('h3').textContent;
+  for (const node of list.children) node.dataset.benchMark = node.querySelector('h2').textContent;
 });
 const marks = (page) => page.locator('#library-items').evaluate((list) =>
   Array.from(list.children, (node) => node.dataset.benchMark ?? null));

@@ -7,7 +7,7 @@ function score(title = 'Library Alpha', composer = 'Composer Alpha', step = 'C')
 }
 const file = (name, text = score()) => ({ name, mimeType: 'application/xml', buffer: Buffer.from(text) });
 const rows = page => page.locator('#library-items > li');
-const row = (page, title) => rows(page).filter({ has: page.locator('h3', { hasText: title }) });
+const row = (page, title) => rows(page).filter({ has: page.locator('h2', { hasText: title }) });
 async function library(page) {
   if (await page.locator('#an-back').isVisible()) {
     await page.locator('#an-back').click();
@@ -217,7 +217,7 @@ test('library multi-import is persistent, searchable, duplicate-safe, and resume
   await expect(favorite).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#library-search').fill('composer beta');
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).locator('h3')).toHaveText('Library Beta');
+  await expect(rows(page).locator('h2')).toHaveText('Library Beta');
   await page.locator('#library-search').fill('');
   await openRow(page, 'Library Alpha');
   await page.locator('#an-tools-btn').click();
@@ -512,7 +512,7 @@ for (const width of [320, 600, 1024]) {
     const title = '<img src=x onerror=alert(1)> — Studiu cu un titlu foarte lung pentru bibliotecă';
     await page.locator('#library-files').setInputFiles(file('untrusted.xml', score(title)));
     await expect(rows(page)).toHaveCount(1);
-    await expect(rows(page).locator('h3')).toHaveText(title);
+    await expect(rows(page).locator('h2')).toHaveText(title);
     expect(await rows(page).locator('img,script').count()).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const controls = await page.locator('#score-library button:visible,#an-drop button:visible,#library-search,#library-sort').evaluateAll(nodes => nodes.map(node => { const r = node.getBoundingClientRect(); return { height: r.height, right: r.right }; }));
@@ -571,7 +571,7 @@ test('library supports inline organization, study status, progress, notes, sorti
   await expect(row(page, 'Waltz in A Minor').locator('.score-library-badge-status')).toContainText('În lucru');
   await page.locator('[data-library-tab=in_progress]').click();
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).locator('h3')).toHaveText('Waltz in A Minor');
+  await expect(rows(page).locator('h2')).toHaveText('Waltz in A Minor');
   await page.locator('[data-library-tab=all]').click();
 
   await row(page, 'Prelude in C').locator('[data-library-action=more]').click();
@@ -604,13 +604,13 @@ test('library supports inline organization, study status, progress, notes, sorti
 
   await page.locator('[data-library-tab=mastered]').click();
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).locator('h3')).toHaveText('Warmup Study');
+  await expect(rows(page).locator('h2')).toHaveText('Warmup Study');
   await page.locator('[data-library-tab=all]').click();
 
   await page.locator('#library-sort').selectOption('title');
-  expect(await rows(page).locator('h3').allTextContents()).toEqual(['Prelude in C', 'Waltz in A Minor', 'Warmup Study']);
+  expect(await rows(page).locator('h2').allTextContents()).toEqual(['Prelude in C', 'Waltz in A Minor', 'Warmup Study']);
   await page.locator('#library-sort').selectOption('progress_desc');
-  expect(await rows(page).locator('h3').allTextContents()).toEqual(['Warmup Study', 'Prelude in C', 'Waltz in A Minor']);
+  expect(await rows(page).locator('h2').allTextContents()).toEqual(['Warmup Study', 'Prelude in C', 'Waltz in A Minor']);
   await page.locator('#library-sort').selectOption('added');
 
   await expect(page.locator('#library-reset-filters')).toHaveCount(0);
@@ -631,7 +631,7 @@ test('library supports inline organization, study status, progress, notes, sorti
 
   await page.locator('#library-tag-filter').selectOption('Examen');
   await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page).locator('h3')).toHaveText('Prelude in C');
+  await expect(rows(page).locator('h2')).toHaveText('Prelude in C');
   await page.locator('#library-tag-filter').selectOption('');
 
   await page.locator('#library-group').selectOption('composer');
@@ -815,6 +815,43 @@ test('row action menu (⋯) supports keyboard navigation and Escape return focus
   await page.keyboard.press('Escape');
   await expect(row(page, 'Menu Study').locator('.score-library-secondary')).toBeHidden();
   await expect(more).toBeFocused();
+});
+
+test('row menu items carry no aria-pressed, titles are h2 and the search and sort fields have a 3:1 boundary', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await library(page);
+  await page.locator('#library-files').setInputFiles(file('menu-state.xml', score('Menu State')));
+  await expect(rows(page)).toHaveCount(1);
+  await settled(page);
+  const item = row(page, 'Menu State');
+  expect(await item.locator('h2').count()).toBe(1);
+  await expect(page.locator('#library-items h3')).toHaveCount(0);
+  const status = item.locator('[data-library-action=status]'), edit = item.locator('[data-library-action=edit]');
+  for (const button of [status, edit]) {
+    await expect(button).toHaveAttribute('role', 'menuitem');
+    await expect(button).not.toHaveAttribute('aria-pressed', /.*/);
+  }
+  await item.locator('[data-library-action=more]').click();
+  await status.click();
+  await settled(page);
+  await expect(status).toHaveAttribute('data-status', /^(?!none$)/);
+  await expect(status).not.toHaveAttribute('aria-pressed', /.*/);
+  // The set state keeps its highlight without the attribute.
+  await expect(status).toHaveAttribute('data-active', 'true');
+  const accent = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+  expect(accent).toBe('#1e4266');
+  await expect(status).toHaveCSS('border-top-color', 'rgb(30, 66, 102)');
+  const ratios = await page.evaluate(() => {
+    const rgb = s => s.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number);
+    const lum = c => c.map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    // The fields are filled with the card colour they sit on, so the border is the whole boundary.
+    return ['#library-search', '#library-sort'].map(sel => {
+      const cs = getComputedStyle(document.querySelector(sel));
+      return ratio(rgb(cs.borderTopColor), rgb(cs.backgroundColor));
+    });
+  });
+  for (const r of ratios) expect(r).toBeGreaterThanOrEqual(3);
 });
 
 test('typing in search keeps the shown rows and their current state', async ({ app }) => {
