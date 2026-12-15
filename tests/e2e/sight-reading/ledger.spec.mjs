@@ -63,6 +63,47 @@ test.describe('Sight-Reading ledger browser integration', () => {
     await tabB.close();
   });
 
+  // Each tab reads localStorage from its own copy, which a write made in the other tab reaches a moment later. Without
+  // waiting for that write, the tab that got the ledger lock second claimed too in about one round in three.
+  test('never lets two tabs claim the same piece, however close together they ask', async ({ app }) => {
+    const page = await openRead(app);
+    const tabB = await page.context().newPage();
+    try {
+      await tabB.goto(page.url());
+      await tabB.waitForFunction(() => typeof window.__etude?.srtLedgerUpdate === 'function');
+      expect((await page.evaluate(() => window.__etude.srtLedgerUpdate(localStorage, { type: 'resetLedger' }))).ok).toBe(true);
+      const generation = await page.evaluate(() => window.__etude.srtReadLedger(localStorage).generation);
+      const claim = (tab, who, round) => tab.evaluate(({ who, round, generation }) => window.__etude.srtLedgerUpdate(localStorage, {
+        type: 'claimExposure', fingerprint: `v1:race-${round}`, attemptId: `attempt-${who}-${round}`, ownerTabId: `tab-${who}`, generation,
+      }).then((result) => (result.ok ? 'claimed' : result.reason)), { who, round, generation });
+      const rounds = 60;
+      const winners = [];
+      for (let round = 0; round < rounds; round++) {
+        const outcome = await Promise.all([claim(page, 'a', round), claim(tabB, 'b', round)]);
+        expect([...outcome].sort(), `round ${round}`).toEqual(['already_exposed', 'claimed']);
+        winners.push(`attempt-${outcome[0] === 'claimed' ? 'a' : 'b'}-${round}`);
+      }
+      // Both tabs end with every claim, each held by the tab that was told it had it: no write replaced another.
+      for (const tab of [page, tabB]) {
+        await expect.poll(() => tab.evaluate(() => {
+          const ledger = window.__etude.srtReadLedger(localStorage);
+          return { revision: ledger.revision, claims: Object.values(ledger.exposures).map((exposure) => exposure.claim?.attemptId) };
+        })).toEqual({ revision: rounds, claims: winners });
+      }
+      // The stored record keeps its fields, and nothing else was stored for the handover.
+      const stored = await page.evaluate(() => ({
+        fields: Object.keys(JSON.parse(localStorage.getItem('etude-sight-v1'))),
+        keys: Object.keys(localStorage).filter((key) => key.startsWith('etude-sight-v1')),
+      }));
+      expect(stored).toEqual({
+        fields: ['schemaVersion', 'generation', 'revision', 'exposures', 'attempts', 'prefs', 'sessions'],
+        keys: ['etude-sight-v1'],
+      });
+    } finally {
+      await tabB.close();
+    }
+  });
+
   test('protects an active pending attempt from orphan recovery and rejects stale generations', async ({ app }) => {
     const page = await openRead(app);
     const tabB = await page.context().newPage();

@@ -315,6 +315,7 @@ function saveLedger(storage: SightReadingStorage, ledger: SightReadingLedger, ch
     }
     const text = srtSerializeLedger(ledger);
     storage.setItem(SRT_LEDGER_KEY, text);
+    ledgerWrites += 1;
     // This tab knows what it wrote: reading it back need not parse and check it again.
     storedCache.set(storage, { text, value: ledger, ledger });
     return { ok: true, ledger };
@@ -323,9 +324,112 @@ function saveLedger(storage: SightReadingStorage, ledger: SightReadingLedger, ch
   }
 }
 
-async function withLedgerLock<T>(callback: () => Promise<T>): Promise<T> {
+/**
+ * The ledger lock puts the tabs in order, but it does not carry the ledger. Each tab reads localStorage from its own
+ * copy, and a write made in another tab reaches that copy a moment after it was made, by a route of its own: the lock
+ * can change hands first. The next tab would then read the ledger as it was before the last write, and replace that
+ * write with its own.
+ *
+ * So a tab that wrote the ledger holds, before it lets go of the ledger lock, a second lock whose name says when it
+ * wrote and what the stored ledger then was (revision, length and generation). The browser keeps locks in one place
+ * for all tabs, so the next tab sees that name however late the stored text is, and waits for the text to arrive.
+ * Nothing is added to the stored ledger.
+ */
+const SRT_LEDGER_WRITTEN_LOCK = 'etude-sight-ledger-v1-written:';
+/** How long a tab keeps saying what it wrote. Not for ever: a held lock can stop a browser from freezing a hidden tab or keeping the page for Back. */
+const SRT_WRITTEN_HOLD_MS = 5000;
+/** How long after a write its text is still waited for. Later, only what has already reached this tab is taken in. */
+const SRT_WRITTEN_ARRIVAL_MS = 1000;
+const SRT_WRITTEN_MIN_WAITS = 16;
+/** The bound when the clock does not move (a test with a stopped clock): a second or more of asking the browser. */
+const SRT_WRITTEN_MAX_WAITS = 10000;
+
+type WrittenMark = { readonly name: string; readonly writtenAt: number; readonly stamp: string };
+
+/** Counts the writes of the ledger's text in this tab, so that a locked operation knows whether it made one. */
+let ledgerWrites = 0;
+let ownWrittenMark: { readonly name: string; readonly release: () => void } | null = null;
+
+function storedStamp(storage: SightReadingStorage): string {
+  const { text, ledger } = readStored(storage);
+  if (text === null) return 'none';
+  return ledger ? `${ledger.revision}:${text.length}:${ledger.generation}` : `unreadable:${text.length}`;
+}
+
+function parseWrittenMark(name: string): WrittenMark | null {
+  if (!name.startsWith(SRT_LEDGER_WRITTEN_LOCK)) return null;
+  const rest = name.slice(SRT_LEDGER_WRITTEN_LOCK.length);
+  const split = rest.indexOf(':');
+  const writtenAt = split > 0 ? Number(rest.slice(0, split)) : NaN;
+  return Number.isFinite(writtenAt) ? { name, writtenAt, stamp: rest.slice(split + 1) } : null;
+}
+
+async function latestWrittenMark(): Promise<WrittenMark | null> {
+  const state = await navigator.locks.query();
+  let latest: WrittenMark | null = null;
+  for (const lock of state.held ?? []) {
+    const mark = lock.name ? parseWrittenMark(lock.name) : null;
+    if (mark && (!latest || mark.writtenAt > latest.writtenAt)) latest = mark;
+  }
+  return latest;
+}
+
+/** Waits, under the ledger lock, until this tab has the last write another tab made. Returns when that write was made. */
+async function awaitLatestWrite(storage: SightReadingStorage): Promise<number> {
+  const latest = await latestWrittenMark();
+  if (!latest) return 0;
+  // A mark kept past its time (timers run late in a hidden tab) is older than writes whose marks are already gone.
+  if (latest.name === ownWrittenMark?.name || Date.now() - latest.writtenAt > SRT_WRITTEN_HOLD_MS) return latest.writtenAt;
+  for (let waits = 0; storedStamp(storage) !== latest.stamp && waits < SRT_WRITTEN_MAX_WAITS; waits++) {
+    // The text never comes when the tab that wrote it was followed by one that closed, or by a write made outside this module.
+    if (waits >= SRT_WRITTEN_MIN_WAITS && Date.now() - latest.writtenAt > SRT_WRITTEN_ARRIVAL_MS) break;
+    // Asking the browser gives the page a turn, in which a write that is on its way is taken in.
+    await navigator.locks.query();
+  }
+  return latest.writtenAt;
+}
+
+/** Holds a lock that tells the other tabs what this tab just wrote. Resolves once the lock is held, or cannot be. */
+function markWritten(storage: SightReadingStorage, after: number): Promise<void> {
+  const name = `${SRT_LEDGER_WRITTEN_LOCK}${Math.max(Date.now(), after + 1)}:${storedStamp(storage)}`;
+  const previous = ownWrittenMark;
+  return new Promise<void>((settled) => {
+    const done = () => {
+      if (ownWrittenMark?.name === name) ownWrittenMark = null;
+      settled();
+    };
+    navigator.locks.request(name, { mode: 'shared' }, () => new Promise<void>((release) => {
+      const timer = setTimeout(release, SRT_WRITTEN_HOLD_MS);
+      ownWrittenMark = { name, release: () => { clearTimeout(timer); release(); } };
+      previous?.release();
+      settled();
+    })).then(done, done);
+  });
+}
+
+async function withLedgerLock<T>(storage: SightReadingStorage, callback: () => Promise<T>): Promise<T> {
   if (!hasWebLocks()) return callback();
-  return navigator.locks.request(SRT_LEDGER_LOCK, { mode: 'exclusive' }, callback);
+  return navigator.locks.request(SRT_LEDGER_LOCK, { mode: 'exclusive' }, async () => {
+    if (typeof navigator.locks.query !== 'function') return callback();
+    let latestWriteAt = 0;
+    try {
+      latestWriteAt = await awaitLatestWrite(storage);
+    } catch {
+      // The lock state cannot be read: the lock still keeps the tabs in order.
+    }
+    const writesBefore = ledgerWrites;
+    try {
+      return await callback();
+    } finally {
+      if (ledgerWrites !== writesBefore) {
+        try {
+          await markWritten(storage, latestWriteAt);
+        } catch {
+          // The write stands; without the mark the next tab reads what has reached it, as it would without this.
+        }
+      }
+    }
+  });
 }
 
 export function srtAcquireAttemptLease(attemptId: string): SightReadingAttemptLease | null {
@@ -465,7 +569,7 @@ function mergeImported(local: SightReadingLedger, imported: SightReadingLedger):
 
 export async function srtLedgerUpdate(storage: SightReadingStorage, operation: SightReadingLedgerOperation, canWrite = () => true): Promise<SightReadingLedgerResult> {
   if ((operation.type === 'claimExposure' || operation.type === 'recoverOrphanClaims') && !hasWebLocks()) return { ok: false, reason: 'unsupported' };
-  return withLedgerLock(async () => {
+  return withLedgerLock(storage, async () => {
     if (!canWrite()) return { ok: false, reason: "unsupported" };
     // The record is large: it is parsed and checked once here, and saveLedger relies on that while the text is the same.
     const { text, value: raw, ledger: stored } = readStored(storage);
@@ -609,7 +713,7 @@ export async function srtImportLedgerTransaction(
   commit: () => void | Promise<void>,
   prepare?: () => Promise<boolean>,
 ): Promise<SightReadingLedgerResult | null> {
-  return withLedgerLock(async () => {
+  return withLedgerLock(storage, async () => {
     if (prepare && !await prepare()) return null;
     return writeLedgerTransaction(storage, ledger => mergeImported(ledger, imported), commit);
   });
@@ -621,7 +725,7 @@ export async function srtReplaceLedgerTransaction(
   commit: () => void | Promise<void>,
   prepare?: () => Promise<boolean>,
 ): Promise<SightReadingLedgerResult | null> {
-  return withLedgerLock(async () => {
+  return withLedgerLock(storage, async () => {
     if (prepare && !await prepare()) return null;
     return writeLedgerTransaction(storage, ledger => replaceLedger(ledger, imported), commit);
   });
@@ -632,7 +736,7 @@ export async function srtResetLedgerTransaction(
   prepare: () => Promise<boolean>,
   commit: () => void,
 ): Promise<SightReadingLedgerResult | null> {
-  return withLedgerLock(async () => {
+  return withLedgerLock(storage, async () => {
     if (!await prepare()) return null;
     return writeLedgerTransaction(storage, ledger => ({
       ok: true,
@@ -667,6 +771,8 @@ async function writeLedgerTransaction(
     await commit();
     return saved;
   } catch (err) {
+    // Putting the old text back is a write too: other tabs may have taken in the one it undoes.
+    ledgerWrites += 1;
     try {
       if (prevRaw === null) {
         storage.removeItem?.(SRT_LEDGER_KEY);
