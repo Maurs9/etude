@@ -207,7 +207,8 @@ function readStored(storage: SightReadingStorage): StoredLedger {
   } catch {
     value = null;
   }
-  const stored = { text, value, ledger: isLedger(value) ? value : null };
+  // Normalized once per stored text, so that reading the same text again returns the same ledger.
+  const stored = { text, value, ledger: isLedger(value) ? normalizeLedger(value) : null };
   storedCache.set(storage, stored);
   return stored;
 }
@@ -248,14 +249,28 @@ export function srtReadLedger(storage: SightReadingStorage): SightReadingLedger 
   return { ...srtCreateLedger(), generation: EMPTY_GENERATION };
 }
 
+function attemptNeedsNormalize(attempt: SightReadingAttempt): boolean {
+  return typeof attempt.mixedInput !== 'boolean' || attempt.noteResults.length > 0 || attempt.extraInputs.length > 0;
+}
+
+/**
+ * A stored attempt keeps its summary only. Nothing reads the per-note results of a finished attempt back, and with
+ * up to 500 attempts they would fill most of the storage the main save shares (several megabytes).
+ */
 function normalizeAttempt(attempt: SightReadingAttempt): SightReadingAttempt {
-  return typeof attempt.mixedInput === 'boolean' ? attempt : { ...attempt, mixedInput: false };
+  if (!attemptNeedsNormalize(attempt)) return attempt;
+  return {
+    ...attempt,
+    mixedInput: typeof attempt.mixedInput === 'boolean' ? attempt.mixedInput : false,
+    noteResults: [],
+    extraInputs: [],
+  };
 }
 
 function normalizeLedger(ledger: SightReadingLedger): SightReadingLedger {
   let needsNormalize = false;
   for (const attempt of Object.values(ledger.attempts)) {
-    if (typeof attempt.mixedInput !== 'boolean') {
+    if (attemptNeedsNormalize(attempt)) {
       needsNormalize = true;
       break;
     }
