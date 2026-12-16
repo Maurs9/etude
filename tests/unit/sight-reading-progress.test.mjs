@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
   SRT_SECURE_SCORE, srtBookId, srtBookStateDefault, srtBookTally, srtChooseLevel, srtDailyId, srtEnsureDaily, srtFocusId, srtFocusTally,
-  srtKeyScores, srtKeyStatus, srtLevelAverage, srtLevelReady, srtNormalizeBookState, srtPiecesRead, srtRecordResult, srtStreak,
+  SRT_LEVEL_SCORES, srtKeyScores, srtKeyStatus, srtLevelAverage, srtLevelReady, srtLevelSuggestion, srtLevelTooHard, srtNormalizeBookState, srtPiecesRead, srtRecordResult, srtStreak,
 } from '../../src/sight-reading/progress.ts';
 import { srtDailyPlan } from '../../src/sight-reading/book.ts';
 
@@ -68,14 +68,63 @@ describe('reading book state', () => {
 
   it('suggests the next level after 16 first-sight pieces in mixed keys that average 85', () => {
     const state = srtBookStateDefault();
-    expect(srtLevelReady(many(state, 15, () => ({ score: 100 })), 3)).toBe(false);
+    // 15 pieces at 90 are not enough; 15 at 100 are, by the fast track (tested below).
+    expect(srtLevelReady(many(state, 15, () => ({ score: 90 })), 3)).toBe(false);
     expect(srtLevelReady(many(state, 16, () => ({ score: 85 })), 3)).toBe(true);
     expect(srtLevelReady(many(state, 16, () => ({ score: 84 })), 3)).toBe(false);
     // Level 8 has no next level.
     expect(srtLevelReady(many(state, 16, (index) => ({ score: 100, level: 8, id: srtBookId(8, index + 1) })), 8)).toBe(false);
     expect(srtLevelAverage(state, 3)).toBeNull();
-    expect(srtLevelAverage(many(state, 12, (index) => ({ score: index < 2 ? 0 : 90 })), 3)).toBe(90);
+    // The average shown covers the same last 16 pieces as the readiness check.
+    expect(srtLevelAverage(many(state, 12, (index) => ({ score: index < 2 ? 0 : 90 })), 3)).toBe(75);
+    expect(srtLevelAverage(many(state, 20, (index) => ({ score: index < 4 ? 0 : 90 })), 3)).toBe(90);
     expect(srtLevelAverage(many(state, 4, (index) => ({ score: 50 + index * 10 })), 3)).toBe(65);
+  });
+
+  describe('level suggestions', () => {
+    const at = (level, scores) => ({ ...srtBookStateDefault(), level, recent: { [level]: scores } });
+
+    it('fast-tracks after at least 5 first-sight pieces averaging 95 or more', () => {
+      expect(srtLevelReady(at(3, [95, 95, 95, 95]), 3)).toBe(false);
+      expect(srtLevelReady(at(3, [95, 95, 95, 95, 95]), 3)).toBe(true);
+      expect(srtLevelReady(at(3, [95, 95, 95, 95, 94]), 3)).toBe(false);
+      expect(srtLevelReady(at(3, [100, 100, 100, 100, 74]), 3)).toBe(false);
+      expect(srtLevelReady(at(3, [100, 100, 100, 100, 75]), 3)).toBe(true);
+      expect(srtLevelReady(at(3, [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 19]), 3)).toBe(false);
+      expect(srtLevelReady(at(8, [100, 100, 100, 100, 100]), 8)).toBe(false);
+      expect(srtLevelSuggestion(at(3, [96, 97, 98, 99, 100]), 3)).toBe('up');
+    });
+
+    it('shows beside a move-up suggestion the average that produced it', () => {
+      for (const scores of [[95, 95, 95, 95, 96], Array(16).fill(85), [...Array(10).fill(40), ...Array(16).fill(86)]]) {
+        const state = at(4, scores);
+        expect(srtLevelSuggestion(state, 4)).toBe('up');
+        const window = scores.slice(-SRT_LEVEL_SCORES);
+        expect(srtLevelAverage(state, 4)).toBe(Math.floor(window.reduce((sum, score) => sum + score, 0) / window.length));
+      }
+      // Just below either rule, the figure shown stays below its threshold.
+      expect(srtLevelAverage(at(4, [95, 95, 95, 95, 94]), 4)).toBe(94);
+      expect(srtLevelSuggestion(at(4, [95, 95, 95, 95, 94]), 4)).toBeNull();
+      expect(SRT_LEVEL_SCORES).toBe(16);
+    });
+
+    it('suggests the previous level when the last 8 first-sight pieces average under 60', () => {
+      expect(srtLevelTooHard(at(4, Array(7).fill(30)), 4)).toBe(false);
+      expect(srtLevelTooHard(at(4, Array(8).fill(59)), 4)).toBe(true);
+      expect(srtLevelTooHard(at(4, Array(8).fill(60)), 4)).toBe(false);
+      expect(srtLevelTooHard(at(4, [59, 59, 59, 59, 59, 59, 59, 67]), 4)).toBe(false);
+      expect(srtLevelTooHard(at(4, [59, 59, 59, 59, 59, 59, 59, 66]), 4)).toBe(true);
+      // Only the last 8 count: a strong start does not hide a run of struggles, and an old run does not outlast a recovery.
+      expect(srtLevelTooHard(at(4, [...Array(8).fill(100), ...Array(8).fill(50)]), 4)).toBe(true);
+      expect(srtLevelTooHard(at(4, [...Array(8).fill(20), ...Array(8).fill(70)]), 4)).toBe(false);
+      // Level 1 has no previous level.
+      expect(srtLevelTooHard(at(1, Array(8).fill(10)), 1)).toBe(false);
+      expect(srtLevelTooHard(at(2, Array(8).fill(10)), 2)).toBe(true);
+      expect(srtLevelSuggestion(at(2, Array(8).fill(10)), 2)).toBe('down');
+      expect(srtLevelSuggestion(at(1, Array(8).fill(10)), 1)).toBeNull();
+      expect(srtLevelSuggestion(at(4, Array(8).fill(70)), 4)).toBeNull();
+      expect(srtLevelSuggestion(srtBookStateDefault(), 1)).toBeNull();
+    });
   });
 
   it('counts the pieces done and finds the next one', () => {

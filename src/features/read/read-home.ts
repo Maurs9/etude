@@ -2,7 +2,7 @@ import type { ReadDrillData, TranslateFn } from '../../domain/views.js';
 import { byId, maybeById, eventClosest, queryAllHtml } from '../../domain/dom.js';
 import { srtKeyPool, srtLevel, srtLevels, srtReadingKey, srtReadingKeys, type ReadingKey, type ReadingPatternId } from '../../sight-reading/levels.js';
 import { SRT_BOOK_PIECES, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_UNIT_PIECES, srtBookUnits, type BookUnit } from '../../sight-reading/book.js';
-import { srtBookId, srtBookTally, srtChooseLevel, srtEnsureDaily, srtFocusId, srtFocusTally, srtKeyStatus, srtLevelAverage, srtLevelReady, srtLongId, srtNormalizeBookState, srtPiecesRead, srtStreak, type PieceStat, type ReadingBookState } from '../../sight-reading/progress.js';
+import { srtBookId, srtBookTally, srtChooseLevel, srtEnsureDaily, srtFocusId, srtFocusTally, srtKeyStatus, srtLevelAverage, srtLevelSuggestion, srtLongId, srtNormalizeBookState, srtPiecesRead, srtStreak, type PieceStat, type ReadingBookState } from '../../sight-reading/progress.js';
 import { srtReadLedger, type SightReadingLedgerResult } from '../../sight-reading/ledger.js';
 import type { AppHost } from '../../domain/views.js';
 import type { SrState, RdnScreen, RdnCtx, RdnState, RdnWarmState, SrtStopReason, ReadDrillState, RdnPlanItem } from './read-model.js';
@@ -265,9 +265,10 @@ export function createReadHome(deps: ReadHomeDeps) {
               `<b>${i + 1}</b><small>${e(score === null ? role : score + '%')}</small></button>`;
       }).join('');
       const go = played === 0 ? 'rdn_today_start' : played >= total ? 'rdn_today_done' : 'rdn_today_continue';
-      const suggest = srtLevelReady(state, lv)
-          ? `<div class="rdn-suggest" id="rdn-suggest"><span>${e(deps.t('rdn_suggest', lv + 1))}</span><span class="rdn-sp"></span>` +
-              `<button type="button" class="btn" id="rdn-suggest-go" data-rdn-focus="suggest">${e(deps.t('rdn_suggest_go', lv + 1))}</button></div>`
+      const suggestion = srtLevelSuggestion(state, lv), target = suggestion === 'down' ? lv - 1 : lv + 1;
+      const suggest = suggestion
+          ? `<div class="rdn-suggest" id="rdn-suggest" data-rdn-suggest="${suggestion}"><span>${e(deps.t(suggestion === 'down' ? 'rdn_suggest_down' : 'rdn_suggest', target))}</span><span class="rdn-sp"></span>` +
+              `<button type="button" class="btn" id="rdn-suggest-go" data-rdn-focus="suggest">${e(deps.t('rdn_suggest_go', target))}</button></div>`
           : '';
       const items = rdnPlanItems(state, today), nextIdx = items.findIndex((it) => !it.done && !it.off);
       // All three steps are listed and numbered 1-3, so the list matches "n of 3 done". Today's set (step 2) is a status
@@ -447,8 +448,13 @@ export function createReadHome(deps: ReadHomeDeps) {
           deps.rdnWarmupStart();
       else if (id === 'rdn-scored')
           void deps.rdnOpenScored();
-      else if (id === 'rdn-suggest-go' && state.level < 8)
-          rdnChoose(state.level + 1, null);
+      else if (id === 'rdn-suggest-go') {
+          const suggestion = srtLevelSuggestion(state, state.level);
+          if (suggestion === 'up' && state.level < 8)
+              rdnChoose(state.level + 1, null);
+          else if (suggestion === 'down' && state.level > 1)
+              rdnChoose(state.level - 1, null);
+      }
   }
 
   return {

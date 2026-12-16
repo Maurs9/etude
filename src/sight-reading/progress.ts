@@ -19,7 +19,15 @@ export type ReadingResult = {
 };
 
 const KEY_SCORES = 8;
-const LEVEL_SCORES = 16;
+/** The first-sight scores kept per level: the window of both the level average shown and the readiness check. */
+export const SRT_LEVEL_SCORES = 16;
+const LEVEL_SCORES = SRT_LEVEL_SCORES;
+/** A fast track to the next level: this many first-sight pieces averaging SRT_FAST_TRACK_SCORE or more. */
+const FAST_TRACK_PIECES = 5;
+const FAST_TRACK_SCORE = 95;
+/** A step back: the last this many first-sight pieces averaging under STEP_DOWN_SCORE. */
+const STEP_DOWN_PIECES = 8;
+const STEP_DOWN_SCORE = 60;
 const MIN_KEY_SCORES = 4;
 const MAX_DAYS = 400;
 
@@ -81,17 +89,38 @@ export function srtKeyScores(state: ReadingBookState, level: number): Partial<Re
   return out;
 }
 
-/** The mean of the last first-sight scores at a level in mixed keys, or null when there are none. */
-export function srtLevelAverage(state: ReadingBookState, level: number, count = 10): number | null {
+/**
+ * The mean of the last first-sight scores at a level in mixed keys, or null when there are none. By default over the
+ * same window as srtLevelReady, so the figure shown beside a suggestion is the one that produced it.
+ */
+export function srtLevelAverage(state: ReadingBookState, level: number, count = LEVEL_SCORES): number | null {
   const scores = (state.recent[`${level}`] ?? []).slice(-count);
-  // Rounded down, so it never shows the 85 that srtLevelReady compares unrounded before the level is reached.
+  // Rounded down, so it never shows the 85 (or 95) that srtLevelReady compares unrounded before the level is reached.
   return scores.length === 0 ? null : Math.floor(mean(scores));
 }
 
-/** True when the reader is ready for the next level: 16 first-sight pieces in mixed keys, 85 or more on average. */
+/**
+ * True when the reader is ready for the next level, from the last 16 first-sight pieces in mixed keys: all 16 played
+ * with 85 or more on average, or at least 5 played with 95 or more on average.
+ */
 export function srtLevelReady(state: ReadingBookState, level: number): boolean {
-  const scores = state.recent[`${level}`] ?? [];
-  return level < 8 && scores.length >= LEVEL_SCORES && mean(scores) >= SRT_SECURE_SCORE;
+  const scores = (state.recent[`${level}`] ?? []).slice(-LEVEL_SCORES);
+  if (level >= 8 || scores.length === 0) return false;
+  const average = mean(scores);
+  return (scores.length >= LEVEL_SCORES && average >= SRT_SECURE_SCORE) ||
+    (scores.length >= FAST_TRACK_PIECES && average >= FAST_TRACK_SCORE);
+}
+
+/** True when the previous level would suit the reader better: above level 1, the last 8 first-sight pieces in mixed keys average under 60. */
+export function srtLevelTooHard(state: ReadingBookState, level: number): boolean {
+  const scores = (state.recent[`${level}`] ?? []).slice(-STEP_DOWN_PIECES);
+  return level > 1 && scores.length >= STEP_DOWN_PIECES && mean(scores) < STEP_DOWN_SCORE;
+}
+
+/** The level change to suggest at a level: up to the next, down to the previous, or none. */
+export function srtLevelSuggestion(state: ReadingBookState, level: number): 'up' | 'down' | null {
+  if (srtLevelReady(state, level)) return 'up';
+  return srtLevelTooHard(state, level) ? 'down' : null;
 }
 
 /** How many pieces of a list were played, and the first one that was not (null when all were). */
