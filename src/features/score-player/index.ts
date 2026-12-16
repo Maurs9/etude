@@ -82,7 +82,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
           if (selAnalysis.kind === 'chord' && !segs.length && selAnalysis.directChord) {
               const dc = selAnalysis.directChord, synth = { ch: { root: dc.rootPc, c: dc.template }, bass: dc.bassPc };
-              const sLab = spellName(60 + dc.rootPc, selAnalysis.key) + dc.template.s + (dc.bassPc !== dc.rootPc ? '/' + spellName(60 + dc.bassPc, selAnalysis.key) : '');
+              const sLab = spellName(60 + dc.rootPc, selAnalysis.key) + dc.template.s + (dc.bassPc !== dc.rootPc ? '/' + spellChordNote(60 + dc.bassPc, synth, selAnalysis.key) : '');
               return tip('cn_' + anFnKey(selAnalysis.key, synth.ch.root, scoreFeature.harmony.anRoman(selAnalysis.key, synth)), sLab);
           }
       }
@@ -120,7 +120,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const inv = !v.implied && segs.find((s) => scoreFeature.harmony.anInv(s) > 0);
       if (inv) {
           const k = K(inv);
-          return tip('cn_inv', spellName(60 + (inv.bass ?? 0), k), spellName(60 + inv.ch.root, k) + inv.ch.c.s + ', ' + invName(scoreFeature.harmony.anInv(inv)));
+          return tip('cn_inv', spellChordNote(60 + (inv.bass ?? 0), inv, k), spellName(60 + inv.ch.root, k) + inv.ch.c.s + ', ' + invName(scoreFeature.harmony.anInv(inv)));
       }
       const amb = segs.find((s) => s.ch.conf === 'low');
       if (amb)
@@ -4460,19 +4460,21 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const a = anMeasureAt(Math.min(...ns.map((n) => n.start))).number, b = anMeasureAt(Math.max(...ns.map((n) => n.start))).number;
       return a === b ? tl(L || host.i18n.lang(), 'an_bar1', a) : tl(L || host.i18n.lang(), 'an_bars', a, b);
   }
-  function anChordLabel(seg: AnSpanChordFacts, key: theory.KeySignature) { const ch = seg.ch; return spellName(60 + ch.root, key) + ch.c.s + (seg.bass !== ch.root ? '/' + spellName(60 + (seg.bass ?? 0), key) : ''); }
+  // Chord tones are spelled from the chord's root (D♯7/F𝄪, C7/B♭), other notes from the key.
+  function spellChordNote(m: number, seg: AnSpanChordFacts, key: theory.KeySignature) { const s = scoreFeature.harmony.anSpellChordNote(key, seg.ch, m); return spelledName(host.i18n.notation(), s.li, s.acc, true); }
+  function anChordLabel(seg: AnSpanChordFacts, key: theory.KeySignature) { const ch = seg.ch, r = scoreFeature.harmony.anSpellChordRoot(key, ch); return spelledName(host.i18n.notation(), r.li, r.acc, true) + ch.c.s + (seg.bass !== ch.root ? '/' + spellChordNote(60 + (seg.bass ?? 0), seg, key) : ''); }
   function anBeatText(seg: AnSpanBeatFacts) {
       const m = seg.measure, u = seg.unit, b1 = 1 + (seg.start - m.start) / u, b2 = (seg.end - m.start) / u, f = (x: number) => anNum(x, 1);
       return b2 - b1 < 1e-6 ? t('an_beat', f(b1)) : t('an_beats', f(b1) + '–' + f(b2));
   }
   function anDetText(ch: { det: string; }) { return t('an_det_' + ch.det); }
   // What each hand plays in a chord span, low to high, each pitch class once: "RH E G C · LH C G".
-  function anHandsText(seg: { notes: AnSpanNoteFacts[] }, key: theory.KeySignature) {
+  function anHandsText(seg: AnSpanChordFacts & { notes: AnSpanNoteFacts[] }, key: theory.KeySignature) {
       const by: { rh: number[]; lh: number[] } = { rh: [], lh: [] };
       seg.notes.slice().sort((a, b) => a.midi - b.midi).forEach((n) => { const hand: string = scoreFeature.harmony.anHandOf(n), h = hand === 'rh' || hand === 'lh' ? by[hand] : null, p = pc(n.midi); if (!h)
           return; if (!h.some((m) => pc(m) === p))
           h.push(n.midi); });
-      return (['rh', 'lh'] as const).filter((h) => by[h].length).map((h) => t('an_' + h) + ' ' + by[h].slice(0, 6).map((m) => spellName(m, key)).join(' ') + (by[h].length > 6 ? ' …' : '')).join(' · ');
+      return (['rh', 'lh'] as const).filter((h) => by[h].length).map((h) => t('an_' + h) + ' ' + by[h].slice(0, 6).map((m) => spellChordNote(m, seg, key)).join(' ') + (by[h].length > 6 ? ' …' : '')).join(' · ');
   }
   // Where the hands come from: the two staves, MIDI tracks, the piece's own parts, or the register.
   function anHandsSource() {
@@ -4856,7 +4858,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   function anNowCard({ s, k }: AnPanelSpanRow, implied: boolean) {
       const esc = xmlEsc, key = anKeyAt(s.start), lab = anChordLabel(s, key), rn = scoreFeature.harmony.anRoman(key, s), conf = s.ch.conf, open = s.ch.c.q === 'S' || s.ch.c.q === 'P';
       const inv = implied ? 0 : scoreFeature.harmony.anInv(s), slash = !implied && s.bass !== s.ch.root;
-      const fn = [anFunctionOf(key, s, rn), implied ? t('an_implied') : open || slash && !inv ? '' : invName(inv), slash ? t('an_bass', spellName(60 + (s.bass ?? 0), key)) : ''].filter(Boolean).join(' · ');
+      const fn = [anFunctionOf(key, s, rn), implied ? t('an_implied') : open || slash && !inv ? '' : invName(inv), slash ? t('an_bass', spellChordNote(60 + (s.bass ?? 0), s, key)) : ''].filter(Boolean).join(' · ');
       const alts = s.ch.alts.map((a) => spellName(60 + a.root, key) + a.c.s).join(', '), det = anDetText(s.ch), hands = anHandsText(s, key);
       const meta = anBeatText(s) + ' · ' + det + (alts ? ' (' + t('an_or', alts) + ')' : ''), nct = anNctText(s, key), cad = s.cad ? t('an_cad_' + s.cad) : '';
       const label = [t('an_bar') + ' ' + s.measure.number, anBeatText(s), lab, rn, fn, det + (alts ? ' (' + t('an_or', alts) + ')' : ''), hands, nct && t('an_nct_label') + ': ' + nct, cad].filter(Boolean).join(', ');
@@ -4923,7 +4925,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               const sKey = anKeyAt(s.start);
               const lab = anChordLabel(s, sKey), rn = scoreFeature.harmony.anRoman(sKey, s), conf = s.ch.conf, open = s.ch.c.q === 'S' || s.ch.c.q === 'P';
               const inv = scoreFeature.harmony.anInv(s), slash = s.bass !== s.ch.root;
-              const fn = [anFunctionOf(sKey, s, rn), open || slash && !inv ? '' : invName(inv), slash ? t('an_bass', spellName(60 + (s.bass ?? 0), sKey)) : ''].filter(Boolean).join(' · ');
+              const fn = [anFunctionOf(sKey, s, rn), open || slash && !inv ? '' : invName(inv), slash ? t('an_bass', spellChordNote(60 + (s.bass ?? 0), s, sKey)) : ''].filter(Boolean).join(' · ');
               const alts = s.ch.alts.map((alt) => spellName(60 + alt.root, sKey) + alt.c.s).join(', '), det = anDetText(s.ch), hands = anHandsText(s, sKey);
               const meta = anBeatText(s) + ' · ' + det + (alts ? ' (' + t('an_or', alts) + ')' : ''), nct = anNctText(s, sKey), cad = s.cad ? t('an_cad_' + s.cad) : '';
               const cadBtn = cad ? anLearnLinkHTML('cad', cad, 'an-cad', t('an_cad_title') + ' · ' + t('an_learn_tip')) : '';
@@ -4931,9 +4933,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }).join('')}</ul>`;
       } else if (a.directChord) {
           const dc = a.directChord, synth = { ch: { root: dc.rootPc, c: dc.template }, bass: dc.bassPc };
-          const lab = spellName(60 + dc.rootPc, key) + dc.template.s + (dc.bassPc !== dc.rootPc ? '/' + spellName(60 + dc.bassPc, key) : '');
+          const lab = spellName(60 + dc.rootPc, key) + dc.template.s + (dc.bassPc !== dc.rootPc ? '/' + spellChordNote(60 + dc.bassPc, synth, key) : '');
           const rn = scoreFeature.harmony.anRoman(key, synth);
-          const fn = [anFunctionOf(key, synth, rn), dc.inversion > 0 ? invName(dc.inversion) : '', dc.bassPc !== dc.rootPc ? t('an_bass', spellName(60 + dc.bassPc, key)) : ''].filter(Boolean).join(' · ');
+          const fn = [anFunctionOf(key, synth, rn), dc.inversion > 0 ? invName(dc.inversion) : '', dc.bassPc !== dc.rootPc ? t('an_bass', spellChordNote(60 + dc.bassPc, synth, key)) : ''].filter(Boolean).join(' · ');
           const notesLine = a.pitches.slice(0, 12).map((m) => spellName(m, key, true)).join(' ');
           body = `<div class="an-sel-ch"><span class="an-nc-sym">${esc(lab)}</span><span class="an-nc-rn">${esc(rn)}</span><span class="an-nc-fn">${esc(fn)}</span><span class="an-ch-hands">${esc(notesLine)}</span></div>`;
       } else {

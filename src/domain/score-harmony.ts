@@ -197,6 +197,71 @@ export function anInv(seg: { ch: { c: AnChordTemplate; root: number }; bass: num
   return c.q === 'S' || c.q === 'P' ? 0 : iv === c.p[1] ? 1 : iv === c.p[2] ? 2 : c.x && iv === c.p[3] ? 3 : 0;
 }
 
+/** The scale degree above the root that a chord interval names: 4 → the third, 10 → the seventh; 9 is the sixth except in a
+ *  diminished seventh chord, where it is the (diminished) seventh. */
+function anChordToneDegree(c: Pick<AnChordTemplate, 'q' | 'x'>, iv: number): number {
+  if (iv === 9 && c.q === 'd' && c.x) return 7;
+  return [1, 2, 2, 3, 3, 4, 5, 5, 5, 6, 7, 7][iv];
+}
+
+const LETTER_PCS = [0, 2, 4, 5, 7, 9, 11];
+
+type AnSpellChord = { root: number; c: Pick<AnChordTemplate, 'p' | 'q' | 'x'> };
+
+/** A pitch spelled on a given letter, with the accidental that letter needs (−6…+5). */
+function anSpellOnLetter(midi: number, li: number): theory.SpelledMidi {
+  const natural = LETTER_PCS[li];
+  let acc = (((pc(midi) - natural) % 12) + 12) % 12;
+  if (acc > 6) acc -= 12;
+  return { li, acc, oct: Math.floor((midi - acc - natural) / 12) - 1 };
+}
+
+function anToneOnRoot(root: theory.SpelledMidi, chord: AnSpellChord, midi: number): theory.SpelledMidi {
+  const iv = (((midi - chord.root) % 12) + 12) % 12;
+  const spelled = anSpellOnLetter(midi, (root.li + anChordToneDegree(chord.c, iv) - 1) % 7);
+  return Math.abs(spelled.acc) > 2 ? theory.limitAccidental(spelled, midi) : spelled;
+}
+
+/**
+ * Spell a chord's root. A root that belongs to the key keeps the key's spelling (D♯ in C♯ minor, even when its chord then needs
+ * F𝄪); a chromatic root takes whichever single-accidental spelling keeps the chord's tones closest to the key signature (A♭–C–E♭,
+ * not G♯–B♯–D♯, in C major), the key's own choice on a tie.
+ */
+export function anSpellChordRoot(key: theory.KeySignature, chord: AnSpellChord): theory.SpelledMidi {
+  const fifths = key.fifths ?? theory.keyFifths(key.root, key.minor);
+  const sig = theory.keyAccidentals(fifths);
+  const own = theory.spellMidi(60 + chord.root, fifths, key.minor);
+  if (own.acc === sig[own.li]) return own;
+  const cost = (root: theory.SpelledMidi) =>
+    chord.c.p.reduce((sum, iv) => {
+      const t = anToneOnRoot(root, chord, 60 + chord.root + iv);
+      return sum + Math.abs(t.acc - sig[t.li]);
+    }, 0);
+  let best = own;
+  let bestCost = cost(own);
+  for (let li = 0; li < 7; li++) {
+    const alt = anSpellOnLetter(60 + chord.root, li);
+    if (Math.abs(alt.acc) > 1 || alt.li === own.li) continue;
+    const c = cost(alt);
+    if (c < bestCost) {
+      best = alt;
+      bestCost = c;
+    }
+  }
+  return best;
+}
+
+/**
+ * Spell a note of a chord span. A chord tone keeps the letter its degree above the spelled root needs (the third of D♯ is F𝄪,
+ * not G; the seventh of C is B♭), and any other note is spelled from the key. Returns the same shape as theory.spellMidi, so the
+ * name formatter (letters, German, solfège) renders it unchanged.
+ */
+export function anSpellChordNote(key: theory.KeySignature, chord: AnSpellChord, midi: number): theory.SpelledMidi {
+  const iv = (((midi - chord.root) % 12) + 12) % 12;
+  if (!chord.c.p.includes(iv)) return theory.spellMidi(midi, key.fifths ?? theory.keyFifths(key.root, key.minor), key.minor);
+  return anToneOnRoot(anSpellChordRoot(key, chord), chord, midi);
+}
+
 export function anPoly(ns: readonly { start: number; end: number }[]): { avg: number; max: number } {
   const ev: [number, number][] = [];
   ns.forEach((n) => {

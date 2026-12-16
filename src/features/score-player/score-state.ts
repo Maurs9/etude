@@ -187,7 +187,7 @@ export interface PracticeSaved { best: number | null; newBest: boolean; learned:
 export function pracEveryNote(R: PracticeRun) { return R.mine.length > 0 && R.mine.every((d) => R.judged.has(d.i) || R.completed?.has(d.i)); }
 export function anClock(sec: number) { const s = Math.max(0, sec); return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
 // The parts of a chord span (one segment of the harmonic analysis) that its descriptions read.
-export interface AnSpanChordFacts { ch: { root: number; c: { s: string } }; bass: number | null }
+export interface AnSpanChordFacts { ch: { root: number; c: { s: string; p: number[]; q: string; x?: number } }; bass: number | null }
 export interface AnSpanBeatFacts { measure: { start: number }; unit: number; start: number; end: number }
 export interface AnSpanNoteFacts { midi: number; hand?: AnHand | null }
 export interface AnSpanNctFacts { type: string; note: { midi: number } }

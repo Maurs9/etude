@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createShellHelpers } from '../../src/app/shell-helpers.ts';
 import {
   AN_CHORDS,
   analyzeScoreSelection,
@@ -6,6 +7,8 @@ import {
   anHarmony,
   anInv,
   anRoman,
+  anSpellChordNote,
+  anSpellChordRoot,
   anStrongBeat,
   lassoAppendPoint,
   lassoPolygonArea,
@@ -495,5 +498,42 @@ describe('final cadences: a tonic on the mid-bar strong beat, and a bare tonic',
     const segsOther = anHarmony(other, false, { measures, keyMap: KEY_C });
     anCadences(segsOther, KEY_C, { notes: other, measures });
     expect(segsOther.some((s) => s.cadBare)).toBe(false);
+  });
+});
+
+describe('anSpellChordNote: chord tones spelled from the chord root', () => {
+  const name = (s) => ['C', 'D', 'E', 'F', 'G', 'A', 'B'][s.li] + (s.acc > 0 ? '#'.repeat(s.acc) : 'b'.repeat(-s.acc));
+  const C_SHARP_MINOR = { root: 1, minor: true, fifths: 4 };
+
+  it('spells the bass of D♯7 in first inversion as F𝄪 in C♯ minor', () => {
+    const ch = { root: 3, c: tpl('7') };
+    expect(name(anSpellChordNote(C_SHARP_MINOR, ch, 60 + 3))).toBe('D#');
+    expect(name(anSpellChordNote(C_SHARP_MINOR, ch, 55))).toBe('F##');
+    expect(name(anSpellChordNote(C_SHARP_MINOR, ch, 58))).toBe('A#');
+    expect(name(anSpellChordNote(C_SHARP_MINOR, ch, 61))).toBe('C#');
+    expect(anSpellChordNote(C_SHARP_MINOR, ch, 55).oct).toBe(3);
+  });
+
+  it('spells C7/B♭ and A♭/C in C major, and leaves a non-chord tone to the key', () => {
+    expect(name(anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 0, c: tpl('7') }, 46))).toBe('Bb');
+    expect(name(anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 8, c: tpl('') }, 48))).toBe('C');
+    expect(name(anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 8, c: tpl('') }, 51))).toBe('Eb');
+    expect(name(anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 8, c: tpl('') }, 50))).toBe('D');
+    expect(name(anSpellChordRoot({ root: 0, minor: false, fifths: 0 }, { root: 8, c: tpl('') }))).toBe('Ab');
+    // A root that belongs to the key keeps its spelling even when the chord then needs a double sharp.
+    expect(name(anSpellChordRoot(C_SHARP_MINOR, { root: 3, c: tpl('7') }))).toBe('D#');
+    // The diminished seventh of G♯°7 in A minor is F, not E♯.
+    expect(name(anSpellChordNote(A_MINOR, { root: 8, c: tpl('°7') }, 65))).toBe('F');
+  });
+
+  it('renders through the existing name formatter in letter, German and solfège notation', () => {
+    const { spelledName } = createShellHelpers({ lang: 'en', LOCALE_TAGS: {}, coaching: { register() {}, refresh() {} } });
+    const bb = anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 0, c: tpl('7') }, 46);
+    const fx = anSpellChordNote(C_SHARP_MINOR, { root: 3, c: tpl('7') }, 55);
+    expect(spelledName('letter', bb.li, bb.acc)).toBe('B♭');
+    expect(spelledName('german', bb.li, bb.acc)).toBe('B');
+    expect(spelledName('letter', fx.li, fx.acc)).toBe('F𝄪');
+    expect(spelledName('german', fx.li, fx.acc)).toBe('F𝄪');
+    expect(spelledName('solfege', fx.li, fx.acc)).toBe(spelledName('solfege', 3, 0) + '𝄪');
   });
 });
