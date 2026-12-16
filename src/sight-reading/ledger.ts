@@ -532,6 +532,33 @@ function trimAttempts(attempts: Readonly<Record<string, SightReadingAttempt>>): 
     .slice(-SRT_MAX_ATTEMPTS));
 }
 
+function startOfLocalDay(now: number): number {
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+}
+
+/**
+ * The exposures with room for one more. A full record lets go of its oldest pieces (by first sight) so that first-sight
+ * attempts go on being recorded; never one with a claim (an attempt that has not finished, perhaps in another tab) and
+ * never one seen today. Null when not enough of them can go.
+ */
+function exposuresWithRoom(
+  exposures: Readonly<Record<string, SightReadingExposure>>,
+  now: number,
+): Readonly<Record<string, SightReadingExposure>> | null {
+  const excess = Object.keys(exposures).length - SRT_MAX_EXPOSURES + 1;
+  if (excess <= 0) return exposures;
+  const today = startOfLocalDay(now);
+  const evictable = Object.entries(exposures)
+    .filter(([, exposure]) => !exposure.claim && exposure.firstSeenAt < today)
+    .sort((a, b) => a[1].firstSeenAt - b[1].firstSeenAt || a[0].localeCompare(b[0]));
+  if (evictable.length < excess) return null;
+  const kept: Record<string, SightReadingExposure> = { ...exposures };
+  for (const [fingerprint] of evictable.slice(0, excess)) delete kept[fingerprint];
+  return kept;
+}
+
 function findClaimedExposureFingerprint(
   exposures: Readonly<Record<string, SightReadingExposure>>,
   attemptId: string,
@@ -650,11 +677,13 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
     }
     if (operation.type === 'claimExposure') {
       if (ledger.exposures[operation.fingerprint]) return { ok: false, reason: 'already_exposed' };
-      if (Object.keys(ledger.exposures).length >= SRT_MAX_EXPOSURES) return { ok: false, reason: 'quota' };
+      const now = Date.now();
+      const room = exposuresWithRoom(ledger.exposures, now);
+      if (!room) return { ok: false, reason: 'quota' };
       const exposures = {
-        ...ledger.exposures,
+        ...room,
         [operation.fingerprint]: {
-          firstSeenAt: Date.now(),
+          firstSeenAt: now,
           reason: 'first-sight',
           claim: { attemptId: operation.attemptId, ownerTabId: operation.ownerTabId, generation: ledger.generation },
         },
@@ -662,13 +691,15 @@ export async function srtLedgerUpdate(storage: SightReadingStorage, operation: S
       return save({ ...ledger, revision: ledger.revision + 1, exposures });
     }
     if (operation.type === 'recordExposure' || operation.type === 'recordListen') {
-      if (Object.keys(ledger.exposures).length >= SRT_MAX_EXPOSURES && !ledger.exposures[operation.fingerprint]) return { ok: false, reason: 'quota' };
       const exposure = ledger.exposures[operation.fingerprint];
+      const now = Date.now();
+      const room = exposure ? ledger.exposures : exposuresWithRoom(ledger.exposures, now);
+      if (!room) return { ok: false, reason: 'quota' };
       const exposures = {
-        ...ledger.exposures,
+        ...room,
         [operation.fingerprint]: {
           ...exposure,
-          firstSeenAt: exposure?.firstSeenAt ?? Date.now(),
+          firstSeenAt: exposure?.firstSeenAt ?? now,
           reason: operation.type === 'recordListen' ? 'listen' : operation.reason,
         },
       };

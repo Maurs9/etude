@@ -283,9 +283,10 @@ test.describe('Sight-reading iteration 16 regressions', () => {
     await quota.evaluate(() => {
       const api = window.__etude;
       const ledger = api.srtReadLedger(localStorage);
+      // Seen today, so none of them can make room for the new piece.
       const exposures = Object.fromEntries(Array.from({ length: 4096 }, (_, index) => [
         `v1:quota-${index}`,
-        { firstSeenAt: index, reason: 'listen' },
+        { firstSeenAt: Date.now(), reason: 'listen' },
       ]));
       localStorage.setItem('etude-sight-v1', JSON.stringify({ ...ledger, exposures }));
     });
