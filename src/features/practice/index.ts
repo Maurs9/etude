@@ -1,5 +1,5 @@
 import { isSubset, randItem, setEq, shuffle } from '../../core/collections.js';
-import { intervalEarOptions, knownEarOptions } from '../../core/ear-options.js';
+import { intervalEarOptions, knownEarOptions, reviewIntervalPresentation } from '../../core/ear-options.js';
 import { CATS, ITEMS, ITEM_BY_ID, isCatKey, type ChordTrainerItem, type ScaleTrainerItem, type TrainerItem } from '../../core/trainer-items.js';
 import * as theory from '../../domain/theory.js';
 import type { PracticeHintDiagram, PracticeHintNote, PracticeHintStep } from '../../domain/practice-hints.js';
@@ -126,7 +126,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
                   pool.push(w);
           }
       }
-      let qs: TrainerQuestion[] = shuffle(pool).map(makeQuestion);
+      let qs: TrainerQuestion[] = shuffle(pool).map((it) => makeQuestion(it));
       // interleave: avoid two same-category in a row when possible
       for (let i = 1; i < qs.length; i++) {
           if (qs[i].it.cat === qs[i - 1].it.cat) {
@@ -138,7 +138,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       return qs;
   }
-  function makeQuestion(it: TrainerItem): TrainerQuestion {
+  // retry: the question asks a missed item again (sesQueueRetry), in the easiest presentation.
+  function makeQuestion(it: TrainerItem, retry = false): TrainerQuestion {
       const b = boxOf(it.id);
       const forced = SES.targeted && SES.targeted.mode;
       let mode: string;
@@ -156,6 +157,13 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       else
           key = b < 1 ? randItem([0, 7, 5, 2, 9]) : Math.floor(Math.random() * 12); // start in friendly keys
       const q: TrainerQuestion = { it, mode, key, idx: 0, anchor: null, missed: false, hinted: false };
+      if (it.cat === 'interval' && mode === 'ear' && !SES.targeted && !retry && sesReview()) {
+          // A review varies how a known interval sounds (box 3+): either direction, in a key, harmonic (box 5+).
+          const shown = reviewIntervalPresentation(b, Math.random, false);
+          q.ivStyle = shown.style;
+          q.dir = shown.dir;
+          return q;
+      }
       const ivStyle = it.cat === 'interval' && mode === 'ear' ? (SES.targeted?.ivStyle ?? 'both') : undefined;
       if (ivStyle)
           q.ivStyle = ivStyle;
@@ -204,7 +212,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       SES.contrast = null;
       confusions.clear();
       contrastOfferHide();
-      SES.queue = saved?.queue ?? PLACEMENT.map((id) => ITEM_BY_ID[id]).filter(Boolean).map(makeQuestion);
+      SES.queue = saved?.queue ?? PLACEMENT.map((id) => ITEM_BY_ID[id]).filter(Boolean).map((it) => makeQuestion(it));
       SES.total = saved?.total ?? 0;
       SES.idx = SES.total;
       SES.correct = saved?.correct ?? 0;
@@ -524,11 +532,11 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       let opts: (number | string)[] = [];
       if (it.cat === 'interval') {
           opts = intervalOptions(it.semi);
-          sesPrompt(q, () => playIvDir(earRoot(q), it.semi, q.dir ?? 'asc', q.ivStyle ?? 'both'));
+          sesPrompt(q, () => playEarInterval(q, it.semi));
       }
       else if (it.cat === 'chord') {
           opts = (SES.contrast ? ITEMS.filter((x): x is ChordTrainerItem => x.cat === 'chord') : chordEarOptions(it)).map(x => x.short);
-          sesPrompt(q, () => playChordMidis(it.ref.intervals.map((i) => earRoot(q) + i), true));
+          sesPrompt(q, () => playChordMidis(it.ref.intervals.map((i) => earRoot(q) + i), !chordBlocked(q)));
       }
       else if (it.cat === 'scale') {
           opts = SES.contrast ? Object.keys(SCALES) : scaleEarOptions(it.name);
@@ -543,6 +551,12 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       opts.forEach((o) => { const b = (document).createElement('button'); b.className = 'chip'; b.dataset.k = String(o); b.textContent = earOptionLabel(q, String(o)); b.onclick = () => answerEar(q, o, b); box.appendChild(b); });
   }
   const playProg = host.audio.playProg;
+  // A chord a review session knows well (box 4+) is heard blocked, with no arpeggio first, until it is answered.
+  function playEarInterval(q: TrainerQuestion, semi: number) {
+      const style = q.ivStyle ?? 'both';
+      playIvDir(earRoot(q), semi, q.dir ?? 'asc', style === 'key' ? 'both' : style);
+  }
+  function chordBlocked(q: TrainerQuestion) { return q.it.cat === 'chord' && sesReview() && boxOf(q.it.id) >= 4; }
   // The current chord's keys are lit only on a first exposure (box 0), or with `show` after Reveal or a miss: otherwise
   // the chord names in the prompt are recalled on the keys, not read off them.
   function showProgTarget(q: TrainerQuestion, show = boxOf(q.it.id) === 0) { kbClear('target'); if (q.it.cat !== 'prog' || !show)
@@ -559,9 +573,9 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           return;
       }
       if (it.cat === 'interval')
-          playIvDir(earRoot(q), it.semi, q.dir ?? 'asc', q.ivStyle ?? 'both');
+          playEarInterval(q, it.semi);
       else if (it.cat === 'chord')
-          playChordMidis(it.ref.intervals.map((i) => earRoot(q) + i), true);
+          playChordMidis(it.ref.intervals.map((i) => earRoot(q) + i), SES.answered || !chordBlocked(q));
       else if (it.cat === 'scale')
           playScaleNotes(theory.practiceTonicMidi(q.key), SCALES[it.name], true);
       else if (it.cat === 'prog')
@@ -697,7 +711,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       const t0 = shell.audioEngine.context.currentTime + .25, ms = ek.target;
       let last: number;
       if (ek.kind === 'iv') {
-          const style = q.ivStyle ?? 'both';
+          const style = q.ivStyle ?? 'both'; // 'key' is not offered on the keys: heard as 'both'
           if (style === 'harmonic') {
               host.audio.previewNote(ms[0], t0, .8);
               host.audio.previewNote(ms[1], t0, .8);
@@ -1251,7 +1265,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   // A review session asks a missed item once more a few questions later, while the correction is fresh.
   const RETRY_GAP = 3;
   function sesQueueRetry(q: TrainerQuestion) {
-      const again = makeQuestion(q.it);
+      const again = makeQuestion(q.it, true);
       again.retry = true;
       SES.queue.splice(Math.min(SES.idx + RETRY_GAP, SES.queue.length), 0, again);
   }

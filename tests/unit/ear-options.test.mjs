@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTERVAL_CONFUSIONS, intervalEarOptions, knownEarOptions } from '../../src/core/ear-options.ts';
+import { INTERVAL_CONFUSIONS, intervalEarOptions, knownEarOptions, reviewIntervalPresentation } from '../../src/core/ear-options.ts';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -88,5 +88,50 @@ describe('known ear options for chords, scales and progressions', () => {
     const maj = { short: 'maj' }, m = { short: 'm' }, dim = { short: 'dim' }, aug = { short: 'aug' }, sus4 = { short: 'sus4' };
     const opts = knownEarOptions(maj, [m], [m, dim, aug, sus4], 4, 8);
     expect(opts).toEqual([maj, m, dim, aug]);
+  });
+});
+
+describe('review interval presentation by box', () => {
+  // A random source that returns the given values in turn.
+  const seq = (...values) => { let i = 0; return () => values[i++ % values.length]; };
+  // Every presentation a box can give, over a fine grid of random values.
+  const reach = (box, allowKey = true) => {
+    const seen = new Set();
+    for (let a = 0; a < 1; a += 0.05)
+      for (const b of [0, 0.49, 0.5, 0.99]) {
+        const p = reviewIntervalPresentation(box, seq(a, b), allowKey);
+        seen.add(p.style + ':' + p.dir);
+      }
+    return [...seen].sort();
+  };
+
+  it('box 2 and below: both ways, ascending, whatever the random source', () => {
+    for (const box of [0, 1, 2]) {
+      expect(reach(box)).toEqual(['both:asc']);
+      expect(reviewIntervalPresentation(box, () => 0.99)).toEqual({ style: 'both', dir: 'asc' });
+    }
+  });
+
+  it('box 3–4: both ways or in a key, in either direction', () => {
+    for (const box of [3, 4])
+      expect(reach(box)).toEqual(['both:asc', 'both:desc', 'key:asc', 'key:desc']);
+    expect(reviewIntervalPresentation(3, seq(0, 0))).toEqual({ style: 'both', dir: 'asc' });
+    expect(reviewIntervalPresentation(4, seq(0.75, 0.9))).toEqual({ style: 'key', dir: 'desc' });
+  });
+
+  it('box 5+: also harmonic, which is always ascending', () => {
+    for (const box of [5, 6, 9])
+      expect(reach(box)).toEqual(['both:asc', 'both:desc', 'harmonic:asc', 'key:asc', 'key:desc']);
+    expect(reviewIntervalPresentation(5, seq(0.5, 0.9))).toEqual({ style: 'harmonic', dir: 'asc' });
+    expect(reviewIntervalPresentation(7, seq(0.99, 0.1))).toEqual({ style: 'key', dir: 'asc' });
+  });
+
+  it('never picks a key when it is not allowed (answering on the keys)', () => {
+    expect(reach(3, false)).toEqual(['both:asc', 'both:desc']);
+    expect(reach(5, false)).toEqual(['both:asc', 'both:desc', 'harmonic:asc']);
+  });
+
+  it('stays in range for a random value at the top of the interval', () => {
+    expect(['both', 'harmonic', 'key']).toContain(reviewIntervalPresentation(5, () => 0.9999999).style);
   });
 });

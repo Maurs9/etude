@@ -425,7 +425,10 @@ export interface AppHost {
   readonly testSurface: TestSurfaceRegistry | null;
 }
 
-export type IntervalStyle = 'both' | 'melodic' | 'harmonic';
+/** How two interval notes sound together: one after the other, then together ('both'), or one way only. */
+export type IntervalSoundStyle = 'both' | 'melodic' | 'harmonic';
+/** How an interval by ear is presented; 'key': its upper note heard as a scale degree after a cadence in the key. */
+export type IntervalStyle = IntervalSoundStyle | 'key';
 export type ChordTier = 'triads' | 'sevenths' | 'all';
 export type ScaleTier = 'core' | 'modes' | 'all';
 export type MelodyDifficulty = 'easy' | 'medium' | 'advanced';
@@ -588,7 +591,7 @@ export interface PracticeShell {
   readonly dockKeyInSight: (midi: number) => void;
   readonly syncMobileStartBars: () => void;
   readonly refreshToday: () => void;
-  readonly playIvDir: (root: number, semitones: number, direction: string, style?: IntervalStyle) => void;
+  readonly playIvDir: (root: number, semitones: number, direction: string, style?: IntervalSoundStyle) => void;
   readonly rootName: (pc: number) => string;
   readonly ivName: (semitones: number) => string;
   readonly catLabel: (cat: string) => string;

@@ -44,3 +44,21 @@ export function knownEarOptions<T>(answer: T, known: readonly T[], pool: readonl
   }
   return out;
 }
+
+/** How an interval by ear is presented: as in IntervalStyle (views.ts), 'key' heard as a degree after a cadence. */
+export type EarIntervalStyle = 'both' | 'melodic' | 'harmonic' | 'key';
+export interface EarIntervalPresentation { style: EarIntervalStyle; dir: 'asc' | 'desc'; }
+
+/**
+ * The presentation of an interval question in a review session, by the item's box: box 2 (just recognised) as always,
+ * both ways ascending; box 3–4 both ways or in a key, either direction; box 5+ also harmonic (which has no direction).
+ * `allowKey` false leaves 'key' out (answering on the keys does not support it). `random` returns [0, 1).
+ */
+export function reviewIntervalPresentation(box: number, random: () => number, allowKey = true): EarIntervalPresentation {
+  if (box < 3) return { style: 'both', dir: 'asc' };
+  const styles: EarIntervalStyle[] = (box >= 5 ? ['both', 'harmonic', 'key'] as const : ['both', 'key'] as const)
+    .filter((s) => allowKey || s !== 'key');
+  const style = styles[Math.min(styles.length - 1, Math.floor(random() * styles.length))];
+  if (style === 'harmonic') return { style, dir: 'asc' };
+  return { style, dir: random() < 0.5 ? 'asc' : 'desc' };
+}

@@ -268,3 +268,53 @@ test.describe('review ear choices: only what the learner has met', () => {
     await expect(chips(page)).toHaveCount(12);
   });
 });
+
+test.describe('review presentation of known items', () => {
+  const card = (T, box) => ({ box, ease: 2.3, due: T, reps: box, lapses: 0, last: T - 5 });
+  const seeded = (T, srs) => ({ v: 3, lang: 'en', data: { placed: true, srs } });
+
+  test('a well-known interval varies its direction and style, and a retry is plain both ways ascending', async ({ app, page }) => {
+    const T = todayN();
+    await app.open({ saved: seeded(T, { 'iv:7': card(T, 6) }) });
+    const r = await page.evaluate(() => {
+      const e = window.__etude, it = e.ITEM_BY_ID['iv:7'];
+      e.startSession(null);
+      const shown = new Set();
+      for (let i = 0; i < 200; i++) { const q = e.makeQuestion(it); shown.add(q.ivStyle + ':' + (q.dir ?? 'asc')); }
+      const retry = e.makeQuestion(it, true);
+      e.endSession(false);
+      return { shown: [...shown].sort(), retry: { style: retry.ivStyle, dir: retry.dir ?? 'asc' } };
+    });
+    // On-the-keys answering is not in use, but the key presentation arrives with the "In a key" style.
+    expect(r.shown).toEqual(expect.arrayContaining(['both:asc', 'both:desc', 'harmonic:asc']));
+    expect(r.shown).not.toContain('harmonic:desc');
+    expect(r.retry).toEqual({ style: 'both', dir: 'asc' });
+  });
+
+  test('a chord in box 4+ is played blocked in a review, arpeggiated below box 4 and in Practice', async ({ app, page }) => {
+    const T = todayN();
+    await app.open({ saved: seeded(T, { 'ch:maj': card(T, 4), 'ch:m': card(T, 3) }) });
+    // Plays the question on `id` and returns the distinct start times of its notes.
+    const starts = (id, targeted) => page.evaluate(async ({ id, targeted }) => {
+      const e = window.__etude;
+      if (e.SES.active) e.endSession(false);
+      e.data.settings.earKeys = false;
+      if (targeted) e.show('practice');
+      e.startSession(targeted ? { cat: 'chord', mode: 'ear', key: '0', chordTier: 'triads' } : null);
+      const q = e.makeQuestion(e.ITEM_BY_ID[id]);
+      q.mode = 'ear';
+      e.SES.q = q;
+      e.SES.answered = false;
+      const seen = [], real = e.previewNote;
+      e.previewNote = (m, when, ...rest) => { seen.push(when); return real(m, when, ...rest); };
+      try {
+        e.playQuestionSound(q);
+      } finally { e.previewNote = real; }
+      e.endSession(false);
+      return [...new Set(seen.map(w => w.toFixed(3)))].length;
+    }, { id, targeted });
+    expect(await starts('ch:maj', false)).toBe(1);
+    expect(await starts('ch:m', false)).toBeGreaterThan(1);
+    expect(await starts('ch:maj', true)).toBeGreaterThan(1);
+  });
+});
