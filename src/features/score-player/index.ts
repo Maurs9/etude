@@ -17,8 +17,8 @@ import { PIECES } from '../../domain/repertoire-data.js';
 import type { ScoreOsmdSystem } from '../../domain/score-svg-post.js';
 import type { ScoreMidiNote } from '../../domain/score-midi.js';
 import type { LibraryController, LibraryItem, LibraryMetadata, LibraryResume } from '../../domain/score-library-types.js';
-import type { ImportedScoreDifficultyOptions } from '../../domain/score-difficulty-import.js';
-import { scoreForm, type FormSpan } from '../../domain/score-form.js';
+import type { ImportedDifficultyEstimate, ImportedScoreDifficultyOptions } from '../../domain/score-difficulty-import.js';
+import { scoreForm, startHere, type FormSpan } from '../../domain/score-form.js';
 import { SCORE_QUARTER_UNIT, scoreTempoLabel, scoreTempoUnitAt, scoreTempoValue } from '../../domain/score-tempo-unit.js';
 import { byId, maybeById, inputById, selectById, buttonById, eventElement, eventClosest, queryHtml, queryAllHtml, focusIfLost } from '../../domain/dom.js';
 import { inputLag } from '../../domain/midi-timing.js';
@@ -5116,7 +5116,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const origin = anOriginText();
       const differs = (main.root !== k.best.root || main.minor !== k.best.minor) && k.conf !== 'low';
       let html = `<p class="an-scope">${esc(t('an_scope_all', v.ns.length))}</p>
-    <div class="an-grid"><section class="an-facts" aria-labelledby="an-h-key">
+    <div class="an-grid"><div id="an-start" hidden></div><section class="an-facts" aria-labelledby="an-h-key">
     <h3 id="an-h-key">${esc(t('an_key_h'))}</h3><p class="an-keybig">${esc(anKeyName(main))}</p>
     <p class="an-small">${esc(t('an_key_used', origin))}</p>
     <p class="an-small">${esc(t('an_est', anKeyName(k.best) + ' — ' + t('an_conf_' + k.conf), anNum(k.best.score, 2)))}</p>
@@ -5165,6 +5165,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           html += `<p class="an-small">${esc(t('an_motif_none'))}</p>`;
       html += '</section>' + facts + '</div>';
       ws.innerHTML = html;
+      anStartFill();
       AN.playSig = '';
       anSyncTimeline(fallTime(), false);
       if (refocus) {
@@ -5185,6 +5186,33 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return `<li>${esc(pre)}<button type="button" class="an-form-loop" data-loop-a="${p.first.start}" data-loop-b="${p.first.end}" aria-label="${esc(t('an_form_loop', range(p.first)))}">${esc(range(p.first))}</button>${esc(post)}</li>`;
       }).join('');
       return `<div class="an-form"><dt>${esc(t('an_f_form'))}</dt><dd>${esc(t('an_form_count', form.writtenBars, form.distinctBars))}${items ? `<ul class="an-form-list">${items}</ul>` : ''}</dd></div>`;
+  }
+  // "Start here": the hardest bars of the difficulty estimate, one tip for what makes them hard, and a button that loops them at a
+  // practice speed. The estimate loads lazily, once per source; the card stays hidden without one.
+  let anStartMemo: { src: AnSource; est: Promise<ImportedDifficultyEstimate | null> } | null = null;
+  function anStartEstimate(src: AnSource) {
+      if (anStartMemo?.src !== src) {
+          const input = src.kind === 'example' ? { kind: 'midi' as const, title: src.title, label: src.label, parsed: src.parsed } : src;
+          anStartMemo = { src, est: import('../../domain/score-difficulty-import.js').then((m) => m.estimateImportedScore(input)).catch(() => null) };
+      }
+      return anStartMemo.est;
+  }
+  function anStartFill() {
+      const src = AN.source;
+      if (!src || !AN.notes.length)
+          return;
+      void anStartEstimate(src).then((est) => {
+          const slot = maybeById('an-start');
+          if (!slot || AN.source !== src || !est?.peak)
+              return;
+          const speeds = [...selectById('score-speed').options].map((o) => +o.value);
+          const s = startHere({ peakMeasures: est.peak.writtenMeasures, measureStarts: est.measureStarts, axes: est.axisDifficulty ? Object.values(est.axisDifficulty) : [], stars: est.difficultyStars }, anMeasures(), speeds);
+          if (!s)
+              return;
+          const esc = xmlEsc, range = s.bars.from === s.bars.to ? s.bars.from : s.bars.from + '–' + s.bars.to;
+          slot.innerHTML = `<section class="an-start" aria-labelledby="an-h-start"><h3 id="an-h-start">${esc(t('an_start_h', range))}</h3><p class="an-small">${esc(t('an_start_tip_' + s.tip))}</p><button type="button" class="btn sm" data-loop-a="${s.bars.start}" data-loop-b="${s.bars.end}" data-loop-speed="${s.speed}">${esc(t('an_start_loop', s.speed + '%'))}</button></section>`;
+          slot.hidden = false;
+      });
   }
   // The selection strip under Now: chosen notes (or a chosen chord), with the interval or chord they spell.
   function anRenderSelection() {
@@ -7225,6 +7253,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               const a = Number(loop.dataset.loopA), b = Number(loop.dataset.loopB);
               if (Number.isInteger(a) && Number.isInteger(b))
                   anLoopBars(a, b);
+              const speed = selectById('score-speed'), pct = loop.dataset.loopSpeed;
+              if (pct && [...speed.options].some((o) => o.value === pct) && speed.value !== pct) {
+                  speed.value = pct;
+                  speed.dispatchEvent(new Event('change'));
+              }
               return;
           }
           const ll = eventClosest(e, 'button.an-learn-link[data-learn]');

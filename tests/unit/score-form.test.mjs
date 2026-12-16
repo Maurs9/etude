@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formBarSignatures, scoreForm } from '../../src/domain/score-form.ts';
+import { formBarSignatures, scoreForm, startHere } from '../../src/domain/score-form.ts';
 
 // Bars of 4 beats; each letter is a bar's content, '-' an empty bar. firstNumber names the first bar (0 for a pickup).
 const BAR_CONTENT = {
@@ -99,5 +99,57 @@ describe('scoreForm', () => {
     expect(sig[0]).toContain(':s1');
     expect(sig[1]).toContain(':s2');
     expect(sig[1]).not.toContain('61');
+  });
+});
+
+describe('startHere', () => {
+  const SPEEDS = [40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125];
+  // A pickup bar 0 (one beat), then 4/4 bars 1–8.
+  const measures = [{ number: '0', start: 0, end: 1 }, ...Array.from({ length: 8 }, (_, i) => ({ number: String(i + 1), start: 1 + i * 4, end: 5 + i * 4 }))];
+  const starts = measures.map((m) => m.start);
+  const axes = (drivers, stars = [3, 2, 1]) => drivers.map((d, i) => ({ stars: stars[i] ?? 1, drivers: d }));
+  const input = (over = {}) => ({ peakMeasures: [5, 6], measureStarts: starts, axes: axes([['position_shifts']]), stars: 3, ...over });
+
+  it('loops the peak bars by their printed numbers', () => {
+    const s = startHere(input(), measures, SPEEDS);
+    expect(s.bars).toEqual({ start: 4, end: 5, from: '4', to: '5' });
+    expect(s.tip).toBe('shifts');
+    expect(s.driver).toBe('position_shifts');
+  });
+
+  it('finds the bars by beat, so a MIDI estimate without the pickup bar lands on the engraved bars', () => {
+    // A MIDI timeline counts 4/4 bars from beat 0: its bar 2 starts at beat 4, inside engraved bar 1 (beats 1–5).
+    const s = startHere(input({ peakMeasures: [2, 3], measureStarts: [0, 4, 8, 12] }), measures, SPEEDS);
+    expect([s.bars.from, s.bars.to]).toEqual(['1', '2']);
+  });
+
+  it('keeps the longest run of consecutive bars when the window crosses a repeat jump', () => {
+    const s = startHere(input({ peakMeasures: [8, 9, 2] }), measures, SPEEDS);
+    expect([s.bars.from, s.bars.to]).toEqual(['7', '8']);
+    expect(startHere(input({ peakMeasures: [3] }), measures, SPEEDS).bars).toEqual({ start: 2, end: 2, from: '2', to: '2' });
+  });
+
+  it('slows down more for harder pieces, choosing from the given steps', () => {
+    expect(startHere(input({ stars: 4.5 }), measures, SPEEDS).speed).toBe(60);
+    expect(startHere(input({ stars: 3 }), measures, SPEEDS).speed).toBe(70);
+    expect(startHere(input({ stars: 1.5 }), measures, SPEEDS).speed).toBe(80);
+    expect(startHere(input({ stars: null }), measures, SPEEDS).speed).toBe(70);
+    expect(startHere(input({ stars: 3 }), measures, [50, 75, 100]).speed).toBe(50);
+    expect(startHere(input({ stars: 4.5 }), measures, [75, 100]).speed).toBe(75);
+  });
+
+  it('chooses one tip from the strongest driver of the highest-rated axis', () => {
+    expect(startHere(input({ axes: axes([['speed'], ['large_leaps']], [2, 3]) }), measures, SPEEDS).tip).toBe('leaps');
+    expect(startHere(input({ axes: axes([['polyrhythm']]) }), measures, SPEEDS).tip).toBe('hands');
+    expect(startHere(input({ axes: axes([['hand_independence', 'position_shifts']]) }), measures, SPEEDS).tip).toBe('hands');
+    expect(startHere(input({ axes: axes([[], ['ledger_lines']], [5, 1]) }), measures, SPEEDS)).toMatchObject({ tip: 'slow', driver: 'ledger_lines' });
+    expect(startHere(input({ axes: [] }), measures, SPEEDS)).toMatchObject({ tip: 'slow', driver: null });
+  });
+
+  it('gives nothing without peak bars, bars or speeds', () => {
+    expect(startHere(input({ peakMeasures: [] }), measures, SPEEDS)).toBeNull();
+    expect(startHere(input({ peakMeasures: [40] }), measures, SPEEDS)).toBeNull();
+    expect(startHere(input(), [], SPEEDS)).toBeNull();
+    expect(startHere(input(), measures, [])).toBeNull();
   });
 });

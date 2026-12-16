@@ -99,3 +99,95 @@ export function scoreForm(notes: readonly FormNote[], measures: readonly FormMea
   const passages = [...found.values()].sort((a, b) => b.bars - a.bars || a.first.start - b.first.start);
   return { writtenBars: n, distinctBars: new Set(sig).size, passages };
 }
+
+/* ---------- Where to start practising ---------- */
+
+/** One short tip per group of difficulty drivers. */
+export type StartTip = 'shifts' | 'leaps' | 'hands' | 'slow';
+
+export interface StartHereInput {
+  /** One-based written measure positions of the hardest window (`DifficultyWindow.writtenMeasures`). */
+  peakMeasures: readonly number[];
+  /** Start beat of each written measure, by position − 1, on the same beat scale as `measures`. */
+  measureStarts: readonly number[];
+  /** Per difficulty axis: its stars and its strongest drivers, strongest first. */
+  axes: readonly { stars: number; drivers: readonly string[] }[];
+  /** The piece's overall stars, if rated. */
+  stars: number | null;
+}
+
+export interface StartHere {
+  /** Written bars to loop, by index into `measures` (inclusive), and their printed numbers. */
+  bars: FormSpan;
+  /** Practice speed in percent, one of the given steps. */
+  speed: number;
+  tip: StartTip;
+  /** The driver the tip answers, when there is one. */
+  driver: string | null;
+}
+
+const TIP_OF_DRIVER: Readonly<Record<string, StartTip>> = {
+  position_shifts: 'shifts',
+  large_leaps: 'leaps',
+  polyrhythm: 'hands',
+  hand_independence: 'hands',
+  split_attention: 'hands',
+};
+
+function measureIndexAt(measures: readonly FormMeasure[], beat: number): number {
+  let lo = 0;
+  let hi = measures.length - 1;
+  let idx = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    if (measures[mid].start <= beat + EPS) {
+      idx = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return idx;
+}
+
+/**
+ * "Start here": the hardest bars of a difficulty estimate as a loop, a practice speed and one tip. The bars are the peak window's
+ * written bars; when that window runs across a repeat jump, the longest run of consecutive bars is kept. The speed is the
+ * largest step at or under 60% (four stars and up), 70% (from two and a half) or 80%. The tip answers the strongest driver of
+ * the highest-rated axis: position shifts, large leaps, hand coordination, or else slow practice. Null without a peak.
+ */
+export function startHere(input: StartHereInput, measures: readonly FormMeasure[], speeds: readonly number[]): StartHere | null {
+  if (!measures.length || !speeds.length) return null;
+  const indexes = [
+    ...new Set(
+      input.peakMeasures
+        .map((p) => input.measureStarts[p - 1])
+        .filter((b): b is number => typeof b === 'number' && Number.isFinite(b))
+        .map((b) => measureIndexAt(measures, b)),
+    ),
+  ].sort((a, b) => a - b);
+  if (!indexes.length) return null;
+  let best = [indexes[0], indexes[0]];
+  let run = [indexes[0], indexes[0]];
+  for (const i of indexes.slice(1)) {
+    run = i === run[1] + 1 ? [run[0], i] : [i, i];
+    if (run[1] - run[0] > best[1] - best[0]) best = run;
+  }
+  const target = input.stars == null ? 70 : input.stars >= 4 ? 60 : input.stars >= 2.5 ? 70 : 80;
+  const sorted = [...speeds].sort((a, b) => a - b);
+  const speed = sorted.filter((s) => s <= target).pop() ?? sorted[0];
+  let driver: string | null = null;
+  let top = -Infinity;
+  for (const axis of input.axes) {
+    if (axis.drivers.length && axis.stars > top) {
+      top = axis.stars;
+      driver = axis.drivers[0];
+    }
+  }
+  return {
+    bars: { start: best[0], end: best[1], from: measures[best[0]].number, to: measures[best[1]].number },
+    speed,
+    tip: (driver && TIP_OF_DRIVER[driver]) || 'slow',
+    driver,
+  };
+}

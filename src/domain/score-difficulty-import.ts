@@ -213,6 +213,8 @@ export function estimateImportedScore(
     profileId: 'default',
     midi: source.kind === 'midi',
     playedMeasures: input.measures.length,
+    /** Start beat of each written measure, by written index; locates the peak bars in the score. Not persisted. */
+    measureStarts: source.kind === 'xml' ? source.measures.map(m => m.start) : input.measures.map(m => m.start),
     playedDurationSec: input.measures.at(-1)?.endSec ?? 0,
   };
 }
