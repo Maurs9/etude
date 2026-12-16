@@ -622,11 +622,14 @@ export function anFit(
   c: AnChordTemplate,
   dia: Set<string>,
   hint: ScoreXmlHarmony | null = null,
+  key: theory.KeySignature | null = null,
 ): AnChordReading | null {
   const w = S.w;
   const T = S.T;
   const tones = c.p.map((i) => (root + i) % 12);
-  if (!(w[root] >= 0.05 * T && w[tones[1]] > 0)) return null;
+  // The root of a seventh or added-tone chord, like the added tone itself, is weighed after the resolution discount: an
+  // appoggiatura (E over G–B–D, resolving to D) is not the root of an Em7.
+  if (!((c.p.length > 3 ? S.sw[root] : w[root]) >= 0.05 * T && w[tones[1]] > 0)) return null;
   if (
     (c.q === 'S' || c.q === 'P') &&
     (Math.max(w[(root + 3) % 12], w[(root + 4) % 12]) > 0.03 * T ||
@@ -651,8 +654,12 @@ export function anFit(
   let miss = 0;
   for (let k = 2; k < tones.length; k++) {
     if (!(w[tones[k]] > 0)) {
-      if (c.p[k] === 7 && (c.q === 'M' || c.q === 'm')) miss = 0.08;
-      else return null;
+      if (c.p[k] === 7 && (c.q === 'M' || c.q === 'm')) {
+        // A minor third without its fifth is a minor chord only where that chord belongs to the key, and not where the two
+        // notes are the third and fifth of a major tonic (B–D in G major is G without its root, not Bm).
+        if (c.q === 'm' && key && (!dia.has(root + ':m') || (!key.minor && root === (key.root + 4) % 12))) return null;
+        miss = 0.08;
+      } else return null;
     }
   }
   let cw = 0;
@@ -729,7 +736,7 @@ export function anCands(
     for (let r = 0; r < 12; r++) {
       if (S.w[r] > 0) {
         for (const c of AN_CHORDS) {
-          const x = anFit(S, r, c, dia, hint);
+          const x = anFit(S, r, c, dia, hint, key);
           if (x) out.push(x);
         }
       }
