@@ -11,7 +11,8 @@ export interface EarKeysNote { m: number; t: number; }
 export type EarKeysPrompt = { kind: 'iv'; target: number[]; n: number; } | { kind: 'ch'; target: number[]; inv: number; pcs: number[]; n: number; } | { kind: 'mel'; target: number[]; n: number; };
 export type EarKeysState = EarKeysPrompt & { tries: number; seq: EarKeysNote[]; off: number; armAt: number; goT: ReturnType<typeof setTimeout> | number; won: boolean; warned: boolean; played?: number[]; };
 // dir: an interval by ear played downwards ('desc'); without it, upwards.
-export interface TrainerQuestion { it: TrainerItem; mode: string; key: number; idx: number; anchor: number | null; missed: boolean; hinted: boolean; offs?: number[]; ek?: EarKeysState | null; given?: TrainerGiven | null; wasWrong?: boolean; dir?: 'asc' | 'desc'; ivStyle?: IntervalStyle; placementKnown?: boolean; verdictText?: () => string; }
+// retry: asked again later in a review session after a miss; its answer is not reviewed or counted again, nor re-asked.
+export interface TrainerQuestion { it: TrainerItem; mode: string; key: number; idx: number; anchor: number | null; missed: boolean; hinted: boolean; offs?: number[]; ek?: EarKeysState | null; given?: TrainerGiven | null; wasWrong?: boolean; dir?: 'asc' | 'desc'; ivStyle?: IntervalStyle; placementKnown?: boolean; retry?: boolean; verdictText?: () => string; }
 // A wrong answer: what was given against what was expected, both sounds for Hear both, and the item taken for this one (`pair`).
 export interface TrainerGiven { text: () => string; given: FeedbackSketch; expected: FeedbackSketch; pair?: string; }
 // dir: the Direction an Intervals by-ear drill plays its intervals in ('both' picks one per question).

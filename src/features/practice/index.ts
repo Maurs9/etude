@@ -1161,16 +1161,22 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       stopMetro();
       stopDrone();
       const good = correct && !q.missed;
+      // A retry of a missed item only relearns it: the miss was already reviewed and counted, so nothing is credited again.
+      const retry = q.retry === true;
       if (SES.placement) {
           q.placementKnown = good;
       }
-      else if (!SES.targeted)
+      else if (!SES.targeted && !retry)
           reviewItem(q.it.id, good); // targeted drills are free practice: no schedule, daily-goal or streak change
-      SES.total++;
-      if (good)
-          SES.correct++;
-      if (good && q.mode === 'ear' && !SES.placement)
+      if (!retry) {
+          SES.total++;
+          if (good)
+              SES.correct++;
+      }
+      if (good && q.mode === 'ear' && !SES.placement && !retry)
           countEarAnswer();
+      if (!good && !retry && !SES.targeted && !SES.placement && !SES.contrast)
+          sesQueueRetry(q);
       const v = byId('q-verdict');
       if (correct && !q.missed) {
           v.className = 'verdict good';
@@ -1210,6 +1216,13 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       byId('q-reveal').hidden = true;
       byId('q-next').hidden = false;
       byId('q-next').focus();
+  }
+  // A review session asks a missed item once more a few questions later, while the correction is fresh.
+  const RETRY_GAP = 3;
+  function sesQueueRetry(q: TrainerQuestion) {
+      const again = makeQuestion(q.it);
+      again.retry = true;
+      SES.queue.splice(Math.min(SES.idx + RETRY_GAP, SES.queue.length), 0, again);
   }
   function revealAnswerKeys(q: TrainerQuestion) {
       const it = q.it;
