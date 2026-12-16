@@ -15,6 +15,7 @@ import { srtBookTally, srtPiecesRead, type ReadingBookState } from '../../sight-
 import { srtGenerate } from '../../sight-reading/generator.js';
 import { srtReadLedger, type SightReadingLedgerOperation, type SightReadingLedgerResult } from '../../sight-reading/ledger.js';
 import { SRT_INITIAL_STATE } from '../../sight-reading/flow.js';
+import { SRT_DRILL_CHECK_N, srtDrillRecordWithRun, srtDrillRunResult, srtDrillStars, srtDrillWindowResult } from '../../sight-reading/drill-check.js';
 import { formatLead, ghostX, pacerLead } from '../../sight-reading/stream.js';
 import { srtNotationSegments } from '../../sight-reading/notation.js';
 import { ARCADE_LIVES, TIME_ATTACK_MS, srtArcadeComplete, srtArcadeMultiplier, srtArcadeRecord, srtArcadeRemainingMs, srtArcadeStart, srtArcadeSummary, srtIsArcadeMode, srtIsMarathonBars } from '../../sight-reading/arcade.js';
@@ -216,12 +217,12 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       return { svg: `<svg class="rdx-svg" viewBox="0 ${yA} ${W} ${H}" width="${Math.round(W * sc)}" height="${Math.round(H * sc)}" style="--w:${Math.round(W * sc)}px" xmlns="http://www.w3.org/2000/svg" role="img"${o.aria ? ` aria-label="${deps.rdEsc(o.aria)}"` : ''}>${hl}${staff}${head}${ghost}${notes}</svg>`, heads, W, x0, H };
   }
     /* ---- drill engine ---- */
-  // Practice's star check: the last RD_CHECK_N answers of the run.
-  const RD_CHECK_N = 20;
+  // Practice's star check: stars from the whole run once it has RD_CHECK_N answers; the last RD_CHECK_N are the live figure.
+  const RD_CHECK_N = SRT_DRILL_CHECK_N;
     const RD_MODES: readonly string[] = ['practice', 'test', 'survival', 'timeAttack', 'marathon'];
     function isReadDrillMode(mode: string): mode is ReadDrillMode { return RD_MODES.includes(mode); }
     const RD_MODE_ICON: Record<ReadDrillMode, string> = { practice: '🎯', test: '📝', survival: '♥', timeAttack: '⏱', marathon: '🏃' };
-    const RD: ReadDrillState = { on: false, L: null, mode: 'practice', q: null, n: 0, ok: 0, ms: 0, streak: 0, best: 0, t0: 0, answered: false, timers: [], lastK: null, accSel: 0, miss: {}, rushEnd: 0, rushIv: 0, rh: null, rhP: [], rhM: [], next: null, nodes: [], flow: null, fix: false, arc: null, bars: 16, tout: false, arcFx: '', limF: 1, chk: [], chkBest: null, chkNew: 0 };
+    const RD: ReadDrillState = { on: false, L: null, mode: 'practice', q: null, n: 0, ok: 0, ms: 0, streak: 0, best: 0, t0: 0, answered: false, timers: [], lastK: null, accSel: 0, miss: {}, rushEnd: 0, rushIv: 0, rh: null, rhP: [], rhM: [], next: null, nodes: [], flow: null, fix: false, arc: null, bars: 16, tout: false, arcFx: '', limF: 1, chk: [], chkRun: { n: 0, ok: 0, ms: 0 }, chkBase: null, chkPeak: 0, chkBest: null, chkNew: 0 };
     // Rhythm and sight-reading levels keep Practice and their graded run; the others have Practice and the Challenge modes.
   // Marathon reads one long line of notes, so only naming and playing levels have it.
   function rdModes(L: ReadDrillLevel): ReadDrillMode[] {
@@ -700,12 +701,13 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
           rdNext(); }, ok ? (RD.mode === 'practice' ? 650 : 380) : (RD.mode === 'timeAttack' ? 800 : 1500)));
   }
     // The star check's thresholds: accuracy first, then the mean answer time against the level's target.
-  function rdStarsFor(acc: number, avg: number, tg: number) { return acc >= 95 && avg <= tg ? 3 : acc >= 90 && avg <= tg * 1.6 ? 2 : acc >= 80 ? 1 : 0; }
+  function rdStarsFor(acc: number, avg: number, tg: number) { return srtDrillStars(acc, avg, tg); }
+    // The live figure: the last RD_CHECK_N answers.
     function rdCheckResult() {
-      const w = RD.chk, n = w.length, acc = n ? Math.round(100 * w.filter((x) => x.ok).length / n) : 0, avg = n ? w.reduce((a, x) => a + x.ms, 0) / n : 0;
-      return { acc, avg, stars: RD.L ? rdStarsFor(acc, avg, rdTarget(RD.L)) : 0 };
+      return srtDrillWindowResult(RD.chk, RD.L ? rdTarget(RD.L) : null);
   }
-    // Adds a first answer to the star check. Once it holds RD_CHECK_N answers, a result better than the level's saved one is saved on the spot.
+    // Adds a first answer to the star check. Once the run has RD_CHECK_N answers, the whole run so far gives its stars,
+    // and the level's record is the better of what it was before the run and the run so far, saved on the spot.
   function rdCheck(ok: boolean, ms: number) {
       const L = RD.L;
       if (!L)
@@ -713,31 +715,25 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       RD.chk.push({ ok, ms });
       if (RD.chk.length > RD_CHECK_N)
           RD.chk.shift();
-      if (RD.chk.length < RD_CHECK_N)
+      const d = deps.rdData(), rec = L.custom ? null : d.lv[L.id] ?? { s: 0, acc: 0, t: 0, n: 0, rush: 0 };
+      const base = RD.chkBase ?? (RD.chkBase = { s: rec?.s || 0, acc: rec?.acc || 0, t: rec?.t || 0 });
+      const run = RD.chkRun = { n: RD.chkRun.n + 1, ok: RD.chkRun.ok + (ok ? 1 : 0), ms: RD.chkRun.ms + ms };
+      const r = srtDrillRunResult(run, rdTarget(L));
+      if (!r)
           return;
-      const r = rdCheckResult(), was = RD.chkBest;
-      RD.chkBest = Math.max(was ?? 0, r.stars);
-      if (L.custom) {
-          if (r.stars > (was ?? 0))
-              RD.chkNew = r.stars;
-          return;
-      }
-      const d = deps.rdData(), rec = d.lv[L.id] ?? { s: 0, acc: 0, t: 0, n: 0, rush: 0 };
-      let save = false;
-      if (r.stars > (rec.s || 0)) {
-          rec.s = r.stars;
+      RD.chkBest = r.stars;
+      // Announced once per level of stars and run, and only above what the level had already earned.
+      if (r.stars > Math.max(RD.chkPeak, base.s)) {
           RD.chkNew = r.stars;
-          save = true;
+          RD.chkPeak = r.stars;
       }
-      if (r.acc > (rec.acc || 0)) {
-          rec.acc = r.acc;
-          save = true;
-      }
-      if (r.avg && r.acc >= 80 && (!rec.t || r.avg < rec.t)) {
-          rec.t = Math.round(r.avg);
-          save = true;
-      }
-      if (save) {
+      if (!rec)
+          return;
+      const next = srtDrillRecordWithRun(base, r);
+      if (next.s !== (rec.s || 0) || next.acc !== (rec.acc || 0) || next.t !== (rec.t || 0)) {
+          rec.s = next.s;
+          rec.acc = next.acc;
+          rec.t = next.t;
           d.lv[L.id] = rec;
           deps.saveAll();
       }
@@ -1359,7 +1355,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
           RD.bars = bars;
       rdClear();
       const now = performance.now();
-      Object.assign(RD, { on: true, mode, n: 0, ok: 0, ms: 0, streak: 0, best: 0, miss: {}, lastK: null, rhP: [], rhM: [], answered: false, next: null, flow: null, fix: false, arc: srtIsArcadeMode(mode) ? srtArcadeStart(mode, now, { targetMs: rdTarget(L), marathonBars: RD.bars }) : null, tout: false, arcFx: '', limF: 1, chk: [], chkBest: null, chkNew: 0 });
+      Object.assign(RD, { on: true, mode, n: 0, ok: 0, ms: 0, streak: 0, best: 0, miss: {}, lastK: null, rhP: [], rhM: [], answered: false, next: null, flow: null, fix: false, arc: srtIsArcadeMode(mode) ? srtArcadeStart(mode, now, { targetMs: rdTarget(L), marathonBars: RD.bars }) : null, tout: false, arcFx: '', limF: 1, chk: [], chkRun: { n: 0, ok: 0, ms: 0 }, chkBase: null, chkPeak: 0, chkBest: null, chkNew: 0 });
       deps.stageSync();
       deps.rdCoach(true);
       const e = byId('rdx-end');
@@ -1433,7 +1429,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       let acc = 0, avg = 0, stars = 0;
       if (!L)
           return;
-      // Practice shows the best stars its check gave this run, once it was full.
+      // Practice shows the stars its check gave the whole run, once it had enough answers.
       const chk = mode === 'practice' && rdHasCheck(L), shown = mode === 'test' || (chk && RD.chkBest !== null);
       const arc = RD.arc && (RD.arc = srtArcadeComplete(RD.arc, now)), sum = arc && srtArcadeSummary(arc, now);
       const npm = sum ? Math.round(sum.notesPerMinute ?? 0) : 0;
