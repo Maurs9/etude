@@ -73,6 +73,8 @@ export interface AnSpanReading {
   nonFinalSw: number[];
   T: number;
   bass: number | null;
+  /** The MIDI note behind `bass`, when there is one. */
+  bassMidi?: number | null;
   all?: AnChordReading[];
 }
 
@@ -571,10 +573,11 @@ export function anSpan(U: readonly AnUnit[], a: number, b: number): AnSpanReadin
       low3 <= low1 + 1
     ) {
       bass = pc(low1);
+      firstLowMidi = low1;
     }
   }
 
-  return { a, b, s: U[a].s, e, w, sw, nonFinalSw, T, bass };
+  return { a, b, s: U[a].s, e, w, sw, nonFinalSw, T, bass, bassMidi: firstLowMidi };
 }
 
 function harmonyQualityGroup(kind: string, text: string): 'M' | 'm' | 'd' | 'A' | 'S' | null {
@@ -747,14 +750,27 @@ export function anUnion(sp: AnSpanChoice[][], a: number, b: number): void {
   for (const X of S.all) {
     if (X.tones.length < 4) continue;
     const up = X.c.dom ? id(X.tones.slice(1)) : '';
-    const top = (Z: AnSpanChoice) => {
+    // A half counts when its best reading is a complete triad, or, where the bass line moves at the split, when that reading
+    // stands on its own half's bass even without its fifth (F–A then C–G: F | C, not Fadd9). A leap of an octave or more up to
+    // an after-beat chord (G2, then B3–D4–F♯4 in a waltz) is accompaniment, not a new bass.
+    const top = (Z: AnSpanChoice, bassMoves: boolean) => {
       const y: AnChordReading | undefined = Z.all[0];
-      return y && y.complete && y.cover >= 0.75 && !within(X, y) && id(y.tones) !== up ? y : null;
+      const stands = y && (y.complete || (bassMoves && Z.bass === y.root));
+      return y && stands && y.cover >= 0.75 && !within(X, y) && id(y.tones) !== up ? y : null;
     };
     let pen = 0;
     for (let k = a + 1; k < b; k++) {
-      const y = top(sp[a][k]);
-      const z = top(sp[k][b]);
+      const left = sp[a][k];
+      const right = sp[k][b];
+      const bassMoves =
+        left.bass != null &&
+        right.bass != null &&
+        left.bass !== right.bass &&
+        left.bassMidi != null &&
+        right.bassMidi != null &&
+        Math.abs(right.bassMidi - left.bassMidi) < 12;
+      const y = top(left, bassMoves);
+      const z = top(right, bassMoves);
       if (y && z && !within(y, z) && !within(z, y)) pen = Math.max(pen, Math.min(sp[a][k].T, sp[k][b].T));
     }
     if (pen) {

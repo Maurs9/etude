@@ -537,3 +537,35 @@ describe('anSpellChordNote: chord tones spelled from the chord root', () => {
     expect(spelledName('solfege', fx.li, fx.acc)).toBe(spelledName('solfege', 3, 0) + '𝄪');
   });
 });
+
+describe('two chords inside one bar are read as two chords', () => {
+  const read = (notes) => {
+    const segs = anHarmony(notes, false, { measures: bars(1), keyMap: KEY_C });
+    return segs.map((s) => [s.start, s.ch.root, s.ch.c.s]);
+  };
+
+  it('reads IV then I in one bar (F–A, then C–G) as two chords, not Fadd9', () => {
+    const segs = read([note(53, 0, 2), note(69, 0, 1), note(69, 1, 2), note(48, 2, 4), note(67, 2, 4)]);
+    expect(segs).toEqual([[0, 5, ''], [2, 0, '5']]);
+  });
+
+  it('reads I then V in one bar (C–E, then G–D) as two chords, not Cadd9', () => {
+    const segs = read([note(48, 0, 2), note(64, 0, 2), note(43, 2, 4), note(62, 2, 4)]);
+    expect(segs).toEqual([[0, 0, ''], [2, 7, '5']]);
+  });
+
+  it('still reads an add9 chord held for the whole bar as add9', () => {
+    expect(read([note(48, 0, 4), note(64, 0, 4), note(67, 0, 4), note(74, 0, 4)])).toEqual([[0, 0, 'add9']]);
+  });
+
+  it('still reads an Alberti-bass bar as one chord', () => {
+    const alberti = [48, 55, 52, 55, 48, 55, 52, 55].map((m, i) => note(m, i * 0.5, i * 0.5 + 0.5));
+    expect(read([...alberti, note(72, 0, 4)])).toEqual([[0, 0, '']]);
+  });
+
+  it('keeps one chord when the after-beat chord leaps up from the bass (a waltz oom-pah)', () => {
+    const m34 = [{ number: '1', start: 0, end: 3, num: 3, den: 4 }];
+    const segs = anHarmony([note(43, 0, 1), note(71, 0, 1), note(59, 1, 3), note(62, 1, 3), note(66, 1, 3)], false, { measures: m34, keyMap: [{ root: 2, minor: false, fifths: 2, beat: 0 }] });
+    expect(segs.map((s) => [s.ch.root, s.ch.c.s])).toEqual([[7, 'maj7']]);
+  });
+});
