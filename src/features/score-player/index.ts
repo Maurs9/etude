@@ -90,7 +90,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           const idx = v.segs.indexOf(s);
           const a = v.segs[idx - 1];
           const nxt = v.segs[idx + 1];
-          const span = s.cad === 'cad64' ? (nxt ? rn(s) + ' → ' + rn(nxt) : rn(s)) : (s.cad === 'half' || !a ? rn(s) : rn(a) + ' → ' + rn(s));
+          const span = s.cadBare ? rn(s) + ' → ' + (K(s).minor ? 'i' : 'I') : s.cad === 'cad64' ? (nxt ? rn(s) + ' → ' + rn(nxt) : rn(s)) : (s.cad === 'half' || !a ? rn(s) : rn(a) + ' → ' + rn(s));
           return tip('cn_cad_' + s.cad, span);
       };
       const nct = segs.flatMap((s) => (s.nct || []).filter((x) => x.type !== 'other').map((x) => ({ x, s }))), nctNames = () => [...new Set(nct.map(({ x, s }) => spellName(x.note.midi, K(s), true)))];
@@ -777,7 +777,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return cached;
       const lo = Math.min(...ns.map((n) => n.start)), hi = Math.max(...ns.map((n) => n.end)), pitches = [...new Set(ns.map((n) => n.midi))].sort((a, b) => a - b);
       const poly = scoreFeature.harmony.anPoly(ns), implied = poly.avg < 1.25, segs = scoreFeature.harmony.anHarmony(ns, implied, anHarmonyCtx());
-      scoreFeature.harmony.anCadences(segs, AN.keyMap);
+      scoreFeature.harmony.anCadences(segs, AN.keyMap, { notes: ns, measures: anMeasures() });
       const ms = anMeasures().filter((m) => m.end > lo + 1e-6 && m.start < hi - 1e-6);
       let beats = 0;
       ms.forEach((m) => { const s = Math.max(lo, m.start), e = Math.min(hi, m.end); if (e > s)

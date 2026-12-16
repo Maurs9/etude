@@ -110,6 +110,8 @@ export interface AnHarmonySeg {
   notes: AnNote[];
   nct?: AnNonChordTone[];
   cad?: string;
+  /** Set with `cad: 'auth'` on a dominant whose cadence arrives on a bare tonic (a unison or octave that has no chord reading). */
+  cadBare?: boolean;
 }
 
 export interface AnMotif {
@@ -923,7 +925,32 @@ export function anRoman(key: theory.KeySignature, seg: { ch: Pick<AnChordReading
   return acc + num + mark + fig + sfx;
 }
 
-export function anCadences(segs: AnHarmonySeg[], keyMap?: readonly AnKeyPoint[]): void {
+/** Nominal length of a bar in quarter beats (a pickup bar keeps the length its metre implies). */
+function anBarLength(m: ScoreMeasure): number {
+  return (m.num * 4) / m.den;
+}
+
+/**
+ * Where a tonic may arrive at a cadence: the downbeat, or the mid-bar strong beat of an even metre (beat 3 of 4/4, the second
+ * dotted beat of 6/8). A pickup bar is counted from its end, where its printed beats are.
+ */
+export function anStrongBeat(beat: number, m: ScoreMeasure): 'down' | 'mid' | null {
+  const eps = 1e-6;
+  if (Math.abs(beat - m.start) < eps) return 'down';
+  if (m.num % 2 !== 0 || m.num < 2) return null;
+  const len = anBarLength(m);
+  const barStart = m.end - m.start < len - eps ? m.end - len : m.start;
+  return Math.abs(beat - (barStart + len / 2)) < eps ? 'mid' : null;
+}
+
+export interface AnCadenceContext {
+  /** The notes the segments were read from; lets a bare tonic (unison or octave) after a dominant close an authentic cadence. */
+  notes?: readonly AnNote[];
+  measures?: readonly ScoreMeasure[];
+}
+
+export function anCadences(segs: AnHarmonySeg[], keyMap?: readonly AnKeyPoint[], ctx: AnCadenceContext = {}): void {
+  const lastBar = segs.length ? segs[segs.length - 1].measure : null;
   segs.forEach((b, i) => {
     const a: AnHarmonySeg | undefined = segs[i - 1];
     const next: AnHarmonySeg | undefined = segs[i + 1];
@@ -931,9 +958,17 @@ export function anCadences(segs: AnHarmonySeg[], keyMap?: readonly AnKeyPoint[])
     const key = anKeyFromMap(keyMap, b.start);
     const rb = ((b.ch.root - key.root) % 12 + 12) % 12;
     const down = Math.abs(b.start - b.measure.start) < 1e-6;
+    // A tonic reached on the mid-bar strong beat closes a phrase only when it holds to the end of the bar, at the end of a
+    // four-bar phrase or in the last bar read; the downbeat needs nothing more.
+    const strong = anStrongBeat(b.start, b.measure);
+    const arrival =
+      down ||
+      (strong === 'mid' &&
+        Math.abs(b.end - b.measure.end) < 1e-6 &&
+        (b.measure === lastBar || (Number(b.measure.number) > 0 && Number(b.measure.number) % 4 === 0)));
     const isDom = (s: AnHarmonySeg | undefined) =>
       s && s.ch && ((s.ch.root - key.root) % 12 + 12) % 12 === 7 && anDomQ(s.ch.c);
-    if (a && down && isDom(a) && rb === 0 && anInv(b) === 0 && (b.ch.c.q === 'M' || b.ch.c.q === 'm')) b.cad = 'auth';
+    if (a && arrival && isDom(a) && rb === 0 && anInv(b) === 0 && (b.ch.c.q === 'M' || b.ch.c.q === 'm')) b.cad = 'auth';
     else if (
       next &&
       rb === 0 &&
@@ -970,6 +1005,43 @@ export function anCadences(segs: AnHarmonySeg[], keyMap?: readonly AnKeyPoint[])
     ) {
       b.cad = 'half';
     }
+  });
+  if (ctx.notes && ctx.notes.length) anBareTonicCadences(segs, keyMap, ctx.notes, ctx.measures);
+}
+
+/**
+ * A bare tonic (a unison or octave, no third) gets no chord reading, so a piece that ends V | C-octave shows no cadence. When the
+ * notes right after a dominant are all the tonic pitch class and arrive on a strong beat, the dominant segment carries the
+ * authentic cadence and `cadBare` says that its arrival is that bare tonic. No chord is invented for the bare tonic itself. The
+ * dominant may be a V chord or, in beginner pieces whose V is read as iii⁶₅ (G–B–D–E), any reading with ^5 in the bass and
+ * ^2 or ^7 above it.
+ */
+function anBareTonicCadences(
+  segs: AnHarmonySeg[],
+  keyMap: readonly AnKeyPoint[] | undefined,
+  notes: readonly AnNote[],
+  measures: readonly ScoreMeasure[] | undefined,
+): void {
+  const eps = 1e-6;
+  const bars = anResolveMeasures(measures, notes);
+  segs.forEach((b, i) => {
+    if (!b.ch || (b.cad && b.cad !== 'half')) return;
+    const key = anKeyFromMap(keyMap, b.start);
+    const rel = (p: number) => ((p - key.root) % 12 + 12) % 12;
+    const domFn =
+      (rel(b.ch.root) === 7 && anDomQ(b.ch.c)) ||
+      (b.bass != null && rel(b.bass) === 7 && b.ch.tones.some((p) => rel(p) === 2 || rel(p) === 11));
+    if (!domFn) return;
+    const nextStart = segs[i + 1] ? segs[i + 1].start : Infinity;
+    if (nextStart <= b.end + eps) return;
+    const after = notes.filter((n) => n.start >= b.end - eps && n.start < nextStart - eps);
+    if (!after.length || after.some((n) => rel(n.midi) !== 0)) return;
+    const arrival = Math.min(...after.map((n) => n.start));
+    if (arrival > b.end + b.unit + eps) return;
+    const m = anMeasureForBeat(bars, arrival);
+    if (!m || !anStrongBeat(arrival, m)) return;
+    b.cad = 'auth';
+    b.cadBare = true;
   });
 }
 

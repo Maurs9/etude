@@ -6,6 +6,7 @@ import {
   anHarmony,
   anInv,
   anRoman,
+  anStrongBeat,
   lassoAppendPoint,
   lassoPolygonArea,
   pointInLasso,
@@ -387,5 +388,112 @@ describe('minor-key Roman numerals: diatonic III and VII are not secondary domin
     anCadences(segs, KEY_AM);
     expect(segs.map((s) => anRoman(A_MINOR, s))).toEqual(['V/V', 'V', 'i']);
     expect(segs[2].cad).toBe('auth');
+  });
+});
+
+describe('final cadences: a tonic on the mid-bar strong beat, and a bare tonic', () => {
+  it('finds the strong beats of a bar, counting a pickup bar from its end', () => {
+    const m44 = { number: '1', start: 0, end: 4, num: 4, den: 4 };
+    expect(anStrongBeat(0, m44)).toBe('down');
+    expect(anStrongBeat(2, m44)).toBe('mid');
+    expect(anStrongBeat(1, m44)).toBe(null);
+    expect(anStrongBeat(3, m44)).toBe(null);
+    const m34 = { number: '1', start: 0, end: 3, num: 3, den: 4 };
+    expect(anStrongBeat(1.5, m34)).toBe(null);
+    expect(anStrongBeat(0, m34)).toBe('down');
+    const m68 = { number: '1', start: 0, end: 3, num: 6, den: 8 };
+    expect(anStrongBeat(1.5, m68)).toBe('mid');
+    // A one-beat pickup in 4/4 (beats 4 → 5) has no mid-bar beat inside it.
+    const pickup = { number: '0', start: 0, end: 1, num: 4, den: 4 };
+    expect(anStrongBeat(0.5, pickup)).toBe(null);
+  });
+
+  it('reports I | V–I with the tonic on beat 3 of the last bar as an authentic cadence', () => {
+    const prog = [
+      ...block([48, 60, 64, 67], 0, 4), // C
+      ...block([43, 59, 62, 67], 4, 6), // G (beats 1–2)
+      ...block([48, 60, 64, 67], 6, 8), // C (beats 3–4)
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(2), keyMap: KEY_C });
+    anCadences(segs, KEY_C);
+    expect(segs.map((s) => anRoman(C_MAJOR, s))).toEqual(['I', 'V', 'I']);
+    expect(segs[2].cad).toBe('auth');
+  });
+
+  it('does not report V–I landing on a weak beat in mid-phrase', () => {
+    const prog = [
+      ...block([48, 60, 64, 67], 0, 1), // C beat 1
+      ...block([43, 59, 62, 67], 1, 3), // G beats 2–3
+      ...block([48, 60, 64, 67], 3, 4), // C beat 4 (weak)
+      ...block([41, 60, 65, 69], 4, 8), // F
+      ...block([43, 59, 62, 67], 8, 12), // G
+      ...block([48, 60, 64, 67], 12, 16), // C
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(4), keyMap: KEY_C });
+    anCadences(segs, KEY_C);
+    expect(segs.map((s) => anRoman(C_MAJOR, s))).toEqual(['I', 'V', 'I', 'IV', 'V', 'I']);
+    expect(segs[2].cad).toBeUndefined();
+    expect(segs[5].cad).toBe('auth');
+  });
+
+  it('does not report a mid-bar V–I inside a phrase when the tonic does not hold to the bar end', () => {
+    const prog = [
+      ...block([43, 59, 62, 67], 0, 2), // G
+      ...block([48, 60, 64, 67], 2, 3), // C on beat 3, only one beat
+      ...block([41, 60, 65, 69], 3, 4), // F on beat 4
+      ...block([41, 60, 65, 69], 4, 8),
+      ...block([48, 60, 64, 67], 8, 12),
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(3), keyMap: KEY_C });
+    anCadences(segs, KEY_C);
+    const tonic = segs.find((s) => s.start === 2);
+    expect(tonic && anRoman(C_MAJOR, tonic)).toBe('I');
+    expect(tonic?.cad).toBeUndefined();
+  });
+
+  it('closes V | bare tonic octave with an authentic cadence on the dominant, without a chord for the octave', () => {
+    const prog = [
+      ...block([48, 60, 64, 67], 0, 4), // C
+      ...block([43, 59, 62, 65], 4, 8), // G7
+      note(48, 8, 12), note(60, 8, 12), // C octave, no third
+    ];
+    const measures = bars(3);
+    const segs = anHarmony(prog, false, { measures, keyMap: KEY_C });
+    expect(segs).toHaveLength(2);
+    anCadences(segs, KEY_C);
+    // Without the notes nothing closes, as before.
+    expect(segs[1].cad).toBeUndefined();
+    anCadences(segs, KEY_C, { notes: prog, measures });
+    expect(segs[1].cad).toBe('auth');
+    expect(segs[1].cadBare).toBe(true);
+    expect(segs).toHaveLength(2);
+  });
+
+  it('accepts a beginner dominant read with ^5 in the bass (Mary: G–D–E over G) before a bare tonic', () => {
+    const prog = [
+      ...block([48, 60, 64, 67], 0, 4), // C
+      note(43, 4, 8), note(62, 4, 5), note(62, 5, 6), note(64, 6, 7), note(62, 7, 8), // G bass, D D E D
+      note(48, 8, 12), note(60, 8, 12), // C octave
+    ];
+    const measures = bars(3);
+    const segs = anHarmony(prog, false, { measures, keyMap: KEY_C });
+    anCadences(segs, KEY_C, { notes: prog, measures });
+    const last = segs[segs.length - 1];
+    expect(last.measure.number).toBe('2');
+    expect(last.cad).toBe('auth');
+    expect(last.cadBare).toBe(true);
+  });
+
+  it('does not treat a bare tonic on a weak beat, or a non-tonic note, as the arrival', () => {
+    const base = [...block([48, 60, 64, 67], 0, 4), ...block([43, 59, 62, 65], 4, 8)];
+    const measures = bars(3);
+    const weak = [...base, note(48, 9, 12), note(60, 9, 12)];
+    const segsWeak = anHarmony(weak, false, { measures, keyMap: KEY_C });
+    anCadences(segsWeak, KEY_C, { notes: weak, measures });
+    expect(segsWeak[1].cadBare).toBeUndefined();
+    const other = [...base, note(48, 8, 12), note(62, 8, 12)];
+    const segsOther = anHarmony(other, false, { measures, keyMap: KEY_C });
+    anCadences(segsOther, KEY_C, { notes: other, measures });
+    expect(segsOther.some((s) => s.cadBare)).toBe(false);
   });
 });
