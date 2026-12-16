@@ -47,4 +47,44 @@ describe('static locale modules', () => {
       });
     }
   });
+
+  const quizzes = () => Object.values(LQZ).flat();
+  const whyIn = (q, l) => l === 'en' ? (Array.isArray(q.why) ? q.why[0] : q.why) : l === 'ro' && Array.isArray(q.why) && !q.i18n?.ro?.why ? q.why[1] : q.i18n?.[l]?.why;
+
+  it('name the Mixolydian rock progression ♭VII–IV–I in every language that cites it', () => {
+    const q = quizzes().find((x) => whyIn(x, 'en')?.includes('♭VII–IV–I'));
+    expect(q).toBeTruthy();
+    for (const l of LANGS) {
+      const why = whyIn(q, l);
+      expect(why, l).not.toMatch(/(^|[^♭I])V–IV–I/);
+    }
+    expect(whyIn(q, 'ro')).toContain('♭VII–IV–I');
+    expect(q.why[1]).toContain('♭VII–IV–I');
+    expect(whyIn(q, 'de')).toContain('♭VII–IV–I');
+  });
+
+  it('say which degrees each pentatonic scale drops, in all 7 languages', () => {
+    const lesson = LESSONS.find((x) => x.en.b.includes('Pentatonic scales drop'));
+    expect(lesson).toBeTruthy();
+    for (const l of LANGS) {
+      const note = lesson[l].b.match(/<p class="learn-note">([^<]*)/)?.[1] ?? '';
+      expect(note, l).toMatch(/\b4\b.{1,8}\b7\b/);
+      expect(note, l).toMatch(/\b2\b.{1,8}\b6\b/);
+    }
+  });
+
+  it('voice-lead the deceptive cadence of the cadence quiz without parallel fifths or octaves', () => {
+    const q = quizzes().find((x) => Array.isArray(x.o?.[0]) && x.o[0][0] === 'Deceptive (V → vi)' && x.hear);
+    expect(q).toBeTruthy();
+    const [a, b] = q.hear.replace(/^vc:/, '').split('|').map((chord) => chord.split('.').map(Number));
+    expect(b).toEqual([45, 60, 64, 72]);
+    expect([...new Set(b.map((m) => m % 12))].sort((x, y) => x - y)).toEqual([0, 4, 9]); // A minor (vi in C)
+    for (let i = 0; i < a.length; i++) {
+      for (let j = i + 1; j < a.length; j++) {
+        const before = (a[j] - a[i]) % 12, after = (b[j] - b[i]) % 12;
+        const moved = a[i] !== b[i] && a[j] !== b[j];
+        expect(moved && before === after && (before === 7 || before === 0), `voices ${i} and ${j}`).toBe(false);
+      }
+    }
+  });
 });

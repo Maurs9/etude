@@ -40,7 +40,7 @@ const payload: LearnPayload = {
     },
     "sc": {
       "t": "Game și tonalități",
-      "b": "\n<p>O <b>gamă</b> e o scară de tonuri (T) și semitonuri (S). Tiparul contează — pornește-l de pe orice notă și obții aceeași culoare, doar mai sus sau mai jos. <b>Gama majoră</b> sună ca „Do Re Mi”-ul pe care îl știi:</p>\n<p><span class=\"fm\">T · T · S · T · T · T · S</span></p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">Do major</button><button class=\"demo\" data-demo=\"sc:67:Major (Ionian)\">Sol major — aceeași formă</button></div>\n<p><b>Minorul natural</b> rearanjează aceiași pași pentru o culoare mai întunecată: <span class=\"fm\">T · S · T · T · S · T · T</span>. Fiecare gamă majoră ascunde una minoră cu exact aceleași note, pornind de pe treapta a 6-a — <b>La minor</b> e <i>relativa minoră</i> a lui Do major.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">La minor</button><button class=\"demo\" data-demo=\"sc:60:Major pentatonic\">Do pentatonică majoră</button><button class=\"demo\" data-demo=\"sc:60:Blues\">Do blues</button></div>\n<div data-widget=\"scale\"></div>\n<p><b>Reperul degetului 4 în game:</b> în gamele majore cu diezi (Do, Sol, Re, La, Mi), degetul <b>4</b> al mâinii drepte cade o singură dată pe octavă, pe treapta a <b>7-a</b> (sensibila), iar al mâinii stângi pe treapta a <b>2-a</b> (sau a <b>4-a</b> în Fa major); în gamele cu bemoli, mâna dreaptă pune degetul 4 pe <b>Si♭</b>.</p>\n<h4>Ce e o „tonalitate”?</h4>\n<p>Când spunem că o piesă e „în Do major”, înseamnă că gama Do major îi este baza: notele ei sună firesc, iar nota Do se simte ca <b>acasă</b>. Diezii sau bemolii gamei se scriu o singură dată, la începutul portativului — <b>armura</b>.</p>\n<p class=\"learn-note\">Pentatonicele renunță la cele două trepte „picante” (4 și 7) — cinci note care sună bine aproape în orice ordine; de aceea apar peste tot, de la folclor la solouri rock. <a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Exersează gamele →</a></p>"
+      "b": "\n<p>O <b>gamă</b> e o scară de tonuri (T) și semitonuri (S). Tiparul contează — pornește-l de pe orice notă și obții aceeași culoare, doar mai sus sau mai jos. <b>Gama majoră</b> sună ca „Do Re Mi”-ul pe care îl știi:</p>\n<p><span class=\"fm\">T · T · S · T · T · T · S</span></p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:60:Major (Ionian)\">Do major</button><button class=\"demo\" data-demo=\"sc:67:Major (Ionian)\">Sol major — aceeași formă</button></div>\n<p><b>Minorul natural</b> rearanjează aceiași pași pentru o culoare mai întunecată: <span class=\"fm\">T · S · T · T · S · T · T</span>. Fiecare gamă majoră ascunde una minoră cu exact aceleași note, pornind de pe treapta a 6-a — <b>La minor</b> e <i>relativa minoră</i> a lui Do major.</p>\n<div class=\"demo-row\"><button class=\"demo\" data-demo=\"sc:57:Aeolian (Natural minor)\">La minor</button><button class=\"demo\" data-demo=\"sc:60:Major pentatonic\">Do pentatonică majoră</button><button class=\"demo\" data-demo=\"sc:60:Blues\">Do blues</button></div>\n<div data-widget=\"scale\"></div>\n<p><b>Reperul degetului 4 în game:</b> în gamele majore cu diezi (Do, Sol, Re, La, Mi), degetul <b>4</b> al mâinii drepte cade o singură dată pe octavă, pe treapta a <b>7-a</b> (sensibila), iar al mâinii stângi pe treapta a <b>2-a</b> (sau a <b>4-a</b> în Fa major); în gamele cu bemoli, mâna dreaptă pune degetul 4 pe <b>Si♭</b>.</p>\n<h4>Ce e o „tonalitate”?</h4>\n<p>Când spunem că o piesă e „în Do major”, înseamnă că gama Do major îi este baza: notele ei sună firesc, iar nota Do se simte ca <b>acasă</b>. Diezii sau bemolii gamei se scriu o singură dată, la începutul portativului — <b>armura</b>.</p>\n<p class=\"learn-note\">Pentatonicele renunță la cele două trepte „picante” (4 și 7 din gama majoră la pentatonica majoră, 2 și 6 din minora naturală la pentatonica minoră) — cinci note care sună bine aproape în orice ordine; de aceea apar peste tot, de la folclor la solouri rock. <a href=\"#\" data-go=\"practice\" data-cat=\"scale\">Exersează gamele →</a></p>"
     },
     "minor": {
       "t": "Gamele minore și treptele gamei",
@@ -704,7 +704,7 @@ const payload: LearnPayload = {
           "Frigic",
           "Locric"
         ],
-        "why": "Modul mixolidic este o gamă majoră cu treapta a VII-a coborâtă (♭7), sonoritatea progresiei V–IV–I din rock și blues."
+        "why": "Modul mixolidic este o gamă majoră cu treapta a VII-a coborâtă (♭7), sonoritatea progresiei ♭VII–IV–I din rock și blues."
       },
       {
         "q": "Nota caracteristică a modului lidic este…",
@@ -915,7 +915,7 @@ const payload: LearnPayload = {
       },
       {
         "q": "Ascultă: ce cadență?",
-        "hear": "vc:43.62.67.71|45.64.69.72",
+        "hear": "vc:43.62.67.71|45.60.64.72",
         "o": [
           "Întreruptă (V → vi)",
           "Perfectă (V → I)",
