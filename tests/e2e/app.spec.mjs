@@ -2439,10 +2439,10 @@ test.describe('reading drills: the Practice star check', () => {
     expect(await record(page, id)).toBeUndefined();
     await expect(page.locator('#rdx-award')).toBeHidden();
     await answer(page, 20);
-    // The last 20 are all right (the live figure), but the run is half right: still no stars.
+    // The last 20 are all right (the live figure), but the run is half right: no stars, and 50% saved as the accuracy.
     await expect(hud).toContainText(fill(en.rdx_chk_s, '★★★'));
     expect(await page.evaluate(() => window.__etude.RD.chkBest)).toBe(0);
-    expect(await record(page, id)).toBeUndefined();
+    expect(await record(page, id)).toMatchObject({ s: 0, acc: 50 });
     await expect(page.locator('#rdx-award')).toBeHidden();
 
     // A new run: 2 hinted answers then 18 right ones is 90%, two stars; 20 more right ones make 95%, three.
