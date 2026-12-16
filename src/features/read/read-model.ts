@@ -48,10 +48,11 @@ export interface RdnState { screen: RdnScreen; fresh: boolean; ctx: RdnCtx | nul
     autoWait: boolean; playerMode: string; melodyMode: string | null; opener: string; noDaily: boolean; ready: string }
 /** The warm-up (spec section 9): its steps, where it is, and the flash card in play. `phase` is 'show' (the bar is visible),
  *  'play' (hidden, notes are collected), 'result' (shown again with a mark), 'drill' (an existing drill runs the step), or
- *  'idle'. `limit` is how many answers (or rhythm exercises) end a drill step. */
+ *  'idle'. `limit` is how many answers (or rhythm exercises) end a drill step. `flashMs` is how long the next card shows,
+ *  adapted to the reader during one warm-up (srtNextFlashMs). */
 export type RdnWarmPhase = 'idle' | 'show' | 'play' | 'result' | 'drill';
 export interface RdnWarmState { on: boolean; level: number; key: string; steps: readonly WarmupStep[]; step: number; card: number; phase: RdnWarmPhase;
-    again: boolean; clean: number; played: number[][]; lastAt: number; strict: boolean; ok: boolean; timer: number; chordTimer: number; limit: number; tally: number[] }
+    again: boolean; clean: number; flashMs: number; played: number[][]; lastAt: number; strict: boolean; ok: boolean; timer: number; chordTimer: number; limit: number; tally: number[] }
 export type SrtAttemptCleanup = {
     readonly attemptId: string;
     readonly ownerTabId: string;

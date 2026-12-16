@@ -6,8 +6,22 @@ import type { SightReadingHand } from './model.js';
 import type { LevelScore, LevelScoreToken } from './score.js';
 import { pitchKey } from '../core/pitch-match.js';
 
-/** How long a flash card stays visible. */
+/** How long a flash card stays visible at first. */
 export const SRT_FLASH_MS = 2000;
+/** The shortest and longest a flash card stays visible as the warm-up adapts to the reader. */
+export const SRT_FLASH_MIN_MS = 800;
+export const SRT_FLASH_MAX_MS = 3000;
+
+/**
+ * How long the next flash card stays visible: about 15 % shorter after a card answered cleanly (right, without showing
+ * it again), about 15 % longer otherwise, kept between 800 and 3000 ms. Remembered for one warm-up only. `baseMs`, the
+ * first card's time, scales the bounds with it (800 to 3000 ms at the usual 2000 ms).
+ */
+export function srtNextFlashMs(currentMs: number, clean: boolean, baseMs: number = SRT_FLASH_MS): number {
+  const scale = baseMs / SRT_FLASH_MS;
+  const next = currentMs * (clean ? 0.85 : 1.15);
+  return Math.round(Math.min(SRT_FLASH_MAX_MS * scale, Math.max(SRT_FLASH_MIN_MS * scale, next)));
+}
 
 export type FlashCard = {
   readonly level: number;

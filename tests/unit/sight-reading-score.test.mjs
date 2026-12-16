@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { srtReadingKeys } from '../../src/sight-reading/levels.ts';
 import { srtGenerateLevelPiece } from '../../src/sight-reading/melody.ts';
 import { srtLevelClicks, srtLevelDurationMs, srtLevelExpected, srtLevelScore } from '../../src/sight-reading/score.ts';
-import { srtFlashCards, srtFlashMatches, srtWarmupPlan, SRT_FLASH_MS } from '../../src/sight-reading/warmup.ts';
+import { srtFlashCards, srtFlashMatches, srtNextFlashMs, srtWarmupPlan, SRT_FLASH_MAX_MS, SRT_FLASH_MIN_MS, SRT_FLASH_MS } from '../../src/sight-reading/warmup.ts';
 import { E, planned, Q } from './helpers/level-pieces.mjs';
 
 const W = [[0, 4 * Q]];
@@ -111,6 +111,26 @@ describe('warm-up', () => {
     expect(srtFlashCards(4, 'G', 'a')).not.toEqual(srtFlashCards(4, 'G', 'b'));
     expect(srtFlashCards(4, 'G', 'a', 3)).toHaveLength(3);
     expect(SRT_FLASH_MS).toBe(2000);
+  });
+
+  it('shortens a flash card after a clean answer and lengthens it after a miss, between 800 and 3000 ms', () => {
+    expect([SRT_FLASH_MIN_MS, SRT_FLASH_MS, SRT_FLASH_MAX_MS]).toEqual([800, 2000, 3000]);
+    expect(srtNextFlashMs(2000, true)).toBe(1700);
+    expect(srtNextFlashMs(2000, false)).toBe(2300);
+    expect(srtNextFlashMs(srtNextFlashMs(2000, true), false)).toBe(1955);
+    // Clean answers in a row reach the floor and stay there; misses reach the ceiling.
+    let ms = 2000;
+    const clean = [];
+    for (let card = 0; card < 8; card += 1) clean.push(ms = srtNextFlashMs(ms, true));
+    expect(clean).toEqual([1700, 1445, 1228, 1044, 887, 800, 800, 800]);
+    ms = 2000;
+    const missed = [];
+    for (let card = 0; card < 4; card += 1) missed.push(ms = srtNextFlashMs(ms, false));
+    expect(missed).toEqual([2300, 2645, 3000, 3000]);
+    // A shorter first time (as the browser tests use) scales the bounds with it.
+    expect(srtNextFlashMs(400, true, 400)).toBe(340);
+    expect(srtNextFlashMs(170, true, 400)).toBe(160);
+    expect(srtNextFlashMs(590, false, 400)).toBe(600);
   });
 
   it('checks what was played against a card', () => {
