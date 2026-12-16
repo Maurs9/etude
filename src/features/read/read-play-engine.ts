@@ -1508,7 +1508,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const restWindows = lvPiece ? deps.rdnRestWindows(lvPiece, deps.SR.bpm, srHandSel()) : generated && deps.SR.srtPiece ? deps.SR.srtPiece.events
           .filter((event) => event.pitches.length === 0)
           .map((event) => ({ startMs: event.onsetTick * 60000 / deps.SR.bpm / 480, endMs: (event.onsetTick + event.durationTick) * 60000 / deps.SR.bpm / 480 })) : [];
-      // A level piece allows 120 ms between the notes of one beat (two hands rarely land closer); the old path keeps 60.
+      // A level piece allows 120 ms between the notes of one hand's chord; the old path keeps 60. The two hands are judged apart.
       const evaluated = srtEvaluate(expected, performed, { restWindows, anyOctave: !!deps.SR.anyOctave, ...(lvPiece ? { chordWindowMs: deps.RDN_CHORD_WINDOW_MS } : {}) });
       if (evaluated) {
           const renderedNotes = srHandNotes(deps.SR.notes, srActiveHands());

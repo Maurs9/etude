@@ -694,14 +694,14 @@ test.describe('Read player', () => {
       const shared = new Set(expected.filter((n) => rhStarts.has(n.onMs) && expected.some((m) => m.hand === 'lh' && m.onMs === n.onMs)).map((n) => n.id));
       api.srAssessFinish();
       const results = api.SR.srtEvaluation.noteResults.filter((r) => shared.has(r.expectedId)).map((r) => r.classification);
-      // The same notes with the default 60 ms window would not count.
+      // The two hands are judged apart, so the same notes count with the default 60 ms chord window too.
       expected.forEach((n) => performed.push({ id: n.id + 'p', midi: n.midi, onMs: n.onMs + late(n), offMs: n.offMs - 20 + late(n) }));
       const strict = api.srtEvaluate(expected, performed, {}).noteResults.filter((r) => shared.has(r.expectedId)).map((r) => r.classification);
       return { results, strict };
     });
     expect(facts.results.length).toBeGreaterThan(1);
     expect(facts.results.every((c) => c === 'good' || c === 'near')).toBe(true);
-    expect(facts.strict.some((c) => c !== 'good' && c !== 'near')).toBe(true);
+    expect(facts.strict).toEqual(facts.results);
   });
 
   test('the stars label is escaped and stays the same text', async ({ app, page }) => {

@@ -60,7 +60,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
   /** Warm-up timing in ms: how long a card shows, how long its mark stays, and how close notes must be to form one chord.
    *  Mutable so tests can shorten the waits. */
   const RDN_WARM_MS = { flash: SRT_FLASH_MS, result: 1200, chord: 60 };
-  /** The window, in ms, inside which the notes of one beat of a level piece (both hands) count as played together. */
+  /** The window, in ms, inside which the notes of one hand's chord in a level piece count as played together (each hand is judged on its own). */
   const RDN_CHORD_WINDOW_MS = 120;
   let srtRecorder: SightReadingRecorder | null = null;
   let srtOperationEpoch = 0;
