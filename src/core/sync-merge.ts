@@ -26,6 +26,29 @@ export interface SyncSrsCard {
   last?: number;
 }
 
+/**
+ * One answer applied to a card on `day`, in place: the single spaced-repetition step shared by `srsReview` and the
+ * multi-tab replay in `syncSrs`. An answer is early when the card was reviewed before and is not due yet. An early
+ * correct answer is counted (reps, last) but leaves the box, ease and due day alone, so extra same-day practice never
+ * promotes; a wrong answer, early or not, sends the card back to box 1. On-time answers move up a box and ease it.
+ */
+export function srsApplyAnswer(card: SyncSrsCard, correct: boolean, day: number): void {
+  const early = card.reps > 0 && day < (Number(card.due) || 0);
+  card.reps++;
+  card.last = day;
+  if (correct && early) return;
+  if (correct) {
+    card.box = Math.min(7, card.box + 1);
+    card.ease = Math.min(2.9, card.ease + 0.05);
+  } else {
+    card.box = 1;
+    card.lapses++;
+    card.ease = Math.max(1.6, card.ease - 0.2);
+  }
+  const days = SRS_INTERVALS[card.box] !== undefined ? SRS_INTERVALS[card.box] : 120;
+  card.due = day + Math.max(0, Math.round(days * (card.ease / 2.3)));
+}
+
 export interface SyncSrsPairResult {
   base: Record<string, unknown> & SyncSrsCard;
   baseReps: number;
@@ -107,20 +130,8 @@ export function syncSrs(
       : left;
   }
   const out: SyncSrsCard = { ...pair.base };
-  pair.wrong.sort((a, bWrong) => Number(bWrong) - Number(a)).forEach((wrong) => {
-    out.reps++;
-    if (!wrong) {
-      out.box = Math.min(7, out.box + 1);
-      out.ease = Math.min(2.9, out.ease + 0.05);
-    } else {
-      out.box = 1;
-      out.lapses++;
-      out.ease = Math.max(1.6, out.ease - 0.2);
-    }
-    const days = SRS_INTERVALS[out.box] !== undefined ? SRS_INTERVALS[out.box] : 120;
-    out.due = pair.day + Math.max(0, Math.round(days * (out.ease / 2.3)));
-    out.last = pair.day;
-  });
+  // Worst first, one after another from the common base: after the first, a correct answer is early and does not promote.
+  pair.wrong.sort((a, bWrong) => Number(bWrong) - Number(a)).forEach((wrong) => srsApplyAnswer(out, !wrong, pair.day));
   return out;
 }
 

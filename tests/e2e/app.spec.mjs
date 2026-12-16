@@ -3016,7 +3016,7 @@ test.describe('several open tabs', () => {
     await tab.close();
   });
 
-  test('two simultaneous reviews of the same new card advance it twice but consume one new-card slot', async ({ app, page }) => {
+  test('two simultaneous reviews of the same new card count twice, promote it once and consume one new-card slot', async ({ app, page }) => {
     await app.open({ saved });
     const { tab, errors } = await openTab(page);
     const id = await page.evaluate(() => window.__etude.ITEMS[0].id);
@@ -3033,7 +3033,8 @@ test.describe('several open tabs', () => {
       delete window.__raceSyncPull;
     }, id);
 
-    const want = { reviews: 12, correct: 10, today: 6, fresh: 1, card: { box: 2, ease: 2.4, reps: 2, lapses: 0, due: T + 2, last: T } };
+    // The second same-day answer comes before the card's due day: counted, but not a second promotion.
+    const want = { reviews: 12, correct: 10, today: 6, fresh: 1, card: { box: 1, ease: 2.35, reps: 2, lapses: 0, due: T + 1, last: T } };
     const state = p => p.evaluate(id => {
       const s = JSON.parse(localStorage.getItem('ptt-v3')).data;
       const pick = d => ({ reviews: d.totalReviews, correct: d.totalCorrect, today: d.todayCount, fresh: d.newToday, card: { ...d.srs[id], ease: Number(d.srs[id].ease.toFixed(2)) } });

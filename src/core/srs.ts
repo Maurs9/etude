@@ -1,5 +1,5 @@
 import { restoreSrsEntry, type StoredSrsEntry } from './srs-entry.js';
-import { SRS_INTERVALS } from './sync-merge.js';
+import { SRS_INTERVALS, srsApplyAnswer } from './sync-merge.js';
 
 /*
  * Spaced repetition for the trainer items: a Leitner-style box (0–7) with an ease factor, a due day and counters.
@@ -20,23 +20,13 @@ export function srsEntryOf(srs: SrsMap, id: string | number): StoredSrsEntry {
 }
 
 /**
- * One answer: a correct answer moves the item up a box and eases it, a wrong one sends it back to box 1.
+ * One answer: a correct answer moves the item up a box and eases it, a wrong one sends it back to box 1. A correct
+ * answer before the item is due (extra practice) is counted but does not promote it (see `srsApplyAnswer`).
  * Returns true when this was the item's first review (a new concept introduced today).
  */
 export function srsReview(srs: SrsMap, id: string, correct: boolean, today: number): boolean {
   const it = srsEntryOf(srs, id);
-  it.reps++;
-  if (correct) {
-    it.box = Math.min(7, it.box + 1);
-    it.ease = Math.min(2.9, it.ease + .05);
-  }
-  else {
-    it.box = 1;
-    it.lapses++;
-    it.ease = Math.max(1.6, it.ease - .2);
-  }
-  it.due = today + Math.max(0, Math.round(srsIntervalDays(it.box) * (it.ease / 2.3)));
-  it.last = today;
+  srsApplyAnswer(it, correct, today);
   return it.reps === 1;
 }
 

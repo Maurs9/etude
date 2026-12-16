@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { srsReview } from '../../src/core/srs.ts';
 import {
   SRS_INTERVALS, SYNC_ADD, SYNC_MAX, SYNC_NONE, localDayNumber,
   syncCloneData, syncData, syncHasBase, syncInto, syncIsObject,
@@ -83,20 +84,37 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
     const pair = syncSrsPair(base, leftFail, rightWin, () => 999);
     expect(pair).toMatchObject({ baseReps: 3, wrong: [true, false], day: 101 });
 
-    // Worst outcome (wrong=true) applied first -> box=1, ease=2.1, lapses=1; then right -> box=2, ease=2.15, reps=5.
+    // Worst outcome (wrong=true) applied first -> box=1, ease=2.1, lapses=1, due 102; the right answer then comes
+    // before that due day, so it counts (reps=5) without promoting the card again.
     const merged = syncSrs(base, leftFail, rightWin, () => 999);
     expect(merged).toMatchObject({
       reps: 5,
       lapses: 1,
-      box: 2,
+      box: 1,
       last: 101,
-      due: 101 + Math.round(SRS_INTERVALS[2] * (2.15 / 2.3)),
+      due: 101 + Math.round(SRS_INTERVALS[1] * (2.1 / 2.3)),
     });
-    expect(merged.ease).toBeCloseTo(2.15, 6);
+    expect(merged.ease).toBeCloseTo(2.1, 6);
 
     // Without a shared base (SYNC_NONE) or unequal rep jump, pick higher reps, tie-broken by last.
     expect(syncSrs(SYNC_NONE, { reps: 2, last: 105 }, { reps: 4, last: 101 })).toEqual({ reps: 4, last: 101 });
     expect(syncSrs(SYNC_NONE, { reps: 4, last: 101 }, { reps: 4, last: 105 })).toEqual({ reps: 4, last: 105 });
+  });
+
+  it('promotes at most once when two tabs replay a correct answer to the same due card on the same day', () => {
+    const base = { box: 2, ease: 2.3, due: 101, reps: 3, lapses: 0, last: 99 };
+    const tab = { box: 3, ease: 2.3 + 0.05, due: 101 + Math.round(SRS_INTERVALS[3] * (2.35 / 2.3)), reps: 4, lapses: 0, last: 101 };
+    const merged = syncSrs(base, { ...tab }, { ...tab }, () => 999);
+    expect(merged).toEqual({ ...tab, reps: 5 });
+    // The same rule as one tab answering twice: srsReview and the replay share one step.
+    const one = { x: { ...base } };
+    srsReview(one, 'x', true, 101);
+    srsReview(one, 'x', true, 101);
+    expect(merged).toEqual(one.x);
+    // An early wrong answer in the replay still lapses the card.
+    const early = { box: 5, ease: 2.5, due: 130, reps: 6, lapses: 0, last: 100 };
+    const failed = syncSrs(early, { ...early, reps: 7, lapses: 1, last: 110 }, { ...early, reps: 7, last: 110 }, () => 999);
+    expect(failed).toMatchObject({ box: 1, reps: 8, lapses: 1, last: 110, due: 110 + Math.round(SRS_INTERVALS[1] * (2.3 / 2.3)) });
   });
 
   it('keeps the new-card count of today when the other copy introduced the same card on an earlier day', () => {
