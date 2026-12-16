@@ -133,6 +133,7 @@ function rematchChord(
   options: { readonly windowMs: number; readonly chordWindowMs: number; readonly anyOctave: boolean },
 ): readonly Pair[] {
   const onMs = chordPairs[0].expected.onMs;
+  const ownInputs = new Set(chordPairs.map((pair) => pair.input.id));
   const expectedByPitch = new Map<number, SightReadingExpected[]>();
   for (const { expected } of chordPairs) {
     const key = pitchKeyOf(expected.midi, options.anyOctave);
@@ -154,6 +155,8 @@ function rematchChord(
         continue;
       }
       if (ownerOnset !== undefined && ownerOnset > onMs) break;
+      // The other hand's note at the same onset keeps its input.
+      if (ownerOnset !== undefined && !ownInputs.has(input.id)) continue;
       if (error >= -windowMs) inputs.push(input);
     }
     if (inputs.length < notes.length) return [];
@@ -247,11 +250,16 @@ export function srtEvaluate(
     const inputs = (inputByMidi.get(midi) ?? []).sort((a, b) => a.onMs - b.onMs);
     independentPairs.push(...matchPitch(sorted, inputs, associationWindows, baseWindow));
   }
-  const pairsByOnset = new Map<number, Pair[]>();
-  for (const pair of independentPairs) pairsByOnset.set(pair.expected.onMs, [...(pairsByOnset.get(pair.expected.onMs) ?? []), pair]);
+  // A chord must be struck together, but only within one hand: the two hands of the same beat are judged
+  // independently by their own timing error.
+  const pairsByChord = new Map<string, Pair[]>();
+  for (const pair of independentPairs) {
+    const chordKey = `${pair.expected.hand}:${pair.expected.onMs}`;
+    pairsByChord.set(chordKey, [...(pairsByChord.get(chordKey) ?? []), pair]);
+  }
   const claimedOnsets = new Map(independentPairs.map((pair) => [pair.input.id, pair.expected.onMs]));
   const matchedPairs = new Set(independentPairs);
-  for (const chordPairs of pairsByOnset.values()) {
+  for (const chordPairs of pairsByChord.values()) {
     if (chordPairs.length < 2) continue;
     const inputTimes = chordPairs.map((pair) => pair.input.onMs);
     if (Math.max(...inputTimes) - Math.min(...inputTimes) <= chordWindow) continue;
