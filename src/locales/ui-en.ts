@@ -145,6 +145,8 @@ const payload: UIPayload = {
       "rdn_res_timing": "timing",
       "rdn_res_key": "key",
       "rdn_res_ms": "%s ms",
+      "rdn_res_late": "You played consistently late, by about %s ms. If your notes sounded on the beat, calibrate the delay in Settings → Timing.",
+      "rdn_res_early": "You played consistently early, by about %s ms. If your notes sounded on the beat, calibrate the delay in Settings → Timing.",
       "rdn_retry": "Retry",
       "rdn_listen": "Listen",
       "rdn_autonext": "Auto-next",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { srtCanonicalString, srtFingerprint } from '../../src/sight-reading/fingerprint.ts';
-import { srtEvaluate } from '../../src/sight-reading/evaluate.ts';
+import { srtEvaluate, srtTimingTendency } from '../../src/sight-reading/evaluate.ts';
 import { srtGenerate } from '../../src/sight-reading/generator.ts';
 import { srtBuildExpected, srtPairDrawn, srtToLegacyPiece, srtValidatePiece } from '../../src/sight-reading/model.ts';
 import { srtNotationSegments } from '../../src/sight-reading/notation.ts';
@@ -197,6 +197,26 @@ describe('sight-reading evaluator', () => {
     ], { chordWindowMs: 120, anyOctave: true });
     expect(result.noteResults.find((entry) => entry.expectedId === 'rh-c')?.matchedInputId).toBe('rh-c-input');
     expect(result).toMatchObject({ TP: 1, FN: 2, FP: 2 });
+  });
+
+  it('points out playing that is consistently late or early once most notes were matched', () => {
+    const shifted = (offset, count = expected.length) => expected.slice(0, count).map((note) => ({ id: `i-${note.id}`, midi: note.midi, onMs: note.onMs + offset }));
+    // Every note 150 ms late: half credit for rhythm, no star, and the reason in one line.
+    const late = srtEvaluate(expected, shifted(150));
+    expect(late).toMatchObject({ TP: 4, score: 50, stars: 0, meanOffsetMs: 150 });
+    expect(srtTimingTendency(late)).toEqual({ direction: 'late', ms: 150 });
+    expect(srtTimingTendency(srtEvaluate(expected, shifted(-124)))).toEqual({ direction: 'early', ms: 120 });
+    // Boundaries: the mean offset must be beyond 100 ms, and at least 80 % of the expected notes matched.
+    expect(srtTimingTendency({ N: 10, TP: 8, meanOffsetMs: 100 })).toBeNull();
+    expect(srtTimingTendency({ N: 10, TP: 8, meanOffsetMs: -100 })).toBeNull();
+    expect(srtTimingTendency({ N: 10, TP: 8, meanOffsetMs: 100.5 })).toEqual({ direction: 'late', ms: 100 });
+    expect(srtTimingTendency({ N: 10, TP: 8, meanOffsetMs: -146 })).toEqual({ direction: 'early', ms: 150 });
+    expect(srtTimingTendency({ N: 10, TP: 7, meanOffsetMs: 150 })).toBeNull();
+    expect(srtTimingTendency(srtEvaluate(expected, shifted(150, 3)))).toBeNull();
+    expect(srtTimingTendency(srtEvaluate(expected, shifted(0)))).toBeNull();
+    expect(srtTimingTendency(srtEvaluate(expected, []))).toBeNull();
+    expect(srtTimingTendency(srtEvaluate([], []))).toBeNull();
+    expect(srtTimingTendency(null)).toBeNull();
   });
 
   it('requires a separate input for each same-pitch-class note in a recovered chord', () => {

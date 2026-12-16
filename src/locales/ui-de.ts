@@ -145,6 +145,8 @@ const payload: UIPayload = {
       "rdn_res_timing": "Timing",
       "rdn_res_key": "Tonart",
       "rdn_res_ms": "%s ms",
+      "rdn_res_late": "Du hast durchgehend etwa %s ms zu spät gespielt. Wenn deine Töne auf dem Schlag klangen, kalibriere die Verzögerung unter Einstellungen → Timing.",
+      "rdn_res_early": "Du hast durchgehend etwa %s ms zu früh gespielt. Wenn deine Töne auf dem Schlag klangen, kalibriere die Verzögerung unter Einstellungen → Timing.",
       "rdn_retry": "Nochmal",
       "rdn_listen": "Anhören",
       "rdn_autonext": "Automatisch weiter",

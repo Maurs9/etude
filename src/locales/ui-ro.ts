@@ -145,6 +145,8 @@ const payload: UIPayload = {
       "rdn_res_timing": "încadrare în timp",
       "rdn_res_key": "tonalitate",
       "rdn_res_ms": "%s ms",
+      "rdn_res_late": "Ai cântat constant cu întârziere, cam cu %s ms. Dacă notele tale au sunat pe timp, calibrează întârzierea în Setări → Sincronizare.",
+      "rdn_res_early": "Ai cântat constant înainte de timp, cam cu %s ms. Dacă notele tale au sunat pe timp, calibrează întârzierea în Setări → Sincronizare.",
       "rdn_retry": "Din nou",
       "rdn_listen": "Ascultă",
       "rdn_autonext": "Următoarea automat",

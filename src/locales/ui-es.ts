@@ -145,6 +145,8 @@ const payload: UIPayload = {
       "rdn_res_timing": "precisión",
       "rdn_res_key": "tonalidad",
       "rdn_res_ms": "%s ms",
+      "rdn_res_late": "Tocaste siempre tarde, unos %s ms. Si tus notas sonaban a tiempo, calibra el retraso en Ajustes → Sincronización.",
+      "rdn_res_early": "Tocaste siempre antes de tiempo, unos %s ms. Si tus notas sonaban a tiempo, calibra el retraso en Ajustes → Sincronización.",
       "rdn_retry": "Reintentar",
       "rdn_listen": "Escuchar",
       "rdn_autonext": "Siguiente automático",
