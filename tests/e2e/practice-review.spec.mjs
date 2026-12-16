@@ -227,3 +227,44 @@ test.describe('wrong-answer explanations', () => {
     expect(await compare(page, 'sc:Whole tone', 'Major (Ionian)')).toMatch(/has \[♯4, ♯5, ♯6\] vs \[4, 5, 6, 7\]/);
   });
 });
+
+test.describe('review ear choices: only what the learner has met', () => {
+  // P5, P4 and M3 have been met (box 2, due today); every other interval is still new.
+  const known = (T) => {
+    const card = { box: 2, ease: 2.3, due: T, reps: 2, lapses: 0, last: T - 3 };
+    return { v: 3, lang: 'en', data: { placed: true, srs: { 'iv:7': card, 'iv:5': { ...card }, 'iv:4': { ...card } } } };
+  };
+  const chips = page => page.locator('#q-answers button[data-k]');
+
+  test('a review interval question offers fewer than 12 answers, the right one among them', async ({ app, page }) => {
+    await app.open({ saved: known(todayN()) });
+    const q = await page.evaluate(() => {
+      const e = window.__etude;
+      e.startSession(null);
+      const i = e.SES.queue.findIndex(x => x && x.it.cat === 'interval' && x.mode === 'ear');
+      e.SES.idx = i;
+      e.nextQuestion();
+      return { i, semi: e.SES.q.it.semi };
+    });
+    expect(q.i).toBeGreaterThanOrEqual(0);
+    await expect(chips(page).first()).toBeVisible();
+    const keys = await chips(page).evaluateAll(bs => bs.map(b => Number(b.dataset.k)));
+    expect(keys.length).toBeLessThan(12);
+    expect(keys.length).toBeGreaterThanOrEqual(4);
+    expect(keys.filter(k => k === q.semi)).toHaveLength(1);
+    for (const k of [7, 5, 4]) expect(keys).toContain(k);
+    expect(keys).toEqual([...keys].sort((a, b) => a - b));
+    // The right chip is accepted.
+    await page.locator(`#q-answers button[data-k="${q.semi}"]`).click();
+    await expect(page.locator('#q-verdict')).toHaveClass(/\bgood\b/);
+  });
+
+  test('a targeted Practice interval drill still offers all 12', async ({ app, page }) => {
+    await app.open({ saved: known(todayN()), hash: 'practice' });
+    await page.evaluate(() => {
+      const e = window.__etude;
+      e.startSession({ cat: 'interval', mode: 'ear', key: '0' });
+    });
+    await expect(chips(page)).toHaveCount(12);
+  });
+});

@@ -1,4 +1,5 @@
 import { isSubset, randItem, setEq, shuffle } from '../../core/collections.js';
+import { intervalEarOptions, knownEarOptions } from '../../core/ear-options.js';
 import { CATS, ITEMS, ITEM_BY_ID, isCatKey, type ChordTrainerItem, type ScaleTrainerItem, type TrainerItem } from '../../core/trainer-items.js';
 import * as theory from '../../domain/theory.js';
 import type { PracticeHintDiagram, PracticeHintNote, PracticeHintStep } from '../../domain/practice-hints.js';
@@ -52,10 +53,20 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (tier === 'modes') return SCALE_TIER_MODES.has(name);
       return true;
   }
+  // A normal review session (Today): not a targeted Practice drill, a placement or a contrast drill. Its ear questions
+  // offer only answers the learner has met (ear-options.ts), and vary how a known interval is presented.
+  function sesReview() { return !SES.targeted && !SES.placement && !SES.contrast; }
+  // Answers met so far, for a question on screen in a running review session; anything else offers the full set.
+  function earOptionsFromKnown() { return SES.active && sesReview(); }
+  const EAR_MIN_OPTIONS = 4;
   function scaleEarOptions(correct: string) {
       const tier = SES.targeted?.cat === 'scale' ? (SES.targeted.scaleTier ?? prScaleTier) : 'all';
       // Every scale the tier allows can be a distractor, so no scale shows up only when it is the answer.
       const others = ITEMS.filter((x): x is ScaleTrainerItem => x.cat === 'scale' && x.name !== correct && scaleMatchesTier(x.name, tier));
+      if (earOptionsFromKnown()) {
+          const known = shuffle(others.filter((x) => !isNew(x.id)).map((x) => x.name));
+          return shuffle(knownEarOptions(correct, known, shuffle(others.map((x) => x.name)), EAR_MIN_OPTIONS, 7));
+      }
       const pool = shuffle(others.map((x) => x.name)).slice(0, 6);
       pool.push(correct);
       return shuffle(pool);
@@ -65,7 +76,26 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       const others = ITEMS.filter((x): x is ChordTrainerItem => x.cat === 'chord' && x.short !== correctItem.short && chordMatchesTier(x.short, tier));
       const same = shuffle(others.filter((x) => x.ref.pcset.length === correctItem.ref.pcset.length));
       const rest = shuffle(others.filter((x) => x.ref.pcset.length !== correctItem.ref.pcset.length));
-      return shuffle(same.concat(rest).slice(0, 7).concat([correctItem]));
+      const ordered = same.concat(rest); // chords with as many notes as the answer first
+      if (earOptionsFromKnown()) {
+          const picked = knownEarOptions(correctItem, ordered.filter((x) => !isNew(x.id)), ordered, EAR_MIN_OPTIONS, 8);
+          return shuffle(picked);
+      }
+      return shuffle(ordered.slice(0, 7).concat([correctItem]));
+  }
+  function intervalOptions(semi: number) {
+      if (!earOptionsFromKnown())
+          return INTERVALS.map(iv => iv.semi);
+      const known = ITEMS.flatMap((x) => x.cat === 'interval' && !isNew(x.id) ? [x.semi] : []);
+      return intervalEarOptions(semi, known, EAR_MIN_OPTIONS);
+  }
+  function progEarOptions(correct: string) {
+      const names = PROGS.map(p => p.name);
+      if (!earOptionsFromKnown())
+          return names;
+      const known = ITEMS.flatMap((x) => x.cat === 'prog' && x.ref.name !== correct && !isNew(x.id) ? [x.ref.name] : []);
+      const picked = knownEarOptions(correct, known, shuffle(names), EAR_MIN_OPTIONS, names.length);
+      return names.filter((n) => picked.includes(n)); // in the order of the full list
   }
   const PLACEMENT = ['iv:7', 'iv:5', 'iv:4', 'iv:3', 'iv:12', 'ch:maj', 'ch:m', 'ch:maj7', 'ch:7', 'sc:Major (Ionian)', 'sc:Aeolian (Natural minor)', 'pr:I–IV–V'];
   const SES: TrainerSessionState = { active: false, queue: [], idx: 0, correct: 0, total: 0, q: null, answered: false, targeted: null, placement: false, promptT: 0, contrast: null };
@@ -493,7 +523,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       box.innerHTML = '';
       let opts: (number | string)[] = [];
       if (it.cat === 'interval') {
-          opts = INTERVALS.map(iv => iv.semi);
+          opts = intervalOptions(it.semi);
           sesPrompt(q, () => playIvDir(earRoot(q), it.semi, q.dir ?? 'asc', q.ivStyle ?? 'both'));
       }
       else if (it.cat === 'chord') {
@@ -505,7 +535,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           sesPrompt(q, () => playScaleNotes(theory.practiceTonicMidi(q.key), SCALES[it.name], true));
       }
       else if (it.cat === 'prog') {
-          opts = PROGS.map(p => p.name);
+          opts = progEarOptions(it.ref.name);
           sesPrompt(q, () => playProg(q.key, it.ref));
       }
       if (SES.contrast) // a contrast drill offers just the two answers it compares
