@@ -50,10 +50,21 @@ Specificație, mockup și harta de integrare: [docs/plans/2026-11-13-read-redesi
 
 ### Rămas de făcut (Următorii pași)
 - [ ] **Roadmap, amânate cu bună știință:** notarea ritmului bătut (tap), jurnalul de performanță și un planificator pe abilități, statistici salvate ale confuziilor. Toate adaugă date salvate, deci au nevoie de un pas în `PTT_MIGRATIONS`.
+- [ ] **Din auditul de pedagogie (decembrie 2026), amânate cu bună știință:**
+  - Citire: oprirea unei încercări la prima vedere nu salvează niciun scor, deci media nivelului vine doar din încercările terminate. Schimbarea ar număra și opririle din greșeală.
+  - Citire: notele citite greșit în piese nu ajung în harta de note slabe a exercițiilor (`nt`). Ar schimba ce înseamnă statisticile exercițiilor.
+  - Citire: exercițiu de privit înainte (acoperirea măsurii curente în modul de exersare). Preferința `lookAhead` există în jurnal, dar nimic nu o citește.
+  - Citire: nivelurile 1–5 țin ambele mâini în poziția de cinci degete a tonicii. Altă poziție cere schimbarea generatorului și regenerarea `book-prints.ts`.
+  - Ureche: confuziile se țin doar în memorie pe durata sesiunii, iar exercițiile din Practice nu ating planificarea. O hartă salvată a confuziilor cere un pas în `PTT_MIGRATIONS`.
+  - Ureche: „Într-o tonalitate” se răspunde doar pe ecran (nu pe clape) și folosește doar cadența majoră.
+  - Teorie: numele acordurilor din progresii și constructorul de game din Learn folosesc tabele fixe de nume (în Mi major, iii apare „A♭m” în loc de „G♯m”; Fa♯ major se termină cu „F” în loc de „E♯”).
+  - Analiză: tonalitățile locale (modulațiile) nu sunt detectate, deci episoadele în Fa și Do major din Für Elise sunt citite față de la minor. O fereastră greșită ar produce cifre romane greșite.
+  - Analiză: legătura dintre piesă și exercițiile aplicației (gama și arpegiul tonalității, progresiile recunoscute) lipsește.
+  - Analiză: fișierele MIDI arată pozițiile măsurilor, nu numere tipărite (MIDI nu are numere tipărite), iar ornamentele ignoră `<accidental-mark>`.
 - [ ] **Constatări deschise:**
   - Pieces: o rulare cu o singură mână nu salvează nici „best”, nici „learned” (vechiul player salva). Regula „Accept any octave” există în trei copii.
   - Pieces: notele pieselor noi nu au fost verificate la pian. Oh! Susanna și Aura Lee au doar strofa, Brahms Lullaby are ritmul simplificat, Scarborough Fair a fost lăsată deoparte.
-  - Citire: fereastra de 20 de răspunsuri poate umfla stelele la rulări lungi, iar injecția de puncte slabe schimbă eșantionul notat.
+  - Citire: injecția de puncte slabe schimbă eșantionul notat (îl face mai greu, nu mai ușor). Stelele exercițiilor se dau acum din toată rularea, nu din cea mai bună fereastră de 20 de răspunsuri.
   - Voice: săgețile pe comutatorul de activitate opresc o înregistrare în curs.
   - Explore: țintele de pe inelul interior al cercului au aproximativ 32px la 360px lățime.
   - Teste sensibile la încărcarea mașinii: cele două teste de timp din `technique.spec.mjs` și testul de schimbare rapidă a limbii din `challenger-adversarial.spec.mjs`. Trec rulate singure.
