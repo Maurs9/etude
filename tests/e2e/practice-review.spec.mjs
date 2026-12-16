@@ -446,3 +446,25 @@ test.describe('intervals in a key', () => {
     expect(r.placement).toEqual(['both']);
   });
 });
+
+test.describe('intervals in a key: the presentation choice on narrow phones', () => {
+  // Four presentations do not fit one row in every language: the labels stay whole and the row wraps instead.
+  for (const lang of ['fr', 'ro', 'de']) {
+    test(`320px ${lang}: no presentation label is clipped or pushed off the row`, async ({ app, page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await app.open({ hash: 'practice', saved: { v: 3, lang, data: { placed: true } } });
+      await page.locator('#pr-t-interval').click();
+      await page.locator('#pr-mode button[data-v="ear"]').click();
+      const fit = await page.locator('#pr-iv-style').evaluate((el) => {
+        const edge = el.getBoundingClientRect().right, buttons = [...el.querySelectorAll('button')];
+        return {
+          shown: buttons.filter((b) => !b.hidden).length,
+          sideways: document.documentElement.scrollWidth > innerWidth,
+          clipped: buttons.filter((b) => b.scrollWidth > b.clientWidth + 1).map((b) => b.textContent),
+          outside: buttons.filter((b) => b.getBoundingClientRect().right > edge + 1).map((b) => b.textContent),
+        };
+      });
+      expect(fit).toEqual({ shown: 4, sideways: false, clipped: [], outside: [] });
+    });
+  }
+});
