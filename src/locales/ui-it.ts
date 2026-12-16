@@ -1433,6 +1433,8 @@ const payload: UIPayload = {
       "pr_iv_both": "Entrambe",
       "pr_iv_melodic": "Melodico",
       "pr_iv_harmonic": "Armonico",
+      "pr_iv_key": "In una tonalità",
+      "pr_key_prompt": "Ascolta la tonalità, poi indica la nota che segue",
       "pr_chord_tier": "Tipi di accordi",
       "pr_ch_triads": "Triadi",
       "pr_ch_sevenths": "+ Settime",

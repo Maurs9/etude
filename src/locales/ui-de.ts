@@ -695,6 +695,8 @@ const payload: UIPayload = {
       "pr_iv_both": "Beides",
       "pr_iv_melodic": "Melodisch",
       "pr_iv_harmonic": "Harmonisch",
+      "pr_iv_key": "In einer Tonart",
+      "pr_key_prompt": "Hör dir die Tonart an und benenne dann den folgenden Ton",
       "pr_chord_tier": "Akkordtypen",
       "pr_ch_triads": "Dreiklänge",
       "pr_ch_sevenths": "+ Septakkorde",

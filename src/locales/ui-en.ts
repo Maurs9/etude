@@ -479,6 +479,8 @@ const payload: UIPayload = {
       "pr_iv_both": "Both",
       "pr_iv_melodic": "Melodic",
       "pr_iv_harmonic": "Harmonic",
+      "pr_iv_key": "In a key",
+      "pr_key_prompt": "Listen to the key, then name the note that follows",
       "pr_chord_tier": "Chord types",
       "pr_ch_triads": "Triads",
       "pr_ch_sevenths": "+ 7ths",

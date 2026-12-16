@@ -479,6 +479,8 @@ const payload: UIPayload = {
       "pr_iv_both": "Ambele",
       "pr_iv_melodic": "Melodic",
       "pr_iv_harmonic": "Armonic",
+      "pr_iv_key": "Într-o tonalitate",
+      "pr_key_prompt": "Ascultă tonalitatea, apoi numește nota care urmează",
       "pr_chord_tier": "Tipuri de acorduri",
       "pr_ch_triads": "Trisonuri",
       "pr_ch_sevenths": "+ Septime",

@@ -500,6 +500,20 @@ function playChordMidis(midis: number[], arpeggio: boolean) {
 function playProg(rootPc: number, prog: theory.ProgressionTemplate) { ensureAudio(); stopPreviews(); if (!audioEngine.context)
     return; const t = audioEngine.context.currentTime; prog.chords.forEach((ch, i: number) => { const root = 60 + ((rootPc + ch[0]) % 12), tpl = progChordTpl(ch[1]); if (!tpl)
     return; tpl.intervals.forEach((iv) => previewNote(root + iv, t + i * .9, .8)); }); }
+// A note heard in a key (Practice "In a key"): a I–IV–V–I cadence in the major key of `tonic`, a short rest, then one note
+// `semitones` above the tonic ('desc': the same degree an octave lower). Only the cadence is shown on the keys: the note
+// is the question. Voicings are offsets from the tonic, voice-led.
+const KEY_CADENCE: readonly (readonly number[])[] = [[-12, 0, 4, 7], [-7, 0, 5, 9], [-5, -1, 2, 7], [-12, 0, 4, 7]];
+let playKeyDegree = function playKeyDegree(tonic: number, semitones: number, direction: 'asc' | 'desc') {
+    ensureAudio(); stopPreviews();
+    if (!audioEngine.context) return;
+    const start = audioEngine.context.currentTime, step = 0.42, lastLen = 0.7, last = KEY_CADENCE.length - 1;
+    const cadenceEnd = last * step + lastLen;
+    notifyPreviewSequence(KEY_CADENCE.map((chord, index) => ({ at: Math.round(index * step * 1000), notes: chord.map((o) => tonic + o) }))
+        .concat([{ at: Math.round(cadenceEnd * 1000), notes: [] }]));
+    KEY_CADENCE.forEach((chord, index) => chord.forEach((o) => previewNote(tonic + o, start + index * step, index === last ? lastLen : step - 0.02)));
+    previewNote(tonic + semitones - (direction === 'desc' ? 12 : 0), start + cadenceEnd + 0.3, 1.2);
+};
 function playScaleNotes(rootMidi: number, offsets: readonly number[], ascending: boolean) {
     ensureAudio(); stopPreviews();
     const start = audioEngine.context?.currentTime ?? 0; let sequence = offsets.concat([12]);
@@ -1300,6 +1314,7 @@ const appHost: AppHost = {
         playChordMidis,
         playScaleNotes,
         playProg,
+        playKeyDegree: (tonic, semitones, direction) => playKeyDegree(tonic, semitones, direction),
         stopPreviews,
     },
     metro: {
@@ -2534,6 +2549,7 @@ __etudeRegistry.defineMutable("pianoDecode", () => pianoDecode, (value) => { pia
 __etudeRegistry.defineMutable("playInterval", () => playInterval, (value) => { playInterval = value; });
 __etudeRegistry.defineMutable("preparePiano", () => preparePiano, (value) => { preparePiano = value; });
 __etudeRegistry.defineMutable("previewNote", () => previewNote, (value) => { previewNote = value; });
+__etudeRegistry.defineMutable("playKeyDegree", () => playKeyDegree, (value) => { playKeyDegree = value; });
 __etudeRegistry.defineMutable("syncPull", () => persistence.syncPull, (value) => { persistence.syncPull = value; });
 __etudeRegistry.defineMutable("actx", () => audioEngine.context, (value) => { audioEngine.context = value; });
 __etudeRegistry.defineMutable("localSynth", () => audioEngine.localSynth, (value) => { audioEngine.localSynth = value; });

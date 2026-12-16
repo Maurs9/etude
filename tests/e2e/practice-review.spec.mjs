@@ -285,8 +285,7 @@ test.describe('review presentation of known items', () => {
       e.endSession(false);
       return { shown: [...shown].sort(), retry: { style: retry.ivStyle, dir: retry.dir ?? 'asc' } };
     });
-    // On-the-keys answering is not in use, but the key presentation arrives with the "In a key" style.
-    expect(r.shown).toEqual(expect.arrayContaining(['both:asc', 'both:desc', 'harmonic:asc']));
+    expect(r.shown).toEqual(expect.arrayContaining(['both:asc', 'both:desc', 'harmonic:asc', 'key:asc', 'key:desc']));
     expect(r.shown).not.toContain('harmonic:desc');
     expect(r.retry).toEqual({ style: 'both', dir: 'asc' });
   });
@@ -316,5 +315,134 @@ test.describe('review presentation of known items', () => {
     expect(await starts('ch:maj', false)).toBe(1);
     expect(await starts('ch:m', false)).toBeGreaterThan(1);
     expect(await starts('ch:maj', true)).toBeGreaterThan(1);
+  });
+});
+
+test.describe('intervals in a key', () => {
+  const DEGREE_FIRST = /^(1|♭2|2|♭3|3|4|♯4|5|♭6|6|♭7|7|8) · (m2|M2|m3|M3|P4|TT|P5|m6|M6|m7|M7|P8)$/;
+  // Records what the cadence helper is asked to play (the audio itself is the app's own, mocked by the fixtures).
+  const spyCadence = page => page.evaluate(() => {
+    const e = window.__etude, real = e.playKeyDegree;
+    window.__cadence = [];
+    e.playKeyDegree = (tonic, semi, dir) => { window.__cadence.push([tonic, semi, dir]); return real(tonic, semi, dir); };
+  });
+  const current = page => page.evaluate(() => {
+    const e = window.__etude, q = e.SES.q;
+    return { semi: q.it.semi, tonic: e.earRoot(q), dir: q.dir ?? 'asc', style: q.ivStyle };
+  });
+
+  test('"In a key" starts a drill answered by scale degree, with the cadence and the note played', async ({ app, page }) => {
+    await app.open({ hash: 'practice', dock: true });
+    await spyCadence(page);
+    await page.locator('#pr-t-interval').click();
+    await page.locator('#pr-mode button[data-v="ear"]').click();
+    await page.locator('#pr-iv-style button[data-v="key"]').click();
+    await expect(page.locator('#pr-iv-style button[data-v="key"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#pr-dir-wrap')).toBeVisible(); // ascending: the degree above the tonic; descending: below
+    await page.locator('#pr-dir button[data-v="asc"]').click();
+    await page.locator('#pr-start').click();
+    await expect(page.locator('#session')).toBeVisible();
+    expect(await page.evaluate(() => window.__etude.SES.targeted.ivStyle)).toBe('key');
+
+    let q = await current(page);
+    expect(q.style).toBe('key');
+    await expect(page.locator('#q-prompt')).toHaveText('Listen to the key, then name the note that follows');
+    const chips = page.locator('#q-answers button[data-k]');
+    await expect(chips).toHaveCount(12);
+    const labels = await chips.allTextContents();
+    for (const l of labels) expect(l).toMatch(DEGREE_FIRST);
+    expect(labels).toContain('3 · M3');
+    expect(labels).toContain('♭7 · m7');
+    expect(labels).toContain('8 · P8');
+    await expect.poll(() => page.evaluate(() => window.__cadence.length)).toBe(1);
+    expect(await page.evaluate(() => window.__cadence[0])).toEqual([q.tonic, q.semi, 'asc']);
+
+    // The right answer is accepted.
+    await page.locator(`#q-answers button[data-k="${q.semi}"]`).click();
+    await expect(page.locator('#q-verdict')).toHaveClass(/\bgood\b/);
+
+    // A wrong answer shows the feedback, and the cadence and the note are played again.
+    await page.locator('#q-next').click();
+    q = await current(page);
+    await expect.poll(() => page.evaluate(() => window.__cadence.length)).toBe(2);
+    const wrong = q.semi === 1 ? 2 : 1;
+    await page.locator(`#q-answers button[data-k="${wrong}"]`).click();
+    await expect(page.locator('#q-verdict')).toHaveClass(/\bbad\b/);
+    await expect(page.locator(`#q-answers button[data-k="${q.semi}"]`)).toHaveClass(/\bcorrect\b/);
+    await expect(page.locator('#q-both')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.__cadence.length)).toBe(3);
+    expect(await page.evaluate(() => window.__cadence[2])).toEqual([q.tonic, q.semi, 'asc']);
+    // The note is never lit while the question is open; after the answer, the tonic and the note are shown.
+    const lit = await page.evaluate(() => [...document.querySelectorAll('#keys [data-s="target"]')].map(k => Number(k.dataset.midi)).sort((a, b) => a - b));
+    expect(lit).toEqual([q.tonic, q.tonic + q.semi].sort((a, b) => a - b));
+
+    // A language change re-words the prompt and keeps the degree-first labels.
+    await page.locator('#q-next').click();
+    await page.evaluate(() => window.__etude.setLang('de'));
+    await expect(page.locator('#q-prompt')).toHaveText('Hör dir die Tonart an und benenne dann den folgenden Ton');
+    for (const l of await chips.allTextContents()) expect(l).toMatch(DEGREE_FIRST);
+  });
+
+  test('a descending question plays the degree below the tonic', async ({ app, page }) => {
+    await app.open({ hash: 'practice', dock: true });
+    const r = await page.evaluate(() => {
+      const e = window.__etude, played = [], real = e.previewNote;
+      e.data.settings.earKeys = false;
+      e.show('practice');
+      e.startSession({ cat: 'interval', mode: 'ear', key: '0', dir: 'desc', ivStyle: 'key' });
+      const q = e.makeQuestion(e.ITEM_BY_ID['iv:4']);
+      e.previewNote = (m, when, ...rest) => { played.push([m, when]); return real(m, when, ...rest); };
+      try { e.playKeyDegree(e.earRoot(q), 4, q.dir); } finally { e.previewNote = real; }
+      e.endSession(false);
+      const t0 = Math.min(...played.map(p => p[1])), last = played.reduce((a, b) => (b[1] > a[1] ? b : a));
+      return { dir: q.dir, tonic: e.earRoot(q), notes: played.length, last: last[0], gap: +(last[1] - t0).toFixed(2), alone: played.filter(p => p[1] === last[1]).length };
+    });
+    expect(r.dir).toBe('desc');
+    expect(r.notes).toBe(17); // four four-note chords, then the note
+    expect(r.last).toBe(r.tonic + 4 - 12); // the 3rd below the tonic
+    expect(r.alone).toBe(1);
+    expect(r.gap).toBeCloseTo(3 * 0.42 + 0.7 + 0.3, 2);
+  });
+
+  test('answering on the keys hides "In a key" and falls back to Both', async ({ app, page }) => {
+    await app.open({ hash: 'practice', dock: true });
+    await page.locator('#pr-t-interval').click();
+    await page.locator('#pr-mode button[data-v="ear"]').click();
+    const key = page.locator('#pr-iv-style button[data-v="key"]');
+    await expect(key).toBeVisible();
+    await key.click();
+    await page.locator('#pr-mode button[data-v="keys"]').click();
+    await expect(key).toBeHidden();
+    await expect(page.locator('#pr-iv-style button[data-v="both"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(key).toHaveAttribute('aria-pressed', 'false');
+    await page.locator('#pr-start').click();
+    await expect(page.locator('#session')).toBeVisible();
+    expect(await page.evaluate(() => window.__etude.SES.targeted.ivStyle)).toBeUndefined();
+    await page.evaluate(() => window.__etude.endSession(false));
+    await page.locator('#pr-mode button[data-v="ear"]').click();
+    await expect(key).toBeVisible();
+  });
+
+  test('a review never asks "in a key" when answering on the keys, and never in a placement', async ({ app, page }) => {
+    const T = todayN(), card = { box: 6, ease: 2.3, due: T, reps: 6, lapses: 0, last: T - 9 };
+    await app.open({ saved: { v: 3, lang: 'en', data: { placed: true, srs: { 'iv:7': card } } } });
+    const r = await page.evaluate(() => {
+      const e = window.__etude, it = e.ITEM_BY_ID['iv:7'];
+      const styles = () => { const s = new Set(); for (let i = 0; i < 200; i++) s.add(e.makeQuestion(it).ivStyle); return [...s].sort(); };
+      e.data.settings.earKeys = false;
+      e.startSession(null);
+      const tap = styles();
+      e.data.settings.earKeys = true;
+      const keys = styles();
+      e.endSession(false);
+      e.data.settings.earKeys = false;
+      e.startPlacement();
+      const placement = styles();
+      e.endSession(false);
+      return { tap, keys, placement };
+    });
+    expect(r.tap).toEqual(['both', 'harmonic', 'key']);
+    expect(r.keys).toEqual(['both', 'harmonic']);
+    expect(r.placement).toEqual(['both']);
   });
 });

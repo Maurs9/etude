@@ -158,13 +158,14 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           key = b < 1 ? randItem([0, 7, 5, 2, 9]) : Math.floor(Math.random() * 12); // start in friendly keys
       const q: TrainerQuestion = { it, mode, key, idx: 0, anchor: null, missed: false, hinted: false };
       if (it.cat === 'interval' && mode === 'ear' && !SES.targeted && !retry && sesReview()) {
-          // A review varies how a known interval sounds (box 3+): either direction, in a key, harmonic (box 5+).
-          const shown = reviewIntervalPresentation(b, Math.random, false);
+          // A review varies how a known interval sounds (box 3+): either direction, in a key (not when answered on the
+          // keys), harmonic (box 5+).
+          const shown = reviewIntervalPresentation(b, Math.random, !host.store.data().settings.earKeys);
           q.ivStyle = shown.style;
           q.dir = shown.dir;
           return q;
       }
-      const ivStyle = it.cat === 'interval' && mode === 'ear' ? (SES.targeted?.ivStyle ?? 'both') : undefined;
+      const ivStyle = it.cat === 'interval' && mode === 'ear' ? (SES.contrast ? 'both' : SES.targeted?.ivStyle ?? 'both') : undefined;
       if (ivStyle)
           q.ivStyle = ivStyle;
       const dir = it.cat === 'interval' && mode === 'ear' ? SES.targeted?.dir : undefined;
@@ -265,6 +266,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       sesStopPrompt();
       sesStopAnswerReplay();
+      stopPreviews();
       clearTimeout(evalTimer ?? undefined);
       evalTimer = null;
       ekStop(SES.q);
@@ -336,6 +338,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           return;
       }
       techniqueStop(techniqueHost);
+      stopPreviews(); // the last question's sound (a cadence runs for seconds) does not run into the next one
       const q = SES.targeted ? makeQuestion(pickTargetedItem()) : SES.queue[SES.idx];
       if (!q)
           return;
@@ -479,6 +482,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       switch (q.it.cat) {
           case 'interval': {
               const iv = INTERVALS.find(interval => String(interval.semi) === key);
+              if (iv && q.ivStyle === 'key') // in a key: the scale degree first (12 is the octave, 8)
+                  return (iv.semi === 12 ? '8' : theory.SCALE_DEGREE_LABELS[iv.semi % 12]) + ' · ' + iv.short;
               return iv ? iv.short + ' · ' + ivName(iv.semi) : key;
           }
           case 'chord': return key + ' · ' + chordDisp(CHORDS.find(chord => chord.symbol === key));
@@ -487,6 +492,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           default: return key;
       }
   }
+  function earPromptText(q: TrainerQuestion) { return t(q.it.cat === 'interval' && q.ivStyle === 'key' ? 'pr_key_prompt' : 'listen'); }
   function refreshSessionCopy() {
       if (byId('summary').style.display === 'block') summaryCopy();
       if (!SES.active) return;
@@ -503,7 +509,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
               byId('q-ekhint').textContent = t('ek_hint_' + q.ek.kind);
           } else {
               byId('q-cat').textContent = catLabel(q.it.cat);
-              byId('q-prompt').textContent = t('listen');
+              byId('q-prompt').textContent = earPromptText(q);
               queryAllHtml(byId('q-answers'), 'button[data-k]').forEach(button => {
                   button.textContent = earOptionLabel(q, button.dataset.k ?? '');
               });
@@ -525,7 +531,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           return;
       }
       const it = q.it;
-      byId('q-prompt').textContent = t('listen');
+      byId('q-prompt').textContent = earPromptText(q);
       byId('q-answers').hidden = false;
       const box = byId('q-answers');
       box.innerHTML = '';
@@ -554,7 +560,10 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   // A chord a review session knows well (box 4+) is heard blocked, with no arpeggio first, until it is answered.
   function playEarInterval(q: TrainerQuestion, semi: number) {
       const style = q.ivStyle ?? 'both';
-      playIvDir(earRoot(q), semi, q.dir ?? 'asc', style === 'key' ? 'both' : style);
+      if (style === 'key')
+          host.audio.playKeyDegree(earRoot(q), semi, q.dir ?? 'asc'); // the cadence, then the note alone
+      else
+          playIvDir(earRoot(q), semi, q.dir ?? 'asc', style);
   }
   function chordBlocked(q: TrainerQuestion) { return q.it.cat === 'chord' && sesReview() && boxOf(q.it.id) >= 4; }
   // The current chord's keys are lit only on a first exposure (box 0), or with `show` after Reveal or a miss: otherwise
@@ -1281,7 +1290,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       if (it.cat === 'interval') {
           const r = q.mode === 'ear' ? earRoot(q) : theory.practiceTonicMidi(q.key);
-          [r, r + it.semi].forEach((m) => kbState(m, 'target', true));
+          const top = q.mode === 'ear' && q.ivStyle === 'key' && q.dir === 'desc' ? r + it.semi - 12 : r + it.semi; // the note heard
+          [r, top].forEach((m) => kbState(m, 'target', true));
       }
       else if (it.cat === 'chord') {
           const r = q.mode === 'ear' ? earRoot(q) : theory.practiceTonicMidi(q.key);
@@ -1667,7 +1677,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       updatePracticeModeHint();
   }
   function prSetIvStyle(v: string) {
-      if (v !== 'both' && v !== 'melodic' && v !== 'harmonic') return;
+      if (v !== 'both' && v !== 'melodic' && v !== 'harmonic' && v !== 'key') return;
+      if (v === 'key' && prChoice().mode === 'keys') return; // answering on the keys has no "In a key" presentation
       prIvStyle = v;
       queryAllHtml(byId('pr-iv-style'), 'button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'));
       const dirWrap = maybeById('pr-dir-wrap');
@@ -1959,6 +1970,10 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       note.hidden = !why;
       const dirShown = prDirShown(), along = mode === 'along';
       byId('pr-dir-row').hidden = !dirShown;
+      // "In a key" is answered by tapping only: on the keys the button is hidden and the choice falls back to Both.
+      const keyStyle = maybeById('pr-iv-style') ? queryHtml(byId('pr-iv-style'), 'button[data-v="key"]') : null;
+      if (keyStyle) keyStyle.hidden = mode === 'keys';
+      if (mode === 'keys' && prIvStyle === 'key') prSetIvStyle('both');
       const dirWrap = maybeById('pr-dir-wrap');
       if (dirWrap) dirWrap.hidden = prIvStyle === 'harmonic';
       const chordCfg = maybeById('pr-chord-cfg');

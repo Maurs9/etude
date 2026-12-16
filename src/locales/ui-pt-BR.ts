@@ -1795,6 +1795,8 @@ const payload: UIPayload = {
       "pr_iv_both": "Ambos",
       "pr_iv_melodic": "Melódico",
       "pr_iv_harmonic": "Harmônico",
+      "pr_iv_key": "Em uma tonalidade",
+      "pr_key_prompt": "Ouça a tonalidade e depois diga qual nota vem em seguida",
       "pr_chord_tier": "Tipos de acordes",
       "pr_ch_triads": "Tríades",
       "pr_ch_sevenths": "+ Sétimas",
