@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { srtReadingKeys } from '../../src/sight-reading/levels.ts';
+import { RD_LV } from '../../src/core/reading-curriculum.ts';
+import { srtLevel, srtReadingKeys } from '../../src/sight-reading/levels.ts';
 import { srtGenerateLevelPiece } from '../../src/sight-reading/melody.ts';
 import { srtLevelClicks, srtLevelDurationMs, srtLevelExpected, srtLevelScore } from '../../src/sight-reading/score.ts';
 import { srtFlashCards, srtFlashMatches, srtNextFlashMs, srtWarmupPlan, SRT_FLASH_MAX_MS, SRT_FLASH_MIN_MS, SRT_FLASH_MS } from '../../src/sight-reading/warmup.ts';
@@ -148,7 +149,7 @@ describe('warm-up', () => {
   it('plans flash cards, the position of each hand, a rhythm drill, and chords from level 6', () => {
     const kinds = (level, key) => srtWarmupPlan(level, key, 'd').map((step) => (step.kind === 'drill' ? step.id : step.kind === 'position' ? `${step.hand}:${step.low}-${step.high}:${step.keyN}` : step.kind));
     expect(kinds(1, 'C')).toEqual(['flash', 'rh:C4-G4:0', 'lh:C3-G3:0', 'rh1']);
-    expect(kinds(3, 'G')).toEqual(['flash', 'rh:G4-D5:1', 'lh:G2-D3:1', 'rh2']);
+    expect(kinds(3, 'G')).toEqual(['flash', 'rh:G4-D5:1', 'lh:G2-D3:1', 'rh3']);
     expect(kinds(5, 'Bb')).toEqual(['flash', 'rh:Bb4-G5:-2', 'lh:Bb2-G3:-2', 'rh4']);
     expect(kinds(6, 'Am')).toEqual(['flash', 'rh:A4-A5:0', 'lh:A2-A3:0', 'rh5', 'ch1']);
     expect(kinds(8, 'Ebm')).toEqual(['flash', 'rh:Eb4-Eb5:-6', 'lh:Eb3-Eb4:-6', 'rh5', 'ch3']);
@@ -157,6 +158,24 @@ describe('warm-up', () => {
     expect(plan[1]).toMatchObject({ kind: 'position', clef: 'treble', count: 5 });
     expect(plan[2]).toMatchObject({ kind: 'position', clef: 'bass', count: 5 });
     expect(() => srtWarmupPlan(9, 'C', 'd')).toThrow(RangeError);
+  });
+
+  it('gives each level the hardest rhythm drill inside the level\'s note values and rests', () => {
+    // What each drill unit writes, in ticks (a quarter is 480): rhythm-reading.ts builds its bars from these units.
+    const UNIT = { '4': { notes: [480] }, '2': { notes: [960] }, '1': { notes: [1920] }, '8': { notes: [240] }, r4: { rests: [480] }, d: { notes: [720, 240] }, 16: { notes: [120] } };
+    const drills = Object.values(RD_LV).filter((drill) => drill.ty === 'rh').sort((a, b) => a.n - b.n);
+    const fits = (drill, level) => drill.units.every((unit) =>
+      (UNIT[unit].notes ?? []).every((ticks) => level.noteTicks.includes(ticks)) && (UNIT[unit].rests ?? []).every((ticks) => level.restTicks.includes(ticks)));
+    const chosen = [];
+    for (let id = 1; id <= 8; id += 1) {
+      const level = srtLevel(id);
+      const drill = srtWarmupPlan(id, 'C', 'd').find((step) => step.kind === 'drill' && step.id.startsWith('rh')).id;
+      const hardest = drills.filter((candidate) => fits(candidate, level)).at(-1);
+      expect(fits(RD_LV[drill], level), `level ${id}`).toBe(true);
+      expect(drill, `level ${id}`).toBe(hardest.id);
+      chosen.push(drill);
+    }
+    expect(chosen).toEqual(['rh1', 'rh1', 'rh3', 'rh3', 'rh4', 'rh5', 'rh5', 'rh5']);
     expect(() => srtWarmupPlan(1, 'H', 'd')).toThrow(RangeError);
   });
 });

@@ -64,7 +64,7 @@ test.describe('Read warm-up', () => {
     await expect(page.locator('#rdn-warm-done')).toHaveCount(0);
     await start(page);
     const w = await warm(page);
-    expect(w).toMatchObject({ on: true, level: 3, step: 0, steps: ['flash', 'position', 'position', 'rh2'] });
+    expect(w).toMatchObject({ on: true, level: 3, step: 0, steps: ['flash', 'position', 'position', 'rh3'] });
     // Without a pinned key the warm-up takes the key of today's level piece.
     const level = await page.evaluate(() => window.__etude.rdnBook().daily.slots.find((s) => s.role === 'level').key);
     expect(w.key).toBe(level);

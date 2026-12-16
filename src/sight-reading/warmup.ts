@@ -91,8 +91,13 @@ export type WarmupStep =
   /** A level of an existing drill unit, by its id (for example `rh2`). */
   | { readonly kind: 'drill'; readonly id: string };
 
-/** The rhythm drill that goes with each reading level: quarters and halves, eighths, dotted notes, sixteenths. */
-const RHYTHM_DRILL: Readonly<Record<number, string>> = { 1: 'rh1', 2: 'rh3', 3: 'rh2', 4: 'rh2', 5: 'rh4', 6: 'rh5', 7: 'rh5', 8: 'rh5' };
+/**
+ * The rhythm drill that goes with each reading level: the hardest one whose note values and rests the level's pieces
+ * all use. rh1 has wholes, halves and quarters (levels 1-2: level 2 adds quarter rests, but every drill with them also
+ * has eighths); rh3 adds eighths and quarter rests (levels 3-4); rh4 dotted quarters (level 5); rh5 sixteenths (6-8).
+ * rh2 (eighths without rests) is easier than rh3 and fits no level better.
+ */
+const RHYTHM_DRILL: Readonly<Record<number, string>> = { 1: 'rh1', 2: 'rh1', 3: 'rh3', 4: 'rh3', 5: 'rh4', 6: 'rh5', 7: 'rh5', 8: 'rh5' };
 /** From level 6 the warm-up ends with chords: major and minor triads, then all four kinds, then inversions. */
 const CHORD_DRILL: Readonly<Record<number, string>> = { 6: 'ch1', 7: 'ch2', 8: 'ch3' };
 
