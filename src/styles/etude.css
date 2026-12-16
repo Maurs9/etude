@@ -1099,7 +1099,7 @@
   .an-dl dt{color:var(--muted)} .an-dl dd{margin:0; color:var(--ink); font-variant-numeric:tabular-nums}
   .an-dl dd small{display:block; color:var(--muted); font-size:12px}
   .an-form-list{margin:2px 0 0; padding:0; list-style:none; color:var(--muted); font-size:12px; line-height:1.6}
-  .an-form-loop{appearance:none; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; padding:0 6px; margin:0 2px; font:600 12px/1.5 var(--sans); cursor:pointer; font-variant-numeric:tabular-nums}
+  .an-form-loop{appearance:none; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; min-height:24px; padding:2px 8px; margin:1px 2px; font:600 12px/1.5 var(--sans); cursor:pointer; font-variant-numeric:tabular-nums}
   .an-form-loop:hover{border-color:var(--accent)}
   .an-start{margin:0 0 8px; padding:8px 10px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:10px; background:var(--paper)}
   .an-start .an-small{margin:0 0 6px}
