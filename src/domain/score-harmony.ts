@@ -879,7 +879,11 @@ export function anRoman(key: theory.KeySignature, seg: { ch: Pick<AnChordReading
   const fig = c.x ? (c.n9 && !inv ? '⁹' : ['⁷', '⁶₅', '⁴₃', '⁴₂'][inv]) : ['', '⁶', '⁶₄'][inv] || '';
   const mark = q === 'd' ? '°' : q === 'h' ? 'ø' : q === 'A' ? '+' : '';
   const sfx = c.rn || '';
-  const secondary = anDomQ(c) && (minor ? [0, 2, 3, 5, 10].includes(rel) && (rel !== 0 || !!c.x) : [2, 4, 9, 11].includes(rel) || (rel === 0 && c.x));
+  // In minor, the plain major triads on III and VII belong to natural minor and are read as diatonic chords; a major triad is a
+  // secondary dominant there only where it is not diatonic (on II = V/V, on IV with a raised third = V/VII). With a dominant
+  // seventh the chord on I, III, IV and VII also points at its target (A7 → V⁷/iv, C7 → V⁷/VI, G7 → V⁷/III). A major tonic triad
+  // without a seventh stays I (a Picardy third), as before.
+  const secondary = anDomQ(c) && (minor ? (c.x ? [0, 2, 3, 5, 10].includes(rel) : rel === 2 || rel === 5) : [2, 4, 9, 11].includes(rel) || (rel === 0 && c.x));
   if (secondary) {
     const target = scale.indexOf((rel + 5) % 12);
     const targetLabel = minor && target === 6 ? 'VII' : AN_DIA[minor ? 'min' : 'maj'][target]?.replace('°', '');

@@ -340,3 +340,52 @@ describe('Wave 3A appoggiatura and cadential 6/4 detection', () => {
     expect(segs[3].cad).toBe('auth');
   });
 });
+
+const A_MINOR = { root: 9, minor: true, fifths: 0 };
+const KEY_C = [{ ...C_MAJOR, fifths: 0, beat: 0 }];
+const KEY_AM = [{ ...A_MINOR, beat: 0 }];
+const bars = (n, num = 4, den = 4) =>
+  Array.from({ length: n }, (_, i) => ({ number: String(i + 1), start: i * num * 4 / den, end: (i + 1) * num * 4 / den, num, den }));
+const block = (midis, start, end) => midis.map((m) => note(m, start, end));
+const tpl = (s) => AN_CHORDS.find((c) => c.s === s);
+
+describe('minor-key Roman numerals: diatonic III and VII are not secondary dominants', () => {
+  it('reads Am–C–G–Am as i, III, VII, i', () => {
+    const prog = [
+      ...block([45, 57, 60, 64], 0, 4), // Am
+      ...block([48, 55, 60, 64], 4, 8), // C
+      ...block([43, 55, 59, 62], 8, 12), // G
+      ...block([45, 57, 60, 64], 12, 16), // Am
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(4), keyMap: KEY_AM });
+    expect(segs.map((s) => anRoman(A_MINOR, s))).toEqual(['i', 'III', 'VII', 'i']);
+  });
+
+  it('keeps the triads that are not diatonic, and dominant sevenths, as secondary dominants', () => {
+    const maj = tpl('');
+    const dom7 = tpl('7');
+    // B major in A minor (B–D♯–F♯) is V/V; A7 (A–C♯–E–G) is V⁷/iv; D major (raised third F♯) is V/VII.
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 11 }, bass: 11 })).toBe('V/V');
+    expect(anRoman(A_MINOR, { ch: { c: dom7, root: 9 }, bass: 9 })).toBe('V⁷/iv');
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 2 }, bass: 2 })).toBe('V/VII');
+    // The plain major triads on III, VI and VII are diatonic; a major tonic triad is still a Picardy I.
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 0 }, bass: 0 })).toBe('III');
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 5 }, bass: 5 })).toBe('VI');
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 7 }, bass: 7 })).toBe('VII');
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 9 }, bass: 9 })).toBe('I');
+    // Major keys are unchanged: D major in C is V/V.
+    expect(anRoman(C_MAJOR, { ch: { c: maj, root: 2 }, bass: 2 })).toBe('V/V');
+  });
+
+  it('reads a genuine V/V → V → i in minor', () => {
+    const prog = [
+      ...block([47, 59, 63, 66], 0, 4), // B major
+      ...block([40, 56, 59, 64], 4, 8), // E major
+      ...block([45, 57, 60, 64], 8, 12), // Am
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(3), keyMap: KEY_AM });
+    anCadences(segs, KEY_AM);
+    expect(segs.map((s) => anRoman(A_MINOR, s))).toEqual(['V/V', 'V', 'i']);
+    expect(segs[2].cad).toBe('auth');
+  });
+});
