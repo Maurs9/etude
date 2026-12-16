@@ -36,7 +36,6 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   } = shell;
   let evalTimer: number | null = null;
   function scheduleEval(fn: () => void, ms: number) { clearTimeout(evalTimer ?? undefined); evalTimer = window.setTimeout(fn, ms); }
-  const SCALE_EAR_POOL = ['Major (Ionian)', 'Aeolian (Natural minor)', 'Dorian', 'Mixolydian', 'Phrygian', 'Lydian', 'Major pentatonic', 'Minor pentatonic', 'Blues', 'Harmonic minor', 'Whole tone'];
   const CHORD_TIER_TRIADS = new Set(['maj', 'm', 'dim', 'aug']);
   const CHORD_TIER_SEVENTHS = new Set(['maj', 'm', 'dim', 'aug', 'sus2', 'sus4', '6', 'm6', 'maj7', '7', 'm7', 'mMaj7', 'm7♭5', 'dim7']);
   const SCALE_TIER_CORE = new Set(['Major (Ionian)', 'Aeolian (Natural minor)', 'Harmonic minor', 'Melodic minor']);
@@ -56,9 +55,9 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   }
   function scaleEarOptions(correct: string) {
       const tier = SES.targeted?.cat === 'scale' ? (SES.targeted.scaleTier ?? prScaleTier) : 'all';
-      const allowed = SCALE_EAR_POOL.filter((n) => n === correct || scaleMatchesTier(n, tier));
-      let pool = allowed.filter((n) => n !== correct);
-      pool = shuffle(pool).slice(0, 6);
+      // Every scale the tier allows can be a distractor, so no scale shows up only when it is the answer.
+      const others = ITEMS.filter((x): x is ScaleTrainerItem => x.cat === 'scale' && x.name !== correct && scaleMatchesTier(x.name, tier));
+      const pool = shuffle(others.map((x) => x.name)).slice(0, 6);
       pool.push(correct);
       return shuffle(pool);
   }
@@ -2373,7 +2372,6 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
         "renderSongs": { get: () => renderSongs },
         "resolve": { get: () => resolve },
         "revealAnswerKeys": { get: () => revealAnswerKeys },
-        "SCALE_EAR_POOL": { get: () => SCALE_EAR_POOL },
         "scaleEarOptions": { get: () => scaleEarOptions },
         "scheduleAccompAt": { get: () => accompaniment.scheduleAt },
         "scheduleEval": { get: () => scheduleEval },

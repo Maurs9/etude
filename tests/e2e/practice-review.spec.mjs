@@ -95,3 +95,40 @@ test.describe('review session: a missed item is asked again', () => {
     expect(result).toEqual({ sameCard: true, reviews: 0, total: 1, correct: 0, targetedGrew: false });
   });
 });
+
+test.describe('scale ear choices', () => {
+  test('any scale can be a wrong option, so no scale appears only when it is the answer', async ({ app, page }) => {
+    await app.open({ saved });
+    const result = await page.evaluate(() => {
+      const e = window.__etude;
+      const names = e.ITEMS.filter(x => x.cat === 'scale').map(x => x.name);
+      const draw = (answer, n) => {
+        const seen = new Set();
+        let shape = true;
+        for (let i = 0; i < n; i++) {
+          const opts = e.scaleEarOptions(answer);
+          shape &&= opts.length === 7 && new Set(opts).size === 7 && opts.includes(answer) && opts.every(o => names.includes(o));
+          opts.filter(o => o !== answer).forEach(o => seen.add(o));
+        }
+        return { shape, seen: [...seen].sort() };
+      };
+      const review = draw('Major (Ionian)', 400);
+      e.show('practice');
+      e.startSession({ cat: 'scale', mode: 'ear', key: '0', scaleTier: 'modes' });
+      const modes = draw('Dorian', 300);
+      e.endSession(false);
+      return { names: names.sort(), review, modes };
+    });
+    expect(result.review.shape).toBe(true);
+    // Scales the old fixed list left out show up as distractors too.
+    for (const name of ['Melodic minor', 'Locrian', 'Harmonic major', 'Phrygian dominant', 'Hungarian minor', 'Chromatic'])
+      expect(result.review.seen).toContain(name);
+    expect(result.review.seen).toEqual(result.names.filter(n => n !== 'Major (Ionian)'));
+    // A tier still limits the options to its own scales.
+    expect(result.modes.shape).toBe(true);
+    expect(result.modes.seen).toContain('Melodic minor');
+    expect(result.modes.seen).toContain('Locrian');
+    expect(result.modes.seen).not.toContain('Chromatic');
+    expect(result.modes.seen).not.toContain('Whole tone');
+  });
+});
