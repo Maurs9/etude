@@ -18,6 +18,7 @@ import type { ScoreOsmdSystem } from '../../domain/score-svg-post.js';
 import type { ScoreMidiNote } from '../../domain/score-midi.js';
 import type { LibraryController, LibraryItem, LibraryMetadata, LibraryResume } from '../../domain/score-library-types.js';
 import type { ImportedScoreDifficultyOptions } from '../../domain/score-difficulty-import.js';
+import { scoreForm, type FormSpan } from '../../domain/score-form.js';
 import { SCORE_QUARTER_UNIT, scoreTempoLabel, scoreTempoUnitAt, scoreTempoValue } from '../../domain/score-tempo-unit.js';
 import { byId, maybeById, inputById, selectById, buttonById, eventElement, eventClosest, queryHtml, queryAllHtml, focusIfLost } from '../../domain/dom.js';
 import { inputLag } from '../../domain/midi-timing.js';
@@ -3783,10 +3784,16 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
   }
   function anRepeatPassage(measureIndex: number) {
+      const { startIndex, endIndex } = practicePassageBounds(measureIndex, anMeasures().length);
+      anLoopBars(startIndex, endIndex);
+  }
+  // Loops written bars startIndex..endIndex (inclusive) as the A–B passage and moves the cursor to its start.
+  function anLoopBars(startIndex: number, endIndex: number) {
       pracSumClose();
       const ms = anMeasures();
       if (!ms.length) return;
-      const { startIndex, endIndex } = practicePassageBounds(measureIndex, ms.length);
+      startIndex = Math.max(0, Math.min(ms.length - 1, startIndex));
+      endIndex = Math.max(startIndex, Math.min(ms.length - 1, endIndex));
       PRAC.A = scoreSeconds(ms[startIndex].start);
       PRAC.B = scoreSeconds(ms[endIndex].end);
       AN.selected.clear();
@@ -5135,6 +5142,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       }
       else
           row(t('an_f_register'), `${t('an_upper')} ${v.rh} (${pct(v.rh)}) · ${t('an_lower')} ${v.lh} (${pct(v.lh)})`, t('an_split_at', spellName(60, null, true)));
+      facts += anFormRowHTML();
       facts += '</dl></section>';
       html += `<section class="an-harm" aria-labelledby="an-h-harm"><h3 id="an-h-harm">${esc(t('an_harm_h'))}</h3>`;
       // progression summary: consecutive repeats merged
@@ -5164,6 +5172,19 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           if (el)
               el.focus({ preventScroll: true });
       }
+  }
+  // Which bars repeat: "106 bars, 51 different", then up to three of the longest repeated passages, each first occurrence a button
+  // that loops it. Hidden when no bar repeats.
+  function anFormRowHTML() {
+      const esc = xmlEsc, form = scoreForm(AN.notes, anMeasures());
+      if (form.distinctBars >= form.writtenBars)
+          return '';
+      const range = (r: FormSpan) => r.from === r.to ? r.from : r.from + '–' + r.to;
+      const items = form.passages.slice(0, 3).map((p) => {
+          const [pre, post = ''] = t('an_form_rep', p.repeats.map(range).join(', '), '\u0000').split('\u0000');
+          return `<li>${esc(pre)}<button type="button" class="an-form-loop" data-loop-a="${p.first.start}" data-loop-b="${p.first.end}" aria-label="${esc(t('an_form_loop', range(p.first)))}">${esc(range(p.first))}</button>${esc(post)}</li>`;
+      }).join('');
+      return `<div class="an-form"><dt>${esc(t('an_f_form'))}</dt><dd>${esc(t('an_form_count', form.writtenBars, form.distinctBars))}${items ? `<ul class="an-form-list">${items}</ul>` : ''}</dd></div>`;
   }
   // The selection strip under Now: chosen notes (or a chosen chord), with the interval or chord they spell.
   function anRenderSelection() {
@@ -7199,6 +7220,13 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       // analysis panel: a chord (in Now or Piece) selects its notes and its bar and moves the cursor there
       const side = byId('an-side'), ws = byId('an-ws');
       side.addEventListener('click', (e) => {
+          const loop = eventClosest(e, 'button[data-loop-a]');
+          if (loop instanceof HTMLButtonElement) {
+              const a = Number(loop.dataset.loopA), b = Number(loop.dataset.loopB);
+              if (Number.isInteger(a) && Number.isInteger(b))
+                  anLoopBars(a, b);
+              return;
+          }
           const ll = eventClosest(e, 'button.an-learn-link[data-learn]');
           if (ll instanceof HTMLButtonElement) {
               e.stopPropagation();

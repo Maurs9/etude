@@ -1098,6 +1098,9 @@
   .an-dl div{display:grid; grid-template-columns:minmax(96px,40%) 1fr; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px}
   .an-dl dt{color:var(--muted)} .an-dl dd{margin:0; color:var(--ink); font-variant-numeric:tabular-nums}
   .an-dl dd small{display:block; color:var(--muted); font-size:12px}
+  .an-form-list{margin:2px 0 0; padding:0; list-style:none; color:var(--muted); font-size:12px; line-height:1.6}
+  .an-form-loop{appearance:none; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; padding:0 6px; margin:0 2px; font:600 12px/1.5 var(--sans); cursor:pointer; font-variant-numeric:tabular-nums}
+  .an-form-loop:hover{border-color:var(--accent)}
   .an-sum{margin:0; font-family:var(--serif); font-size:17px; font-weight:600; line-height:1.4; overflow-wrap:anywhere}
   .an-sum-rn{margin:2px 0 0; font-family:var(--serif); font-size:15px; color:var(--ink2); overflow-wrap:anywhere}
   .an-prog{margin-top:10px; border:1px solid var(--line); border-radius:10px; background:var(--paper)}
