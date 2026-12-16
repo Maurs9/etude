@@ -514,8 +514,11 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       opts.forEach((o) => { const b = (document).createElement('button'); b.className = 'chip'; b.dataset.k = String(o); b.textContent = earOptionLabel(q, String(o)); b.onclick = () => answerEar(q, o, b); box.appendChild(b); });
   }
   const playProg = host.audio.playProg;
-  function showProgTarget(q: TrainerQuestion) { kbClear('target'); if (q.it.cat !== 'prog')
-      return; const ch = q.it.ref.chords[q.idx], root = 60 + ((q.key + ch[0]) % 12), tpl = progChordTpl(ch[1]); if (!tpl)
+  // The current chord's keys are lit only on a first exposure (box 0), or with `show` after Reveal or a miss: otherwise
+  // the chord names in the prompt are recalled on the keys, not read off them.
+  function showProgTarget(q: TrainerQuestion, show = boxOf(q.it.id) === 0) { kbClear('target'); if (q.it.cat !== 'prog' || !show)
+      return; const ch = q.it.ref.chords[q.idx]; if (!ch)
+      return; const root = 60 + ((q.key + ch[0]) % 12), tpl = progChordTpl(ch[1]); if (!tpl)
       return; tpl.intervals.forEach((iv) => kbState(root + iv, 'target', true)); }
   function playQuestionSound(q: TrainerQuestion) {
       const it = q.it;
@@ -1245,6 +1248,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           const r = theory.practiceTonicMidi(q.key);
           SCALES[it.name].concat([12]).forEach((o) => kbState(r + o, 'target', true));
       }
+      else if (it.cat === 'prog' && q.mode === 'play' && q.idx < it.ref.chords.length)
+          showProgTarget(q, true); // the chord that was missed or revealed
   }
   function semitones(n: number) { return n + ' ' + t(n === 1 ? 'el_semitone_one' : 'el_semitones'); }
   function showElaboration(q: TrainerQuestion) {

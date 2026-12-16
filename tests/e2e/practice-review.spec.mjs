@@ -132,3 +132,64 @@ test.describe('scale ear choices', () => {
     expect(result.modes.seen).not.toContain('Whole tone');
   });
 });
+
+test.describe('progression play questions', () => {
+  const ID = 'pr:I–IV–V';
+  // Puts one I–IV–V question in C on screen, in a targeted play drill, with the item at `box`.
+  const ask = (page, box) => page.evaluate(({ id, box }) => {
+    const e = window.__etude;
+    if (box) e.data.srs[id] = { box, ease: 2.3, due: 0, reps: box, lapses: 0, last: 0 };
+    else delete e.data.srs[id];
+    if (!e.SES.active) {
+      e.show('practice');
+      e.startSession({ cat: 'prog', mode: 'play', key: '0' });
+    }
+    const q = e.makeQuestion(e.ITEM_BY_ID[id]);
+    q.key = 0;
+    e.SES.q = q;
+    e.SES.answered = false;
+    e.presentQuestion(q);
+  }, { id: ID, box });
+  // Pitch classes of the keys lit as targets.
+  const lit = page => page.evaluate(() => [...new Set([...document.querySelectorAll('#keys [data-s="target"]')].map(k => Number(k.dataset.midi) % 12))].sort((a, b) => a - b));
+  const press = (page, midis) => page.evaluate(ms => {
+    ms.forEach(m => window.__etude.midiIn(0x90, m, 100, 'midi'));
+  }, midis);
+  const release = (page, midis) => page.evaluate(ms => {
+    ms.forEach(m => window.__etude.midiIn(0x80, m, 0, 'midi'));
+  }, midis);
+
+  test('lights the chord keys on a first exposure only', async ({ app, page }) => {
+    await app.open({ hash: 'practice', dock: true });
+    await ask(page, 0);
+    await expect.poll(() => lit(page)).toEqual([0, 4, 7]); // C major
+    await ask(page, 1);
+    await expect(page.locator('#q-verdict')).toContainText('C');
+    expect(await lit(page)).toEqual([]);
+    await ask(page, 3);
+    expect(await lit(page)).toEqual([]);
+  });
+
+  test('a known item lights nothing while it is played, and shows the chord after Reveal', async ({ app, page }) => {
+    await app.open({ hash: 'practice', dock: true });
+    await ask(page, 2);
+    await press(page, [60, 64, 67]);
+    await expect.poll(() => page.evaluate(() => window.__etude.SES.q.idx)).toBe(1);
+    await release(page, [60, 64, 67]);
+    // No target for the next chord either: the refresh the right chord schedules lights nothing.
+    await page.evaluate(() => window.__etude.showProgTarget(window.__etude.SES.q));
+    expect(await lit(page)).toEqual([]);
+    await page.locator('#q-reveal').click();
+    await expect.poll(() => lit(page)).toEqual([0, 5, 9]); // F major, the chord still to play
+  });
+
+  test('a missed chord lights its keys', async ({ app, page }) => {
+    await app.open({ hash: 'practice', dock: true });
+    await ask(page, 2);
+    expect(await lit(page)).toEqual([]);
+    await press(page, [62, 65, 69]); // D minor instead of C major
+    await expect(page.locator('#q-verdict')).toHaveClass(/\bbad\b/);
+    await release(page, [62, 65, 69]);
+    await expect.poll(() => lit(page)).toEqual([0, 4, 7]);
+  });
+});
