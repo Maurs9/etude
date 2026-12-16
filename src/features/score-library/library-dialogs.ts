@@ -1,3 +1,4 @@
+import { difficultyBarNumbers } from '../../domain/score-difficulty.js';
 import type { ImportedDifficultyEstimate } from '../../domain/score-difficulty-import.js';
 import type { LibraryHost, LibraryItem, LibraryStudyStatus } from '../../domain/score-library-types.js';
 import { libraryGet, libraryUpdate, normalizeLibraryTags } from '../../domain/score-library-store.js';
@@ -210,7 +211,7 @@ export function createLibraryEditor(
       if (difficulty.difficultyStars !== null) {
         text.push(t('rating_summary', { rating: starNumber(locale, difficulty.difficultyStars) }));
       }
-      text.push(t('estimate_result', { bars: difficulty.peak.writtenMeasures.join(', ') }));
+      text.push(t('estimate_result', { bars: difficultyBarNumbers(difficulty, difficulty.peak.writtenMeasures).join(', ') }));
       if (difficulty.uncertainty.tempoFallback) text.push(t('estimate_tempo_provisional'));
       if (difficulty.midi) text.push(t('estimate_midi'));
     }
@@ -378,7 +379,7 @@ export function renderRatingDetailsPanel(deps: RatingDetailsDeps): void {
     }
     if (measures.length) {
       const bars = element('small');
-      bars.textContent = t('rating_measures', { bars: [...new Set(measures)].join(', ') });
+      bars.textContent = t('rating_measures', { bars: difficultyBarNumbers(result, measures).join(', ') });
       rating.append(bars);
     }
     pair.append(name, rating);

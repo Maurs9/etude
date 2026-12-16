@@ -50,6 +50,22 @@ test('the library editor shows a star estimate and preserves the imported repeat
   expect(repeat.playedDurationSec).toBe(4);
 });
 
+test('the decisive bars are named by their printed numbers', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  await openLib(page);
+  // An excerpt printed from bar 137: positions 1 and 2 must read as bars 137 and 138.
+  await page.locator('#library-files').setInputFiles({
+    name: 'Excerpt fixture.musicxml', mimeType: 'application/xml',
+    buffer: Buffer.from(xml.replace('<measure number="1">', '<measure number="137">').replace('<measure number="2">', '<measure number="138">')),
+  });
+  const item = page.locator('#library-items [data-library-id]');
+  await expect(item).toHaveCount(1);
+  await openEditor(item);
+  await item.locator('[data-library-action=estimate-difficulty]').click();
+  await expect(item.getByRole('status')).toContainText(/Decisive bars 13[78](, 13[78])?\./);
+  await expect(item.getByRole('status')).not.toContainText(/Decisive bars [12][,.]/);
+});
+
 test('a verified starting tempo replaces a provisional star rating', async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   await openLib(page);

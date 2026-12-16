@@ -123,7 +123,7 @@ function xmlInput(source: Extract<AnSource, { kind: 'xml' }>, startingBpm?: numb
     seconds = endSec;
   });
   const handSource: HandSource = notes.some(note => note.hand === null) ? 'unassigned' : 'written';
-  return { measures, notes, rests, playedDurationSec: seconds, voiceSource: 'written', handSource,
+  return { measures, notes, rests, playedDurationSec: seconds, voiceSource: 'written', handSource, writtenNumbers: bars.map(bar => bar.number),
     tempoSource: source.tempos.some(tempo => tempo.beat <= EPS) ? 'written' : startingBpm ? 'reference' : 'fallback' };
 }
 
