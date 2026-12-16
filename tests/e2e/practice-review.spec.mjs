@@ -193,3 +193,37 @@ test.describe('progression play questions', () => {
     await expect.poll(() => lit(page)).toEqual([0, 4, 7]);
   });
 });
+
+test.describe('wrong-answer explanations', () => {
+  // Answers one chord or scale question by ear with `given` and returns the comparison line.
+  const compare = (page, id, given) => page.evaluate(({ id, given }) => {
+    const e = window.__etude;
+    if (!e.SES.active) {
+      e.data.settings.earKeys = false;
+      e.show('practice');
+      e.startSession({ cat: id.startsWith('ch:') ? 'chord' : 'scale', mode: 'ear', key: '0' });
+    }
+    const q = e.makeQuestion(e.ITEM_BY_ID[id]);
+    q.key = 0;
+    e.SES.q = q;
+    e.SES.answered = false;
+    e.presentQuestion(q);
+    const btn = document.createElement('button');
+    e.answerEar(q, given, btn);
+    return document.querySelector('#q-elab .elab-diff')?.textContent ?? '';
+  }, { id, given });
+
+  test('name each chord tone as a degree of its own chord', async ({ app, page }) => {
+    await app.open({ hash: 'practice', dock: true });
+    expect(await compare(page, 'ch:dim', 'm')).toMatch(/has \[♭5\] vs \[5\]/);
+    expect(await compare(page, 'ch:aug', 'maj')).toMatch(/has \[♯5\] vs \[5\]/);
+    expect(await compare(page, 'ch:dim7', 'm7♭5')).toMatch(/has \[𝄫7\] vs \[♭7\]/);
+    expect(await compare(page, 'ch:add9', 'maj')).toMatch(/has \[9\] vs \[—\]/);
+  });
+
+  test('name each scale tone as a degree of its own scale', async ({ app, page }) => {
+    await app.open({ hash: 'practice', dock: true });
+    expect(await compare(page, 'sc:Locrian', 'Phrygian')).toMatch(/has \[♭5\] vs \[5\]/);
+    expect(await compare(page, 'sc:Whole tone', 'Major (Ionian)')).toMatch(/has \[♯4, ♯5, ♯6\] vs \[4, 5, 6, 7\]/);
+  });
+});

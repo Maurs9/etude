@@ -17,7 +17,6 @@ import { createAccompanimentController } from './accompaniment.js';
 import { createSongBookController } from './song-book.js';
 
 const pc = theory.pitchClass, SCALES = theory.SCALE_DEFINITIONS, CHORDS = theory.CHORD_TEMPLATES, PROGS = theory.PROGRESSION_TEMPLATES;
-const SCALE_DEGREE_LABELS = theory.SCALE_DEGREE_LABELS;
 
 export function createPracticeFeature(host: AppHost, shell: PracticeShell): PracticeController {
   const t = host.i18n.t;
@@ -1285,15 +1284,16 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           else if (other && it.cat === 'chord' && other.cat === 'chord') {
               const cue = differentialToneCue(it.ref.intervals, other.ref.intervals);
               if (cue?.kind === 'tones') {
-                  const degs = (pcs: readonly number[]) => pcs.map((p) => SCALE_DEGREE_LABELS[p] ?? String(p)).join(', ') || '—';
-                  diff = t('el_diff_tones', formatChord(rootName(q.key), dispSym(it.short)), degs(cue.onlyExpected), degs(cue.onlyGiven), formatChord(rootName(q.key), dispSym(other.short)));
+                  // Each tone is named as a degree of its own chord: ♭5 of a dim chord, ♯5 of aug, 𝄫7 of dim7, 9 of add9.
+                  const degs = (intervals: readonly number[], pcs: readonly number[]) => theory.chordToneLabels(intervals, pcs).join(', ') || '—';
+                  diff = t('el_diff_tones', formatChord(rootName(q.key), dispSym(it.short)), degs(it.ref.intervals, cue.onlyExpected), degs(other.ref.intervals, cue.onlyGiven), formatChord(rootName(q.key), dispSym(other.short)));
               }
           }
           else if (other && it.cat === 'scale' && other.cat === 'scale') {
               const cue = differentialToneCue(SCALES[it.name] || [], SCALES[other.name] || []);
               if (cue?.kind === 'tones') {
-                  const degs = (pcs: readonly number[]) => pcs.map((p) => SCALE_DEGREE_LABELS[p] ?? String(p)).join(', ') || '—';
-                  diff = t('el_diff_tones', scaleDisp(it.name), degs(cue.onlyExpected), degs(cue.onlyGiven), scaleDisp(other.name));
+                  const degs = (offsets: readonly number[], pcs: readonly number[]) => theory.scaleToneLabels(offsets, pcs).join(', ') || '—';
+                  diff = t('el_diff_tones', scaleDisp(it.name), degs(SCALES[it.name] || [], cue.onlyExpected), degs(SCALES[other.name] || [], cue.onlyGiven), scaleDisp(other.name));
               }
           }
           if (diff)

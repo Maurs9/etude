@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { limitAccidental, spellDiatonicDegree, anDiatonic, anIntervalName, anKeyRank, analysisFunction, CHORD_TEMPLATES, circleKeyPitchClass, chordDegreeMap, chordInversion, chordPitches, formatChordFormula, formatScaleFormula, identifyChord, intervalOctave, keyFifths, keyFromFifths, midiToFrequency, normalizeSemitones, pitchClass, practiceTonicMidi, PROGRESSION_TEMPLATES, readingSpelling, romanFor, samePitchSet, scalePitches, SCALE_DEFINITIONS, scorePitchXml, spellMidi, transposePitchClass } from '../../src/domain/theory.ts';
+import { limitAccidental, spellDiatonicDegree, anDiatonic, anIntervalName, anKeyRank, analysisFunction, CHORD_TEMPLATES, circleKeyPitchClass, chordDegreeMap, chordInversion, chordPitches, chordToneLabels, formatChordFormula, formatScaleFormula, identifyChord, intervalOctave, keyFifths, keyFromFifths, midiToFrequency, normalizeSemitones, pitchClass, practiceTonicMidi, PROGRESSION_TEMPLATES, readingSpelling, romanFor, samePitchSet, scalePitches, scaleToneLabels, SCALE_DEFINITIONS, scorePitchXml, spellMidi, transposePitchClass } from '../../src/domain/theory.ts';
 
 describe('pure theory helpers', () => {
   it('preserves the selected tonic in both practice registers', () => {
@@ -115,6 +115,27 @@ describe('pure theory helpers', () => {
     expect(formatChordFormula([0, 3, 6, 9])).toBe('1 ♭3 ♭5 𝄫7');
     expect(anIntervalName(0)).toBe('Unison');
     expect(anIntervalName(-5)).toBe(anIntervalName(5));
+  });
+
+  it('labels chord and scale tones as degrees of their own chord or scale (wrong-answer explanations)', () => {
+    const chord = symbol => CHORD_TEMPLATES.find(c => c.symbol === symbol).intervals;
+    // The tones that tell a chord apart, named through the chord's intervals rather than the major scale.
+    expect(chordToneLabels(chord('dim'), [6])).toEqual(['♭5']);
+    expect(chordToneLabels(chord('aug'), [8])).toEqual(['♯5']);
+    expect(chordToneLabels(chord('dim7'), [9])).toEqual(['𝄫7']);
+    expect(chordToneLabels(chord('add9'), [2])).toEqual(['9']);
+    expect(chordToneLabels(chord('m7♭5'), [3, 6, 10])).toEqual(['♭3', '♭5', '♭7']);
+    expect(chordToneLabels(chord('6'), [9])).toEqual(['6']);
+    expect(chordToneLabels(chord('maj'), [])).toEqual([]);
+    // A pitch class that is not a chord tone keeps its plain scale degree.
+    expect(chordToneLabels(chord('maj'), [6, 13])).toEqual(['♯4', '♭2']);
+    // Scales: the seven-note spelling and the whole-tone spelling, as the formula shows them.
+    expect(scaleToneLabels(SCALE_DEFINITIONS.Locrian, [1, 6])).toEqual(['♭2', '♭5']);
+    expect(scaleToneLabels(SCALE_DEFINITIONS['Whole tone'], [6, 8, 10])).toEqual(['♯4', '♯5', '♯6']);
+    expect(scaleToneLabels(SCALE_DEFINITIONS.Lydian, [6])).toEqual(['♯4']);
+    expect(scaleToneLabels(SCALE_DEFINITIONS['Harmonic minor'], [8, 11])).toEqual(['♭6', '7']);
+    expect(scaleToneLabels(SCALE_DEFINITIONS['Minor pentatonic'], [3, 10])).toEqual(['♭3', '♭7']);
+    expect(scaleToneLabels(SCALE_DEFINITIONS['Major (Ionian)'], [6])).toEqual(['♯4']);
   });
 
   it('identifies Neapolitan and major-key modal mixture functions without shifting minor diatonics', () => {
