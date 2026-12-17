@@ -85,6 +85,40 @@ describe('MusicXML playable pitches', () => {
   });
 });
 
+describe('MusicXML written fingering', () => {
+  const fingered = (...marks) => el('note', {}, '', [
+    el('pitch', {}, '', [el('step', {}, 'C'), el('octave', {}, '4')]),
+    el('duration', {}, '1'),
+    el('voice', {}, '1'),
+    el('notations', {}, '', [el('technical', {}, '', marks.map(([text, attrs = {}]) => el('fingering', attrs, text)))]),
+  ]);
+  const fingerOf = (...marks) => scoreXmlNotes(el('root', {}, '', [el('score-partwise', {}, '', [el('part', {}, '', [
+    el('measure', { number: '1' }, '', [fingered(...marks)]),
+  ])])])).notes[0].finger;
+
+  it.each([
+    ['a single finger', [['3']], 3],
+    ['a padded finger', [[' 2 ']], 2],
+    ['a substitution written in one mark', [['1-2']], 1],
+    ['alternatives written in one mark', [['4,5']], 4],
+    ['a slash or dash between fingers', [['4/5']], 4],
+    ['an en dash between fingers', [['3\u20131']], 3],
+    ['the main mark before a substitution mark', [['3'], ['1', { substitution: 'yes' }]], 3],
+    ['the main mark after an alternate mark', [['5', { alternate: 'yes' }], ['4']], 4],
+  ])('reads %s', (_description, marks, expected) => {
+    expect(fingerOf(...marks)).toBe(expected);
+  });
+
+  it.each([
+    ['an empty mark', [['']]],
+    ['a finger outside 1-5', [['6']]],
+    ['a thumb letter', [['p']]],
+    ['a number that is not a finger list', [['12']]],
+  ])('ignores %s', (_description, marks) => {
+    expect(fingerOf(...marks)).toBeUndefined();
+  });
+});
+
 function chunk(id, bytes) {
   const out = [...id].map((c) => c.charCodeAt(0));
   const n = bytes.length;

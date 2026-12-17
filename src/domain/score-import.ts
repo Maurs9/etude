@@ -255,6 +255,14 @@ const ORNAMENT_KIND_MAP: Readonly<Record<string, ScoreOrnamentKind>> = {
     'inverted-mordent': 'inverted-mordent',
     turn: 'turn',
 };
+// The finger that strikes a note: the main <fingering>, not an alternate suggestion or the finger a
+// substitution changes to. A combined mark such as "1-2" (substitution) or "4,5" (alternatives) starts with it.
+function writtenFinger(note: Element): number | undefined {
+    const marks = [...note.querySelectorAll('fingering')];
+    const main = marks.find((f) => f.getAttribute('alternate') !== 'yes' && f.getAttribute('substitution') !== 'yes') ?? marks[0];
+    const match = /^\s*([1-5])(?:\s*[-\u2013,/\s]\s*[1-5])*\s*$/.exec(main?.textContent ?? '');
+    return match ? Number(match[1]) : undefined;
+}
 function positiveTempo(text: string | null): number | null {
     const bpm = Number(text);
     return bpm > 0 && Number.isFinite(bpm) ? bpm : null;
@@ -473,7 +481,7 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
                         else {
                             const hand = staves >= 2 ? (staff === 1 ? 'rh' : 'lh') : (staff === 2 ? 'lh' : (partHands.get(pi) ?? null)), stop = [...node.querySelectorAll('tie')].some((t) => t.getAttribute('type') === 'stop');
                             const prev = stop && lastNote((n) => n.part === pi && n.staff === staff && n.voice === voice && n.midi === midi && Math.abs(n.end - start) < .001);
-                            const fg = number(node.querySelector('fingering')), nd = [...node.querySelectorAll('notations > dynamics')].map(dynamicInfo).find(Boolean), attr = dynamicValue(node.getAttribute('dynamics'));
+                            const fg = writtenFinger(node), nd = [...node.querySelectorAll('notations > dynamics')].map(dynamicInfo).find(Boolean), attr = dynamicValue(node.getAttribute('dynamics'));
                             const arts = new Set([...node.querySelectorAll('notations > articulations > *')].map((a) => a.localName));
                             const ornamentEls = [...node.querySelectorAll('notations > ornaments > *')];
                             let ornament: ScoreOrnamentKind | undefined;
@@ -499,7 +507,7 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
                                         staccato: arts.has('staccato'), staccatissimo: arts.has('staccatissimo'), accent: arts.has('accent'), strongAccent: arts.has('strong-accent'), tenuto: arts.has('tenuto')
                                     },
                                     arpeggiate: !!node.querySelector('notations > arpeggiate') };
-                                if (fg > 0 && fg < 6)
+                                if (fg !== undefined)
                                     n.finger = fg;
                                 if (ornament)
                                     n.ornament = ornament;
