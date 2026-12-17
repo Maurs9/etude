@@ -83,7 +83,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           }
           if (selAnalysis.kind === 'chord' && !segs.length && selAnalysis.directChord) {
               const dc = selAnalysis.directChord, synth = { ch: { root: dc.rootPc, c: dc.template }, bass: dc.bassPc };
-              const sLab = spellName(60 + dc.rootPc, selAnalysis.key) + dc.template.s + (dc.bassPc !== dc.rootPc ? '/' + spellChordNote(60 + dc.bassPc, synth, selAnalysis.key) : '');
+              const sLab = anChordLabel(synth, selAnalysis.key);
               return tip('cn_' + anFnKey(selAnalysis.key, synth.ch.root, scoreFeature.harmony.anRoman(selAnalysis.key, synth)), sLab);
           }
       }
@@ -121,11 +121,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const inv = !v.implied && segs.find((s) => scoreFeature.harmony.anInv(s) > 0);
       if (inv) {
           const k = K(inv);
-          return tip('cn_inv', spellChordNote(60 + (inv.bass ?? 0), inv, k), spellName(60 + inv.ch.root, k) + inv.ch.c.s + ', ' + invName(scoreFeature.harmony.anInv(inv)));
+          return tip('cn_inv', spellChordNote(60 + (inv.bass ?? 0), inv, k), spellChordRoot(inv.ch, k) + inv.ch.c.s + ', ' + invName(scoreFeature.harmony.anInv(inv)));
       }
       const amb = segs.find((s) => s.ch.conf === 'low');
       if (amb)
-          return tip('cn_amb', [lab(amb), ...amb.ch.alts.map((a) => spellName(60 + a.root, K(amb)) + a.c.s)].slice(0, 3).join(' / '));
+          return tip('cn_amb', [lab(amb), ...amb.ch.alts.map((a) => spellChordRoot(a, K(amb)) + a.c.s)].slice(0, 3).join(' / '));
       if (v.implied)
           return tip('cn_implied', lab(segs[0]));
       if (fall)
@@ -4468,8 +4468,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       return a === b ? tl(L || host.i18n.lang(), 'an_bar1', a) : tl(L || host.i18n.lang(), 'an_bars', a, b);
   }
   // Chord tones are spelled from the chord's root (D♯7/F𝄪, C7/B♭), other notes from the key.
+  function spellChordRoot(ch: AnSpanChordFacts['ch'], key: theory.KeySignature) { const r = scoreFeature.harmony.anSpellChordRoot(key, ch); return spelledName(host.i18n.notation(), r.li, r.acc, true); }
   function spellChordNote(m: number, seg: AnSpanChordFacts, key: theory.KeySignature) { const s = scoreFeature.harmony.anSpellChordNote(key, seg.ch, m); return spelledName(host.i18n.notation(), s.li, s.acc, true); }
-  function anChordLabel(seg: AnSpanChordFacts, key: theory.KeySignature) { const ch = seg.ch, r = scoreFeature.harmony.anSpellChordRoot(key, ch); return spelledName(host.i18n.notation(), r.li, r.acc, true) + ch.c.s + (seg.bass !== ch.root ? '/' + spellChordNote(60 + (seg.bass ?? 0), seg, key) : ''); }
+  function anChordLabel(seg: AnSpanChordFacts, key: theory.KeySignature) { const ch = seg.ch; return spellChordRoot(ch, key) + ch.c.s + (seg.bass !== ch.root ? '/' + spellChordNote(60 + (seg.bass ?? 0), seg, key) : ''); }
   function anBeatText(seg: AnSpanBeatFacts) {
       const m = seg.measure, u = seg.unit, b1 = 1 + (seg.start - m.start) / u, b2 = (seg.end - m.start) / u, f = (x: number) => anNum(x, 1);
       return b2 - b1 < 1e-6 ? t('an_beat', f(b1)) : t('an_beats', f(b1) + '–' + f(b2));
@@ -4839,7 +4840,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // plays, is its accessible name.
   function anChipHTML(s: AnHarmonySeg, i: number, rove: boolean|null) {
       const esc = xmlEsc, key = anKeyAt(s.start), lab = anChordLabel(s, key), rn = scoreFeature.harmony.anRoman(key, s), beats = anBeatText(s), conf = s.ch.conf;
-      const alts = s.ch.alts.map((a) => spellName(60 + a.root, key) + a.c.s).join(', '), cad = s.cad ? t('an_cad_' + s.cad) : '', det = anDetText(s.ch), nct = anNctText(s, key);
+      const alts = s.ch.alts.map((a) => spellChordRoot(a, key) + a.c.s).join(', '), cad = s.cad ? t('an_cad_' + s.cad) : '', det = anDetText(s.ch), nct = anNctText(s, key);
       const label = [t('an_bar') + ' ' + s.measure.number, beats, lab, rn, det + (alts ? ' (' + t('an_or', alts) + ')' : ''), anHandsText(s, key), nct && t('an_nct_label') + ': ' + nct, cad].filter(Boolean).join(', ');
       const time = anClock(scoreSeconds(s.start)) + '–' + anClock(scoreSeconds(s.end));
       const cadBtn = cad ? anLearnLinkHTML('cad', cad, 'an-cad', t('an_cad_title') + ' · ' + t('an_learn_tip')) : '';
@@ -4866,7 +4867,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       const esc = xmlEsc, key = anKeyAt(s.start), lab = anChordLabel(s, key), rn = scoreFeature.harmony.anRoman(key, s), conf = s.ch.conf, open = s.ch.c.q === 'S' || s.ch.c.q === 'P';
       const inv = implied ? 0 : scoreFeature.harmony.anInv(s), slash = !implied && s.bass !== s.ch.root;
       const fn = [anFunctionOf(key, s, rn), implied ? t('an_implied') : open || slash && !inv ? '' : invName(inv), slash ? t('an_bass', spellChordNote(60 + (s.bass ?? 0), s, key)) : ''].filter(Boolean).join(' · ');
-      const alts = s.ch.alts.map((a) => spellName(60 + a.root, key) + a.c.s).join(', '), det = anDetText(s.ch), hands = anHandsText(s, key);
+      const alts = s.ch.alts.map((a) => spellChordRoot(a, key) + a.c.s).join(', '), det = anDetText(s.ch), hands = anHandsText(s, key);
       const meta = anBeatText(s) + ' · ' + det + (alts ? ' (' + t('an_or', alts) + ')' : ''), nct = anNctText(s, key), cad = s.cad ? t('an_cad_' + s.cad) : '';
       const label = [t('an_bar') + ' ' + s.measure.number, anBeatText(s), lab, rn, fn, det + (alts ? ' (' + t('an_or', alts) + ')' : ''), hands, nct && t('an_nct_label') + ': ' + nct, cad].filter(Boolean).join(', ');
       const cadBtn = cad ? anLearnLinkHTML('cad', cad, 'an-cad', t('an_cad_title') + ' · ' + t('an_learn_tip')) : '';
@@ -4933,14 +4934,14 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               const lab = anChordLabel(s, sKey), rn = scoreFeature.harmony.anRoman(sKey, s), conf = s.ch.conf, open = s.ch.c.q === 'S' || s.ch.c.q === 'P';
               const inv = scoreFeature.harmony.anInv(s), slash = s.bass !== s.ch.root;
               const fn = [anFunctionOf(sKey, s, rn), open || slash && !inv ? '' : invName(inv), slash ? t('an_bass', spellChordNote(60 + (s.bass ?? 0), s, sKey)) : ''].filter(Boolean).join(' · ');
-              const alts = s.ch.alts.map((alt) => spellName(60 + alt.root, sKey) + alt.c.s).join(', '), det = anDetText(s.ch), hands = anHandsText(s, sKey);
+              const alts = s.ch.alts.map((alt) => spellChordRoot(alt, sKey) + alt.c.s).join(', '), det = anDetText(s.ch), hands = anHandsText(s, sKey);
               const meta = anBeatText(s) + ' · ' + det + (alts ? ' (' + t('an_or', alts) + ')' : ''), nct = anNctText(s, sKey), cad = s.cad ? t('an_cad_' + s.cad) : '';
               const cadBtn = cad ? anLearnLinkHTML('cad', cad, 'an-cad', t('an_cad_title') + ' · ' + t('an_learn_tip')) : '';
               return `<li><div class="an-sel-ch" data-conf="${esc(conf)}"><span class="an-nc-sym">${esc(lab)}${conf === 'low' ? '?' : ''}</span><span class="an-nc-rn">${esc(rn)}</span><span class="an-nc-fn">${esc(fn)}</span><span class="an-ch-t an-nc-meta">${esc(meta)}</span>${hands ? `<span class="an-ch-hands">${esc(hands)}</span>` : ''}${nct ? `<span class="an-ch-nct"><b>${esc(t('an_nct_label'))}:</b> ${esc(nct)}</span>` : ''}</div>${cadBtn}${anCardLearnLinksHTML(sKey, s, rn, !!nct)}</li>`;
           }).join('')}</ul>`;
       } else if (a.directChord) {
           const dc = a.directChord, synth = { ch: { root: dc.rootPc, c: dc.template }, bass: dc.bassPc };
-          const lab = spellName(60 + dc.rootPc, key) + dc.template.s + (dc.bassPc !== dc.rootPc ? '/' + spellChordNote(60 + dc.bassPc, synth, key) : '');
+          const lab = anChordLabel(synth, key);
           const rn = scoreFeature.harmony.anRoman(key, synth);
           const fn = [anFunctionOf(key, synth, rn), dc.inversion > 0 ? invName(dc.inversion) : '', dc.bassPc !== dc.rootPc ? t('an_bass', spellChordNote(60 + dc.bassPc, synth, key)) : ''].filter(Boolean).join(' · ');
           const notesLine = a.pitches.slice(0, 12).map((m) => spellName(m, key, true)).join(' ');
@@ -5057,7 +5058,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               txt += ': ' + [anChordLabel(s, key), rn, anFunctionOf(key, s, rn)].join(', ');
           } else if (selAnalysis.directChord) {
               const dc = selAnalysis.directChord;
-              txt += ': ' + spellName(60 + dc.rootPc, selAnalysis.key) + dc.template.s;
+              txt += ': ' + spellChordRoot({ root: dc.rootPc, c: dc.template }, selAnalysis.key) + dc.template.s;
           }
       }
       else {

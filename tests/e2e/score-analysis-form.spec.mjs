@@ -74,3 +74,67 @@ test('Für Elise: the overview shows its repeats, and Start here loops the harde
   expect(ab[4]).toBe(pct);
   await expect(page.locator('#an-loop')).toBeFocused();
 });
+
+test('chromatic inverted chords spell root and bass consistently in tips and selection', async ({ app, page }) => {
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="1">
+      <attributes><divisions>4</divisions><key><fifths>0</fifths><mode>major</mode></key><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+      <note><pitch><step>C</step><octave>4</octave></pitch><duration>16</duration><type>whole</type></note>
+      <note><chord/><pitch><step>E</step><octave>4</octave></pitch><duration>16</duration><type>whole</type></note>
+      <note><chord/><pitch><step>G</step><octave>4</octave></pitch><duration>16</duration><type>whole</type></note>
+    </measure>
+    <measure number="2">
+      <note><pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch><duration>16</duration><type>whole</type></note>
+      <note><chord/><pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch><duration>16</duration><type>whole</type></note>
+      <note><chord/><pitch><step>C</step><octave>5</octave></pitch><duration>16</duration><type>whole</type></note>
+    </measure>
+    <measure number="3">
+      <note><pitch><step>E</step><alter>-1</alter><octave>4</octave></pitch><duration>16</duration><type>whole</type></note>
+    </measure>
+    <measure number="4">
+      <note><pitch><step>A</step><alter>-1</alter><octave>4</octave></pitch><duration>16</duration><type>whole</type></note>
+    </measure>
+    <measure number="5">
+      <note><pitch><step>C</step><octave>5</octave></pitch><duration>16</duration><type>whole</type></note>
+    </measure>
+  </part>
+</score-partwise>`;
+  await app.open({ hash: 'analysis' });
+  await page.locator('#an-file').setInputFiles({ name: 'ab-inv.musicxml', mimeType: 'application/vnd.recordare.musicxml+xml', buffer: Buffer.from(xml, 'utf8') });
+  await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);
+  if (!await page.locator('#an-side').isVisible())
+    await page.locator('#an-side-btn').click();
+  await page.locator('#an-tabs [data-tab="now"]').click();
+
+  // Bar 2: inverted Ab/Eb chord in C major — main label and inversion coach tip both spell Ab (never G#/Eb).
+  await page.evaluate(() => {
+    const E = window.__etude;
+    E.FALL.position = E.scoreSeconds(E.SCORE.measures[1].start);
+    E.anRenderNow();
+  });
+  await expect(page.locator('#an-now-body')).toContainText('Ab/Eb');
+  await expect(page.locator('#an-coach')).toContainText('The bass is Eb');
+  await expect(page.locator('#an-coach')).toContainText('Ab, 2nd inversion');
+  await expect(page.locator('#an-coach')).not.toContainText('G#');
+
+  // Bars 3–5: selecting three single-note bars yields no harmony segment and falls through to directChord.
+  const directCheck = await page.evaluate(() => {
+    const E = window.__etude;
+    E.AN.selected = new Set([6, 7, 8]);
+    E.anSelectionChanged();
+    return {
+      sym: document.querySelector('#an-now-body .an-nc-sym')?.textContent ?? '',
+      fn: document.querySelector('#an-now-body .an-nc-fn')?.textContent ?? '',
+      hasMeta: !!document.querySelector('#an-now-body .an-nc-meta'),
+    };
+  });
+  // Direct-chord cards omit .an-nc-meta (which only segment cards render), proving the directChord branch ran.
+  expect(directCheck.hasMeta).toBe(false);
+  expect(directCheck.sym).toBe('Ab/Eb');
+  expect(directCheck.fn).toContain('bass Eb');
+  await expect(page.locator('#an-now-live')).toContainText(': Ab');
+  await expect(page.locator('#an-now-live')).not.toContainText('G#');
+});
