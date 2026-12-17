@@ -2,6 +2,7 @@ import type { ReadDrillData, TranslateFn } from '../../domain/views.js';
 import { type SrPiece } from '../../domain/score-types.js';
 import { byId, maybeById, buttonById } from '../../domain/dom.js';
 import { type SightReadingExpected } from '../../sight-reading/model.js';
+import { srtTimingTendency } from '../../sight-reading/evaluate.js';
 import { srtLevelFingerprint } from '../../sight-reading/fingerprint.js';
 import { srtLevel, srtReadingKey, type ReadingKey, type ReadingPatternId } from '../../sight-reading/levels.js';
 import { SRT_BOOK_PIECES, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_UNIT_PIECES, srtBookPiece, srtBookUnits, srtDailyPiece, srtFocusPiece, srtLongPiece, type BookUnit } from '../../sight-reading/book.js';
@@ -461,11 +462,14 @@ export function createReadLevelPlayer(deps: ReadLevelPlayerDeps) {
           [!ev || learn || ev.meanOffsetMs == null ? '—' : deps.t('rdn_res_ms', Math.round(ev.meanOffsetMs)), deps.t('rdn_res_timing')],
           [deps.rdnKeyName(p.key), deps.t('rdn_res_key')],
       ];
+      // Notes matched but steadily late or early: a delay the latency calibration may correct.
+      const tendency = learn ? null : srtTimingTendency(ev);
       // The score and the cells are the live region: a new result is announced once, without the buttons.
       box.innerHTML = `<div class="rdn-r-live" role="status" aria-atomic="true"><div class="rdn-r-top"><h3 id="rdn-r-score">${pct}%</h3>${deps.rdStars(stars, stars ? undefined : deps.t('rdn_stars_none'))}</div>` +
           // What the stars of an assessed attempt mean, and what the next one takes (a Step-by-step run has its own rule).
           (learn ? '' : `<p class="rdn-r-msg">${e(deps.t('rdn_r_s' + stars))}</p>`) +
-          `<div class="rdn-res">${cells.map(([v, l]) => `<div><b>${e(v)}</b><span>${e(l)}</span></div>`).join('')}</div></div>` +
+          `<div class="rdn-res">${cells.map(([v, l]) => `<div><b>${e(v)}</b><span>${e(l)}</span></div>`).join('')}</div>` +
+          (tendency ? `<p class="rdn-r-msg" id="rdn-r-timing">${e(deps.t(tendency.direction === 'late' ? 'rdn_res_late' : 'rdn_res_early', tendency.ms))}</p>` : '') + '</div>' +
           `<div class="rdn-row"><button type="button" class="btn" id="rdn-retry">${e(deps.t('rdn_retry'))}</button>` +
           `<button type="button" class="btn" id="rdn-listen">${e(deps.t('rdn_listen'))}</button>` +
           `<button type="button" class="btn primary" id="rdn-r-next">${e(deps.t('rdn_next_btn'))}</button>` +

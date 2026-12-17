@@ -168,6 +168,14 @@ test.describe('Sight-Reading ledger browser integration', () => {
       const exposure = await api.srtLedgerUpdate(localStorage, {
         type: 'recordExposure', fingerprint: 'v1:overflow', reason: 'listen', generation: ledger.generation,
       });
+      const afterExposure = api.srtReadLedger(localStorage).exposures;
+      // Seen today, so none of them can make room.
+      localStorage.setItem('etude-sight-v1', JSON.stringify({ ...ledger, exposures: Object.fromEntries(Object.keys(exposures).map((key) => [
+        key, { firstSeenAt: Date.now(), reason: 'listen' },
+      ])) }));
+      const full = await api.srtLedgerUpdate(localStorage, {
+        type: 'recordExposure', fingerprint: 'v1:overflow', reason: 'listen', generation: ledger.generation,
+      });
       const attempt = index => ({
         attemptId: `attempt-${index}`, fingerprint: `v1:attempt-${index}`, ownerTabId: 'tab-a',
         generation: ledger.generation, status: 'completed', finishedAt: index, scoringVersion: 1,
@@ -190,8 +198,10 @@ test.describe('Sight-Reading ledger browser integration', () => {
       });
       const after = api.srtReadLedger(localStorage);
       return {
-        exposure,
-        exposureCount: Object.keys(exposures).length,
+        exposure: { ok: exposure.ok },
+        exposureCount: Object.keys(afterExposure).length,
+        evictedOldest: !afterExposure['v1:0'] && !!afterExposure['v1:1'] && !!afterExposure['v1:overflow'],
+        full,
         claim,
         terminal,
         attemptCount: Object.keys(after.attempts).length,
@@ -199,8 +209,10 @@ test.describe('Sight-Reading ledger browser integration', () => {
         trimmedOldest: !after.attempts['attempt-0'],
       };
     });
-    expect(result.exposure).toEqual({ ok: false, reason: 'quota' });
+    expect(result.exposure).toEqual({ ok: true });
     expect(result.exposureCount).toBe(4096);
+    expect(result.evictedOldest).toBe(true);
+    expect(result.full).toEqual({ ok: false, reason: 'quota' });
     expect(result.claim.ok).toBe(true);
     expect(result.terminal.ok).toBe(true);
     expect(result.attemptCount).toBe(500);

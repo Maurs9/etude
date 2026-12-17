@@ -300,6 +300,70 @@ describe('sight-reading ledger lifecycle', () => {
   });
 });
 
+/** An attempt with the per-note data of a level-7 piece (about 11 KB as JSON). */
+function fullAttempt(index, generation) {
+  return {
+    ...attempt({ attemptId: `attempt-${index}`, fingerprint: `v1:piece-${index}`, ownerTabId: 'tab-1', generation, finishedAt: index }),
+    N: 120, TP: 116, FP: 6, FN: 4, G: 100, Q: 16, perfect: false, stars: 2, score: 86.4, mixedInput: false,
+    noteResults: Array.from({ length: 120 }, (_, n) => ({
+      expectedId: `ev-${index}-${n}:0`, classification: n % 7 === 0 ? 'near' : 'good', matchedInputId: `input-${index}-${n}`, errorMs: n % 13 - 6.25,
+    })),
+    extraInputs: Array.from({ length: 6 }, (_, n) => ({ id: `extra-${index}-${n}`, midi: 60 + n, onMs: 1000.5 * n, offMs: 1000.5 * n + 240 })),
+  };
+}
+
+const SUMMARY_FIELDS = ['attemptId', 'fingerprint', 'ownerTabId', 'generation', 'status', 'finishedAt', 'scoringVersion', 'N', 'TP', 'FP', 'FN', 'G', 'Q',
+  'lateOrEarlyCount', 'restViolations', 'pitchPrecision', 'pitchRecall', 'pitchF1', 'rhythmAcc', 'score', 'stars', 'perfect', 'meanOffsetMs',
+  'meanAbsoluteOffsetMs', 'mixedInput'];
+const summary = value => Object.fromEntries(SUMMARY_FIELDS.map(key => [key, value[key]]));
+
+describe('stored attempts keep their summary only', () => {
+  it('stores a finished attempt without its per-note results and keeps every summary number', async () => {
+    const initial = claimedLedger(), generation = initial.generation;
+    const storage = storageWith(initial);
+    const finished = { ...fullAttempt(1, generation), attemptId: 'attempt-1', fingerprint: 'v1:test' };
+    expect(await srtLedgerUpdate(storage, { type: 'finishAttempt', attempt: finished, generation })).toMatchObject({ ok: true });
+    const stored = JSON.parse(storage.getItem(SRT_LEDGER_KEY)).attempts['attempt-1'];
+    expect(stored.noteResults).toEqual([]);
+    expect(stored.extraInputs).toEqual([]);
+    expect(summary(stored)).toEqual(summary(finished));
+    // The same attempt saved again (a retry with the full evaluation) is not a conflict.
+    expect(await srtLedgerUpdate(storage, { type: 'finishAttempt', attempt: finished, generation })).toMatchObject({ ok: true });
+  });
+
+  it('accepts an old ledger with per-note data and writes it back compacted', async () => {
+    const base = srtCreateLedger(), generation = base.generation;
+    const attempts = Object.fromEntries(Array.from({ length: 3 }, (_, index) => [`attempt-${index}`, fullAttempt(index, generation)]));
+    const old = { ...base, attempts };
+    const storage = storageWith(old);
+    expect(srtLedgerReadStatus(storage)).toBe('supported');
+    const read = srtReadLedger(storage);
+    expect(srtReadLedger(storage)).toBe(read);
+    for (const [attemptId, value] of Object.entries(read.attempts)) {
+      expect(value.noteResults).toEqual([]);
+      expect(value.extraInputs).toEqual([]);
+      expect(summary(value)).toEqual(summary(attempts[attemptId]));
+    }
+    expect(await srtLedgerUpdate(storage, { type: 'recordListen', fingerprint: 'piece', generation })).toMatchObject({ ok: true });
+    const written = JSON.parse(storage.getItem(SRT_LEDGER_KEY));
+    expect(Object.values(written.attempts).every(value => value.noteResults.length === 0 && value.extraInputs.length === 0)).toBe(true);
+    expect(Object.keys(written.attempts)).toEqual(Object.keys(attempts));
+  });
+
+  it('keeps 500 level-7-sized attempts far below 1 MB', async () => {
+    const base = srtCreateLedger(), generation = base.generation;
+    const attempts = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [`attempt-${index}`, fullAttempt(index, generation)]));
+    const old = { ...base, attempts };
+    expect(JSON.stringify(attempts['attempt-7']).length).toBeGreaterThan(10_000);
+    expect(JSON.stringify(old).length).toBeGreaterThan(5_000_000);
+    const storage = storageWith(old);
+    expect(await srtLedgerUpdate(storage, { type: 'recordListen', fingerprint: 'piece', generation })).toMatchObject({ ok: true });
+    const text = storage.getItem(SRT_LEDGER_KEY);
+    expect(Object.keys(JSON.parse(text).attempts)).toHaveLength(500);
+    expect(text.length).toBeLessThan(300_000);
+  });
+});
+
 describe('replacing the ledger from a snapshot', () => {
   it('starts a new generation and records a claim that was in flight as abandoned', async () => {
     const live = srtCreateLedger();

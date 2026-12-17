@@ -303,6 +303,17 @@ test.describe('Read home', () => {
     expect((await book(page)).level).toBe(4);
   });
 
+  test('suggests the previous level after 8 first-sight scores averaging under 60', async ({ app, page }) => {
+    await openHome(app, withBook({ v: 2, level: 3, focusKey: null, pieces: {}, recent: { 3: [90, 90, 50, 55, 50, 55, 50, 55, 60, 60] }, daily: null, days: [] }));
+    await expect(page.locator('#rdn-suggest')).toBeVisible();
+    await expect(page.locator('#rdn-suggest')).toContainText(fill(STRINGS.en.rdn_suggest_down, 2));
+    await expect(page.locator('#rdn-suggest-go')).toHaveText(fill(STRINGS.en.rdn_suggest_go, 2));
+    await page.locator('#rdn-suggest-go').click();
+    await expect(page.locator('[data-rdn-lv="2"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#rdn-suggest')).toHaveCount(0);
+    expect((await book(page)).level).toBe(2);
+  });
+
   test('re-renders in Romanian when the language changes', async ({ app, page }) => {
     await openHome(app);
     await expect(page.locator('#rdn-today-h')).toHaveText(STRINGS.en.rdn_today_title);

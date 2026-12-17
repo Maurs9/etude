@@ -2429,20 +2429,30 @@ test.describe('reading drills: the Practice star check', () => {
     await expect(page.locator(`#rdx-ladder .rdx-lv[data-lv="${id}"]`)).toHaveClass(/\bs3\b/);
   });
 
-  test('a hinted answer counts as wrong, and a better window raises the saved stars', async ({ app }) => {
+  test('a hinted answer counts as wrong, and the whole run, not its best 20 answers, gives the stars', async ({ app }) => {
     const page = await app.open({ hash: 'read' });
+    const en = STRINGS.en, hud = page.locator('#rdx-hud');
     const id = await open(page, false);
     await answer(page, 20, true);
     // Twenty hinted answers: 0% in the check, so nothing is saved, though every note was played right.
     expect(await page.evaluate(() => [window.__etude.RD.ok, window.__etude.RD.chkBest])).toEqual([20, 0]);
     expect(await record(page, id)).toBeUndefined();
     await expect(page.locator('#rdx-award')).toBeHidden();
+    await answer(page, 20);
+    // The last 20 are all right (the live figure), but the run is half right: no stars, and 50% saved as the accuracy.
+    await expect(hud).toContainText(fill(en.rdx_chk_s, '★★★'));
+    expect(await page.evaluate(() => window.__etude.RD.chkBest)).toBe(0);
+    expect(await record(page, id)).toMatchObject({ s: 0, acc: 50 });
+    await expect(page.locator('#rdx-award')).toBeHidden();
+
+    // A new run: 2 hinted answers then 18 right ones is 90%, two stars; 20 more right ones make 95%, three.
+    await open(page, false);
+    await answer(page, 2, true);
     await answer(page, 18);
-    // 18 of the last 20 without a hint: 90%, two stars.
     expect(await record(page, id)).toMatchObject({ s: 2, acc: 90 });
-    await expect(page.locator('#rdx-award')).toHaveText(fill(STRINGS.en.rdx_chk_earned, '★★'));
-    await answer(page, 2);
-    expect(await record(page, id)).toMatchObject({ s: 3, acc: 100 });
+    await expect(page.locator('#rdx-award')).toHaveText(fill(en.rdx_chk_earned, '★★'));
+    await answer(page, 20);
+    expect(await record(page, id)).toMatchObject({ s: 3, acc: 95 });
   });
 
   test('a run that ends before 20 answers shows how far the check got, and saves no stars', async ({ app }) => {
@@ -3016,7 +3026,7 @@ test.describe('several open tabs', () => {
     await tab.close();
   });
 
-  test('two simultaneous reviews of the same new card advance it twice but consume one new-card slot', async ({ app, page }) => {
+  test('two simultaneous reviews of the same new card count twice, promote it once and consume one new-card slot', async ({ app, page }) => {
     await app.open({ saved });
     const { tab, errors } = await openTab(page);
     const id = await page.evaluate(() => window.__etude.ITEMS[0].id);
@@ -3033,7 +3043,8 @@ test.describe('several open tabs', () => {
       delete window.__raceSyncPull;
     }, id);
 
-    const want = { reviews: 12, correct: 10, today: 6, fresh: 1, card: { box: 2, ease: 2.4, reps: 2, lapses: 0, due: T + 2, last: T } };
+    // The second same-day answer comes before the card's due day: counted, but not a second promotion.
+    const want = { reviews: 12, correct: 10, today: 6, fresh: 1, card: { box: 1, ease: 2.35, reps: 2, lapses: 0, due: T + 1, last: T } };
     const state = p => p.evaluate(id => {
       const s = JSON.parse(localStorage.getItem('ptt-v3')).data;
       const pick = d => ({ reviews: d.totalReviews, correct: d.totalCorrect, today: d.todayCount, fresh: d.newToday, card: { ...d.srs[id], ease: Number(d.srs[id].ease.toFixed(2)) } });

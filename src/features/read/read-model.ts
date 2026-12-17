@@ -48,10 +48,11 @@ export interface RdnState { screen: RdnScreen; fresh: boolean; ctx: RdnCtx | nul
     autoWait: boolean; playerMode: string; melodyMode: string | null; opener: string; noDaily: boolean; ready: string }
 /** The warm-up (spec section 9): its steps, where it is, and the flash card in play. `phase` is 'show' (the bar is visible),
  *  'play' (hidden, notes are collected), 'result' (shown again with a mark), 'drill' (an existing drill runs the step), or
- *  'idle'. `limit` is how many answers (or rhythm exercises) end a drill step. */
+ *  'idle'. `limit` is how many answers (or rhythm exercises) end a drill step. `flashMs` is how long the next card shows,
+ *  adapted to the reader during one warm-up (srtNextFlashMs). */
 export type RdnWarmPhase = 'idle' | 'show' | 'play' | 'result' | 'drill';
 export interface RdnWarmState { on: boolean; level: number; key: string; steps: readonly WarmupStep[]; step: number; card: number; phase: RdnWarmPhase;
-    again: boolean; clean: number; played: number[][]; lastAt: number; strict: boolean; ok: boolean; timer: number; chordTimer: number; limit: number; tally: number[] }
+    again: boolean; clean: number; flashMs: number; played: number[][]; lastAt: number; strict: boolean; ok: boolean; timer: number; chordTimer: number; limit: number; tally: number[] }
 export type SrtAttemptCleanup = {
     readonly attemptId: string;
     readonly ownerTabId: string;
@@ -83,9 +84,11 @@ export interface ReadDrillSvgItem { n: ReadDrillStaffNote; ii: number; c: ReadCl
 export type ReadDrillMode = 'practice' | 'test' | SightReadingArcadeMode;
 // arc: the arcade run (Survival, Time Attack, Marathon); bars: the Marathon length last chosen; limT: Survival's per-note time limit;
 // tout: the last answer was a timeout; arcFx: what the last answer earned (a Time Attack bonus or a faster Survival pace); limF: Survival's time bar when the note was answered.
-// chk: Practice's star check, the last RD_CHECK_N first answers (a hinted one counts as wrong); chkBest: the best stars it gave this run, null until it is full;
-// chkNew: stars just earned, still to announce; awT: hides the "earned" notice.
-export interface ReadDrillState { on: boolean; L: ReadDrillLevel | null; mode: ReadDrillMode; q: ReadQuestion | null; n: number; ok: number; ms: number; streak: number; best: number; t0: number; answered: boolean; timers: ReturnType<typeof setTimeout>[]; lastK: string | null; accSel: number; miss: { [questionKey: string]: number; }; rushEnd: number; rushIv: ReturnType<typeof setInterval> | number; rh: RdRhythmState | null; rhP: number[]; rhM: number[]; next: CoachTip | null; nodes: OscillatorNode[]; hintT?: ReturnType<typeof setTimeout>; flow: ReadDrillFlow | null; fix: boolean; arc: SightReadingArcadeState | null; bars: SightReadingMarathonBars; limT?: ReturnType<typeof setTimeout>; tout: boolean; arcFx: '' | 'bonus' | 'faster'; limF: number; chk: { ok: boolean; ms: number; }[]; chkBest: number | null; chkNew: number; awT?: ReturnType<typeof setTimeout>; }
+// chk: Practice's star check, the last RD_CHECK_N first answers (a hinted one counts as wrong), the live figure; chkRun: every first answer of
+// the run, which gives the stars once it has RD_CHECK_N; chkBase: the level's record when the run started; chkPeak: the most stars announced
+// this run; chkBest: the stars the whole run gives so far, null until it has RD_CHECK_N answers; chkNew: stars just earned, still to announce;
+// awT: hides the "earned" notice.
+export interface ReadDrillState { on: boolean; L: ReadDrillLevel | null; mode: ReadDrillMode; q: ReadQuestion | null; n: number; ok: number; ms: number; streak: number; best: number; t0: number; answered: boolean; timers: ReturnType<typeof setTimeout>[]; lastK: string | null; accSel: number; miss: { [questionKey: string]: number; }; rushEnd: number; rushIv: ReturnType<typeof setInterval> | number; rh: RdRhythmState | null; rhP: number[]; rhM: number[]; next: CoachTip | null; nodes: OscillatorNode[]; hintT?: ReturnType<typeof setTimeout>; flow: ReadDrillFlow | null; fix: boolean; arc: SightReadingArcadeState | null; bars: SightReadingMarathonBars; limT?: ReturnType<typeof setTimeout>; tout: boolean; arcFx: '' | 'bonus' | 'faster'; limF: number; chk: { ok: boolean; ms: number; }[]; chkRun: { n: number; ok: number; ms: number; }; chkBase: { s: number; acc: number; t: number; } | null; chkPeak: number; chkBest: number | null; chkNew: number; awT?: ReturnType<typeof setTimeout>; }
 export interface ReadQuestionBase { key: string; hinted?: boolean; state?: 'good' | 'bad' | null; lbl?: string; }
 export interface ReadQuestionKs extends ReadQuestionBase { ty: 'ks'; clef: ReadClefDraw; keyN: number; ans: number; opts: { v: number; l: string; s: string; }[]; midis?: undefined; }
 export interface ReadQuestionIv extends ReadQuestionBase { ty: 'iv'; clef: ReadClefStaff; ans: number; a: ReadDrillPitch; b: ReadDrillPitch; harm: boolean; opts: { v: number; l: string; k: string; }[]; midis: number[]; }

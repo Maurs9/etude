@@ -237,7 +237,8 @@ describe('sight-reading ledger across tabs whose stored copies lag behind the lo
     const stored = JSON.parse(browser.stored.get(SRT_LEDGER_KEY));
     expect(Object.keys(stored)).toEqual(Object.keys(oldSave));
     expect(stored.revision).toBe(8);
-    expect(stored.attempts['attempt-old']).toEqual({ ...oldAttempt, mixedInput: false });
+    // Normalized as it is written: mixed input added, per-note data dropped (stored attempts keep their summary only).
+    expect(stored.attempts['attempt-old']).toEqual({ ...oldAttempt, mixedInput: false, noteResults: [], extraInputs: [] });
     expect(stored.exposures['v1:old']).toEqual(oldSave.exposures['v1:old']);
     // The same text the module wrote before: one JSON object, readable by an older copy of the app.
     expect(browser.stored.get(SRT_LEDGER_KEY)).toBe(JSON.stringify(stored));

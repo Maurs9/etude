@@ -75,6 +75,8 @@ export interface DifficultyInput {
   tempoSource: TempoSource;
   voiceSource: VoiceSource;
   handSource?: HandSource;
+  /** Printed number of each written measure, by `writtenIndex` (a pickup bar is often "0"). Not persisted. */
+  writtenNumbers?: readonly string[];
 }
 
 export interface DifficultyAxes {
@@ -151,6 +153,8 @@ export interface DifficultyEstimate {
   axisDifficulty: Readonly<Record<DifficultyAxis, DifficultyAxisSummary>> | null;
   endurance: number;
   uniqueWrittenMeasures: number;
+  /** Printed measure numbers by written index, when the adapter knows them; see difficultyBarNumbers. */
+  measureNumbers: readonly string[] | null;
   uncertainty: {
     tempoFallback: boolean;
     voicesInferred: boolean;
@@ -1366,6 +1370,23 @@ function writtenVariety(measures: readonly DifficultyMeasure[], bars: readonly B
   return { total: signatures.size, unique: seenSignatures.size, uniqueTokens };
 }
 
+/**
+ * The printed bar numbers of one-based written measure positions (`DifficultyWindow.writtenMeasures`, axis `measures`), in order
+ * and once each. A score whose first bar is a pickup numbered 0, or an excerpt printed from bar 137, shows its own numbers; without
+ * printed numbers the position is shown.
+ */
+export function difficultyBarNumbers(
+  estimate: Pick<DifficultyEstimate, 'measureNumbers'>,
+  positions: readonly number[],
+): string[] {
+  const out: string[] = [];
+  for (const position of positions) {
+    const printed = estimate.measureNumbers?.[position - 1] || String(position);
+    if (!out.includes(printed)) out.push(printed);
+  }
+  return out;
+}
+
 /** Takes a normalized timeline with ordered, positive-length measures. No app state is needed. */
 export function estimateScoreDifficulty(
   input: DifficultyInput,
@@ -1586,6 +1607,7 @@ export function estimateScoreDifficulty(
     continuousAxisStars: peak ? continuousStars : null,
     axisDifficulty,
     uniqueWrittenMeasures: unique,
+    measureNumbers: input.writtenNumbers ? [...input.writtenNumbers] : null,
     uncertainty: {
       tempoFallback: input.tempoSource === 'fallback',
       voicesInferred: input.voiceSource === 'inferred',

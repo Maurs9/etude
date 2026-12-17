@@ -6,8 +6,22 @@ import type { SightReadingHand } from './model.js';
 import type { LevelScore, LevelScoreToken } from './score.js';
 import { pitchKey } from '../core/pitch-match.js';
 
-/** How long a flash card stays visible. */
+/** How long a flash card stays visible at first. */
 export const SRT_FLASH_MS = 2000;
+/** The shortest and longest a flash card stays visible as the warm-up adapts to the reader. */
+export const SRT_FLASH_MIN_MS = 800;
+export const SRT_FLASH_MAX_MS = 3000;
+
+/**
+ * How long the next flash card stays visible: about 15 % shorter after a card answered cleanly (right, without showing
+ * it again), about 15 % longer otherwise, kept between 800 and 3000 ms. Remembered for one warm-up only. `baseMs`, the
+ * first card's time, scales the bounds with it (800 to 3000 ms at the usual 2000 ms).
+ */
+export function srtNextFlashMs(currentMs: number, clean: boolean, baseMs: number = SRT_FLASH_MS): number {
+  const scale = baseMs / SRT_FLASH_MS;
+  const next = currentMs * (clean ? 0.85 : 1.15);
+  return Math.round(Math.min(SRT_FLASH_MAX_MS * scale, Math.max(SRT_FLASH_MIN_MS * scale, next)));
+}
 
 export type FlashCard = {
   readonly level: number;
@@ -77,8 +91,13 @@ export type WarmupStep =
   /** A level of an existing drill unit, by its id (for example `rh2`). */
   | { readonly kind: 'drill'; readonly id: string };
 
-/** The rhythm drill that goes with each reading level: quarters and halves, eighths, dotted notes, sixteenths. */
-const RHYTHM_DRILL: Readonly<Record<number, string>> = { 1: 'rh1', 2: 'rh3', 3: 'rh2', 4: 'rh2', 5: 'rh4', 6: 'rh5', 7: 'rh5', 8: 'rh5' };
+/**
+ * The rhythm drill that goes with each reading level: the hardest one whose note values and rests the level's pieces
+ * all use. rh1 has wholes, halves and quarters (levels 1-2: level 2 adds quarter rests, but every drill with them also
+ * has eighths); rh3 adds eighths and quarter rests (levels 3-4); rh4 dotted quarters (level 5); rh5 sixteenths (6-8).
+ * rh2 (eighths without rests) is easier than rh3 and fits no level better.
+ */
+const RHYTHM_DRILL: Readonly<Record<number, string>> = { 1: 'rh1', 2: 'rh1', 3: 'rh3', 4: 'rh3', 5: 'rh4', 6: 'rh5', 7: 'rh5', 8: 'rh5' };
 /** From level 6 the warm-up ends with chords: major and minor triads, then all four kinds, then inversions. */
 const CHORD_DRILL: Readonly<Record<number, string>> = { 6: 'ch1', 7: 'ch2', 8: 'ch3' };
 

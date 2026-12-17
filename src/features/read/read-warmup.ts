@@ -5,7 +5,7 @@ import { byId, maybeById, buttonById, eventClosest } from '../../domain/dom.js';
 import { type ReadDrillCustom } from '../../domain/views.js';
 import { srtKeyPool } from '../../sight-reading/levels.js';
 import { type ReadingBookState } from '../../sight-reading/progress.js';
-import { srtFlashMatches, srtWarmupPlan, type FlashCard, type WarmupStep } from '../../sight-reading/warmup.js';
+import { srtFlashMatches, srtNextFlashMs, srtWarmupPlan, type FlashCard, type WarmupStep } from '../../sight-reading/warmup.js';
 import type { AppHost, ReadShell } from '../../domain/views.js';
 import type { RdnScreen, RdnWarmState, SrtStopReason, ReadDrillState } from './read-model.js';
 
@@ -76,6 +76,7 @@ export function createReadWarmup(deps: ReadWarmupDeps) {
       deps.WARM.steps = srtWarmupPlan(level, key, `${today}|${level}|${key}`);
       deps.WARM.step = 0;
       deps.WARM.tally = [];
+      deps.WARM.flashMs = deps.RDN_WARM_MS.flash;
       deps.WARM.phase = 'idle';
       deps.rdnShowScreen('warmup');
       rdnWarmRun();
@@ -222,13 +223,13 @@ export function createReadWarmup(deps: ReadWarmupDeps) {
       // The bar runs out while the card shows (a still bar with reduced motion). Only a new showing restarts it.
       const bar = maybeById('rdn-f-bar');
       if (bar) {
-          bar.style.setProperty('--flash', deps.RDN_WARM_MS.flash + 'ms');
+          bar.style.setProperty('--flash', deps.WARM.flashMs + 'ms');
           bar.classList.remove('run');
           void bar.offsetWidth;
           if (!deps.reduceMotion())
               bar.classList.add('run');
       }
-      deps.WARM.timer = window.setTimeout(rdnWarmHide, deps.RDN_WARM_MS.flash);
+      deps.WARM.timer = window.setTimeout(rdnWarmHide, deps.WARM.flashMs);
   }
     function rdnWarmHide() {
       rdnWarmClear();
@@ -258,8 +259,11 @@ export function createReadWarmup(deps: ReadWarmupDeps) {
       if (!card || deps.WARM.phase !== 'play')
           return;
       deps.WARM.ok = srtFlashMatches(card, deps.WARM.played, !!host.store.data().settings.anyOctave || !deps.WARM.strict);
-      if (deps.WARM.ok && !deps.WARM.again)
+      const clean = deps.WARM.ok && !deps.WARM.again;
+      if (clean)
           deps.WARM.clean++;
+      // The next card shows a little shorter after a clean answer, a little longer after a miss or a second look.
+      deps.WARM.flashMs = srtNextFlashMs(deps.WARM.flashMs, clean, deps.RDN_WARM_MS.flash);
       rdnWarmClear();
       deps.WARM.phase = 'result';
       rdnWarmFlashUi(false);

@@ -56,11 +56,11 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       srtOwnerTabId: `tab-${Math.random().toString(36).slice(2)}`, srtAttemptStartedAt: 0, srtPreviewTimer: 0, srtCountdown: 0, srtLease: null, srtPendingAttempt: null,
       srtEvaluation: null, srtResultValue: null, srtResultLevelId: null, lvPiece: null };
   const RDN: RdnState = { screen: 'home', fresh: true, ctx: null, autoTimer: 0, autoLeft: 0, retries: 0, learn: null, autoWait: false, playerMode: 'assess', melodyMode: null, opener: '', noDaily: false, ready: '' };
-  const WARM: RdnWarmState = { on: false, level: 1, key: 'C', steps: [], step: 0, card: 0, phase: 'idle', again: false, clean: 0, played: [], lastAt: 0, strict: false, ok: false, timer: 0, chordTimer: 0, limit: 0, tally: [] };
+  const WARM: RdnWarmState = { on: false, level: 1, key: 'C', steps: [], step: 0, card: 0, phase: 'idle', again: false, clean: 0, flashMs: SRT_FLASH_MS, played: [], lastAt: 0, strict: false, ok: false, timer: 0, chordTimer: 0, limit: 0, tally: [] };
   /** Warm-up timing in ms: how long a card shows, how long its mark stays, and how close notes must be to form one chord.
    *  Mutable so tests can shorten the waits. */
   const RDN_WARM_MS = { flash: SRT_FLASH_MS, result: 1200, chord: 60 };
-  /** The window, in ms, inside which the notes of one beat of a level piece (both hands) count as played together. */
+  /** The window, in ms, inside which the notes of one hand's chord in a level piece count as played together (each hand is judged on its own). */
   const RDN_CHORD_WINDOW_MS = 120;
   let srtRecorder: SightReadingRecorder | null = null;
   let srtOperationEpoch = 0;

@@ -209,6 +209,27 @@ export function formatScaleFormula(offsets: readonly number[]): string {
   }).join(' ');
 }
 
+// Labels the pitch classes `pcs` (semitones above the root) the way `formula` spells the tones they belong to; a pitch
+// class outside the tones, or one the formula cannot name, falls back to its plain scale degree.
+function toneLabels(offsets: readonly number[], formula: string, pcs: readonly number[]): string[] {
+  const words = formula.split(' ');
+  return pcs.map(value => {
+    const pc = normalizeSemitones(value);
+    const label = words[offsets.findIndex(offset => normalizeSemitones(offset) === pc)];
+    return label && label !== '?' ? label : SCALE_DEGREE_LABELS[pc] ?? String(pc);
+  });
+}
+
+/** Degree labels for tones of the chord with these intervals, spelled as `formatChordFormula` does (♭5, ♯5, 𝄫7, 9). */
+export function chordToneLabels(intervals: readonly number[], pcs: readonly number[]): string[] {
+  return toneLabels(intervals, formatChordFormula(intervals), pcs);
+}
+
+/** Degree labels for tones of the scale with these offsets, spelled as `formatScaleFormula` does (Locrian ♭5, whole-tone ♯5). */
+export function scaleToneLabels(offsets: readonly number[], pcs: readonly number[]): string[] {
+  return toneLabels(offsets, formatScaleFormula(offsets), pcs);
+}
+
 export function chordInversion(root: PitchClass, chord: ChordDefinition, bassMidi: number): number {
   const bass = normalizeSemitones(bassMidi - root);
   const inversion = chord.intervals

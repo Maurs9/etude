@@ -73,6 +73,8 @@ export interface AnSpanReading {
   nonFinalSw: number[];
   T: number;
   bass: number | null;
+  /** The MIDI note behind `bass`, when there is one. */
+  bassMidi?: number | null;
   all?: AnChordReading[];
 }
 
@@ -110,6 +112,8 @@ export interface AnHarmonySeg {
   notes: AnNote[];
   nct?: AnNonChordTone[];
   cad?: string;
+  /** Set with `cad: 'auth'` on a dominant whose cadence arrives on a bare tonic (a unison or octave that has no chord reading). */
+  cadBare?: boolean;
 }
 
 export interface AnMotif {
@@ -193,6 +197,71 @@ export function anInv(seg: { ch: { c: AnChordTemplate; root: number }; bass: num
   const c = seg.ch.c;
   const iv = (((seg.bass - seg.ch.root) % 12) + 12) % 12;
   return c.q === 'S' || c.q === 'P' ? 0 : iv === c.p[1] ? 1 : iv === c.p[2] ? 2 : c.x && iv === c.p[3] ? 3 : 0;
+}
+
+/** The scale degree above the root that a chord interval names: 4 → the third, 10 → the seventh; 9 is the sixth except in a
+ *  diminished seventh chord, where it is the (diminished) seventh. */
+function anChordToneDegree(c: Pick<AnChordTemplate, 'q' | 'x'>, iv: number): number {
+  if (iv === 9 && c.q === 'd' && c.x) return 7;
+  return [1, 2, 2, 3, 3, 4, 5, 5, 5, 6, 7, 7][iv];
+}
+
+const LETTER_PCS = [0, 2, 4, 5, 7, 9, 11];
+
+type AnSpellChord = { root: number; c: Pick<AnChordTemplate, 'p' | 'q' | 'x'> };
+
+/** A pitch spelled on a given letter, with the accidental that letter needs (−6…+5). */
+function anSpellOnLetter(midi: number, li: number): theory.SpelledMidi {
+  const natural = LETTER_PCS[li];
+  let acc = (((pc(midi) - natural) % 12) + 12) % 12;
+  if (acc > 6) acc -= 12;
+  return { li, acc, oct: Math.floor((midi - acc - natural) / 12) - 1 };
+}
+
+function anToneOnRoot(root: theory.SpelledMidi, chord: AnSpellChord, midi: number): theory.SpelledMidi {
+  const iv = (((midi - chord.root) % 12) + 12) % 12;
+  const spelled = anSpellOnLetter(midi, (root.li + anChordToneDegree(chord.c, iv) - 1) % 7);
+  return Math.abs(spelled.acc) > 2 ? theory.limitAccidental(spelled, midi) : spelled;
+}
+
+/**
+ * Spell a chord's root. A root that belongs to the key keeps the key's spelling (D♯ in C♯ minor, even when its chord then needs
+ * F𝄪); a chromatic root takes whichever single-accidental spelling keeps the chord's tones closest to the key signature (A♭–C–E♭,
+ * not G♯–B♯–D♯, in C major), the key's own choice on a tie.
+ */
+export function anSpellChordRoot(key: theory.KeySignature, chord: AnSpellChord): theory.SpelledMidi {
+  const fifths = key.fifths ?? theory.keyFifths(key.root, key.minor);
+  const sig = theory.keyAccidentals(fifths);
+  const own = theory.spellMidi(60 + chord.root, fifths, key.minor);
+  if (own.acc === sig[own.li]) return own;
+  const cost = (root: theory.SpelledMidi) =>
+    chord.c.p.reduce((sum, iv) => {
+      const t = anToneOnRoot(root, chord, 60 + chord.root + iv);
+      return sum + Math.abs(t.acc - sig[t.li]);
+    }, 0);
+  let best = own;
+  let bestCost = cost(own);
+  for (let li = 0; li < 7; li++) {
+    const alt = anSpellOnLetter(60 + chord.root, li);
+    if (Math.abs(alt.acc) > 1 || alt.li === own.li) continue;
+    const c = cost(alt);
+    if (c < bestCost) {
+      best = alt;
+      bestCost = c;
+    }
+  }
+  return best;
+}
+
+/**
+ * Spell a note of a chord span. A chord tone keeps the letter its degree above the spelled root needs (the third of D♯ is F𝄪,
+ * not G; the seventh of C is B♭), and any other note is spelled from the key. Returns the same shape as theory.spellMidi, so the
+ * name formatter (letters, German, solfège) renders it unchanged.
+ */
+export function anSpellChordNote(key: theory.KeySignature, chord: AnSpellChord, midi: number): theory.SpelledMidi {
+  const iv = (((midi - chord.root) % 12) + 12) % 12;
+  if (!chord.c.p.includes(iv)) return theory.spellMidi(midi, key.fifths ?? theory.keyFifths(key.root, key.minor), key.minor);
+  return anToneOnRoot(anSpellChordRoot(key, chord), chord, midi);
 }
 
 export function anPoly(ns: readonly { start: number; end: number }[]): { avg: number; max: number } {
@@ -504,10 +573,11 @@ export function anSpan(U: readonly AnUnit[], a: number, b: number): AnSpanReadin
       low3 <= low1 + 1
     ) {
       bass = pc(low1);
+      firstLowMidi = low1;
     }
   }
 
-  return { a, b, s: U[a].s, e, w, sw, nonFinalSw, T, bass };
+  return { a, b, s: U[a].s, e, w, sw, nonFinalSw, T, bass, bassMidi: firstLowMidi };
 }
 
 function harmonyQualityGroup(kind: string, text: string): 'M' | 'm' | 'd' | 'A' | 'S' | null {
@@ -552,11 +622,14 @@ export function anFit(
   c: AnChordTemplate,
   dia: Set<string>,
   hint: ScoreXmlHarmony | null = null,
+  key: theory.KeySignature | null = null,
 ): AnChordReading | null {
   const w = S.w;
   const T = S.T;
   const tones = c.p.map((i) => (root + i) % 12);
-  if (!(w[root] >= 0.05 * T && w[tones[1]] > 0)) return null;
+  // The root of a seventh or added-tone chord, like the added tone itself, is weighed after the resolution discount: an
+  // appoggiatura (E over G–B–D, resolving to D) is not the root of an Em7.
+  if (!((c.p.length > 3 ? S.sw[root] : w[root]) >= 0.05 * T && w[tones[1]] > 0)) return null;
   if (
     (c.q === 'S' || c.q === 'P') &&
     (Math.max(w[(root + 3) % 12], w[(root + 4) % 12]) > 0.03 * T ||
@@ -581,8 +654,12 @@ export function anFit(
   let miss = 0;
   for (let k = 2; k < tones.length; k++) {
     if (!(w[tones[k]] > 0)) {
-      if (c.p[k] === 7 && (c.q === 'M' || c.q === 'm')) miss = 0.08;
-      else return null;
+      if (c.p[k] === 7 && (c.q === 'M' || c.q === 'm')) {
+        // A minor third without its fifth is a minor chord only where that chord belongs to the key, and not where the two
+        // notes are the third and fifth of a major tonic (B–D in G major is G without its root, not Bm).
+        if (c.q === 'm' && key && (!dia.has(root + ':m') || (!key.minor && root === (key.root + 4) % 12))) return null;
+        miss = 0.08;
+      } else return null;
     }
   }
   let cw = 0;
@@ -659,7 +736,7 @@ export function anCands(
     for (let r = 0; r < 12; r++) {
       if (S.w[r] > 0) {
         for (const c of AN_CHORDS) {
-          const x = anFit(S, r, c, dia, hint);
+          const x = anFit(S, r, c, dia, hint, key);
           if (x) out.push(x);
         }
       }
@@ -680,14 +757,27 @@ export function anUnion(sp: AnSpanChoice[][], a: number, b: number): void {
   for (const X of S.all) {
     if (X.tones.length < 4) continue;
     const up = X.c.dom ? id(X.tones.slice(1)) : '';
-    const top = (Z: AnSpanChoice) => {
+    // A half counts when its best reading is a complete triad, or, where the bass line moves at the split, when that reading
+    // stands on its own half's bass even without its fifth (F–A then C–G: F | C, not Fadd9). A leap of an octave or more up to
+    // an after-beat chord (G2, then B3–D4–F♯4 in a waltz) is accompaniment, not a new bass.
+    const top = (Z: AnSpanChoice, bassMoves: boolean) => {
       const y: AnChordReading | undefined = Z.all[0];
-      return y && y.complete && y.cover >= 0.75 && !within(X, y) && id(y.tones) !== up ? y : null;
+      const stands = y && (y.complete || (bassMoves && Z.bass === y.root));
+      return y && stands && y.cover >= 0.75 && !within(X, y) && id(y.tones) !== up ? y : null;
     };
     let pen = 0;
     for (let k = a + 1; k < b; k++) {
-      const y = top(sp[a][k]);
-      const z = top(sp[k][b]);
+      const left = sp[a][k];
+      const right = sp[k][b];
+      const bassMoves =
+        left.bass != null &&
+        right.bass != null &&
+        left.bass !== right.bass &&
+        left.bassMidi != null &&
+        right.bassMidi != null &&
+        Math.abs(right.bassMidi - left.bassMidi) < 12;
+      const y = top(left, bassMoves);
+      const z = top(right, bassMoves);
       if (y && z && !within(y, z) && !within(z, y)) pen = Math.max(pen, Math.min(sp[a][k].T, sp[k][b].T));
     }
     if (pen) {
@@ -879,7 +969,11 @@ export function anRoman(key: theory.KeySignature, seg: { ch: Pick<AnChordReading
   const fig = c.x ? (c.n9 && !inv ? '⁹' : ['⁷', '⁶₅', '⁴₃', '⁴₂'][inv]) : ['', '⁶', '⁶₄'][inv] || '';
   const mark = q === 'd' ? '°' : q === 'h' ? 'ø' : q === 'A' ? '+' : '';
   const sfx = c.rn || '';
-  const secondary = anDomQ(c) && (minor ? [0, 2, 3, 5, 10].includes(rel) && (rel !== 0 || !!c.x) : [2, 4, 9, 11].includes(rel) || (rel === 0 && c.x));
+  // In minor, the plain major triads on III and VII belong to natural minor and are read as diatonic chords; a major triad is a
+  // secondary dominant there only where it is not diatonic (on II = V/V, on IV with a raised third = V/VII). With a dominant
+  // seventh the chord on I, III, IV and VII also points at its target (A7 → V⁷/iv, C7 → V⁷/VI, G7 → V⁷/III). A major tonic triad
+  // without a seventh stays I (a Picardy third), as before.
+  const secondary = anDomQ(c) && (minor ? (c.x ? [0, 2, 3, 5, 10].includes(rel) : rel === 2 || rel === 5) : [2, 4, 9, 11].includes(rel) || (rel === 0 && c.x));
   if (secondary) {
     const target = scale.indexOf((rel + 5) % 12);
     const targetLabel = minor && target === 6 ? 'VII' : AN_DIA[minor ? 'min' : 'maj'][target]?.replace('°', '');
@@ -919,7 +1013,32 @@ export function anRoman(key: theory.KeySignature, seg: { ch: Pick<AnChordReading
   return acc + num + mark + fig + sfx;
 }
 
-export function anCadences(segs: AnHarmonySeg[], keyMap?: readonly AnKeyPoint[]): void {
+/** Nominal length of a bar in quarter beats (a pickup bar keeps the length its metre implies). */
+function anBarLength(m: ScoreMeasure): number {
+  return (m.num * 4) / m.den;
+}
+
+/**
+ * Where a tonic may arrive at a cadence: the downbeat, or the mid-bar strong beat of an even metre (beat 3 of 4/4, the second
+ * dotted beat of 6/8). A pickup bar is counted from its end, where its printed beats are.
+ */
+export function anStrongBeat(beat: number, m: ScoreMeasure): 'down' | 'mid' | null {
+  const eps = 1e-6;
+  if (Math.abs(beat - m.start) < eps) return 'down';
+  if (m.num % 2 !== 0 || m.num < 2) return null;
+  const len = anBarLength(m);
+  const barStart = m.end - m.start < len - eps ? m.end - len : m.start;
+  return Math.abs(beat - (barStart + len / 2)) < eps ? 'mid' : null;
+}
+
+export interface AnCadenceContext {
+  /** The notes the segments were read from; lets a bare tonic (unison or octave) after a dominant close an authentic cadence. */
+  notes?: readonly AnNote[];
+  measures?: readonly ScoreMeasure[];
+}
+
+export function anCadences(segs: AnHarmonySeg[], keyMap?: readonly AnKeyPoint[], ctx: AnCadenceContext = {}): void {
+  const lastBar = segs.length ? segs[segs.length - 1].measure : null;
   segs.forEach((b, i) => {
     const a: AnHarmonySeg | undefined = segs[i - 1];
     const next: AnHarmonySeg | undefined = segs[i + 1];
@@ -927,9 +1046,17 @@ export function anCadences(segs: AnHarmonySeg[], keyMap?: readonly AnKeyPoint[])
     const key = anKeyFromMap(keyMap, b.start);
     const rb = ((b.ch.root - key.root) % 12 + 12) % 12;
     const down = Math.abs(b.start - b.measure.start) < 1e-6;
+    // A tonic reached on the mid-bar strong beat closes a phrase only when it holds to the end of the bar, at the end of a
+    // four-bar phrase or in the last bar read; the downbeat needs nothing more.
+    const strong = anStrongBeat(b.start, b.measure);
+    const arrival =
+      down ||
+      (strong === 'mid' &&
+        Math.abs(b.end - b.measure.end) < 1e-6 &&
+        (b.measure === lastBar || (Number(b.measure.number) > 0 && Number(b.measure.number) % 4 === 0)));
     const isDom = (s: AnHarmonySeg | undefined) =>
       s && s.ch && ((s.ch.root - key.root) % 12 + 12) % 12 === 7 && anDomQ(s.ch.c);
-    if (a && down && isDom(a) && rb === 0 && anInv(b) === 0 && (b.ch.c.q === 'M' || b.ch.c.q === 'm')) b.cad = 'auth';
+    if (a && arrival && isDom(a) && rb === 0 && anInv(b) === 0 && (b.ch.c.q === 'M' || b.ch.c.q === 'm')) b.cad = 'auth';
     else if (
       next &&
       rb === 0 &&
@@ -966,6 +1093,43 @@ export function anCadences(segs: AnHarmonySeg[], keyMap?: readonly AnKeyPoint[])
     ) {
       b.cad = 'half';
     }
+  });
+  if (ctx.notes && ctx.notes.length) anBareTonicCadences(segs, keyMap, ctx.notes, ctx.measures);
+}
+
+/**
+ * A bare tonic (a unison or octave, no third) gets no chord reading, so a piece that ends V | C-octave shows no cadence. When the
+ * notes right after a dominant are all the tonic pitch class and arrive on a strong beat, the dominant segment carries the
+ * authentic cadence and `cadBare` says that its arrival is that bare tonic. No chord is invented for the bare tonic itself. The
+ * dominant may be a V chord or, in beginner pieces whose V is read as iii⁶₅ (G–B–D–E), any reading with ^5 in the bass and
+ * ^2 or ^7 above it.
+ */
+function anBareTonicCadences(
+  segs: AnHarmonySeg[],
+  keyMap: readonly AnKeyPoint[] | undefined,
+  notes: readonly AnNote[],
+  measures: readonly ScoreMeasure[] | undefined,
+): void {
+  const eps = 1e-6;
+  const bars = anResolveMeasures(measures, notes);
+  segs.forEach((b, i) => {
+    if (!b.ch || (b.cad && b.cad !== 'half')) return;
+    const key = anKeyFromMap(keyMap, b.start);
+    const rel = (p: number) => ((p - key.root) % 12 + 12) % 12;
+    const domFn =
+      (rel(b.ch.root) === 7 && anDomQ(b.ch.c)) ||
+      (b.bass != null && rel(b.bass) === 7 && b.ch.tones.some((p) => rel(p) === 2 || rel(p) === 11));
+    if (!domFn) return;
+    const nextStart = segs[i + 1] ? segs[i + 1].start : Infinity;
+    if (nextStart <= b.end + eps) return;
+    const after = notes.filter((n) => n.start >= b.end - eps && n.start < nextStart - eps);
+    if (!after.length || after.some((n) => rel(n.midi) !== 0)) return;
+    const arrival = Math.min(...after.map((n) => n.start));
+    if (arrival > b.end + b.unit + eps) return;
+    const m = anMeasureForBeat(bars, arrival);
+    if (!m || !anStrongBeat(arrival, m)) return;
+    b.cad = 'auth';
+    b.cadBare = true;
   });
 }
 

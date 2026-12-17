@@ -123,7 +123,7 @@ function xmlInput(source: Extract<AnSource, { kind: 'xml' }>, startingBpm?: numb
     seconds = endSec;
   });
   const handSource: HandSource = notes.some(note => note.hand === null) ? 'unassigned' : 'written';
-  return { measures, notes, rests, playedDurationSec: seconds, voiceSource: 'written', handSource,
+  return { measures, notes, rests, playedDurationSec: seconds, voiceSource: 'written', handSource, writtenNumbers: bars.map(bar => bar.number),
     tempoSource: source.tempos.some(tempo => tempo.beat <= EPS) ? 'written' : startingBpm ? 'reference' : 'fallback' };
 }
 
@@ -213,6 +213,8 @@ export function estimateImportedScore(
     profileId: 'default',
     midi: source.kind === 'midi',
     playedMeasures: input.measures.length,
+    /** Start beat of each written measure, by written index; locates the peak bars in the score. Not persisted. */
+    measureStarts: source.kind === 'xml' ? source.measures.map(m => m.start) : input.measures.map(m => m.start),
     playedDurationSec: input.measures.at(-1)?.endSec ?? 0,
   };
 }

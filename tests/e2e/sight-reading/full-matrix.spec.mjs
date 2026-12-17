@@ -344,8 +344,9 @@ test.describe('Sight-Reading iteration 5 browser matrices', () => {
       const api = window.__etude;
       await api.setLang('ro');
       const ledger = api.srtReadLedger(localStorage);
+      // Seen today, so none of them can make room for the new piece.
       const exposures = Object.fromEntries(Array.from({ length: 4096 }, (_, index) => [
-        `v1:quota-${index}`, { firstSeenAt: index, reason: 'listen' },
+        `v1:quota-${index}`, { firstSeenAt: Date.now(), reason: 'listen' },
       ]));
       localStorage.setItem('etude-sight-v1', JSON.stringify({ ...ledger, exposures }));
     });
@@ -470,8 +471,9 @@ test.describe('Sight-Reading iteration 5 browser matrices', () => {
 
       const quota = await page.evaluate(async () => {
         const ledger = window.__etude.srtReadLedger(localStorage);
+        // Seen today, so none of them can make room for the new piece.
         const exposures = Object.fromEntries(Array.from({ length: 4096 }, (_, index) => [
-          `v1:${index}`, { firstSeenAt: index, reason: 'listen' },
+          `v1:${index}`, { firstSeenAt: Date.now(), reason: 'listen' },
         ]));
         localStorage.setItem('etude-sight-v1', JSON.stringify({ ...ledger, exposures }));
         return window.__etude.srtLedgerUpdate(localStorage, {

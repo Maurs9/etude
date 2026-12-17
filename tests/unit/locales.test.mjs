@@ -47,4 +47,65 @@ describe('static locale modules', () => {
       });
     }
   });
+
+  const quizzes = () => Object.values(LQZ).flat();
+  const whyIn = (q, l) => l === 'en' ? (Array.isArray(q.why) ? q.why[0] : q.why) : l === 'ro' && Array.isArray(q.why) && !q.i18n?.ro?.why ? q.why[1] : q.i18n?.[l]?.why;
+
+  it('name the Mixolydian rock progression ♭VII–IV–I in every language that cites it', () => {
+    const q = quizzes().find((x) => whyIn(x, 'en')?.includes('♭VII–IV–I'));
+    expect(q).toBeTruthy();
+    for (const l of LANGS) {
+      const why = whyIn(q, l);
+      expect(why, l).not.toMatch(/(^|[^♭I])V–IV–I/);
+    }
+    expect(whyIn(q, 'ro')).toContain('♭VII–IV–I');
+    expect(q.why[1]).toContain('♭VII–IV–I');
+    expect(whyIn(q, 'de')).toContain('♭VII–IV–I');
+  });
+
+  it('say which degrees each pentatonic scale drops, in all 7 languages', () => {
+    const lesson = LESSONS.find((x) => x.en.b.includes('Pentatonic scales drop'));
+    expect(lesson).toBeTruthy();
+    for (const l of LANGS) {
+      const note = lesson[l].b.match(/<p class="learn-note">([^<]*)/)?.[1] ?? '';
+      expect(note, l).toMatch(/\b4\b.{1,8}\b7\b/);
+      expect(note, l).toMatch(/\b2\b.{1,8}\b6\b/);
+    }
+  });
+
+  // A V → vi voicing (`vc:` midis, chords split by `|`): vi in C (A minor), with no parallel fifths or octaves.
+  const expectVoiceLedDeceptive = (hear, label) => {
+    const [a, b] = hear.replace(/^vc:/, '').split('|').map((chord) => chord.split('.').map(Number));
+    expect(b, label).toEqual([45, 60, 64, 72]);
+    expect([...new Set(b.map((m) => m % 12))].sort((x, y) => x - y), label).toEqual([0, 4, 9]); // A minor (vi in C)
+    for (let i = 0; i < a.length; i++) {
+      for (let j = i + 1; j < a.length; j++) {
+        const before = (a[j] - a[i]) % 12, after = (b[j] - b[i]) % 12;
+        const moved = a[i] !== b[i] && a[j] !== b[j];
+        expect(moved && before === after && (before === 7 || before === 0), `${label}: voices ${i} and ${j}`).toBe(false);
+      }
+    }
+  };
+
+  it('voice-lead the deceptive cadence of the cadence quiz without parallel fifths or octaves', () => {
+    const q = quizzes().find((x) => Array.isArray(x.o?.[0]) && x.o[0][0] === 'Deceptive (V → vi)' && x.hear);
+    expect(q).toBeTruthy();
+    expectVoiceLedDeceptive(q.hear, 'quiz');
+  });
+
+  it('voice-lead the "Deceptive: V → vi" demo button of the cadence lesson in all 7 languages', () => {
+    const lesson = LESSONS.find((x) => x.en.b.includes('Deceptive: V → vi</button>'));
+    expect(lesson).toBeTruthy();
+    for (const l of LANGS) {
+      // The demo after the plagal one (IV → I) in the same row: the deceptive cadence in every translation.
+      const demos = [...lesson[l].b.matchAll(/data-demo="(vc:[^"]+)"/g)].map((m) => m[1]);
+      const plagal = demos.indexOf('vc:41.65.69.72|48.64.67.72');
+      expect(plagal, l).toBeGreaterThan(-1);
+      const deceptive = demos[plagal + 1];
+      expect(deceptive, l).toMatch(/^vc:43\.62\.67\.71\|/);
+      expectVoiceLedDeceptive(deceptive, l);
+    }
+    for (const x of LESSONS) for (const l of LANGS)
+      expect(x[l]?.b ?? '', `${x.id}.${l}`).not.toContain('data-demo="vc:43.62.67.71|45.64.69.72"');
+  });
 });

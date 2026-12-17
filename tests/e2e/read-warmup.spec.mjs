@@ -64,7 +64,7 @@ test.describe('Read warm-up', () => {
     await expect(page.locator('#rdn-warm-done')).toHaveCount(0);
     await start(page);
     const w = await warm(page);
-    expect(w).toMatchObject({ on: true, level: 3, step: 0, steps: ['flash', 'position', 'position', 'rh2'] });
+    expect(w).toMatchObject({ on: true, level: 3, step: 0, steps: ['flash', 'position', 'position', 'rh3'] });
     // Without a pinned key the warm-up takes the key of today's level piece.
     const level = await page.evaluate(() => window.__etude.rdnBook().daily.slots.find((s) => s.role === 'level').key);
     expect(w.key).toBe(level);
@@ -101,6 +101,9 @@ test.describe('Read warm-up', () => {
     await expect(page.locator('#rdn-f-next')).toBeVisible();
     await expect.poll(() => warm(page)).toMatchObject({ card: 1, clean: 1, phase: 'show' });
     await expect(page.locator('#rdn-f-count')).toHaveText(fill(en.rdn_f_card, 2, 6));
+    // After a clean answer the next card shows about 15 % shorter.
+    expect(await page.evaluate(() => window.__etude.WARM.flashMs)).toBe(1275);
+    await expect(page.locator('#rdn-f-bar')).toHaveAttribute('style', /--flash:\s*1275ms/);
   });
 
   test('wrong notes are marked, Next skips the wait, and Show again keeps a card from counting as clean', async ({ app }) => {
@@ -111,6 +114,8 @@ test.describe('Read warm-up', () => {
     await expect(page.locator('#rdn-f-staff')).toHaveAttribute('data-mark', 'bad');
     await page.locator('#rdn-f-next').click();
     await expect.poll(() => warm(page)).toMatchObject({ card: 1, clean: 0 });
+    // After a miss the next card shows about 15 % longer.
+    expect(await page.evaluate(() => window.__etude.WARM.flashMs)).toBe(345);
     // Show again: the bar comes back for another flash, then the card is right but not clean.
     await expect.poll(() => phase(page)).toBe('play');
     await page.locator('#rdn-f-again').click();

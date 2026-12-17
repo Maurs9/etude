@@ -51,19 +51,20 @@ async function playAttempt(page, hands = ['rh', 'lh']) {
   await expect.poll(() => srtState(page)).toBe('countIn');
   return perform(page, hands);
 }
-// Plays the notes of the given hands on time (each key let go just before its note ends), then finishes the attempt.
-function perform(page, hands = ['rh', 'lh']) {
-  return page.evaluate((played) => {
+// Plays the notes of the given hands on time, or all `offset` ms late (each key let go just before its note ends),
+// then finishes the attempt.
+function perform(page, hands = ['rh', 'lh'], offset = 0) {
+  return page.evaluate(({ played, offset }) => {
     const api = window.__etude;
     api.srtSetState({ type: 'countInDone' });
     const expected = api.srtLevelExpected(api.SR.lvPiece, { bpm: api.SR.bpm, hand: 'both' });
     expected.filter((note) => played.includes(note.hand))
-      .flatMap((note) => [['on', note.midi, note.onMs], ['off', note.midi, Math.max(note.onMs + 1, note.offMs - 20)]])
+      .flatMap((note) => [['on', note.midi, note.onMs + offset], ['off', note.midi, Math.max(note.onMs + offset + 1, note.offMs + offset - 20)]])
       .sort((a, b) => a[2] - b[2] || (a[0] === 'off' ? -1 : 1))
       .forEach(([kind, midi, ms]) => api.srtRecorder.record(kind, midi, 'typing:a', kind === 'off' ? 'physical' : null, ms));
     api.srAssessFinish();
     return { state: api.SR.srtState.name, bpm: api.SR.bpm, expected: expected.length };
-  }, hands);
+  }, { played: hands, offset });
 }
 
 test.describe('Read player', () => {
@@ -230,6 +231,24 @@ test.describe('Read player', () => {
     await page.locator('#rdn-r-next').click();
     await expect(page.locator('#rdn-p-title')).toHaveText(fill(en.rdn_title_no, 2, 96));
     await expect(page.locator('#rdn-result')).toBeHidden();
+  });
+
+  test('notes played steadily late get one line about the delay and the latency calibration', async ({ app, page }) => {
+    await openHome(app);
+    await page.locator('#rdn-book-go').click();
+    await page.locator('#rd-go').click();
+    await expect.poll(() => srtState(page)).toBe('countIn');
+    await perform(page, ['rh', 'lh'], 150);
+    await expect(page.locator('#rdn-result')).toBeVisible();
+    await expect(page.locator('#rdn-r-score')).toHaveText('50%');
+    await expect(page.locator('#rdn-r-timing')).toHaveText(fill(en.rdn_res_late, 150));
+    await expect(page.locator('#rdn-result [role=status] #rdn-r-timing')).toHaveCount(1);
+    // On time: no such line.
+    await page.locator('#rdn-retry').click();
+    await expect.poll(() => srtState(page)).toBe('countIn');
+    await perform(page);
+    await expect(page.locator('#rdn-r-score')).toHaveText('100%');
+    await expect(page.locator('#rdn-r-timing')).toHaveCount(0);
   });
 
   test('Retry, Listen, auto-next with a countdown and Cancel', async ({ app, page }) => {
@@ -694,14 +713,14 @@ test.describe('Read player', () => {
       const shared = new Set(expected.filter((n) => rhStarts.has(n.onMs) && expected.some((m) => m.hand === 'lh' && m.onMs === n.onMs)).map((n) => n.id));
       api.srAssessFinish();
       const results = api.SR.srtEvaluation.noteResults.filter((r) => shared.has(r.expectedId)).map((r) => r.classification);
-      // The same notes with the default 60 ms window would not count.
+      // The two hands are judged apart, so the same notes count with the default 60 ms chord window too.
       expected.forEach((n) => performed.push({ id: n.id + 'p', midi: n.midi, onMs: n.onMs + late(n), offMs: n.offMs - 20 + late(n) }));
       const strict = api.srtEvaluate(expected, performed, {}).noteResults.filter((r) => shared.has(r.expectedId)).map((r) => r.classification);
       return { results, strict };
     });
     expect(facts.results.length).toBeGreaterThan(1);
     expect(facts.results.every((c) => c === 'good' || c === 'near')).toBe(true);
-    expect(facts.strict.some((c) => c !== 'good' && c !== 'near')).toBe(true);
+    expect(facts.strict).toEqual(facts.results);
   });
 
   test('the stars label is escaped and stays the same text', async ({ app, page }) => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createShellHelpers } from '../../src/app/shell-helpers.ts';
 import {
   AN_CHORDS,
   analyzeScoreSelection,
@@ -6,6 +7,9 @@ import {
   anHarmony,
   anInv,
   anRoman,
+  anSpellChordNote,
+  anSpellChordRoot,
+  anStrongBeat,
   lassoAppendPoint,
   lassoPolygonArea,
   pointInLasso,
@@ -338,5 +342,271 @@ describe('Wave 3A appoggiatura and cadential 6/4 detection', () => {
     expect(segs).toHaveLength(4);
     expect(segs[1].cad).toBe('cad64');
     expect(segs[3].cad).toBe('auth');
+  });
+});
+
+const A_MINOR = { root: 9, minor: true, fifths: 0 };
+const KEY_C = [{ ...C_MAJOR, fifths: 0, beat: 0 }];
+const KEY_AM = [{ ...A_MINOR, beat: 0 }];
+const bars = (n, num = 4, den = 4) =>
+  Array.from({ length: n }, (_, i) => ({ number: String(i + 1), start: i * num * 4 / den, end: (i + 1) * num * 4 / den, num, den }));
+const block = (midis, start, end) => midis.map((m) => note(m, start, end));
+const tpl = (s) => AN_CHORDS.find((c) => c.s === s);
+
+describe('minor-key Roman numerals: diatonic III and VII are not secondary dominants', () => {
+  it('reads Am–C–G–Am as i, III, VII, i', () => {
+    const prog = [
+      ...block([45, 57, 60, 64], 0, 4), // Am
+      ...block([48, 55, 60, 64], 4, 8), // C
+      ...block([43, 55, 59, 62], 8, 12), // G
+      ...block([45, 57, 60, 64], 12, 16), // Am
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(4), keyMap: KEY_AM });
+    expect(segs.map((s) => anRoman(A_MINOR, s))).toEqual(['i', 'III', 'VII', 'i']);
+  });
+
+  it('keeps the triads that are not diatonic, and dominant sevenths, as secondary dominants', () => {
+    const maj = tpl('');
+    const dom7 = tpl('7');
+    // B major in A minor (B–D♯–F♯) is V/V; A7 (A–C♯–E–G) is V⁷/iv; D major (raised third F♯) is V/VII.
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 11 }, bass: 11 })).toBe('V/V');
+    expect(anRoman(A_MINOR, { ch: { c: dom7, root: 9 }, bass: 9 })).toBe('V⁷/iv');
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 2 }, bass: 2 })).toBe('V/VII');
+    // The plain major triads on III, VI and VII are diatonic; a major tonic triad is still a Picardy I.
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 0 }, bass: 0 })).toBe('III');
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 5 }, bass: 5 })).toBe('VI');
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 7 }, bass: 7 })).toBe('VII');
+    expect(anRoman(A_MINOR, { ch: { c: maj, root: 9 }, bass: 9 })).toBe('I');
+    // Major keys are unchanged: D major in C is V/V.
+    expect(anRoman(C_MAJOR, { ch: { c: maj, root: 2 }, bass: 2 })).toBe('V/V');
+  });
+
+  it('reads a genuine V/V → V → i in minor', () => {
+    const prog = [
+      ...block([47, 59, 63, 66], 0, 4), // B major
+      ...block([40, 56, 59, 64], 4, 8), // E major
+      ...block([45, 57, 60, 64], 8, 12), // Am
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(3), keyMap: KEY_AM });
+    anCadences(segs, KEY_AM);
+    expect(segs.map((s) => anRoman(A_MINOR, s))).toEqual(['V/V', 'V', 'i']);
+    expect(segs[2].cad).toBe('auth');
+  });
+});
+
+describe('final cadences: a tonic on the mid-bar strong beat, and a bare tonic', () => {
+  it('finds the strong beats of a bar, counting a pickup bar from its end', () => {
+    const m44 = { number: '1', start: 0, end: 4, num: 4, den: 4 };
+    expect(anStrongBeat(0, m44)).toBe('down');
+    expect(anStrongBeat(2, m44)).toBe('mid');
+    expect(anStrongBeat(1, m44)).toBe(null);
+    expect(anStrongBeat(3, m44)).toBe(null);
+    const m34 = { number: '1', start: 0, end: 3, num: 3, den: 4 };
+    expect(anStrongBeat(1.5, m34)).toBe(null);
+    expect(anStrongBeat(0, m34)).toBe('down');
+    const m68 = { number: '1', start: 0, end: 3, num: 6, den: 8 };
+    expect(anStrongBeat(1.5, m68)).toBe('mid');
+    // A one-beat pickup in 4/4 (beats 4 → 5) has no mid-bar beat inside it.
+    const pickup = { number: '0', start: 0, end: 1, num: 4, den: 4 };
+    expect(anStrongBeat(0.5, pickup)).toBe(null);
+  });
+
+  it('reports I | V–I with the tonic on beat 3 of the last bar as an authentic cadence', () => {
+    const prog = [
+      ...block([48, 60, 64, 67], 0, 4), // C
+      ...block([43, 59, 62, 67], 4, 6), // G (beats 1–2)
+      ...block([48, 60, 64, 67], 6, 8), // C (beats 3–4)
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(2), keyMap: KEY_C });
+    anCadences(segs, KEY_C);
+    expect(segs.map((s) => anRoman(C_MAJOR, s))).toEqual(['I', 'V', 'I']);
+    expect(segs[2].cad).toBe('auth');
+  });
+
+  it('does not report V–I landing on a weak beat in mid-phrase', () => {
+    const prog = [
+      ...block([48, 60, 64, 67], 0, 1), // C beat 1
+      ...block([43, 59, 62, 67], 1, 3), // G beats 2–3
+      ...block([48, 60, 64, 67], 3, 4), // C beat 4 (weak)
+      ...block([41, 60, 65, 69], 4, 8), // F
+      ...block([43, 59, 62, 67], 8, 12), // G
+      ...block([48, 60, 64, 67], 12, 16), // C
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(4), keyMap: KEY_C });
+    anCadences(segs, KEY_C);
+    expect(segs.map((s) => anRoman(C_MAJOR, s))).toEqual(['I', 'V', 'I', 'IV', 'V', 'I']);
+    expect(segs[2].cad).toBeUndefined();
+    expect(segs[5].cad).toBe('auth');
+  });
+
+  it('does not report a mid-bar V–I inside a phrase when the tonic does not hold to the bar end', () => {
+    const prog = [
+      ...block([43, 59, 62, 67], 0, 2), // G
+      ...block([48, 60, 64, 67], 2, 3), // C on beat 3, only one beat
+      ...block([41, 60, 65, 69], 3, 4), // F on beat 4
+      ...block([41, 60, 65, 69], 4, 8),
+      ...block([48, 60, 64, 67], 8, 12),
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(3), keyMap: KEY_C });
+    anCadences(segs, KEY_C);
+    const tonic = segs.find((s) => s.start === 2);
+    expect(tonic && anRoman(C_MAJOR, tonic)).toBe('I');
+    expect(tonic?.cad).toBeUndefined();
+  });
+
+  it('closes V | bare tonic octave with an authentic cadence on the dominant, without a chord for the octave', () => {
+    const prog = [
+      ...block([48, 60, 64, 67], 0, 4), // C
+      ...block([43, 59, 62, 65], 4, 8), // G7
+      note(48, 8, 12), note(60, 8, 12), // C octave, no third
+    ];
+    const measures = bars(3);
+    const segs = anHarmony(prog, false, { measures, keyMap: KEY_C });
+    expect(segs).toHaveLength(2);
+    anCadences(segs, KEY_C);
+    // Without the notes nothing closes, as before.
+    expect(segs[1].cad).toBeUndefined();
+    anCadences(segs, KEY_C, { notes: prog, measures });
+    expect(segs[1].cad).toBe('auth');
+    expect(segs[1].cadBare).toBe(true);
+    expect(segs).toHaveLength(2);
+  });
+
+  it('accepts a beginner dominant read with ^5 in the bass (Mary: G–D–E over G) before a bare tonic', () => {
+    const prog = [
+      ...block([48, 60, 64, 67], 0, 4), // C
+      note(43, 4, 8), note(62, 4, 5), note(62, 5, 6), note(64, 6, 7), note(62, 7, 8), // G bass, D D E D
+      note(48, 8, 12), note(60, 8, 12), // C octave
+    ];
+    const measures = bars(3);
+    const segs = anHarmony(prog, false, { measures, keyMap: KEY_C });
+    anCadences(segs, KEY_C, { notes: prog, measures });
+    const last = segs[segs.length - 1];
+    expect(last.measure.number).toBe('2');
+    expect(last.cad).toBe('auth');
+    expect(last.cadBare).toBe(true);
+  });
+
+  it('does not treat a bare tonic on a weak beat, or a non-tonic note, as the arrival', () => {
+    const base = [...block([48, 60, 64, 67], 0, 4), ...block([43, 59, 62, 65], 4, 8)];
+    const measures = bars(3);
+    const weak = [...base, note(48, 9, 12), note(60, 9, 12)];
+    const segsWeak = anHarmony(weak, false, { measures, keyMap: KEY_C });
+    anCadences(segsWeak, KEY_C, { notes: weak, measures });
+    expect(segsWeak[1].cadBare).toBeUndefined();
+    const other = [...base, note(48, 8, 12), note(62, 8, 12)];
+    const segsOther = anHarmony(other, false, { measures, keyMap: KEY_C });
+    anCadences(segsOther, KEY_C, { notes: other, measures });
+    expect(segsOther.some((s) => s.cadBare)).toBe(false);
+  });
+});
+
+describe('anSpellChordNote: chord tones spelled from the chord root', () => {
+  const name = (s) => ['C', 'D', 'E', 'F', 'G', 'A', 'B'][s.li] + (s.acc > 0 ? '#'.repeat(s.acc) : 'b'.repeat(-s.acc));
+  const C_SHARP_MINOR = { root: 1, minor: true, fifths: 4 };
+
+  it('spells the bass of D♯7 in first inversion as F𝄪 in C♯ minor', () => {
+    const ch = { root: 3, c: tpl('7') };
+    expect(name(anSpellChordNote(C_SHARP_MINOR, ch, 60 + 3))).toBe('D#');
+    expect(name(anSpellChordNote(C_SHARP_MINOR, ch, 55))).toBe('F##');
+    expect(name(anSpellChordNote(C_SHARP_MINOR, ch, 58))).toBe('A#');
+    expect(name(anSpellChordNote(C_SHARP_MINOR, ch, 61))).toBe('C#');
+    expect(anSpellChordNote(C_SHARP_MINOR, ch, 55).oct).toBe(3);
+  });
+
+  it('spells C7/B♭ and A♭/C in C major, and leaves a non-chord tone to the key', () => {
+    expect(name(anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 0, c: tpl('7') }, 46))).toBe('Bb');
+    expect(name(anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 8, c: tpl('') }, 48))).toBe('C');
+    expect(name(anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 8, c: tpl('') }, 51))).toBe('Eb');
+    expect(name(anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 8, c: tpl('') }, 50))).toBe('D');
+    expect(name(anSpellChordRoot({ root: 0, minor: false, fifths: 0 }, { root: 8, c: tpl('') }))).toBe('Ab');
+    // A root that belongs to the key keeps its spelling even when the chord then needs a double sharp.
+    expect(name(anSpellChordRoot(C_SHARP_MINOR, { root: 3, c: tpl('7') }))).toBe('D#');
+    // The diminished seventh of G♯°7 in A minor is F, not E♯.
+    expect(name(anSpellChordNote(A_MINOR, { root: 8, c: tpl('°7') }, 65))).toBe('F');
+  });
+
+  it('renders through the existing name formatter in letter, German and solfège notation', () => {
+    const { spelledName } = createShellHelpers({ lang: 'en', LOCALE_TAGS: {}, coaching: { register() {}, refresh() {} } });
+    const bb = anSpellChordNote({ root: 0, minor: false, fifths: 0 }, { root: 0, c: tpl('7') }, 46);
+    const fx = anSpellChordNote(C_SHARP_MINOR, { root: 3, c: tpl('7') }, 55);
+    expect(spelledName('letter', bb.li, bb.acc)).toBe('B♭');
+    expect(spelledName('german', bb.li, bb.acc)).toBe('B');
+    expect(spelledName('letter', fx.li, fx.acc)).toBe('F𝄪');
+    expect(spelledName('german', fx.li, fx.acc)).toBe('F𝄪');
+    expect(spelledName('solfege', fx.li, fx.acc)).toBe(spelledName('solfege', 3, 0) + '𝄪');
+  });
+});
+
+describe('two chords inside one bar are read as two chords', () => {
+  const read = (notes) => {
+    const segs = anHarmony(notes, false, { measures: bars(1), keyMap: KEY_C });
+    return segs.map((s) => [s.start, s.ch.root, s.ch.c.s]);
+  };
+
+  it('reads IV then I in one bar (F–A, then C–G) as two chords, not Fadd9', () => {
+    const segs = read([note(53, 0, 2), note(69, 0, 1), note(69, 1, 2), note(48, 2, 4), note(67, 2, 4)]);
+    expect(segs).toEqual([[0, 5, ''], [2, 0, '5']]);
+  });
+
+  it('reads I then V in one bar (C–E, then G–D) as two chords, not Cadd9', () => {
+    const segs = read([note(48, 0, 2), note(64, 0, 2), note(43, 2, 4), note(62, 2, 4)]);
+    expect(segs).toEqual([[0, 0, ''], [2, 7, '5']]);
+  });
+
+  it('still reads an add9 chord held for the whole bar as add9', () => {
+    expect(read([note(48, 0, 4), note(64, 0, 4), note(67, 0, 4), note(74, 0, 4)])).toEqual([[0, 0, 'add9']]);
+  });
+
+  it('still reads an Alberti-bass bar as one chord', () => {
+    const alberti = [48, 55, 52, 55, 48, 55, 52, 55].map((m, i) => note(m, i * 0.5, i * 0.5 + 0.5));
+    expect(read([...alberti, note(72, 0, 4)])).toEqual([[0, 0, '']]);
+  });
+
+  it('keeps one chord when the after-beat chord leaps up from the bass (a waltz oom-pah)', () => {
+    const m34 = [{ number: '1', start: 0, end: 3, num: 3, den: 4 }];
+    const segs = anHarmony([note(43, 0, 1), note(71, 0, 1), note(59, 1, 3), note(62, 1, 3), note(66, 1, 3)], false, { measures: m34, keyMap: [{ root: 2, minor: false, fifths: 2, beat: 0 }] });
+    expect(segs.map((s) => [s.ch.root, s.ch.c.s])).toEqual([[7, 'maj7']]);
+  });
+});
+
+describe('a dominant with an appoggiatura, and fifth-less minor thirds', () => {
+  const G_MAJOR = { root: 7, minor: false, fifths: 1 };
+  const KEY_G = [{ ...G_MAJOR, beat: 0 }];
+
+  it('reads V with a 6–5 appoggiatura (E over G, resolving to D over B) as V, and the following I closes an authentic cadence', () => {
+    const prog = [
+      note(43, 0, 2), note(64, 0, 2), note(47, 2, 4), note(62, 2, 4), // G2+E4, then B2+D4 (Saints bar 7)
+      ...block([48, 60, 64, 67], 4, 8), // C
+    ];
+    const segs = anHarmony(prog, false, { measures: bars(2), keyMap: KEY_C });
+    anCadences(segs, KEY_C);
+    expect(segs.map((s) => anRoman(C_MAJOR, s))).toEqual(['V', 'I']);
+    expect(segs[1].cad).toBe('auth');
+  });
+
+  it('reads G–D with an E neighbour over a G bass as V, not Em7/G', () => {
+    const prog = [note(43, 0, 4), note(62, 0, 1), note(62, 1, 2), note(64, 2, 3), note(62, 3, 4)]; // Mary bar 7
+    const segs = anHarmony(prog, false, { measures: bars(1), keyMap: KEY_C });
+    expect(segs.map((s) => [s.ch.root, s.ch.c.s])).toEqual([[7, '5']]);
+  });
+
+  it('does not read a lone third B–D in G major as Bm: it is the tonic without its root, left without a chord name', () => {
+    const segs = anHarmony([note(59, 0, 4), note(62, 0, 4)], false, { measures: bars(1), keyMap: KEY_G });
+    expect(segs.some((s) => s.ch.root === 11 && s.ch.c.q === 'm')).toBe(false);
+    expect(segs).toEqual([]);
+  });
+
+  it('does not read a fifth-less minor third that is not diatonic (F♯–A in G major) as F♯m', () => {
+    const segs = anHarmony([note(54, 0, 4), note(69, 0, 4)], false, { measures: bars(1), keyMap: KEY_G });
+    expect(segs.some((s) => s.ch.root === 6 && s.ch.c.q === 'm')).toBe(false);
+  });
+
+  it('still reads complete root-position iii and vi chords, and a fifth-less vi, as iii and vi', () => {
+    const prog = [...block([52, 59, 64, 67], 0, 4), ...block([45, 57, 60, 64], 4, 8)]; // Em, Am
+    const segs = anHarmony(prog, false, { measures: bars(2), keyMap: KEY_C });
+    expect(segs.map((s) => anRoman(C_MAJOR, s))).toEqual(['iii', 'vi']);
+    const third = anHarmony([note(45, 0, 4), note(60, 0, 4)], false, { measures: bars(1), keyMap: KEY_C }); // A–C
+    expect(third.map((s) => anRoman(C_MAJOR, s))).toEqual(['vi']);
   });
 });

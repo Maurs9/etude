@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { srtCanonicalString, srtFingerprint } from '../../src/sight-reading/fingerprint.ts';
-import { srtEvaluate } from '../../src/sight-reading/evaluate.ts';
+import { srtEvaluate, srtTimingTendency } from '../../src/sight-reading/evaluate.ts';
 import { srtGenerate } from '../../src/sight-reading/generator.ts';
 import { srtBuildExpected, srtPairDrawn, srtToLegacyPiece, srtValidatePiece } from '../../src/sight-reading/model.ts';
 import { srtNotationSegments } from '../../src/sight-reading/notation.ts';
@@ -151,6 +151,72 @@ describe('sight-reading evaluator', () => {
       'chord-c-input', 'chord-e-input', 'next-c-input',
     ]);
     expect(result.extraInputs.map((input) => input.id)).toEqual(['early-c']);
+  });
+
+  it('judges the two hands of one beat independently instead of as one chord', () => {
+    const note = (id, midi, hand, onMs) => ({ id, midi, hand, onMs, offMs: onMs + 400, restBeforeMs: 0, restAfterMs: 0 });
+    const twoHands = [note('rh', 72, 'rh', 1000), note('lh', 48, 'lh', 1000)];
+    const lateLeft = srtEvaluate(twoHands, [
+      { id: 'rh-input', midi: 72, onMs: 1000 },
+      { id: 'lh-input', midi: 48, onMs: 1125 },
+    ], { chordWindowMs: 120 });
+    expect(lateLeft).toMatchObject({ TP: 2, FN: 0, FP: 0, G: 1, Q: 1 });
+    expect(lateLeft.noteResults.map((result) => [result.expectedId, result.classification, result.matchedInputId])).toEqual([
+      ['rh', 'good', 'rh-input'], ['lh', 'near', 'lh-input'],
+    ]);
+    expect(lateLeft.extraInputs).toEqual([]);
+
+    // A same-hand chord rolled past the window still fails, as before.
+    const rhChord = [note('c', 60, 'rh', 0), note('e', 64, 'rh', 0)];
+    expect(srtEvaluate(rhChord, [
+      { id: 'i-c', midi: 60, onMs: 0 },
+      { id: 'i-e', midi: 64, onMs: 125 },
+    ], { chordWindowMs: 120 })).toMatchObject({ TP: 0, FN: 2, FP: 2 });
+
+    // With a two-note left-hand chord rolled past the window, only that hand's chord fails.
+    const beat = [note('rh-g', 67, 'rh', 1000), note('lh-c', 48, 'lh', 1000), note('lh-e', 52, 'lh', 1000)];
+    const rolledLeft = srtEvaluate(beat, [
+      { id: 'rh-g-input', midi: 67, onMs: 1000 },
+      { id: 'lh-c-input', midi: 48, onMs: 1000 },
+      { id: 'lh-e-input', midi: 52, onMs: 1130 },
+    ], { chordWindowMs: 120 });
+    expect(rolledLeft).toMatchObject({ TP: 1, FN: 2, FP: 2 });
+    expect(rolledLeft.noteResults.map((result) => [result.expectedId, result.classification])).toEqual([
+      ['rh-g', 'good'], ['lh-c', 'missed'], ['lh-e', 'missed'],
+    ]);
+    expect(rolledLeft.extraInputs.map((input) => input.id)).toEqual(['lh-c-input', 'lh-e-input']);
+  });
+
+  it('keeps the other hand\'s input when recovering a chord in any-octave mode', () => {
+    const note = (id, midi, hand, onMs) => ({ id, midi, hand, onMs, offMs: onMs + 400, restBeforeMs: 0, restAfterMs: 0 });
+    const beat = [note('rh-c', 72, 'rh', 1000), note('lh-c', 48, 'lh', 1000), note('lh-g', 55, 'lh', 1000)];
+    const result = srtEvaluate(beat, [
+      { id: 'rh-c-input', midi: 72, onMs: 1000 },
+      { id: 'lh-g-input', midi: 55, onMs: 1000 },
+      { id: 'lh-c-input', midi: 48, onMs: 1130 },
+    ], { chordWindowMs: 120, anyOctave: true });
+    expect(result.noteResults.find((entry) => entry.expectedId === 'rh-c')?.matchedInputId).toBe('rh-c-input');
+    expect(result).toMatchObject({ TP: 1, FN: 2, FP: 2 });
+  });
+
+  it('points out playing that is consistently late or early once most notes were matched', () => {
+    const shifted = (offset, count = expected.length) => expected.slice(0, count).map((note) => ({ id: `i-${note.id}`, midi: note.midi, onMs: note.onMs + offset }));
+    // Every note 150 ms late: half credit for rhythm, no star, and the reason in one line.
+    const late = srtEvaluate(expected, shifted(150));
+    expect(late).toMatchObject({ TP: 4, score: 50, stars: 0, meanOffsetMs: 150 });
+    expect(srtTimingTendency(late)).toEqual({ direction: 'late', ms: 150 });
+    expect(srtTimingTendency(srtEvaluate(expected, shifted(-124)))).toEqual({ direction: 'early', ms: 120 });
+    // Boundaries: the mean offset must be beyond 100 ms, and at least 80 % of the expected notes matched.
+    expect(srtTimingTendency({ N: 10, TP: 8, meanOffsetMs: 100 })).toBeNull();
+    expect(srtTimingTendency({ N: 10, TP: 8, meanOffsetMs: -100 })).toBeNull();
+    expect(srtTimingTendency({ N: 10, TP: 8, meanOffsetMs: 100.5 })).toEqual({ direction: 'late', ms: 100 });
+    expect(srtTimingTendency({ N: 10, TP: 8, meanOffsetMs: -146 })).toEqual({ direction: 'early', ms: 150 });
+    expect(srtTimingTendency({ N: 10, TP: 7, meanOffsetMs: 150 })).toBeNull();
+    expect(srtTimingTendency(srtEvaluate(expected, shifted(150, 3)))).toBeNull();
+    expect(srtTimingTendency(srtEvaluate(expected, shifted(0)))).toBeNull();
+    expect(srtTimingTendency(srtEvaluate(expected, []))).toBeNull();
+    expect(srtTimingTendency(srtEvaluate([], []))).toBeNull();
+    expect(srtTimingTendency(null)).toBeNull();
   });
 
   it('requires a separate input for each same-pitch-class note in a recovered chord', () => {
