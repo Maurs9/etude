@@ -128,6 +128,7 @@ test('chromatic inverted chords spell root and bass consistently in tips and sel
     return {
       sym: document.querySelector('#an-now-body .an-nc-sym')?.textContent ?? '',
       fn: document.querySelector('#an-now-body .an-nc-fn')?.textContent ?? '',
+      coach: document.querySelector('#an-coach')?.textContent ?? '',
       hasMeta: !!document.querySelector('#an-now-body .an-nc-meta'),
     };
   });
@@ -135,6 +136,10 @@ test('chromatic inverted chords spell root and bass consistently in tips and sel
   expect(directCheck.hasMeta).toBe(false);
   expect(directCheck.sym).toBe('Ab/Eb');
   expect(directCheck.fn).toContain('bass Eb');
+  expect(directCheck.coach).toContain('Ab/Eb is a borrowed chord');
+  expect(directCheck.coach).not.toContain('<b>');
+  expect(directCheck.coach).not.toContain('%s');
+  expect(directCheck.coach).not.toContain('G#');
   await expect(page.locator('#an-now-live')).toContainText(': Ab');
   await expect(page.locator('#an-now-live')).not.toContainText('G#');
 });

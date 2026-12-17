@@ -108,4 +108,18 @@ describe('static locale modules', () => {
     for (const x of LESSONS) for (const l of LANGS)
       expect(x[l]?.b ?? '', `${x.id}.${l}`).not.toContain('data-demo="vc:43.62.67.71|45.64.69.72"');
   });
+
+  it('keep coaching tips formatted by tf() free of raw HTML tags and %s placeholders across all 7 languages', () => {
+    const coachPrefixes = ['cn_', 'pn_', 'rc_', 'rn_'];
+    for (const l of LANGS) {
+      for (const [key, value] of Object.entries(STRINGS[l])) {
+        if (!coachPrefixes.some((p) => key.startsWith(p))) continue;
+        expect(value, `${l}.${key} should not contain HTML tags`).not.toMatch(/<[a-z/][^>]*>/i);
+        expect(value, `${l}.${key} should use %a/%b/%c instead of %s`).not.toContain('%s');
+      }
+      for (const key of ['cn_neap', 'cn_mix', 'cn_cad_cad64']) {
+        expect(STRINGS[l][key], `${l}.${key}`).toContain('%a');
+      }
+    }
+  });
 });
