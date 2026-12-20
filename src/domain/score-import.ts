@@ -819,9 +819,9 @@ export function scoreXmlNotes(doc: Document, captureDifficulty = false) {
     return { notes: sorted, tempos: tempos.filter(e => Number.isFinite(e.beat)), tempoMarks: tempoMarks.filter(e => Number.isFinite(e.beat)).sort((a, b) => a.beat - b.beat), measures, keys, harmonies, links, tempoWords, expression, sustain: sustainTransitions(pedal), ...(captureDifficulty ? { difficultyRests } : {}) };
 }
 
-interface AnZipEntry { method: number; C: number; U: number; off: number; }
-interface AnZipEntryData extends AnZipEntry { data: Uint8Array<ArrayBuffer>; }
-export async function anMxlPreflight(buf: ArrayBuffer, getInflatedSize: (bytes: Uint8Array<ArrayBuffer>, limit: number) => Promise<number | null> = defaultInflatedSize)  {
+interface AnZipEntry { method: number; C: number; U: number; off: number; name: Uint8Array<ArrayBuffer>; renamed: boolean; }
+export interface AnZipEntryData extends AnZipEntry { data: Uint8Array<ArrayBuffer>; }
+export async function anMxlPreflight(buf: ArrayBuffer, getInflatedSize: (bytes: Uint8Array<ArrayBuffer>, limit: number) => Promise<number | null> = defaultInflatedSize): Promise<AnZipEntryData[]> {
     const u = new Uint8Array(buf), N = u.length, CAP = AN_MAX_XML_CHARS, bad = () => anError('mxl');
     let zero = 0;
     const fits = (i: number, n: number) => i >= 0 && n >= 0 && zero + i + n <= N;
@@ -877,7 +877,8 @@ export async function anMxlPreflight(buf: ArrayBuffer, getInflatedSize: (bytes: 
         if (!sig(p, 1, 2))
             break;
         const flag = int(p + 8, 2), method = int(p + 10, 2), nl = int(p + 28, 2), xl = int(p + 30, 2), cl = int(p + 32, 2);
-        let C = int(p + 20, 4), U = int(p + 24, 4), off = int(p + 42, 4), i = p + 46 + nl, z64: { i: number; end: number } | null = null;
+        let C = int(p + 20, 4), U = int(p + 24, 4), off = int(p + 42, 4), i = p + 46 + nl, z64: { i: number; end: number } | null = null, renamed = false;
+        const name = u.subarray(zero + p + 46, zero + p + 46 + nl);
         if (flag & 1 || !fits(i, 0))
             throw bad();
         const xend = i + xl;
@@ -888,6 +889,8 @@ export async function anMxlPreflight(buf: ArrayBuffer, getInflatedSize: (bytes: 
                 throw bad();
             if (id === 1)
                 z64 = { i, end: i + l };
+            if (id === 0x7075)
+                renamed = true; // a separate Unicode name, which JSZip may prefer
             i += l;
         }
         if (!fits(xend, 0))
@@ -907,7 +910,7 @@ export async function anMxlPreflight(buf: ArrayBuffer, getInflatedSize: (bytes: 
         if (!fits(i, cl))
             throw bad();
         p = i + cl;
-        heads.push({ method, C, U, off });
+        heads.push({ method, C, U, off, name, renamed });
     }
     if (!heads.length)
         throw bad();
@@ -950,6 +953,55 @@ export async function anMxlPreflight(buf: ArrayBuffer, getInflatedSize: (bytes: 
         if (n !== e.U)
             throw bad();
         left -= n;
+    }
+    return ents;
+}
+
+/**
+ * Reads the score out of a checked archive with the browser's own inflater, so opening an .mxl does not wait for the
+ * engraver's bundle just to unzip it. Only the ordinary layout is read here: META-INF/container.xml naming an entry that
+ * is in the archive, both UTF-8. Anything else returns null and goes to the bundled JSZip, which has the fallbacks.
+ */
+export async function anMxlNativeXml(entries: readonly AnZipEntryData[]): Promise<string | null> {
+    try {
+        const utf8 = new TextDecoder('utf-8', { fatal: true });
+        const byName = new Map<string, AnZipEntryData>();
+        for (const entry of entries) {
+            const name = utf8.decode(entry.name);
+            if (entry.renamed || byName.has(name))
+                return null;
+            byName.set(name, entry);
+        }
+        const read = async (name: string) => {
+            const entry = byName.get(name), bytes = entry && await inflateEntry(entry);
+            const text = bytes ? utf8.decode(bytes) : '';
+            return text.startsWith('<') ? text : null;
+        };
+        const container = await read('META-INF/container.xml');
+        const path = container && new DOMParser().parseFromString(container, 'text/xml').getElementsByTagName('rootfile')[0]?.getAttribute('full-path');
+        return path ? await read(path) : null;
+    }
+    catch {
+        return null; // no raw-deflate stream, other encodings, damaged data: JSZip reads it or names the error
+    }
+}
+// The whole entry, or null when its length is not the declared one. Never holds more than one chunk past that length.
+async function inflateEntry({ method, U, data }: AnZipEntryData): Promise<Uint8Array<ArrayBuffer> | null> {
+    if (method === 0)
+        return data;
+    const reader = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+    const out = new Uint8Array(U);
+    let n = 0;
+    for (;;) {
+        const { done, value } = await reader.read();
+        if (done)
+            return n === U ? out : null;
+        if (n + value.byteLength > U) {
+            reader.cancel().catch(() => { });
+            return null;
+        }
+        out.set(value, n);
+        n += value.byteLength;
     }
 }
 
@@ -1095,9 +1147,9 @@ export async function anReadXml(file: File, title: string, deps: { captureDiffic
     let xml: string;
     if (/\.mxl$/i.test(file.name)) {
         const buf = await file.arrayBuffer();
-        await anMxlPreflight(buf, deps.inflatedSize ?? defaultInflatedSize);
+        const entries = await anMxlPreflight(buf, deps.inflatedSize ?? defaultInflatedSize);
         try {
-            xml = await deps.loadMxlToXml(buf);
+            xml = await anMxlNativeXml(entries) ?? await deps.loadMxlToXml(buf);
         }
         catch (err) {
             console.error(err);

@@ -1778,7 +1778,7 @@ test('a small .mxl that unpacks to an oversized XML is refused with a clear mess
     try { await window.__etude.anReadXml(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], 'bomb.mxl'), 'bomb'); return 'accepted'; }
     catch (e) { return window.__etude.anErrorKey(e, 'mxl'); }
     finally { opensheetmusicdisplay.MXLHelper.MXLtoXMLstring = real; }
-  }, mxl(score(4)).toString('base64'));
+  }, zip([{ name: 'score.xml', data: score(4) }]).toString('base64'));   // no container.xml: an archive that still goes through JSZip
   expect(r).toBe('an_err_mxlbig');
   expect(await page.evaluate(() => window.__etude.t('an_err_mxlbig'))).toMatch(/32 MB/);
 });
@@ -1806,13 +1806,50 @@ test.describe('.mxl archives are checked before they are unpacked', () => {
   test('ordinary archives still import: deflated, stored, and one large enough to be counted first', async ({ app }) => {
     const page = await app.open({ hash: 'analysis' });
     await spyUnpack(page);
-    expect(await openMxl(page, mxl(score(4)))).toMatchObject({ error: null, notes: 4, isError: false, jszip: 1, counted: 0 });
-    expect(await openMxl(page, mxl(score(8), { store: true }))).toMatchObject({ error: null, notes: 8, isError: false, jszip: 1, counted: 0 });
-    // ~45 KB packed: past the size where deflate could reach 32 MB, so it is inflated once as a counted stream before JSZip unpacks it
-    expect(await openMxl(page, mxl(score(12, randomBytes(45_000).toString('base64'))))).toMatchObject({ error: null, notes: 12, isError: false, jszip: 1, counted: 1 });
+    expect(await openMxl(page, mxl(score(4)))).toMatchObject({ error: null, notes: 4, isError: false, jszip: 0, counted: 0 });
+    expect(await openMxl(page, mxl(score(8), { store: true }))).toMatchObject({ error: null, notes: 8, isError: false, jszip: 0, counted: 0 });
+    // ~45 KB packed: past the size where deflate could reach 32 MB, so it is inflated once as a counted stream before it is unpacked
+    expect(await openMxl(page, mxl(score(12, randomBytes(45_000).toString('base64'))))).toMatchObject({ error: null, notes: 12, isError: false, jszip: 0, counted: 1 });
     await expect.poll(() => page.evaluate(async () =>
       (await window.__etude.scoreLibraryStore.libraryList()).filter(item => item.difficultyRating?.assessment).length)).toBe(3);
-    expect(await page.evaluate(() => window.__unpack)).toEqual({ jszip: 1, counted: 1 });
+    expect(await page.evaluate(() => window.__unpack)).toEqual({ jszip: 0, counted: 1 });
+  });
+
+  test('archives outside the ordinary layout still go to JSZip and import', async ({ app }) => {
+    const page = await app.open({ hash: 'analysis' });
+    await spyUnpack(page);
+    const container = { name: 'META-INF/container.xml', data: CONTAINER }, utf16 = text => Buffer.from('\ufeff' + text, 'utf16le');
+    const viaJszip = { error: null, isError: false, jszip: 1 };
+    expect(await openMxl(page, zip([{ name: 'score.xml', data: score(4) }]))).toMatchObject({ ...viaJszip, notes: 4 });   // no container.xml
+    expect(await openMxl(page, zip([container, { name: 'other.musicxml', data: score(8) }]))).toMatchObject({ ...viaJszip, notes: 8 });   // it names a missing entry
+    expect(await openMxl(page, zip([container, { name: 'score.xml', data: utf16(score(12).replace('UTF-8', 'UTF-16')) }]))).toMatchObject({ ...viaJszip, notes: 12 });
+    expect(await openMxl(page, zip([container, { name: 'score.xml', data: score(4) }, { name: 'score.xml', data: score(16) }]))).toMatchObject({ ...viaJszip, notes: 16 });   // the last one wins
+  });
+
+  test('a score read without JSZip is the same text JSZip gives', async ({ app }) => {
+    const page = await app.open({ hash: 'analysis' });
+    await spyUnpack(page);
+    const named = zip([{ name: 'META-INF/container.xml', data: CONTAINER.replace('score.xml', 'Für Élise.musicxml') }, { name: 'Für Élise.musicxml', data: '\ufeff' + score(8, 'é 𝄞') }]);
+    const files = ['fur-elise-beethoven', 'moonlight-pedal', 'bach-pedal', 'sur-le-fil-yann-tiersen'].map(name => readFileSync(new URL(`../fixtures/${name}.mxl`, import.meta.url)));
+    for (const bytes of [...files, named]) {
+      const result = await page.evaluate(async b64 => {
+        const buffer = Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer, read = (part, name) => window.__etude.anReadXml(new File([part], name), 'same');
+        window.__unpack.jszip = 0;
+        const direct = await read(buffer, 'a.mxl'), calls = window.__unpack.jszip;
+        const unzipped = await read(await opensheetmusicdisplay.MXLHelper.MXLtoXMLstring(buffer), 'a.musicxml');
+        return { calls, notes: direct.notes.length, same: direct.xml === unzipped.xml };
+      }, bytes.toString('base64'));
+      expect(result).toMatchObject({ calls: 0, same: true });
+      expect(result.notes).toBeGreaterThan(0);
+    }
+  });
+
+  test('importing an .mxl into My Library does not load the engraver', async ({ app }) => {
+    const page = await app.open({ hash: 'analysis' });
+    await page.locator('#an-tab-library').click();
+    await page.locator('#library-files').setInputFiles({ name: 'test.mxl', mimeType: 'application/vnd.recordare.musicxml', buffer: mxl(score(4)) });
+    await expect(page.locator('#library-items > li')).toHaveCount(1);
+    expect(await page.evaluate(() => typeof window.opensheetmusicdisplay)).toBe('undefined');
   });
 
   test('a declared unpacked size over 32 MB is refused without inflating anything', async ({ app }) => {
