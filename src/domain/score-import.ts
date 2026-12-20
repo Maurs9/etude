@@ -1,5 +1,6 @@
 import { normalizeScoreMarkingText, recognizeScoreMarkings } from './score-markings.js';
 import { isScoreComposerPlaceholder, isScoreTitlePlaceholder } from './score-metadata.js';
+import { scoreXmlRepeatBars } from './score-repeats.js';
 import { normalizeScoreDirectionGlyphs, scoreDetectPartHands } from './score-xml-markings.js';
 import {
   AN_MAX_NOTES,
@@ -1127,7 +1128,10 @@ export async function anReadXml(file: File, title: string, deps: { captureDiffic
         throw anError('nonotes');
     if (r.notes.length > AN_MAX_NOTES)
         throw anError('notes');
-    return { kind: 'xml' as const, title: clean || title, label: file.name, xml, layout, ...r };
+    // Read here, while the document is at hand: parsing a long score again costs as long as the first time.
+    const composer = doc.querySelector('identification > creator[type="composer"]')?.textContent?.trim() ?? '';
+    const repeatBars = scoreXmlRepeatBars(doc, r.measures);
+    return { kind: 'xml' as const, title: clean || title, label: file.name, xml, composer, repeatBars, layout, ...r };
 }
 // MuseScore exports read cleanly in the engraver: real title and composer in the header (not the file name),
 // no editorial footnotes over the first staff, SMuFL note glyphs readable in web fonts, no generic "Instr. P1"

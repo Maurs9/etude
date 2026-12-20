@@ -30,9 +30,10 @@ export function defaultScoreTool(): 'hand' | 'select' {
     return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches ? 'hand' : 'select';
 }
 export function anLibraryMetadata(source: AnSource): LibraryMetadata {
-    const document = source.kind === 'xml' ? new DOMParser().parseFromString(source.xml, 'application/xml') : null;
+    const composer = source.kind !== 'xml' ? ''
+        : source.composer ?? new DOMParser().parseFromString(source.xml, 'application/xml').querySelector('identification > creator[type="composer"]')?.textContent?.trim() ?? '';
     // The store keeps at most LIBRARY_TEXT_MAX units; the player header and analysis keep the full source title.
-    return { title: clipLibraryText(source.title, LIBRARY_TEXT_MAX), composer: clipLibraryText(document?.querySelector('identification > creator[type="composer"]')?.textContent?.trim() ?? '', LIBRARY_TEXT_MAX) };
+    return { title: clipLibraryText(source.title, LIBRARY_TEXT_MAX), composer: clipLibraryText(composer, LIBRARY_TEXT_MAX) };
 }
 export type AnScreen = 'catalog' | 'player';
 export type AnCatalogTab = 'library' | 'builtin';

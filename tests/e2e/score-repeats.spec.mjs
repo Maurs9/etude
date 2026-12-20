@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '../helpers/fixtures.mjs';
 const note = '<note><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration><type>whole</type></note>';
 const xml = `<score-partwise version="4.0"><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes><direction><sound tempo="120"/></direction>${note}</measure><measure number="2">${note}<barline location="right"><repeat direction="backward"/></barline></measure><measure number="3">${note}</measure></part></score-partwise>`;
@@ -331,3 +332,47 @@ for (const [boundary, jump] of [['the jump to the second ending', true], ['the r
     expect(result).toEqual({ pass: 2, due: jump ? 4 : 0, carried: 0, skipped: 1, first: 1 });
   });
 }
+
+// Parsing a long score costs as long as everything else its reopening does: the composer and the repeat bars come from
+// the document the file was read into, not from parsing its text again.
+test('opening a MusicXML score parses its text once', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  const named = xml.replace('<part-list>', '<identification><creator type="composer">Clara Once</creator></identification><part-list>');
+  await page.evaluate(() => {
+    const parse = DOMParser.prototype.parseFromString;
+    window.__parses = 0;
+    DOMParser.prototype.parseFromString = function (text, type) {
+      // The engraver reads the score for itself; only the app's own parses are counted.
+      if (String(text).includes('<score-partwise') && !/osmd/.test(new Error().stack)) window.__parses++;
+      return parse.call(this, text, type);
+    };
+  });
+  await page.locator('#an-file').setInputFiles({ name: 'once.musicxml', mimeType: 'application/xml', buffer: Buffer.from(named) });
+  await expect(page.locator('#an-msg')).toContainText('Saved to My Library');
+  await expect.poll(() => page.evaluate(async () => (await window.__etude.scoreLibraryStore.libraryList()).map(item => [item.composer, !!item.difficultyRating?.assessment]))).toEqual([['Clara Once', true]]);
+  expect(await page.evaluate(() => window.__parses)).toBe(1);
+});
+
+test('the repeat bars and composer read with a file are those its saved text gives', async ({ app, page }) => {
+  await app.open({ hash: 'analysis' });
+  const endings = `<score-partwise version="4.0"><identification><creator type="composer"> A &amp; B </creator></identification><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">${[
+    '<attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><barline location="left"><repeat direction="forward"/></barline>',
+    '<barline location="left"><ending number="1, 2" type="start">&lt;b&gt;1.2.&lt;/b&gt;</ending></barline>|<barline location="right"><ending number="1, 2" type="stop"/><repeat direction="backward" times="3"/></barline>',
+    '<barline location="left"><ending number="3" type="start"/></barline><direction><direction-type><words>Fine</words></direction-type><sound fine="yes" segno="S"/></direction>|<barline location="right"><ending number="3" type="discontinue"/></barline>',
+    '<direction><direction-type><words>D.S.</words></direction-type><sound dalsegno="S"/></direction>',
+  ].map((marks, i) => { const [before, after = ''] = marks.split('|'); return `<measure number="${i + 1}">${before}${note}${after}</measure>`; }).join('')}</part></score-partwise>`;
+  const files = ['fur-elise-beethoven', 'moonlight-pedal', 'bach-pedal', 'sur-le-fil-yann-tiersen'].map(name => [`${name}.mxl`, readFileSync(new URL(`../fixtures/${name}.mxl`, import.meta.url))]);
+  for (const [name, bytes] of [['endings.musicxml', Buffer.from(endings)], ...files]) {
+    const { read, again } = await page.evaluate(async ({ name, b64 }) => {
+      const pick = source => ({ composer: source.composer, bars: source.repeatBars });
+      const source = await window.__etude.anReadXml(new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], name), 'x');
+      return { read: pick(source), again: pick(await window.__etude.anReadXml(new File([source.xml], 'again.musicxml'), 'x')) };
+    }, { name, b64: bytes.toString('base64') });
+    expect(read, name).toEqual(again);
+    expect(read.bars.length, name).toBeGreaterThan(0);
+    if (name === 'endings.musicxml') {
+      expect(read.composer).toBe('A & B');
+      expect(read.bars).toMatchObject([{ forward: true }, { ending: [1, 2], backward: 3 }, { ending: [3], fine: true, segno: 'S' }, { dalSegno: 'S' }]);
+    }
+  }
+});
