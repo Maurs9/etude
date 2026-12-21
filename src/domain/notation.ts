@@ -65,6 +65,7 @@ type VendorIterator = {
 };
 type VendorStaffEntry = {
   PositionAndShape?: { AbsolutePosition?: { x?: number } };
+  graphicalVoiceEntries?: { notes?: VendorGraphicalNote[] }[];
   parentMeasure?: { ParentMusicSystem?: unknown };
 };
 type VendorNote = {

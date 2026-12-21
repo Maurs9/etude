@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, handleAppDialog } from '../helpers/fixtures.mjs';
+import { test, expect, handleAppDialog, allLanguagesKept } from '../helpers/fixtures.mjs';
 import { STRINGS } from '../../src/locales/index.js';
 
 const LANGUAGES = ['en', 'ro', 'es', 'fr', 'de', 'it', 'pt-BR'];
@@ -164,6 +164,7 @@ test('rapid language changes apply only the last requested language', async ({ a
 test('all language and Learn chunks open offline after warming only Today @sw', async ({ app, page, context }) => {
   await app.open({ hash: 'today' });
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await allLanguagesKept(page);
   await context.setOffline(true);
   for (const language of LANGUAGES) {
     await page.evaluate(async language => {

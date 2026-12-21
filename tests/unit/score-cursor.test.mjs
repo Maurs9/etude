@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createCursorCurves, cursorCurveAt } from '../../src/domain/score-cursor.ts';
+import { createCursorCurves, cursorCurveAt, staffEntryOnsetX } from '../../src/domain/score-cursor.ts';
 
 const anchors = [0, 1, 1.25, 3, 4].map((beat, i) => ({ beat, x: [0, 20, 80, 100, 180][i], sys: 0 }));
 const curves = createCursorCurves(anchors, b => b);
@@ -54,4 +54,14 @@ it('uses tempo-map seconds and is stateless under seeking and repeated playback'
 it('handles empty and single-point geometry', () => {
   expect(cursorCurveAt(createCursorCurves([], b => b), 0, 0)).toBeNull();
   expect(cursorCurveAt(createCursorCurves([{ beat: 0, x: 12, sys: 0 }], b => b), 5, 0)).toBe(12);
+});
+
+it('takes an onset from the notehead, not from the entry widened by a flag, and falls back to the entry for a rest', () => {
+  const head = (begin, end, rest = false) => ({ notes: [{ vfnote: [{ getNoteHeadBeginX: () => begin, getNoteHeadEndX: () => end, isRest: () => rest }, 0] }] });
+  const entry = (...graphicalVoiceEntries) => ({ PositionAndShape: { AbsolutePosition: { x: 22.8 } }, graphicalVoiceEntries });
+  expect(staffEntryOnsetX(entry(head(212, 224)))).toBeCloseTo(21.8, 10);
+  expect(staffEntryOnsetX(entry(head(224, 236), head(212, 224)))).toBeCloseTo(21.8, 10);
+  expect(staffEntryOnsetX(entry(head(212, 224, true)))).toBe(22.8);
+  expect(staffEntryOnsetX(entry({ notes: [{}] }))).toBe(22.8);
+  expect(staffEntryOnsetX({})).toBeUndefined();
 });

@@ -66,7 +66,7 @@ test('alternate endings create distinct performance ranges without changing the 
   await page.evaluate(async () => { window.__etude.pracSet('countIn', false); await window.__etude.scorePlay(false, 0); });
   expect(await page.evaluate(() => window.__etude.SCORE.run.route)).toEqual([{ a: 0, b: 2 }, { a: 4, b: 6 }]);
 });
-for (const piece of ['canon', 'brahms', 'elise']) test(`engraved cursor crosses noteheads at their onsets (${piece})`, async ({ app, page }) => {
+for (const piece of ['canon', 'brahms', 'elise', 'london']) test(`engraved cursor crosses noteheads at their onsets (${piece})`, async ({ app, page }) => {
   await app.open({ hash: 'analysis' });
   await page.evaluate(id => window.__etude.pcOpen(id), piece);
   await page.waitForFunction(() => !window.__etude.AN.loading && !!window.__etude.SCORE.geo);

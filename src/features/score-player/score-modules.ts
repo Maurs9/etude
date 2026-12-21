@@ -11,7 +11,7 @@ import type {
   groupPracticeMistakes as groupPracticeMistakesFn,
   practicePassageBounds as practicePassageBoundsFn,
 } from '../../domain/practice-mistakes.js';
-import type { createCursorCurves as createCursorCurvesFn, cursorCurveAt as cursorCurveAtFn } from '../../domain/score-cursor.js';
+import type { createCursorCurves as createCursorCurvesFn, cursorCurveAt as cursorCurveAtFn, staffEntryOnsetX as staffEntryOnsetXFn } from '../../domain/score-cursor.js';
 import type { bindScoreGestures as bindScoreGesturesFn } from '../../domain/score-gestures.js';
 import type {
   performanceTimeline as performanceTimelineFn,
@@ -70,6 +70,7 @@ export let groupPracticeMistakes: typeof groupPracticeMistakesFn;
 export let practicePassageBounds: typeof practicePassageBoundsFn;
 export let createCursorCurves: typeof createCursorCurvesFn;
 export let cursorCurveAt: typeof cursorCurveAtFn;
+export let staffEntryOnsetX: typeof staffEntryOnsetXFn;
 export let bindScoreGestures: typeof bindScoreGesturesFn;
 export let performanceTimeline: typeof performanceTimelineFn;
 export let performanceAt: typeof performanceAtFn;
@@ -112,7 +113,7 @@ export function ensureScoreModules(): Promise<void> {
       ({ scorePatchOsmd, computeFitWidthLayout, notationReloadMessage } = notationMod);
       ({ gradePracticeSustain, practiceAccuracy: pracAcc, practicePercent, practiceSustainReference } = scoringMod);
       ({ classifyUnmatchedKeyPress, extractSustainMistakes, groupPracticeMistakes, practicePassageBounds } = mistakesMod);
-      ({ createCursorCurves, cursorCurveAt } = cursorMod);
+      ({ createCursorCurves, cursorCurveAt, staffEntryOnsetX } = cursorMod);
       ({ bindScoreGestures } = gesturesMod);
       ({ performanceTimeline, performanceAt, performanceOf, performanceMarkers, performanceWindow } = perfTimelineMod);
       ({ repeatRanges, sourceRepeatBars } = repeatsMod);

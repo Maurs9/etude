@@ -50,6 +50,7 @@
 .rdx-hero-r .switch-inline{min-height:36px; white-space:normal}
 /* The sight-reading switches and the tempo slider are at least 24px tall (WCAG 2.5.8). */
 #rd-pieces-controls .switch-inline,#rd-bpm{min-height:24px}
+#rd-ahead-wrap{white-space:normal}
 @media (max-width:1100px){
   .rdx-next{grid-template-columns:minmax(0,1.15fr) minmax(220px,1fr)}
   .rdx-next-pic{grid-row:span 2}
