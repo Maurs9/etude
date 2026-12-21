@@ -44,6 +44,7 @@ export interface DevicesDeps {
   readonly STAGE: { on: boolean; kb: boolean | null; rz: number };
   readonly stageSync: () => void;
   readonly sustained: Set<number>;
+  readonly lang: string;
   readonly t: (k: string, ...args: Array<string | number | null | undefined>) => string;
   readonly timedAudioReady: (context: AudioContext) => Promise<boolean>;
   readonly touchInput: (e: Event, fn: () => void) => void;
@@ -177,6 +178,7 @@ export function createDevices(deps: DevicesDeps) {
   const bleMsg = bleController.msg;
   /* ---------- INSTALLED APP: offline copy, install prompt, full screen and screen wake lock ---------- */
   const pwaLifecycle = createPwaLifecycle({
+      lang: () => deps.lang,
       t: deps.t,
       saveAll: () => deps.saveAll(),
       runtimeErrorName: deps.runtimeErrorName,

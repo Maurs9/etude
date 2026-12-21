@@ -787,6 +787,7 @@ const shellControls = createShellControls({
 const { labelSettingsControl, labelSettingsControls, reflectSettingsUI, setWeakSpotInjection, appAlert, appConfirm, overlaysOpen, syncScrim, overlayReturn, setOverlay, trapFocus, openDrawer, openHelp, applyNotation, initControls } = shellControls;
 /* ---------- DEVICES (src/app/devices.ts): Web MIDI, timing calibration, Bluetooth MIDI, installed app and score focus ---------- */
 const devices = createDevices({
+    get lang() { return lang; },
     get audioEngine() { return audioEngine; },
     get audioLockCheck() { return audioLockCheck; },
     get BASE_HIGH() { return BASE_HIGH; },

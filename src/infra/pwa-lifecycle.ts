@@ -30,6 +30,7 @@ export interface WakeLockState {
 
 export interface PwaLifecycleDeps {
   readonly t: TranslateFn;
+  readonly lang: () => string;
   readonly saveAll: () => void;
   readonly runtimeErrorName: (value: unknown) => string;
 }
@@ -106,6 +107,7 @@ export function createPwaLifecycle(deps: PwaLifecycleDeps): PwaLifecycleControll
   }
 
   function pwaUi(): void {
+    if (PWA.sw === 'ready') void keepLanguage();
     const st = byId('set-pwa-status'), ib = byId('set-install');
     if (!st || !ib) return;
     const pwaLabels: Record<string, string> = {
@@ -124,16 +126,30 @@ export function createPwaLifecycle(deps: PwaLifecycleDeps): PwaLifecycleControll
     byId('set-pwa-retry').hidden = PWA.sw !== 'error';
   }
 
+  // The worker saves the language in use with the app itself, and the others after it (scripts/generate-sw.mjs).
+  let keptLanguage = '';
+  async function keepLanguage(): Promise<void> {
+    const language = deps.lang();
+    if (!language || language === keptLanguage || !('caches' in window)) return;
+    keptLanguage = language;
+    try {
+      const cache = await caches.open('etude-active');
+      await cache.put(new URL('__etude_language__', location.href).href, new Response(language));
+    } catch (_) { /* no storage: the worker then waits for every language */ }
+  }
+
   async function pwaRegister(): Promise<void> {
     PWA.sw = 'pending';
     PWA.err = '';
     pwaUi();
     try {
+      await keepLanguage();
       const registration = await navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' });
       const worker = registration.active ?? registration.waiting ?? registration.installing;
       const updateStatus = () => {
         if (registration.active?.state === 'activated') {
           PWA.sw = 'ready';
+          registration.active.postMessage({ type: 'etude-fill-languages' });
           pwaWatchUpdates(registration);
         } else if (!worker || worker.state === 'redundant') {
           PWA.sw = 'error';
