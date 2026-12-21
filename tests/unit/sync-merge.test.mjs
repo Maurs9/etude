@@ -135,6 +135,8 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
       newToday: 1,
       earDay: 20500,
       earToday: 2,
+      revDay: 20500,
+      revToday: 1,
       streak: 3,
       lastActive: 20499,
       totalReviews: 10,
@@ -146,6 +148,8 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
       newToday: 2, // +1 (same new item iv:7)
       earDay: 20500,
       earToday: 3, // +1
+      revDay: 20500,
+      revToday: 3, // +2
       streak: 4,
       lastActive: 20500,
       totalReviews: 12,
@@ -158,6 +162,8 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
       newToday: 2, // +1 (same new item iv:7)
       earDay: 20500,
       earToday: 4, // +2
+      revDay: 20500,
+      revToday: 2, // +1
       streak: 5,
       lastActive: 20500,
       totalReviews: 11,
@@ -172,6 +178,7 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
     expect(local.todayCount).toBe(7); // 6 + 5 - 4
     expect(local.newToday).toBe(2); // (2 + 2 - 1) - 1 collision on iv:7
     expect(local.earToday).toBe(5); // 3 + 4 - 2
+    expect(local.revToday).toBe(4); // 3 + 2 - 1
     expect(local.streak).toBe(5);
     expect(local.totalReviews).toBe(13); // 12 + 11 - 10
     expect(local.srs['iv:7'].reps).toBe(2);

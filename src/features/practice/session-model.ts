@@ -38,3 +38,28 @@ export interface PracticeHintPreview {
 // and Intervals show the Song hints panel (#pr-songs, renderSongs). Progressions add a fourth mode, Play along: no drill,
 // the accompaniment loop (#pr-along), started and stopped by the Start button.
 export type PracticeMode = 'play' | 'ear' | 'keys' | 'along' | 'tech';
+
+/** Where a review session or placement stands. Repeats of missed items come on top of the planned questions. */
+export interface SessionPlace {
+  readonly planned: number;
+  /** Planned questions already behind the current one. */
+  readonly done: number;
+  readonly position: number;
+  readonly repeat: boolean;
+  /** Repeats still waiting after the current question. */
+  readonly repeatsLeft: number;
+}
+
+export function sessionPlace(queue: readonly ({ readonly retry?: boolean } | undefined)[], index: number): SessionPlace {
+  const isRepeat = (at: number) => queue[at]?.retry === true;
+  let planned = 0, done = 0, repeatsLeft = 0;
+  queue.forEach((_, at) => {
+    if (isRepeat(at)) { if (at > index) repeatsLeft += 1; }
+    else {
+      planned += 1;
+      if (at < index) done += 1;
+    }
+  });
+  const repeat = isRepeat(index);
+  return { planned, done, position: repeat ? done : done + 1, repeat, repeatsLeft };
+}

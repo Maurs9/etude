@@ -83,10 +83,14 @@ test.describe('Error-aware feedback', () => {
     }
     await expect(page.locator('#session')).toBeHidden();
     await expect(offer).toContainText('Contrast drill: 6 of 6 right.');
+    // Telling the pair apart clears it from the saved confusions, so it is not offered again.
+    expect(JSON.parse(saved).data.confusions).toMatchObject({ 'iv:3|iv:4': { n: 2 } });
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')).data.confusions)).toEqual({});
+    await expect(page.locator('#cf-start')).toHaveCount(0);
     // The drill saved nothing else: no new record, and reviews, goal and streak stay as they were.
     // Its 6 right answers by ear count for the Today Ear check (earDay/earToday), as in any drill.
     // (A save may still run and renew the sync ids; the saved data must be the same.)
-    const record = (text) => { const value = JSON.parse(text); delete value.syncId; delete value.syncParent; delete value.data.earDay; delete value.data.earToday; return value; };
+    const record = (text) => { const value = JSON.parse(text); delete value.syncId; delete value.syncParent; delete value.data.earDay; delete value.data.earToday; delete value.data.confusions; return value; };
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ptt-v3')).data.earToday)).toBe(6); // the two answers before were wrong
     expect(record(await page.evaluate(() => localStorage.getItem('ptt-v3')))).toEqual(record(saved));
     expect(await page.evaluate(() => ({ srs: JSON.stringify(window.__etude.data.srs), streak: window.__etude.data.streak, today: window.__etude.data.todayCount }))).toEqual(before);
@@ -103,6 +107,15 @@ test.describe('Error-aware feedback', () => {
     await ask(page, { cat: 'chord', mode: 'play', id: 'ch:maj' });
     await page.evaluate(() => [60, 63, 67].forEach((midi) => window.__etude.handleNoteOn(midi, 90, 'test')));
     await expect(page.locator('#q-verdict')).toHaveText(/^You played Cm · .+\. The answer was C · .+\.$/);
+  });
+
+  test('offers a pair mixed up over several sessions when Practice opens', async ({ app }) => {
+    const tn = Math.floor(Date.UTC(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) / 86400000);
+    const page = await app.open({ hash: 'practice', saved: { v: 3, lang: 'en', data: { confusions: { 'iv:3|iv:4': { n: 3, day: tn - 2 }, 'iv:5|iv:7': { n: 9, day: tn - 90 } } } } });
+    await expect(page.locator('#ses-contrast')).toContainText('In recent sessions you mixed up');
+    await expect(page.locator('#ses-contrast')).toContainText('3 times');
+    await page.locator('#cf-start').click();
+    await expect(page.locator('#ses-count')).toHaveText('1/6');
   });
 
   test('keeps the plain lapse line when the answer is only revealed', async ({ app }) => {

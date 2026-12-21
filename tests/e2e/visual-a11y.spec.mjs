@@ -148,7 +148,7 @@ test('Today progress animates in place and motion preferences suppress movement'
     const segment = document.querySelector('#plan-segs i');
     const nodes = [bar, dot, segment];
     nodes.forEach(node => getComputedStyle(node).backgroundColor);
-    Object.assign(data, { todayDay: todayN(), todayCount: count });
+    Object.assign(data, { todayDay: todayN(), todayCount: count, revDay: todayN(), revToday: count });
     refreshToday();
     return nodes.map(node => node.getAnimations().map(anim => anim.transitionProperty));
   }, count);

@@ -10,6 +10,7 @@ import { type CoachTip } from '../../domain/views.js';
 import { inputTime, inputTimeForRelease } from '../../domain/midi-timing.js';
 import { srtReadingKeys } from '../../sight-reading/levels.js';
 import { SRT_BOOK_PIECES } from '../../sight-reading/book.js';
+import { srtDemonstratedLevel } from '../../sight-reading/book-stats.js';
 import { srtBookTally, srtPiecesRead } from '../../sight-reading/progress.js';
 import { SRT_FLASH_MS } from '../../sight-reading/warmup.js';
 import { SightReadingRecorder } from '../../sight-reading/recorder.js';
@@ -233,6 +234,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
   const { rdnOpenScored, rdnHeadText, rdnPlayerHead, rdnNavUi, rdnReadyText, rdnReadySync, rdnHandsHint, rdnBpm, rdnHandsUi, rdnOpen, rdnStep, rdnKey, rdnForgetLevelPiece, rdnDropLevelPiece, rdnChecklist, rdnRestWindows, rdnDrawnIds, rdnRecord, rdnResultHide, rdnResultShow, rdnAutoAfterSave, rdnAutoCancel, rdnRetry } = read_level_player;
   /* ---- read-home.ts ---- */
   const read_home = createReadHome({
+      currentStreak,
       host,
       get RD() { return RD; },
       get rdAbort() { return rdAbort; },
@@ -734,6 +736,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
           },
           reading: {
               bookLevel: book.level,
+              demonstratedLevel: srtDemonstratedLevel(book),
               bookDone: tally.done,
               bookTotal: SRT_BOOK_PIECES,
               piecesRead: srtPiecesRead(book),

@@ -128,7 +128,7 @@ test.describe('Song hints in the Practice setup', () => {
 
   test('a saved lastTool of the song book: Continue names it and opens it', async ({ app }) => {
     const tn = todayN();
-    const data = { todayDay: tn, todayCount: 50, learnDone: { x: tn }, toolDay: { read: tn, piece: tn }, earDay: tn, earToday: 5, lastTool: 'songs' };
+    const data = { todayDay: tn, todayCount: 50, revDay: tn, revToday: 50, learnDone: { x: tn }, toolDay: { read: tn, piece: tn }, earDay: tn, earToday: 5, lastTool: 'songs' };
     const page = await app.open({ saved: { v: 3, lang: 'en', data } });
     const cont = page.locator('#plan-continue');
     await expect(cont).toHaveText('Continue: Song hints →');

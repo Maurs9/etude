@@ -10,9 +10,10 @@ import { INTERVALS, dispSym, progChordTpl } from '../../domain/repertoire-data.j
 import * as router from '../../domain/router.js';
 import { byId, maybeById, inputById, selectById, eventClosest, queryHtml, queryAllHtml } from '../../domain/dom.js';
 import { inputTime } from '../../domain/midi-timing.js';
-import { CONTRAST_LENGTH, ConfusionLog, contrastOrder, differentialIntervalCue, differentialToneCue, feedbackBroken, feedbackChords, feedbackLine, feedbackSchedule, type ConfusionPair } from '../../domain/feedback.js';
+import { CONTRAST_LENGTH, ConfusionLog, contrastOrder, differentialIntervalCue, differentialToneCue, feedbackBroken, feedbackChords, feedbackLine, feedbackSchedule, forgetConfusion, rememberConfusion, rememberedConfusion, type ConfusionPair } from '../../domain/feedback.js';
 import { TECHNIQUE_TOPIC, techniqueDrillActive, techniqueInput, techniquePrefer, techniquePresent, techniqueRefresh, techniqueStop, type TechniqueHost } from '../../domain/technique-drill.js';
 import type { AppHost, IntervalDirection, PracticeController, PracticeModePref, PracticeShell, StoredLastDrill, TestSurfaceRegistry } from '../../domain/views.js';
+import { sessionPlace } from './session-model.js';
 import type { IntervalStyle, ChordTier, ScaleTier, MelodyDifficulty, EarKeysPrompt, EarKeysState, TrainerQuestion, TrainerGiven, TrainerSessionTarget, TrainerSessionState, PracticeHintPreview, PracticeMode } from './session-model.js';
 import { createAccompanimentController } from './accompaniment.js';
 import { createSongBookController } from './song-book.js';
@@ -100,7 +101,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   const PLACEMENT = ['iv:7', 'iv:5', 'iv:4', 'iv:3', 'iv:12', 'ch:maj', 'ch:m', 'ch:maj7', 'ch:7', 'sc:Major (Ionian)', 'sc:Aeolian (Natural minor)', 'pr:I–IV–V'];
   const SES: TrainerSessionState = { active: false, queue: [], idx: 0, correct: 0, total: 0, q: null, answered: false, targeted: null, placement: false, promptT: 0, contrast: null };
   let suspendedPlacement: Pick<TrainerSessionState, 'queue' | 'correct' | 'total'> | null = null;
-  // Which items this session took for which (kept in memory only; a new session, but not its contrast drill, starts it over).
+  // Which items this session took for which (a new session, but not its contrast drill, starts it over). The pairs are also
+  // saved in `data.confusions`, so one that comes back over several sessions is offered too.
   const confusions = new ConfusionLog();
   let sesAnswerReplay: ReturnType<typeof setTimeout> | undefined;
   function sesStopAnswerReplay() { clearTimeout(sesAnswerReplay); sesAnswerReplay = undefined; }
@@ -273,6 +275,14 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       ekUiReset();
       techniqueStop(techniqueHost);
       const contrastRun = SES.contrast;
+      if (contrastRun && SES.total >= contrastRun.order.length && SES.correct >= contrastRun.order.length - 1) { // told apart: stop offering the pair
+          confusions.forget(contrastRun.a, contrastRun.b);
+          const saved = host.store.data().confusions;
+          if (saved) {
+              forgetConfusion(saved, contrastRun.a, contrastRun.b);
+              saveSoon();
+          }
+      }
       SES.contrast = null;
       SES.active = false;
       shell.sessionHistory(false);
@@ -343,8 +353,11 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (!q)
           return;
       SES.q = q;
-      byId('ses-progress').style.width = SES.targeted ? '0%' : (100 * SES.idx / SES.queue.length) + '%';
-      byId('ses-count').textContent = SES.targeted ? ('#' + (SES.total + 1) + (SES.total ? ' · ' + SES.correct + '/' + SES.total + ' ✓' : '')) : ((SES.idx + 1) + '/' + SES.queue.length);
+      const place = SES.targeted ? null : sessionPlace(SES.queue, SES.idx);
+      byId('ses-progress').style.width = place ? (100 * place.done / place.planned) + '%' : '0%';
+      byId('ses-count').textContent = !place
+          ? ('#' + (SES.total + 1) + (SES.total ? ' · ' + SES.correct + '/' + SES.total + ' ✓' : ''))
+          : place.position + '/' + place.planned + (place.repeat ? ' · ' + t('ses_repeat') : place.repeatsLeft ? ' · ' + t('ses_repeats_left', place.repeatsLeft) : '');
       if (SES.contrast) {
           byId('ses-progress').style.width = (100 * SES.total / SES.contrast.order.length) + '%';
           byId('ses-count').textContent = (SES.total + 1) + '/' + SES.contrast.order.length;
@@ -1181,7 +1194,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   function contrastOfferHide() { const box = maybeById('ses-contrast'); if (box)
       box.hidden = true; }
   function contrastOffer(anchor: HTMLElement, finished: { correct: number; total: number } | null) {
-      const pair = confusions.top(), a = pair ? ITEM_BY_ID[pair.expected] : undefined, b = pair ? ITEM_BY_ID[pair.given] : undefined;
+      const recent = confusions.top(), pair = recent ?? rememberedConfusion(host.store.data().confusions ?? {}, todayN()), a = pair ? ITEM_BY_ID[pair.expected] : undefined, b = pair ? ITEM_BY_ID[pair.given] : undefined;
       let box = maybeById('ses-contrast');
       if (!box) {
           box = document.createElement('div');
@@ -1194,7 +1207,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (finished && finished.total)
           lines.push(`<span>${rdEsc(t('cf_done', finished.correct, finished.total))}</span>`);
       if (pair && a && b)
-          lines.push(`<span>${rdEsc(t('cf_offer', itemLabel(a), itemLabel(b), pair.count))}</span> <button type="button" class="btn sm primary" id="cf-start">${rdEsc(t('cf_start', CONTRAST_LENGTH))}</button>`);
+          lines.push(`<span>${rdEsc(t(recent ? 'cf_offer' : 'cf_offer_past', itemLabel(a), itemLabel(b), pair.count))}</span> <button type="button" class="btn sm primary" id="cf-start">${rdEsc(t('cf_start', CONTRAST_LENGTH))}</button>`);
       box.innerHTML = lines.join('<br>');
       box.hidden = !lines.length;
       const go = maybeById('cf-start');
@@ -1266,7 +1279,12 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       v.textContent = q.verdictText();
       q.wasWrong = !correct;
       if (!correct && q.given && q.given.pair && !SES.placement && !SES.contrast)
+      {
           confusions.record(q.it.id, q.given.pair);
+          const data = host.store.data();
+          rememberConfusion(data.confusions ?? (data.confusions = {}), q.it.id, q.given.pair, todayN());
+          saveSoon();
+      }
       if (q.ek) {
           ekStop(q);
           byId('q-ekreset').hidden = true;
@@ -2325,6 +2343,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           stopMetro();
           syncPracticeCatAndMode();
           renderPracticeLast();
+          contrastOffer(byId('pr-last'), null);
       }
   }
 

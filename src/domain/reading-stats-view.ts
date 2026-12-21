@@ -10,7 +10,7 @@ import { SR_LET, srPitch, ssNotehead } from './score-types.js';
 import type { ChordTemplate, NoteSystem, ProgressionTemplate } from './theory.js';
 import type { ReadDrillData, StoredTrainerData, TranslateFn } from './views.js';
 import {
-  SRT_BOOK_PIECES, srtBookTally, srtNormalizeBookState, srtPiecesRead, type ReadingBookState,
+  SRT_BOOK_PIECES, srtBookTally, srtDemonstratedLevel, srtNormalizeBookState, srtPiecesRead, type ReadingBookState,
 } from '../sight-reading/book-stats.js';
 
 type HeatClef = 'treble' | 'bass' | 'alto' | 'tenor';
@@ -95,6 +95,7 @@ export function collectPracticeReportData(
     },
     reading: {
       bookLevel: book.level,
+      demonstratedLevel: srtDemonstratedLevel(book),
       bookDone: tally.done,
       bookTotal: SRT_BOOK_PIECES,
       piecesRead: srtPiecesRead(book),

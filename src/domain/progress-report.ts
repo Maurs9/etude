@@ -14,6 +14,7 @@ export interface PracticeReportPieceInput {
 
 export interface PracticeReportReadingInput {
   readonly bookLevel: number;
+  readonly demonstratedLevel: number;
   readonly bookDone: number;
   readonly bookTotal: number;
   readonly piecesRead: number;
@@ -45,7 +46,8 @@ export type StudioMilestoneId = 'prep' | 'g1' | 'g2' | 'g3' | 'g4' | 'g5';
 
 export interface StudioMilestoneInput {
   readonly mastered: number;
-  readonly bookLevel: number;
+  /** Highest book level shown by first-sight scores (srtDemonstratedLevel), not the level chosen on the Read page. */
+  readonly readLevel: number;
   readonly piecesRead: number;
   readonly learnedPieces: number;
   readonly lessonsDone: number;
@@ -184,31 +186,31 @@ const STUDIO_MILESTONE_DEFS: readonly {
     id: 'g1',
     labelKey: 'prog_ms_g1',
     reqKey: 'prog_ms_g1_req',
-    met: (input) => input.mastered >= 10 && input.bookLevel >= 2 && input.piecesRead >= 5 && input.lessonsDone >= 4,
+    met: (input) => input.mastered >= 10 && input.readLevel >= 2 && input.piecesRead >= 5 && input.lessonsDone >= 4,
   },
   {
     id: 'g2',
     labelKey: 'prog_ms_g2',
     reqKey: 'prog_ms_g2_req',
-    met: (input) => input.mastered >= 18 && input.bookLevel >= 2 && input.piecesRead >= 10 && input.learnedPieces >= 2 && input.lessonsDone >= 8,
+    met: (input) => input.mastered >= 18 && input.readLevel >= 2 && input.piecesRead >= 10 && input.learnedPieces >= 2 && input.lessonsDone >= 8,
   },
   {
     id: 'g3',
     labelKey: 'prog_ms_g3',
     reqKey: 'prog_ms_g3_req',
-    met: (input) => input.mastered >= 26 && input.bookLevel >= 3 && input.piecesRead >= 18 && input.learnedPieces >= 4 && input.lessonsDone >= 12,
+    met: (input) => input.mastered >= 26 && input.readLevel >= 3 && input.piecesRead >= 18 && input.learnedPieces >= 4 && input.lessonsDone >= 12,
   },
   {
     id: 'g4',
     labelKey: 'prog_ms_g4',
     reqKey: 'prog_ms_g4_req',
-    met: (input) => input.mastered >= 36 && input.bookLevel >= 4 && input.piecesRead >= 28 && input.learnedPieces >= 6 && input.lessonsDone >= 16,
+    met: (input) => input.mastered >= 36 && input.readLevel >= 4 && input.piecesRead >= 28 && input.learnedPieces >= 6 && input.lessonsDone >= 16,
   },
   {
     id: 'g5',
     labelKey: 'prog_ms_g5',
     reqKey: 'prog_ms_g5_req',
-    met: (input) => input.mastered >= 46 && input.bookLevel >= 5 && input.piecesRead >= 40 && input.learnedPieces >= 8 && input.lessonsDone >= 20,
+    met: (input) => input.mastered >= 46 && input.readLevel >= 5 && input.piecesRead >= 40 && input.learnedPieces >= 8 && input.lessonsDone >= 20,
   },
 ];
 
@@ -307,7 +309,7 @@ export function buildPracticeReport(input: PracticeReportInput): PracticeReport 
   const learnedPieces = input.pieces.filter((piece) => piece.learned).length;
   const milestones = computeStudioMilestones({
     mastered: input.mastered,
-    bookLevel: input.reading.bookLevel,
+    readLevel: input.reading.demonstratedLevel,
     piecesRead: input.reading.piecesRead,
     learnedPieces,
     lessonsDone: input.lessonsDone ?? 0,

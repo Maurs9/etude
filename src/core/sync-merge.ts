@@ -14,8 +14,8 @@ export interface SyncNoBase {
 export const SYNC_NONE: SyncNoBase = {};
 
 // reading.book.pieces.<id>: tries add up, the best score and the stars keep the higher side; the rest of reading.book is last-writer.
-export const SYNC_ADD = /^(totalReviews|totalCorrect|history\.\d+|reading\.tot\.\w+|reading\.nt\..+\.(n|ok|ms)|reading\.lv\..+\.n|reading\.book\.pieces\..+\.tries|learnRev\..+\.n|practiceLog\.(techRuns|techClean|melRuns|melCorrect|melTotal))$/;
-export const SYNC_MAX = /^(bestStreak|placed|singCleared\..+|practiceLog\.techBestBpm|sheet\..+\.(best|learned)|learnDone\..+|learnRev\..+\.(last|rv|best)|learnUnlock\..+|toolDay\..+|reading\.lv\..+\.(s|acc|rush|sv|ta|mn)|reading\.book\.pieces\..+\.(best|stars))$/;
+export const SYNC_ADD = /^(totalReviews|totalCorrect|history\.\d+|reading\.tot\.\w+|reading\.nt\..+\.(n|ok|ms)|reading\.lv\..+\.n|reading\.book\.pieces\..+\.tries|learnRev\..+\.n|practiceLog\.(techRuns|techClean|melRuns|melCorrect|melTotal)|confusions\..+\.n)$/;
+export const SYNC_MAX = /^(bestStreak|placed|singCleared\..+|practiceLog\.techBestBpm|sheet\..+\.(best|learned)|learnDone\..+|learnRev\..+\.(last|rv|best)|learnUnlock\..+|toolDay\..+|confusions\..+\.day|reading\.lv\..+\.(s|acc|rush|sv|ta|mn)|reading\.book\.pieces\..+\.(best|stars))$/;
 
 export interface SyncSrsCard {
   box: number;
@@ -214,7 +214,7 @@ export function syncInto(
 
 /**
  * Merges remote persisted trainer data `r` into local `l` in-place against base `b` (or `SYNC_NONE`).
- * `todayCount`/`newToday` track `todayDay` (`earToday` tracks `earDay`): only the later day's counts
+ * `todayCount`/`newToday` track `todayDay` (`earToday` tracks `earDay`, `revToday` tracks `revDay`): only the later day's counts
  * survive, same-day counts add deltas, and duplicate first-time SRS introductions are deduplicated.
  */
 export function syncData(
@@ -226,7 +226,7 @@ export function syncData(
   const day: Record<string, number> = {};
   const left = l, right = r;
   const repeatedNew = syncNewCollisions(b, l, r, todayDay);
-  [['todayDay', 'todayCount', 'newToday'], ['earDay', 'earToday']].forEach(([dk, ...ks]) => {
+  [['todayDay', 'todayCount', 'newToday'], ['earDay', 'earToday'], ['revDay', 'revToday']].forEach(([dk, ...ks]) => {
     if (left[dk] === undefined && right[dk] === undefined) return;
     const d = Math.max(Number(left[dk]) || 0, Number(right[dk]) || 0);
     const on = (x: unknown): x is Record<string, unknown> => x !== SYNC_NONE && isRecord(x) && (Number(x[dk]) || 0) === d;

@@ -1391,6 +1391,7 @@
   .prog-ms-top{display:flex; gap:10px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px}
   .prog-ms-h{font:700 12px var(--sans); letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin:0}
   .prog-ms-standing{font:600 13px var(--sans); color:var(--ink)}
+  .prog-ms-note{font:500 12px/1.45 var(--sans); color:var(--ink2); margin:0 0 10px}
   .prog-milestones{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
   .prog-ms{padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:var(--paper2); display:flex; flex-direction:column; gap:3px}
   .prog-ms-head{display:flex; align-items:center; justify-content:space-between; gap:6px; font:600 13px var(--sans); color:var(--ink2)}

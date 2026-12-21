@@ -182,9 +182,14 @@ export type StoredTrainerData = {
   toolDay?: Record<string, number>;
   earDay?: number;
   earToday?: number;
+  /** Review-session answers given on day `revDay`. `todayCount` also counts pieces, drills and warm-ups. */
+  revDay?: number;
+  revToday?: number;
   lastDrill?: StoredLastDrill;
   lastBuiltinPiece?: { id: string; at: number; measure?: string; speed?: number; elapsed?: number };
   practiceLog?: StoredPracticeLog;
+  /** Items taken for one another, by pair (feedback.ts confusionKey): how often, and the last day. */
+  confusions?: Record<string, { n?: number; day?: number }>;
   learnDone?: Record<string, number>;
   learnRev?: Record<string, StoredLessonReview>;
   learnUnlock?: Record<string, number>;

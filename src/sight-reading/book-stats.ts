@@ -142,3 +142,18 @@ export function srtBookTally(state: ReadingBookState, level: number): { readonly
 export function srtPiecesRead(state: ReadingBookState): number {
   return Object.keys(state.pieces).length;
 }
+
+/** First-sight pieces needed before their average says anything about a level. */
+const DEMONSTRATED_PIECES = 5;
+
+/**
+ * The highest level whose recent first-sight pieces in mixed keys (5 or more) average SRT_SECURE_SCORE or better, or 0.
+ * `state.level` is only the level the reader picked, so it is not evidence of progress.
+ */
+export function srtDemonstratedLevel(state: ReadingBookState): number {
+  for (let level = 8; level >= 1; level -= 1) {
+    const scores = state.recent[`${level}`] ?? [];
+    if (scores.length >= DEMONSTRATED_PIECES && scores.reduce((sum, score) => sum + score, 0) / scores.length >= SRT_SECURE_SCORE) return level;
+  }
+  return 0;
+}

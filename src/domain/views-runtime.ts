@@ -914,6 +914,9 @@ function creditReview(correct: boolean) {
     data.totalReviews++;
     if (correct)
         data.totalCorrect++;
+    const today = todayN();
+    data.revToday = (data.revDay === today ? data.revToday || 0 : 0) + 1;
+    data.revDay = today;
     touchDay();
 }
 function markReadDoneToday(save = false) {

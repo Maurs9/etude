@@ -1,5 +1,5 @@
 /* Error-aware feedback for the training session: what was given against what was expected, a "hear both" schedule,
-   and the session's confusion pairs. Nothing here is saved: the log lives in memory and starts empty with each session. */
+   and the confusion pairs: of one session (ConfusionLog, in memory) and across sessions (a saved map the caller owns). */
 
 /** A sound to compare: groups of keys struck together, one group every `stepS` seconds, each held for `holdS`. */
 export interface FeedbackSketch {
@@ -40,7 +40,7 @@ export class ConfusionLog {
 
   record(expected: string, given: string): void {
     if (!expected || !given || expected === given) return;
-    const key = [expected, given].sort().join('\u0000');
+    const key = confusionKey(expected, given);
     const pair = this.pairs.get(key);
     if (pair) pair.count += 1;
     else this.pairs.set(key, { expected, given, count: 1 });
@@ -53,7 +53,45 @@ export class ConfusionLog {
     return best;
   }
 
+  forget(a: string, b: string): void { this.pairs.delete(confusionKey(a, b)); }
+
   clear(): void { this.pairs.clear(); }
+}
+
+/** The saved confusions: how often each pair was mixed up, and the last day it was. */
+export type ConfusionMemory = Record<string, { n?: number; day?: number }>;
+/** A pair is offered again after this many mix-ups, and dropped once this many days pass without one. */
+const REMEMBERED_MIN = 3;
+const REMEMBERED_DAYS = 60;
+const REMEMBERED_PAIRS = 24;
+
+const confusionKey = (a: string, b: string): string => [a, b].sort().join('|');
+
+const isStale = (row: { day?: number }, today: number): boolean => today - (row.day || 0) > REMEMBERED_DAYS;
+
+/** Adds one mix-up to the saved map, in place, and drops the pairs that are stale or beyond the size kept. */
+export function rememberConfusion(memory: ConfusionMemory, expected: string, given: string, today: number): void {
+  if (!expected || !given || expected === given) return;
+  const key = confusionKey(expected, given);
+  memory[key] = { n: (memory[key]?.n || 0) + 1, day: today };
+  const others = Object.keys(memory).filter((id) => id !== key).sort((a, b) => (memory[b].day || 0) - (memory[a].day || 0));
+  others.forEach((id, index) => { if (index >= REMEMBERED_PAIRS - 1 || isStale(memory[id], today)) delete memory[id]; });
+}
+
+/** Clears a pair the learner has just told apart in a contrast drill. */
+export function forgetConfusion(memory: ConfusionMemory, a: string, b: string): void {
+  delete memory[confusionKey(a, b)];
+}
+
+/** The pair mixed up most often in recent sessions, once it has repeated enough to be worth a drill. */
+export function rememberedConfusion(memory: ConfusionMemory, today: number): ConfusionPair | null {
+  let best: ConfusionPair | null = null;
+  for (const [key, row] of Object.entries(memory)) {
+    const [expected, given] = key.split('|');
+    const count = row.n || 0;
+    if (expected && given && count >= REMEMBERED_MIN && !isStale(row, today) && (!best || count > best.count)) best = { expected, given, count };
+  }
+  return best;
 }
 
 /** How many questions a contrast drill asks. */

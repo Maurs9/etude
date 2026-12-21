@@ -2,7 +2,7 @@ import type { ReadDrillData, TranslateFn } from '../../domain/views.js';
 import { byId, maybeById, eventClosest, queryAllHtml } from '../../domain/dom.js';
 import { srtKeyPool, srtLevel, srtLevels, srtReadingKey, srtReadingKeys, type ReadingKey, type ReadingPatternId } from '../../sight-reading/levels.js';
 import { SRT_BOOK_PIECES, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_UNIT_PIECES, srtBookUnits, type BookUnit } from '../../sight-reading/book.js';
-import { srtBookId, srtBookTally, srtChooseLevel, srtEnsureDaily, srtFocusId, srtFocusTally, srtKeyStatus, srtLevelAverage, srtLevelSuggestion, srtLongId, srtNormalizeBookState, srtPiecesRead, srtStreak, type PieceStat, type ReadingBookState } from '../../sight-reading/progress.js';
+import { srtBookId, srtBookTally, srtChooseLevel, srtEnsureDaily, srtFocusId, srtFocusTally, srtKeyStatus, srtLevelAverage, srtLevelSuggestion, srtLongId, srtNormalizeBookState, srtPiecesRead, type PieceStat, type ReadingBookState } from '../../sight-reading/progress.js';
 import { srtReadLedger, type SightReadingLedgerResult } from '../../sight-reading/ledger.js';
 import type { AppHost } from '../../domain/views.js';
 import type { SrState, RdnScreen, RdnCtx, RdnState, RdnWarmState, SrtStopReason, ReadDrillState, RdnPlanItem } from './read-model.js';
@@ -10,6 +10,7 @@ import type { SrState, RdnScreen, RdnCtx, RdnState, RdnWarmState, SrtStopReason,
 
 /** Shell state and services createReadHome reads; values are getters so shell declarations made later resolve on use. */
 export interface ReadHomeDeps {
+  readonly currentStreak: () => number;
   readonly host: AppHost;
   readonly RD: ReadDrillState;
   readonly rdAbort: () => void;
@@ -225,7 +226,7 @@ export function createReadHome(deps: ReadHomeDeps) {
       box.innerHTML = rdnHeroHtml(state, today) +
           `<hr class="rule"><h2 class="eyebrow-sec" id="rdn-book-sec">${deps.rdEsc(deps.t('rdn_book_eyebrow'))}</h2>${rdnBookHtml(state, moreOpen, openUnits)}` +
           `<hr class="rule"><h2 class="eyebrow-sec" id="rdn-tools-h">${deps.rdEsc(deps.t('today_tools'))}</h2>${rdnToolsHtml()}`;
-      rdnStreakUi(state, today);
+      rdnStreakUi(state);
       if (focusKey) {
           const again = box.querySelector(`[data-rdn-focus="${focusKey}"]`);
           if (again instanceof HTMLElement)
@@ -323,14 +324,14 @@ export function createReadHome(deps: ReadHomeDeps) {
           tool('data-rdn-view="analysis" data-rdn-focus="tool-pieces"', deps.t('an_title'), deps.t('tool_analysis_d')) +
           tool('data-rdn-view="sing" data-rdn-focus="tool-voice"', deps.t('nav_sing'), deps.t('tool_sing_d')) + '</ul><p id="rdn-scored-status" role="status" hidden></p>';
   }
-    /** The page head's right side, as on Today: the day streak, and today's set as dots. */
-  function rdnStreakUi(state: ReadingBookState, today: string) {
+    /** The page head's right side, as on Today: the day streak (the same one, fed by all practice), and today's set as dots. */
+  function rdnStreakUi(state: ReadingBookState) {
       const box = maybeById('rdn-streak');
       if (!box)
           return;
       const daily = deps.RDN.noDaily ? null : state.daily, total = daily ? daily.slots.length : SRT_DAILY_PIECES, played = daily ? daily.done.filter((x) => x !== null).length : 0;
       const dots = Array.from({ length: total }, (_, i) => `<i${i < played ? ' class="on"' : ''}></i>`).join('');
-      box.innerHTML = `<div><span class="big num" id="rdn-streak-n">${srtStreak(state, today)}</span><small class="streak-l">${deps.rdEsc(deps.t('streak_label'))}</small></div>` +
+      box.innerHTML = `<div><span class="big num" id="rdn-streak-n">${deps.currentStreak()}</span><small class="streak-l">${deps.rdEsc(deps.t('streak_label'))}</small></div>` +
           `<div class="goaldots" role="img" aria-label="${deps.rdEsc(deps.t('rdn_goal_aria', played, total))}">${dots}</div><small class="goal-txt num">${deps.rdEsc(deps.t('rdn_goal_txt', played, total))}</small>`;
       box.hidden = false;
   }

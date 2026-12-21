@@ -138,24 +138,6 @@ export function srtFocusTally(state: ReadingBookState, level: number, key: strin
   return tally(state, SRT_FOCUS_PIECES, (number) => srtFocusId(level, key, number));
 }
 
-function dayBefore(date: string): string {
-  const day = new Date(`${date}T12:00:00Z`);
-  day.setUTCDate(day.getUTCDate() - 1);
-  return day.toISOString().slice(0, 10);
-}
-
-/** The run of days in a row with a piece read, ending today or yesterday. */
-export function srtStreak(state: ReadingBookState, today: string): number {
-  const days = new Set(state.days);
-  let day = days.has(today) ? today : dayBefore(today);
-  let run = 0;
-  while (days.has(day)) {
-    run += 1;
-    day = dayBefore(day);
-  }
-  return run;
-}
-
 /**
  * The state with the daily set of a date. Once a piece of the set has been played, the set stays as it is for the
  * rest of the day, whatever level or key is chosen afterwards: its results are kept under its own ids.

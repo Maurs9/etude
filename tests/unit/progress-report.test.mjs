@@ -72,6 +72,7 @@ describe('practice report domain helpers', () => {
       itemLabel: (it) => (it.id === 'iv:3' ? 'Minor 3rd' : it.id === 'iv:4' ? 'Major 3rd' : 'Major triad'),
       reading: {
         bookLevel: 3,
+        demonstratedLevel: 3,
         bookDone: 4,
         bookTotal: 16,
         piecesRead: 12,
@@ -125,7 +126,7 @@ describe('practice report domain helpers', () => {
       categories: ['interval'],
       catLabel: () => 'Intervals',
       itemLabel: () => 'Major 3rd',
-      reading: { bookLevel: 1, bookDone: 0, bookTotal: 16, piecesRead: 0, drillAnswers: 0, drillCorrect: 0, stars: 0 },
+      reading: { bookLevel: 1, demonstratedLevel: 0, bookDone: 0, bookTotal: 16, piecesRead: 0, drillAnswers: 0, drillCorrect: 0, stars: 0 },
       pieces: [{ title: '=HYPERLINK("http://evil")', source: 'library', learned: false, bestPct: 91 }],
     });
 
@@ -142,28 +143,28 @@ describe('practice report domain helpers', () => {
     expect(csv).toContain('Pieces');
   });
 
-  it('computes sequential Studio & ABRSM Prep and Grade 1-5 milestones without skipping unmet levels', () => {
-    const empty = computeStudioMilestones({ mastered: 0, bookLevel: 1, piecesRead: 0, learnedPieces: 0, lessonsDone: 0 });
+  it('computes sequential Prep and Stage 1-5 milestones without skipping unmet levels', () => {
+    const empty = computeStudioMilestones({ mastered: 0, readLevel: 1, piecesRead: 0, learnedPieces: 0, lessonsDone: 0 });
     expect(empty.highestId).toBeNull();
     expect(empty.nextId).toBe('prep');
     expect(empty.completedCount).toBe(0);
     expect(empty.milestones).toHaveLength(6);
     expect(empty.milestones[0]?.next).toBe(true);
 
-    // Grade 2 metrics without Grade 1 bookLevel (bookLevel: 1) stops monotonically after Prep.
-    const gated = computeStudioMilestones({ mastered: 25, bookLevel: 1, piecesRead: 12, learnedPieces: 3, lessonsDone: 10 });
+    // Stage 2 metrics without Stage 1 bookLevel (readLevel: 1) stops monotonically after Prep.
+    const gated = computeStudioMilestones({ mastered: 25, readLevel: 1, piecesRead: 12, learnedPieces: 3, lessonsDone: 10 });
     expect(gated.highestId).toBe('prep');
     expect(gated.nextId).toBe('g1');
     expect(gated.completedCount).toBe(1);
     expect(gated.milestones.find((m) => m.id === 'g1')?.next).toBe(true);
     expect(gated.milestones.find((m) => m.id === 'g2')?.done).toBe(false);
 
-    const g3 = computeStudioMilestones({ mastered: 28, bookLevel: 3, piecesRead: 20, learnedPieces: 4, lessonsDone: 12 });
+    const g3 = computeStudioMilestones({ mastered: 28, readLevel: 3, piecesRead: 20, learnedPieces: 4, lessonsDone: 12 });
     expect(g3.highestId).toBe('g3');
     expect(g3.nextId).toBe('g4');
     expect(g3.completedCount).toBe(4);
 
-    const g5 = computeStudioMilestones({ mastered: 50, bookLevel: 5, piecesRead: 42, learnedPieces: 9, lessonsDone: 22 });
+    const g5 = computeStudioMilestones({ mastered: 50, readLevel: 5, piecesRead: 42, learnedPieces: 9, lessonsDone: 22 });
     expect(g5.highestId).toBe('g5');
     expect(g5.nextId).toBeNull();
     expect(g5.completedCount).toBe(6);
@@ -185,7 +186,7 @@ describe('practice report domain helpers', () => {
       categories: ['interval'],
       catLabel: () => 'Intervals',
       itemLabel: () => 'Major 3rd',
-      reading: { bookLevel: 2, bookDone: 5, bookTotal: 16, piecesRead: 6, drillAnswers: 10, drillCorrect: 9, stars: 6 },
+      reading: { bookLevel: 2, demonstratedLevel: 2, bookDone: 5, bookTotal: 16, piecesRead: 6, drillAnswers: 10, drillCorrect: 9, stars: 6 },
       pieces: [],
       lessonsDone: 5,
     });
@@ -195,9 +196,9 @@ describe('practice report domain helpers', () => {
       ...LABELS,
       period7d: 'Last 7 days',
       period30d: 'Last 30 days',
-      standingLabel: 'Studio & ABRSM milestones',
-      standingValue: 'Grade 1',
+      standingLabel: 'Étude stages',
+      standingValue: 'Stage 1',
     });
-    expect(csv).toContain('Studio & ABRSM milestones,Grade 1');
+    expect(csv).toContain('Étude stages,Stage 1');
   });
 });

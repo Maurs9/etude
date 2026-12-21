@@ -38,6 +38,11 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
   let renderedDay: number | undefined;
   /* ---------- TODAY ---------- */
   function greeting() { const h = new Date().getHours(); return h < 5 ? t('g_late') : h < 12 ? t('g_morning') : h < 18 ? t('g_afternoon') : t('g_evening'); }
+  /** What the next review session holds: due items first, then new ones while the session has room (as buildQueue does). */
+  function reviewCounts() {
+      const due = dueItems().length;
+      return { due, fresh: Math.min(newItemsAvail().length, newQuotaLeft(), Math.max(0, host.store.data().settings.goal - due)) };
+  }
   function refreshToday() {
       const gr = greeting();
       byId('greet-title').textContent = /[.?!…]$/.test(gr) ? gr : gr + '.';
@@ -50,7 +55,7 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
       Array.from(gd.children).forEach((dot, i) => dot.classList.toggle('on', i < litDots));
       gd.setAttribute('aria-label', t('goal_aria', done, goal));
       byId('goal-txt').textContent = t('goal_txt', done, goal);
-      const due = dueItems().length, fresh = Math.min(newItemsAvail().length, newQuotaLeft());
+      const { due, fresh } = reviewCounts();
       byId('c-due').textContent = String(due);
       byId('c-new').textContent = String(fresh);
       byId('c-mastered').textContent = String(masteredCount());
@@ -74,7 +79,11 @@ export function createTodayFeature(host: AppHost, shell: TodayShell): TodayContr
       const list = byId('plan-list');
       const segments = byId('plan-segs');
       const tn = todayN();
-      const goal = host.store.data().settings.goal, done = host.store.data().todayDay === tn ? (host.store.data().todayCount || 0) : 0;
+      // The review row counts review answers only; the daily goal above it counts every kind of practice.
+      const done = host.store.data().revDay === tn ? (host.store.data().revToday || 0) : 0;
+      const { due, fresh } = reviewCounts();
+      const nothingLeft = done > 0 && due === 0 && fresh === 0;
+      const goal = nothingLeft ? Math.min(done, host.store.data().settings.goal) : host.store.data().settings.goal;
       const td = host.store.data().toolDay || {}, ear = host.store.data().earDay === tn ? (host.store.data().earToday || 0) : 0;
       const items: DailyPlanTask[] = [
           { id: 'review', done: done >= goal, partial: done > 0 && done < goal, prog: goal ? Math.min(1, done / goal) : 0, pill: Math.min(done, goal) + '/' + goal, t: t('plan_review'), d: done >= goal ? t('plan_review_done') : t('plan_review_d', done, goal), go: () => shell.startReview() },
