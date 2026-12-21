@@ -4,7 +4,7 @@ import type { PracticeController } from '../../domain/views.js';
 import { type ReadDrillLevel } from '../../core/reading-curriculum.js';
 import { samePitch } from '../../core/pitch-match.js';
 import { type SrLayout, type SrPiece, type SrRenderResult, type SrScore, type SrStaffNote } from '../../domain/score-types.js';
-import { srBeatPt, srSpellName } from '../../domain/grand-staff.js';
+import { srBarSpan, srBeatPt, srSpellName } from '../../domain/grand-staff.js';
 import { byId, maybeById, inputById, buttonById } from '../../domain/dom.js';
 import { type CoachTip } from '../../domain/views.js';
 import { inputTime, inputTimeForRelease } from '../../domain/midi-timing.js';
@@ -54,6 +54,7 @@ export interface ReadPlayEngineDeps {
   readonly rdnHandsUi: () => void;
   readonly rdnHeadText: () => { title: string; sub: string; };
   readonly rdnNavUi: () => void;
+  readonly rdnRecordStopped: () => void;
   readonly rdnRecord: (score: number, stars: 0 | 1 | 2 | 3, firstSight: boolean) => void;
   readonly rdnRestWindows: (piece: GeneratedPiece, bpm: number, hand: "rh" | "lh" | "both") => { startMs: number; endMs: number; }[];
   readonly rdnResultHide: () => void;
@@ -440,6 +441,28 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       c.setAttribute('x1', String(x));
       c.setAttribute('x2', String(x));
   }
+    /** Read ahead: covers the bar being played, once, as it begins. A first sight is never covered. */
+  let srCoveredBar = -1;
+  let srCover: SVGRectElement | null = null;
+    function srCoverBar(beat: number) {
+      const svg = srSvg(), piece = deps.SR.piece;
+      if (!svg || !piece || srtEligibleFirstSightActive() || !deps.rdData().prefs.readAhead)
+          return;
+      const span = srBarSpan(deps.SR.beatX, piece, beat), system = deps.SR.render?.systems[span.sy];
+      if (!system || (span.bar === srCoveredBar && srCover?.ownerSVGElement === svg))
+          return;
+      srCoveredBar = span.bar;
+      const cover = srCover?.ownerSVGElement === svg ? srCover : svg.insertBefore(document.createElementNS('http://www.w3.org/2000/svg', 'rect'), svg.querySelector('.ss-playhead'));
+      srCover = cover;
+      const x = span.x0 - 12, y = system.yTop - 24;
+      for (const [name, value] of Object.entries({ class: 'rd-cover', x, y, width: Math.max(0, span.x1 - x), height: system.yBot - y + 24 }))
+          cover.setAttribute(name, String(value));
+  }
+    function srUncover() {
+      srCoveredBar = -1;
+      srCover?.remove();
+      srCover = null;
+  }
     function srTargets() {
       deps.kbClear('target');
       if (!(deps.SR.active && deps.SR.modeSel === 'learn'))
@@ -575,6 +598,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const svg = srSvg(), c = svg && svg.querySelector('.ss-playhead');
       if (c)
           c.remove();
+      srUncover();
       srFollowSy = -1;
       srListenClearHighlights();
       srGapIdx = 0;
@@ -723,6 +747,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           deps.srtCountInAttemptId = null;
       }
       if (srtGeneratedSelected() && next.mode === 'firstSight' && (next.name === 'abandoned' || next.name === 'interrupted')) {
+          if (previous.name === 'playing')
+              deps.rdnRecordStopped();
           srtNotice(deps.t('rd_srt_error_already_exposed'));
           const verdict = byId('rd-verdict');
           verdict.className = 'verdict neutral';
@@ -1494,6 +1520,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           srInstantSweep(ts - deps.SR.t0);
       const at = srBeatPt(deps.SR.beatX, Math.max(0, Math.min(bNow, deps.SR.totalBeats)));
       srCursor(at.x, at.sy);
+      if (bNow >= 0 && bNow < deps.SR.totalBeats)
+          srCoverBar(bNow);
       if (bNow >= deps.SR.totalBeats + (0.25 / bs)) {
           srAssessFinish();
           return;

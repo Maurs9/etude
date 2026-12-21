@@ -72,6 +72,11 @@ export function srtRecordResult(state: ReadingBookState, result: ReadingResult):
   return { ...state, pieces: { ...state.pieces, [result.id]: stat }, recent, daily, days };
 }
 
+/** The state after a first-sight attempt at a level was stopped before its end. */
+export function srtRecordStopped(state: ReadingBookState, level: number): ReadingBookState {
+  return { ...state, stopped: { ...state.stopped, [level]: (state.stopped?.[level] ?? 0) + 1 } };
+}
+
 /** secure: the last scores in the key average 85 or more. started: the key was played. new: it was not. */
 export function srtKeyStatus(state: ReadingBookState, level: number, key: string): 'secure' | 'started' | 'new' {
   const scores = state.recent[`${level}|${key}`] ?? [];

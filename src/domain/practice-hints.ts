@@ -2,7 +2,7 @@ import {
   CHORD_TEMPLATES, PROGRESSION_TEMPLATES, SCALE_DEFINITIONS, TWELVE_BAR_BLUES_ROOTS,
   formatChordFormula, formatScaleFormula, keyFifths, pitchClass, practiceTonicMidi, spellDiatonicDegree, spellMidi, transposePitchClass, type SpelledMidi,
 } from './theory.js';
-import { SCALE_FINGERINGS, type TechniqueHand } from './technique.js';
+import { ARPEGGIO_FINGERINGS, SCALE_FINGERINGS, type TechniqueHand } from './technique.js';
 
 export interface PracticeHintNote {
   readonly midi: number;
@@ -88,17 +88,6 @@ export const ARPEGGIO_HINTS: readonly ArpeggioHint[] = [
   { id: 'arpMajor', formula: '1 3 5 8', offsets: [0, 4, 7, 12] },
   { id: 'arpMinor', formula: '1 ♭3 5 8', offsets: [0, 3, 7, 12] },
 ];
-
-const ARPEGGIO_FINGERINGS: Readonly<Record<'arpMajor' | 'arpMinor', Readonly<Record<TechniqueHand, readonly string[]>>>> = {
-  arpMajor: {
-    rh: ['1235', '2124', '1235', '2124', '1235', '1235', '1235', '1235', '2124', '1235', '2124', '1235'],
-    lh: ['5421', '2142', '5321', '2142', '5321', '5421', '5321', '5421', '2142', '5321', '3213', '5321'],
-  },
-  arpMinor: {
-    rh: ['1235', '2124', '1235', '1235', '1235', '1235', '2124', '1235', '2124', '1235', '2312', '1235'],
-    lh: ['5321', '2142', '5421', '5321', '5421', '5321', '2142', '5321', '2142', '5421', '3213', '5421'],
-  },
-};
 
 export function arpeggioHintTones(kind: 'arpMajor' | 'arpMinor', tonic: number) {
   const hint = ARPEGGIO_HINTS.find(item => item.id === kind) ?? ARPEGGIO_HINTS[0];

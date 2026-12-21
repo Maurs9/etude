@@ -21,6 +21,8 @@ export const SCALE_FINGERINGS = {
 export type TechniqueKind = 'major' | 'minor' | 'naturalMinor' | 'melodicMinor' | 'arpMajor' | 'arpMinor';
 export type TechniqueHands = 'rh' | 'lh' | 'both';
 export type TechniqueHand = 'rh' | 'lh';
+export type TechniqueInversion = 0 | 1 | 2;
+export const TECHNIQUE_INVERSIONS: readonly TechniqueInversion[] = [0, 1, 2];
 export const TECHNIQUE_KINDS: readonly TechniqueKind[] = ['major', 'minor', 'naturalMinor', 'melodicMinor', 'arpMajor', 'arpMinor'];
 export const TECHNIQUE_HANDS: readonly TechniqueHands[] = ['rh', 'lh', 'both'];
 
@@ -30,7 +32,10 @@ export interface TechniqueSpec {
   readonly tonicPc: number;
   readonly octaves: 1 | 2;
   readonly hands: TechniqueHands;
+  /** Arpeggios only: 0 starts on the root, 1 on the third, 2 on the fifth. */
+  readonly inversion?: TechniqueInversion;
 }
+/** `finger` is 0 where no fingering is recommended. */
 export interface TechniqueNote { readonly midi: number; readonly finger: number; readonly hand: TechniqueHand; readonly degree: number; readonly descending?: boolean }
 /** One step of a run: the note (or, hands together, the two notes an octave apart) played at once. */
 export interface TechniqueStep { readonly notes: readonly TechniqueNote[] }
@@ -42,21 +47,24 @@ const MELODIC_MINOR_UP = [0, 2, 3, 5, 7, 9, 11];
 
 const WHITE_KEY_PCS: readonly number[] = [0, 2, 4, 5, 7, 9, 11];
 
-/**
- * Arpeggios cover all 7 white-key triads in major and minor. Right-hand fingering is 1 2 3 5; left-hand uses
- * 5 4 2 1 when the 3rd is a white key and 5 3 2 1 when the 3rd is a black key (D, E, A, B major; C, F, G minor).
- */
-export const ARPEGGIO_TONICS: Readonly<Record<'arpMajor' | 'arpMinor', readonly number[]>> = {
-  arpMajor: WHITE_KEY_PCS,
-  arpMinor: WHITE_KEY_PCS,
+/** One-octave root-position arpeggio fingerings, ascending, by the tonic's pitch class. The hint cards show the same table. */
+export const ARPEGGIO_FINGERINGS: Readonly<Record<'arpMajor' | 'arpMinor', Readonly<Record<TechniqueHand, readonly string[]>>>> = {
+  arpMajor: {
+    rh: ['1235', '2124', '1235', '2124', '1235', '1235', '1235', '1235', '2124', '1235', '2124', '1235'],
+    lh: ['5421', '2142', '5321', '2142', '5321', '5421', '5321', '5421', '2142', '5321', '3213', '5321'],
+  },
+  arpMinor: {
+    rh: ['1235', '2124', '1235', '1235', '1235', '1235', '2124', '1235', '2124', '1235', '2312', '1235'],
+    lh: ['5321', '2142', '5421', '5321', '5421', '5321', '2142', '5321', '2142', '5421', '3213', '5421'],
+  },
 };
+
+export function isArpeggio(kind: TechniqueKind): kind is 'arpMajor' | 'arpMinor' {
+  return kind === 'arpMajor' || kind === 'arpMinor';
+}
 
 export function isMinorTechnique(kind: TechniqueKind): boolean {
   return kind === 'minor' || kind === 'naturalMinor' || kind === 'melodicMinor' || kind === 'arpMinor';
-}
-
-export function techniqueKeyAllowed(kind: TechniqueKind, tonicPc: number): boolean {
-  return kind !== 'arpMajor' && kind !== 'arpMinor' ? true : ARPEGGIO_TONICS[kind].includes(tonicPc);
 }
 
 /** The key's tonic as a letter index (C=0 … B=6) and accidental, spelled as the circle of fifths spells it. */
@@ -87,13 +95,23 @@ export function techniqueSpellDegree(kind: TechniqueKind, tonicPc: number, degre
   return { letter, acc };
 }
 
+const arpeggioOffsets = (kind: 'arpMajor' | 'arpMinor'): readonly number[] => (kind === 'arpMajor' ? [0, 4, 7] : [0, 3, 7]);
+
+// The usual fingering of an inverted triad that starts on a white key. On a black key books differ, so none is given.
+function invertedFingers(kind: 'arpMajor' | 'arpMinor', tonicPc: number, hand: TechniqueHand, inversion: 1 | 2): number[] {
+  const start = (tonicPc + arpeggioOffsets(kind)[inversion]) % 12;
+  if (!WHITE_KEY_PCS.includes(start)) return [0, 0, 0, 0];
+  if (hand === 'rh') return [1, 2, 4, 5];
+  return inversion === 1 ? [5, 4, 2, 1] : [5, 3, 2, 1];
+}
+
 // Ascending fingers for one hand over 1 or 2 octaves, ending on the top tonic.
-function ascendingFingers(kind: TechniqueKind, tonicPc: number, hand: TechniqueHand, octaves: 1 | 2): number[] {
-  if (kind === 'arpMajor' || kind === 'arpMinor') {
-    if (hand === 'rh') return octaves === 1 ? [1, 2, 3, 5] : [1, 2, 3, 1, 2, 3, 5];
-    const thirdPc = (tonicPc + (kind === 'arpMajor' ? 4 : 3)) % 12;
-    const mid = WHITE_KEY_PCS.includes(thirdPc) ? 4 : 3;
-    return octaves === 1 ? [5, mid, 2, 1] : [5, mid, 2, 1, mid, 2, 1];
+function ascendingFingers(kind: TechniqueKind, tonicPc: number, hand: TechniqueHand, octaves: 1 | 2, inversion: TechniqueInversion): number[] {
+  if (isArpeggio(kind)) {
+    const one = inversion ? invertedFingers(kind, tonicPc, hand, inversion) : [...ARPEGGIO_FINGERINGS[kind][hand][tonicPc]].map(Number);
+    if (octaves === 1) return one;
+    // A right hand that starts on the thumb passes it under at the octave; every other pattern repeats from its own last finger.
+    return hand === 'rh' && one[0] === 1 ? [...one.slice(0, 3), ...one] : [...one, ...one.slice(1)];
   }
   const table = kind === 'major'
     ? SCALE_FINGERINGS.maj
@@ -122,9 +140,9 @@ function startMidi(tonicPc: number, hand: TechniqueHand): number {
 }
 
 function buildAscendingRun(spec: TechniqueSpec, pitchKind: TechniqueKind, fingerKind: TechniqueKind = pitchKind, descending = false): TechniqueStep[] {
-  const arpeggio = pitchKind === 'arpMajor' || pitchKind === 'arpMinor';
-  const offsets = arpeggio
-    ? (pitchKind === 'arpMajor' ? [0, 4, 7] : [0, 3, 7])
+  const inversion = isArpeggio(pitchKind) ? spec.inversion ?? 0 : 0;
+  const offsets = isArpeggio(pitchKind)
+    ? arpeggioOffsets(pitchKind)
     : pitchKind === 'major'
       ? MAJOR
       : pitchKind === 'naturalMinor'
@@ -136,16 +154,16 @@ function buildAscendingRun(spec: TechniqueSpec, pitchKind: TechniqueKind, finger
   const perOctave = offsets.length;
   const count = perOctave * spec.octaves + 1;
   const up: TechniqueStep[] = [];
-  const fingers = new Map(hands.map((hand) => [hand, ascendingFingers(fingerKind, spec.tonicPc, hand, spec.octaves)]));
+  const fingers = new Map(hands.map((hand) => [hand, ascendingFingers(fingerKind, spec.tonicPc, hand, spec.octaves, inversion)]));
   for (let index = 0; index < count; index += 1) {
-    const octave = Math.floor(index / perOctave);
-    const offset = offsets[index % perOctave] + 12 * octave;
+    const degree = index + inversion;
+    const offset = offsets[degree % perOctave] + 12 * Math.floor(degree / perOctave) - offsets[inversion];
     up.push({
       notes: hands.map((hand) => ({
-        midi: startMidi(spec.tonicPc, hand) + offset,
+        midi: startMidi(spec.tonicPc + offsets[inversion], hand) + offset,
         finger: fingers.get(hand)?.[index] ?? 0,
         hand,
-        degree: index,
+        degree,
         ...(descending ? { descending: true } : {}),
       })),
     });
@@ -279,5 +297,5 @@ export function techniqueGrade(run: TechniqueRun): TechniqueGrade {
 
 /** A stable name for an exercise, so a clean run can hide its fingering for the rest of the session. */
 export function techniqueSpecKey(spec: TechniqueSpec): string {
-  return `${spec.kind}:${spec.tonicPc}:${spec.octaves}:${spec.hands}`;
+  return `${spec.kind}:${spec.tonicPc}:${spec.octaves}:${spec.hands}${spec.inversion ? `:${spec.inversion}` : ''}`;
 }

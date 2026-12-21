@@ -55,6 +55,8 @@ export type ReadingBookState = {
   readonly daily: DailyState | null;
   /** The days on which a piece was read, as YYYY-MM-DD, oldest first. At most 400 are kept. */
   readonly days: readonly string[];
+  /** By level, the first-sight attempts stopped before the end: they have no score, so the averages leave them out. */
+  readonly stopped?: Readonly<Record<string, number>>;
 };
 
 const KEY_SCORES = 8;
@@ -117,6 +119,12 @@ export function srtNormalizeBookState(raw: unknown): ReadingBookState {
       if (scores.length > 0) recent[name] = scores.slice(-(name.includes('|') ? KEY_SCORES : LEVEL_SCORES));
     }
   }
+  const stopped: Record<string, number> = {};
+  if (isRecord(raw.stopped)) {
+    for (const [level, count] of Object.entries(raw.stopped)) {
+      if (isLevel(Number(level)) && typeof count === 'number' && Number.isInteger(count) && count > 0) stopped[level] = count;
+    }
+  }
   return {
     v: 2,
     level: isLevel(raw.level) ? raw.level : 1,
@@ -125,6 +133,7 @@ export function srtNormalizeBookState(raw: unknown): ReadingBookState {
     recent,
     daily: readDaily(raw.daily),
     days: [...new Set(asList(raw.days).filter(isDate))].sort().slice(-MAX_DAYS),
+    ...(Object.keys(stopped).length ? { stopped } : {}),
   };
 }
 

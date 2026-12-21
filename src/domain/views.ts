@@ -151,6 +151,8 @@ export interface ReadDrillPrefs {
   stage: boolean;
   autoNext?: boolean;
   instantFeedback?: boolean;
+  /** Assessed practice covers the bar being played, so the eyes have to be on the next one. */
+  readAhead?: boolean;
   warmDone?: string;
 }
 

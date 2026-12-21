@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
   SRT_SECURE_SCORE, srtBookId, srtBookStateDefault, srtBookTally, srtChooseLevel, srtDailyId, srtEnsureDaily, srtFocusId, srtFocusTally,
-  SRT_LEVEL_SCORES, srtKeyScores, srtKeyStatus, srtLevelAverage, srtLevelReady, srtLevelSuggestion, srtLevelTooHard, srtNormalizeBookState, srtPiecesRead, srtRecordResult,
+  SRT_LEVEL_SCORES, srtKeyScores, srtKeyStatus, srtLevelAverage, srtLevelReady, srtLevelSuggestion, srtLevelTooHard, srtNormalizeBookState, srtPiecesRead, srtRecordResult, srtRecordStopped,
 } from '../../src/sight-reading/progress.ts';
 import { srtDemonstratedLevel } from '../../src/sight-reading/book-stats.ts';
 import { srtDailyPlan } from '../../src/sight-reading/book.ts';
@@ -145,6 +145,14 @@ describe('reading book state', () => {
     let state = srtBookStateDefault();
     for (const date of ['2026-11-12', '2026-11-09', '2026-11-12', '2026-11-13']) state = play(state, { date, id: srtBookId(3, Number(date.slice(-2))) });
     expect(state.days).toEqual(['2026-11-09', '2026-11-12', '2026-11-13']);
+  });
+
+  it('keeps stopped first sights by level, apart from the averages', () => {
+    const once = srtRecordStopped(srtBookStateDefault(), 3), twice = srtRecordStopped(once, 3);
+    expect(twice.stopped).toEqual({ 3: 2 });
+    expect(srtLevelAverage(twice, 3)).toBeNull();
+    expect(srtNormalizeBookState(JSON.parse(JSON.stringify(twice)))).toEqual(twice);
+    expect(srtNormalizeBookState({ ...twice, stopped: { 3: -1, 9: 2, x: 4, 2: 'many' } }).stopped).toBeUndefined();
   });
 
   it('shows a level only from first-sight scores, never from the level chosen', () => {

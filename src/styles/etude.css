@@ -561,6 +561,7 @@
   #rd-staff:empty{padding-top:0; padding-bottom:0; border-color:transparent; background:transparent; box-shadow:none}
   .ss-brace{fill:none; stroke:var(--staffink); stroke-width:2.4; stroke-linecap:round}
   .ss-svg{display:block}
+  .rd-cover{fill:#ece5d6}
   .ss-line{stroke:var(--staffink); stroke-opacity:.62}
   .ss-glyph{fill:var(--staffink)}
   /* The markings of a level piece (dynamics, finger numbers, staccato, accents, slurs, hairpins). */

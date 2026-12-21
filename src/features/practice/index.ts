@@ -378,6 +378,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   const techniqueHost: TechniqueHost = {
       t: (key, ...args) => t(key, ...args),
       spell: (letter, acc) => spelledName(host.i18n.notation(), letter, acc),
+      invName: (inversion) => host.i18n.invName(inversion),
       mark: (midi, state) => kbState(midi, state, !!host.store.data().settings.anyOctave),
       ensureVisible: (midis) => {
           if (!midis.length || !dockShown()) return;

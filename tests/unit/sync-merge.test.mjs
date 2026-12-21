@@ -38,6 +38,8 @@ describe('sync-merge (browser-independent 3-way persistence merge)', () => {
       'reading.nt.C4.ok',
       'reading.lv.l1.n',
       'reading.book.pieces.b1.tries',
+      'reading.book.stopped.3',
+      'confusions.iv:3|iv:4.n',
       'learnRev.ch1.n',
       'practiceLog.techRuns',
       'practiceLog.techClean',

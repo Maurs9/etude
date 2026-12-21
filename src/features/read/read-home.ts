@@ -295,6 +295,7 @@ export function createReadHome(deps: ReadHomeDeps) {
       return `<section class="hero rdn-hero rdn-today" aria-labelledby="rdn-today-h"><div class="rdn-today-grid"><div class="rdn-today-main"><div class="hero-top">` +
           `<h2 id="rdn-today-h" tabindex="-1">${e(deps.t('rdn_today_title'))}</h2>${counts}` +
           (daily ? `<p class="nextup rdn-sub">${e(rdnSetLine(state))}</p>` : `<p class="nextup rdn-sub" id="rdn-no-set">${e(deps.t('rdn_no_set'))}</p>`) +
+          (state.stopped?.[lv] ? `<p class="rdn-sub" id="rdn-stopped">${e(deps.t('rdn_stopped', state.stopped[lv]))}</p>` : '') +
           (stays ? `<p class="rdn-sub rdn-stays" id="rdn-today-stays">${e(stays)}</p>` : '') +
           (daily ? `<div class="rdn-slots" role="group" aria-label="${e(deps.t('rdn_today_title'))}">${chips}</div>` : '') +
           `<div class="hero-actions"><button type="button" class="btn primary lg" id="rdn-today-go" data-rdn-focus="today-go"${!daily || played >= total ? ' disabled' : ''}>${e(deps.t(daily ? go : 'rdn_today_start'))}</button></div></div></div>` +

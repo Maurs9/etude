@@ -231,7 +231,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       get t() { return t; },
       get view0() { return view0; },
   });
-  const { rdnOpenScored, rdnHeadText, rdnPlayerHead, rdnNavUi, rdnReadyText, rdnReadySync, rdnHandsHint, rdnBpm, rdnHandsUi, rdnOpen, rdnStep, rdnKey, rdnForgetLevelPiece, rdnDropLevelPiece, rdnChecklist, rdnRestWindows, rdnDrawnIds, rdnRecord, rdnResultHide, rdnResultShow, rdnAutoAfterSave, rdnAutoCancel, rdnRetry } = read_level_player;
+  const { rdnOpenScored, rdnHeadText, rdnPlayerHead, rdnNavUi, rdnReadyText, rdnReadySync, rdnHandsHint, rdnBpm, rdnHandsUi, rdnOpen, rdnStep, rdnKey, rdnForgetLevelPiece, rdnDropLevelPiece, rdnChecklist, rdnRestWindows, rdnDrawnIds, rdnRecord, rdnRecordStopped, rdnResultHide, rdnResultShow, rdnAutoAfterSave, rdnAutoCancel, rdnRetry } = read_level_player;
   /* ---- read-home.ts ---- */
   const read_home = createReadHome({
       currentStreak,
@@ -286,6 +286,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       get rdnHeadText() { return rdnHeadText; },
       get rdnNavUi() { return rdnNavUi; },
       get rdnRecord() { return rdnRecord; },
+      get rdnRecordStopped() { return rdnRecordStopped; },
       get rdnRestWindows() { return rdnRestWindows; },
       get rdnResultHide() { return rdnResultHide; },
       get rdnResultShow() { return rdnResultShow; },
@@ -1056,6 +1057,10 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
               setOct.checked = checked;
           saveAll();
       });
+      maybeById('rd-ahead')?.addEventListener('change', (e) => {
+          rdData().prefs.readAhead = wiringInput(e).checked;
+          saveAll();
+      });
       maybeById('rd-instant')?.addEventListener('change', (e) => {
           const checked = wiringInput(e).checked;
           rdData().prefs.instantFeedback = checked;
@@ -1135,6 +1140,9 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
     const rdInstant = maybeById('rd-instant');
     if (rdInstant instanceof HTMLInputElement)
       rdInstant.checked = SR.instantFeedback;
+    const rdAhead = maybeById('rd-ahead');
+    if (rdAhead instanceof HTMLInputElement)
+      rdAhead.checked = !!data.reading?.prefs?.readAhead;
   }
 
   function enter(params: Readonly<Record<string, unknown>> | undefined, signal: AbortSignal): void {
