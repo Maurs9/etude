@@ -91,6 +91,11 @@ export function repeatRanges(bars: readonly RepeatBar[]): { a: number; b: number
   return ranges;
 }
 
+/** The repeat bars read together with the score, or read now from its text when the source does not carry them. */
+export function sourceRepeatBars(source: { xml: string; measures: readonly { start: number; end: number }[]; repeatBars?: readonly RepeatBar[] }): readonly RepeatBar[] {
+  return source.repeatBars ?? scoreXmlRepeatBars(new DOMParser().parseFromString(source.xml, 'application/xml'), source.measures);
+}
+
 /** Repeat and jump markings shared by playback and score analysis. Positions remain in the supplied units. */
 export function scoreXmlRepeatBars(doc: Document, measures: readonly { start: number; end: number }[]) {
   const written = [...doc.querySelectorAll('score-partwise > part:first-of-type > measure')];

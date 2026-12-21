@@ -8,7 +8,7 @@ import {
   type NoteArticulation,
 } from './score-difficulty.js';
 import { anAssignHands } from './score-midi.js';
-import { repeatOrder, scoreXmlRepeatBars } from './score-repeats.js';
+import { repeatOrder, sourceRepeatBars } from './score-repeats.js';
 import { anError, type AnMidiMeta, type AnParsedMidi, type AnSource, type ScoreMeasure, type ScoreXmlKey } from './score-types.js';
 
 const EPS = 1e-7;
@@ -51,7 +51,7 @@ function measureGroups(measure: ScoreMeasure) {
 
 function xmlInput(source: Extract<AnSource, { kind: 'xml' }>, startingBpm?: number): DifficultyInput {
   const bars = source.measures;
-  const order = repeatOrder(scoreXmlRepeatBars(new DOMParser().parseFromString(source.xml, 'application/xml'), bars));
+  const order = repeatOrder(sourceRepeatBars(source));
   const clock = tempoClock(source.tempos, startingBpm);
   const notes: DifficultyNote[] = [], rests: DifficultyRest[] = [], measures: DifficultyMeasure[] = [];
   const writtenEnds = order.map(() => 0);

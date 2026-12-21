@@ -1,5 +1,6 @@
 import type { LearnText, Localised } from '../locales/content-types.js';
 import type { LevelMarkings } from '../sight-reading/markings.js';
+import type { RepeatBar } from './score-repeats.js';
 
 export type NotationSystem = 'letter' | 'german' | 'solfege';
 
@@ -152,7 +153,7 @@ export interface ScoreXmlKey { beat: number; fifths: number; mode: 'major' | 'mi
 export interface ScoreXmlHarmony { beat: number; root: number; kind: string; bass: number | null; text: string; }
 export interface ScoreXmlLink { kind: string; a: number; b: number; style: string; }
 export type AnSource =
-    | { kind: 'xml'; title: string; label: string; xml: string; layout: ScoreXmlLayout | null; notes: ScoreXmlNote[]; difficultyRests?: ScoreXmlRest[]; tempos: { beat: number; bpm: number }[]; tempoMarks?: ScoreTempoMark[]; measures: ScoreMeasure[]; keys: ScoreXmlKey[]; harmonies?: ScoreXmlHarmony[]; links: ScoreXmlLink[]; tempoWords: ReadonlySet<string>; expression?: ScoreXmlExpression; sustain?: ScoreSustainEvent[] }
+    | { kind: 'xml'; title: string; label: string; xml: string; composer?: string; repeatBars?: readonly RepeatBar[]; layout: ScoreXmlLayout | null; notes: ScoreXmlNote[]; difficultyRests?: ScoreXmlRest[]; tempos: { beat: number; bpm: number }[]; tempoMarks?: ScoreTempoMark[]; measures: ScoreMeasure[]; keys: ScoreXmlKey[]; harmonies?: ScoreXmlHarmony[]; links: ScoreXmlLink[]; tempoWords: ReadonlySet<string>; expression?: ScoreXmlExpression; sustain?: ScoreSustainEvent[] }
     | { kind: 'midi'; title: string; label: string; parsed: AnParsedMidi; comp?: undefined }
     | { kind: 'example'; id: string; title: string; label: string; comp: string; parsed: AnParsedMidi };
 export type AnHandAssignment =

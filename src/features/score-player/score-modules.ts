@@ -20,7 +20,7 @@ import type {
   performanceMarkers as performanceMarkersFn,
   performanceWindow as performanceWindowFn,
 } from '../../domain/performance-timeline.js';
-import type { repeatRanges as repeatRangesFn, scoreXmlRepeatBars as scoreXmlRepeatBarsFn } from '../../domain/score-repeats.js';
+import type { repeatRanges as repeatRangesFn, sourceRepeatBars as sourceRepeatBarsFn } from '../../domain/score-repeats.js';
 
 /*
  * The Score Player's heavy modules (import, SVG post-processing, MIDI, harmony/feature analysis, expression, OSMD adapter,
@@ -77,7 +77,7 @@ export let performanceOf: typeof performanceOfFn;
 export let performanceMarkers: typeof performanceMarkersFn;
 export let performanceWindow: typeof performanceWindowFn;
 export let repeatRanges: typeof repeatRangesFn;
-export let scoreXmlRepeatBars: typeof scoreXmlRepeatBarsFn;
+export let sourceRepeatBars: typeof sourceRepeatBarsFn;
 
 let ready = false;
 let loading: Promise<void> | null = null;
@@ -115,7 +115,7 @@ export function ensureScoreModules(): Promise<void> {
       ({ createCursorCurves, cursorCurveAt } = cursorMod);
       ({ bindScoreGestures } = gesturesMod);
       ({ performanceTimeline, performanceAt, performanceOf, performanceMarkers, performanceWindow } = perfTimelineMod);
-      ({ repeatRanges, scoreXmlRepeatBars } = repeatsMod);
+      ({ repeatRanges, sourceRepeatBars } = repeatsMod);
       ready = true;
     }).catch((error: unknown) => { loading = null; throw error; });
   }
