@@ -155,6 +155,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Vous avez joué constamment en retard, d’environ %s ms. Si vos notes tombaient sur le temps, calibrez le délai dans Paramètres → Latence.",
       "rdn_res_early": "Vous avez joué constamment en avance, d’environ %s ms. Si vos notes tombaient sur le temps, calibrez le délai dans Paramètres → Latence.",
+      "rdn_res_spread": "Accords égrenés : %s. Les notes étaient justes ; jouez-les ensemble pour obtenir tous les points.",
       "rdn_retry": "Réessayer",
       "rdn_listen": "Écouter",
       "rdn_autonext": "Suivant automatique",
@@ -2406,129 +2407,6 @@ const payload: UIPayload = {
         "m6": "nostalgique",
         "maj9": "rêveur",
         "m9": "plein d’âme"
-      }
-    },
-    "songs": {
-      "fr": {
-        "1": {
-          "asc": [
-            "Les Dents de la mer (thème)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Lettre à Élise"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Joyeux Anniversaire",
-            "Frère Jacques",
-            "Douce Nuit"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Trois souris aveugles",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Star-Spangled Banner"
-          ]
-        },
-        "4": {
-          "asc": [
-            "Oh When the Saints",
-            "Kumbaya",
-            "Le Beau Danube bleu"
-          ],
-          "desc": [
-            "5e Symphonie de Beethoven",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marche nuptiale",
-            "Amazing Grace",
-            "Ce n’est qu’un au revoir (Auld Lang Syne)"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "Les Simpson (thème)",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(rare)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Ah ! vous dirai-je, maman",
-            "Star Wars (thème)",
-            "2001, l’Odyssée de l’espace (Zarathoustra)"
-          ],
-          "desc": [
-            "Les Pierrafeu (thème)",
-            "Menuet en sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (thème)",
-            "Orfeu Negro",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (intro)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Vive le vent (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (générique)"
-          ],
-          "desc": [
-            "(rare)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(très rare)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Singin’ in the Rain"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

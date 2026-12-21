@@ -155,6 +155,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Du hast durchgehend etwa %s ms zu spät gespielt. Wenn deine Töne auf dem Schlag klangen, kalibriere die Verzögerung unter Einstellungen → Timing.",
       "rdn_res_early": "Du hast durchgehend etwa %s ms zu früh gespielt. Wenn deine Töne auf dem Schlag klangen, kalibriere die Verzögerung unter Einstellungen → Timing.",
+      "rdn_res_spread": "Nicht gleichzeitig gespielte Akkorde: %s. Die Töne stimmten; schlage sie zusammen an, um die volle Wertung zu erhalten.",
       "rdn_retry": "Nochmal",
       "rdn_listen": "Anhören",
       "rdn_autonext": "Automatisch weiter",
@@ -2406,129 +2407,6 @@ const payload: UIPayload = {
         "m6": "wehmütig",
         "maj9": "verträumt",
         "m9": "ausdrucksvoll"
-      }
-    },
-    "songs": {
-      "de": {
-        "1": {
-          "asc": [
-            "Der weiße Hai (Jaws-Thema)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Für Elise"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Happy Birthday",
-            "Frère Jacques",
-            "Stille Nacht"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Alle meine Entchen",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "Ein Männlein steht im Walde",
-            "Star-Spangled Banner"
-          ]
-        },
-        "4": {
-          "asc": [
-            "Oh When the Saints",
-            "Kumbaya",
-            "An der schönen blauen Donau"
-          ],
-          "desc": [
-            "Beethovens 5. Sinfonie",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Brautchor (Treulich geführt)",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Herbei, o ihr Gläub’gen (Adeste Fideles)"
-          ]
-        },
-        "6": {
-          "asc": [
-            "Die Simpsons",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(selten)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Morgen kommt der Weihnachtsmann (Twinkle Twinkle)",
-            "Star Wars",
-            "Also sprach Zarathustra"
-          ],
-          "desc": [
-            "Familie Feuerstein (The Flintstones)",
-            "Menuett G-Dur (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (Thema)",
-            "Black Orpheus",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (Intro)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Kling, Glöckchen (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (Raumschiff Enterprise)"
-          ],
-          "desc": [
-            "(selten)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(sehr selten)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Singin’ in the Rain"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

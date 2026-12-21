@@ -155,6 +155,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Hai suonato sempre in ritardo, di circa %s ms. Se le tue note suonavano a tempo, calibra il ritardo in Impostazioni → Sincronizzazione.",
       "rdn_res_early": "Hai suonato sempre in anticipo, di circa %s ms. Se le tue note suonavano a tempo, calibra il ritardo in Impostazioni → Sincronizzazione.",
+      "rdn_res_spread": "Accordi suonati non insieme: %s. Le note erano giuste; premile insieme per il punteggio pieno.",
       "rdn_retry": "Riprova",
       "rdn_listen": "Ascolta",
       "rdn_autonext": "Successivo automatico",
@@ -2406,129 +2407,6 @@ const payload: UIPayload = {
         "m6": "nostalgico",
         "maj9": "sognante",
         "m9": "espressivo"
-      }
-    },
-    "songs": {
-      "it": {
-        "1": {
-          "asc": [
-            "Lo squalo (tema)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Per Elisa"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Tanti auguri a te",
-            "Fra Martino",
-            "Astro del Ciel"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Tre topolini ciechi",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Inno nazionale USA"
-          ]
-        },
-        "4": {
-          "asc": [
-            "Oh When the Saints",
-            "Kumbaya",
-            "Sul bel Danubio blu"
-          ],
-          "desc": [
-            "Quinta Sinfonia di Beethoven",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marcia nuziale (Wagner)",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "I Simpson (tema)",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(raro)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Stella stellina (Twinkle Twinkle)",
-            "Guerre stellari",
-            "2001 Odissea nello spazio (Zarathustra)"
-          ],
-          "desc": [
-            "I Flintstones",
-            "Minuetto in Sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (tema)",
-            "Black Orpheus",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (intro)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Jingle Bells (Dashing Through the Snow)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (tema classico)"
-          ],
-          "desc": [
-            "(raro)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(raro)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Singin’ in the Rain"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

@@ -601,7 +601,6 @@ export interface PracticeShell {
   readonly feelDisp: (symbol: string | number) => string;
   readonly chordFormula: (chord: { intervals: readonly number[] }) => string;
   readonly scaleFormula: (offsets: readonly number[]) => string;
-  readonly songsFor: (semitones: number, dir: string) => string[];
   readonly itemLabel: (item: { cat: string; semi?: number; ref?: ChordTemplate | ProgressionTemplate; name?: string }) => string;
   readonly rdEsc: (value: string | number | undefined) => string;
   readonly spelledName: (sys: NotationSystem, letter: number, accidental: number, ascii?: boolean) => string;

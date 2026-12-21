@@ -155,6 +155,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Você tocou sempre atrasado, cerca de %s ms. Se as suas notas soaram no tempo, calibre o atraso em Configurações → Sincronização.",
       "rdn_res_early": "Você tocou sempre adiantado, cerca de %s ms. Se as suas notas soaram no tempo, calibre o atraso em Configurações → Sincronização.",
+      "rdn_res_spread": "Acordes tocados separados: %s. As notas estavam certas; toque-as juntas para receber a pontuação completa.",
       "rdn_retry": "Tentar de novo",
       "rdn_listen": "Ouvir",
       "rdn_autonext": "Próxima automática",
@@ -2406,129 +2407,6 @@ const payload: UIPayload = {
         "m6": "nostálgico, agridoce",
         "maj9": "sonhador",
         "m9": "expressivo, profundo"
-      }
-    },
-    "songs": {
-      "pt-BR": {
-        "1": {
-          "asc": [
-            "Tubarão (tema)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Para Elisa"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Parabéns a Você",
-            "Frère Jacques",
-            "Noite Feliz"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Três Ratos Cegos",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Hino dos EUA"
-          ]
-        },
-        "4": {
-          "asc": [
-            "Oh When the Saints",
-            "Kumbaya",
-            "Danúbio Azul"
-          ],
-          "desc": [
-            "5ª Sinfonia de Beethoven",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marcha Nupcial",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "Os Simpsons (tema)",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(incomum)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Brilha, Brilha, Estrelinha",
-            "Star Wars (tema)",
-            "2001: Uma Odisseia no Espaço"
-          ],
-          "desc": [
-            "Os Flintstones",
-            "Minueto em Sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (tema)",
-            "Orfeu Negro (Manhã de Carnaval)",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (intro)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Bate o Sino (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (tema clássico)"
-          ],
-          "desc": [
-            "(incomum)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(raro)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Cantando na Chuva (Singin’ in the Rain)"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

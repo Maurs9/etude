@@ -155,6 +155,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "You played consistently late, by about %s ms. If your notes sounded on the beat, calibrate the delay in Settings → Timing.",
       "rdn_res_early": "You played consistently early, by about %s ms. If your notes sounded on the beat, calibrate the delay in Settings → Timing.",
+      "rdn_res_spread": "Chords spread out: %s. The notes were right; press them together for full credit.",
       "rdn_retry": "Retry",
       "rdn_listen": "Listen",
       "rdn_autonext": "Auto-next",
@@ -2295,7 +2296,6 @@ const payload: UIPayload = {
     "categories": {},
     "inversions": {},
     "feels": {},
-    "songs": {},
     "progressions": {}
   },
   "STEP_LABELS": {

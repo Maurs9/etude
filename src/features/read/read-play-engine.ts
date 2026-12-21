@@ -1509,7 +1509,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           .filter((event) => event.pitches.length === 0)
           .map((event) => ({ startMs: event.onsetTick * 60000 / deps.SR.bpm / 480, endMs: (event.onsetTick + event.durationTick) * 60000 / deps.SR.bpm / 480 })) : [];
       // A level piece allows 120 ms between the notes of one hand's chord; the old path keeps 60. The two hands are judged apart.
-      const evaluated = srtEvaluate(expected, performed, { restWindows, anyOctave: !!deps.SR.anyOctave, ...(lvPiece ? { chordWindowMs: deps.RDN_CHORD_WINDOW_MS } : {}) });
+      const evaluated = srtEvaluate(expected, performed, { restWindows, anyOctave: !!deps.SR.anyOctave, beatMs: 60000 / deps.SR.bpm, ...(lvPiece ? { chordWindowMs: deps.RDN_CHORD_WINDOW_MS } : {}) });
       if (evaluated) {
           const renderedNotes = srHandNotes(deps.SR.notes, srActiveHands());
           // The staves list the right hand first and the expected notes need not: results find their notes by what they are.
@@ -1626,6 +1626,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           ' · ' + deps.t('rd_srt_summary', Math.round(evaluated.pitchF1 ?? 0), evaluated.TP, evaluated.N, evaluated.FP, Math.round(evaluated.rhythmAcc ?? 0), Math.round(evaluated.meanOffsetMs ?? 0));
       if (deps.SR.wrongExtra)
           text += '  ·  ' + deps.t('rd_extra', deps.SR.wrongExtra);
+      if (evaluated.spreadChords)
+          text += '  ·  ' + deps.t('rdn_res_spread', evaluated.spreadChords);
       if (deps.SR.srtState?.name === 'pendingSave')
           text += ' · ' + deps.t('rd_srt_unsaved');
       v.textContent = text;

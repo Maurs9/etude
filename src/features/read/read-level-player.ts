@@ -469,7 +469,8 @@ export function createReadLevelPlayer(deps: ReadLevelPlayerDeps) {
           // What the stars of an assessed attempt mean, and what the next one takes (a Step-by-step run has its own rule).
           (learn ? '' : `<p class="rdn-r-msg">${e(deps.t('rdn_r_s' + stars))}</p>`) +
           `<div class="rdn-res">${cells.map(([v, l]) => `<div><b>${e(v)}</b><span>${e(l)}</span></div>`).join('')}</div>` +
-          (tendency ? `<p class="rdn-r-msg" id="rdn-r-timing">${e(deps.t(tendency.direction === 'late' ? 'rdn_res_late' : 'rdn_res_early', tendency.ms))}</p>` : '') + '</div>' +
+          (tendency ? `<p class="rdn-r-msg" id="rdn-r-timing">${e(deps.t(tendency.direction === 'late' ? 'rdn_res_late' : 'rdn_res_early', tendency.ms))}</p>` : '') +
+          (ev?.spreadChords && !learn ? `<p class="rdn-r-msg" id="rdn-r-spread">${e(deps.t('rdn_res_spread', ev.spreadChords))}</p>` : '') + '</div>' +
           `<div class="rdn-row"><button type="button" class="btn" id="rdn-retry">${e(deps.t('rdn_retry'))}</button>` +
           `<button type="button" class="btn" id="rdn-listen">${e(deps.t('rdn_listen'))}</button>` +
           `<button type="button" class="btn primary" id="rdn-r-next">${e(deps.t('rdn_next_btn'))}</button>` +

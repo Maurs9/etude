@@ -289,9 +289,10 @@ export function createAccompanimentController(deps: AccompanimentDeps): Accompan
     const prog = ACCOMP_PROGS[+(selectById('ac-prog').value || 0)];
     if (!prog) return;
     const k = key();
-    el.innerHTML = prog.chords.map((ch) =>
+    const roots = theory.spellProgressionRoots(k, prog.chords);
+    el.innerHTML = prog.chords.map((ch, i) =>
       '<span class="ch"><small class="ch-rn">' + escapeHtml(ch[2]) + '</small> <span class="ch-nm">' +
-      escapeHtml(host.i18n.formatChord(deps.rootName(((k + ch[0]) % 12 + 12) % 12), dispSym(ch[1]))) +
+      escapeHtml(host.i18n.formatChord(host.i18n.spell(roots[i].li, roots[i].acc), dispSym(ch[1]))) +
       '</span></span>',
     ).join('<span class="sep" aria-hidden="true">·</span>');
   }

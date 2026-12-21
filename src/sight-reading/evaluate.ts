@@ -26,6 +26,8 @@ export type SightReadingEvaluation = {
   readonly score: number | null;
   readonly stars: number;
   readonly perfect: boolean;
+  /** Chords played with their notes further apart than the chord window (left out when there are none); each costs rhythm credit. */
+  readonly spreadChords?: number;
   readonly meanOffsetMs: number | null;
   readonly meanAbsoluteOffsetMs: number | null;
   readonly noteResults: readonly {
@@ -41,7 +43,20 @@ export type SightReadingEvaluateConfig = {
   readonly chordWindowMs?: number;
   readonly restWindows?: readonly { readonly startMs: number; readonly endMs: number }[];
   readonly anyOctave?: boolean;
+  /** Length of a beat. A slow beat widens the timing limits a little; a fast one never narrows them. */
+  readonly beatMs?: number;
 };
+
+/** The timing limits at a moderate or fast tempo: on time, then half credit. */
+const GOOD_MS = 100;
+const NEAR_MS = 180;
+/** On time is up to 15 % of a slow beat, never past 135 ms. */
+const GOOD_BEAT_SHARE = 0.15;
+const GOOD_MAX_MS = 135;
+/** The best rhythm score for playing that is steady but consistently late or early. */
+export const SRT_STEADY_MAX = 85;
+/** Fewer expected notes than this say nothing about steadiness. */
+const STEADY_MIN_NOTES = 4;
 
 type Pair = { readonly expected: SightReadingExpected; readonly input: SightReadingPerformed; readonly error: number };
 type Path = { readonly pairs: readonly Pair[]; readonly cost: number };
@@ -223,6 +238,17 @@ function effectiveChordWindowMs(configuredWindowMs: number | undefined): number 
   return Math.min(250, windowMs);
 }
 
+function timingLimits(beatMs: number | undefined): { readonly good: number; readonly near: number } {
+  if (beatMs === undefined || !Number.isFinite(beatMs)) return { good: GOOD_MS, near: NEAR_MS };
+  const good = Math.min(GOOD_MAX_MS, Math.max(GOOD_MS, beatMs * GOOD_BEAT_SHARE));
+  return { good, near: good * NEAR_MS / GOOD_MS };
+}
+
+function median(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => a - b), middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
 export function srtEvaluate(
   expected: readonly SightReadingExpected[],
   performed: readonly SightReadingPerformed[],
@@ -259,15 +285,25 @@ export function srtEvaluate(
   }
   const claimedOnsets = new Map(independentPairs.map((pair) => [pair.input.id, pair.expected.onMs]));
   const matchedPairs = new Set(independentPairs);
+  // Rhythm credit kept by the notes of a spread chord: all of it at the window, none at twice the window.
+  const spreadCredit = new Map<string, number>();
+  let spreadChords = 0;
   for (const chordPairs of pairsByChord.values()) {
     if (chordPairs.length < 2) continue;
     const inputTimes = chordPairs.map((pair) => pair.input.onMs);
-    if (Math.max(...inputTimes) - Math.min(...inputTimes) <= chordWindow) continue;
+    const spread = Math.max(...inputTimes) - Math.min(...inputTimes);
+    if (spread <= chordWindow) continue;
     const recovered = rematchChord(chordPairs, inputByMidi, claimedOnsets, associationWindows, {
       windowMs: baseWindow,
       chordWindowMs: chordWindow,
       anyOctave,
     });
+    if (recovered.length === 0) {
+      spreadChords += 1;
+      const credit = chordWindow > 0 ? Math.max(0, 1 - (spread - chordWindow) / chordWindow) : 0;
+      for (const pair of chordPairs) spreadCredit.set(pair.expected.id, credit);
+      continue;
+    }
     for (const pair of chordPairs) {
       claimedOnsets.delete(pair.input.id);
       matchedPairs.delete(pair);
@@ -279,11 +315,15 @@ export function srtEvaluate(
   }
   const pairs = [...matchedPairs];
   const matchedExpected = new Map(pairs.map((pair) => [pair.expected.id, pair]));
+  const limits = timingLimits(config.beatMs);
+  const classify = (error: number): Exclude<SightReadingClassification, 'missed'> => {
+    const absolute = Math.abs(error);
+    return absolute <= limits.good ? 'good' : absolute <= limits.near ? 'near' : 'lateOrEarly';
+  };
   const noteResults = expected.map((note) => {
     const pair = matchedExpected.get(note.id);
     if (!pair) return { expectedId: note.id, classification: 'missed' as const, matchedInputId: null, errorMs: null };
-    const absolute = Math.abs(pair.error);
-    const classification: SightReadingClassification = absolute <= 100 ? 'good' : absolute <= 180 ? 'near' : 'lateOrEarly';
+    const classification = classify(pair.error);
     return { expectedId: note.id, classification, matchedInputId: pair.input.id, errorMs: pair.error };
   });
   const extras = performed.filter((input) => !claimedOnsets.has(input.id));
@@ -304,13 +344,24 @@ export function srtEvaluate(
   const pitchPrecision = TP + FP === 0 ? 0 : TP / (TP + FP);
   const pitchRecall = TP / expected.length;
   const pitchF1 = 100 * (2 * TP) / (2 * TP + FP + FN);
-  const rhythmAcc = 100 * (G + 0.5 * Q) / expected.length;
+  // The share of the rhythm kept when every onset is judged `shift` ms away from where it was written.
+  const rhythmFor = (shift: number) => 100 * pairs.reduce((sum, pair) => {
+    const classification = classify(pair.error - shift);
+    const credit = classification === 'good' ? 1 : classification === 'near' ? 0.5 : 0;
+    return sum + credit * (spreadCredit.get(pair.expected.id) ?? 1);
+  }, 0) / expected.length;
+  // Steady playing that sits behind or ahead of the beat keeps most of its rhythm score, but never the third star.
+  const steady = expected.length >= STEADY_MIN_NOTES && TP >= SRT_TENDENCY_MIN_MATCHED * expected.length
+    ? Math.min(SRT_STEADY_MAX, rhythmFor(median(offsets)))
+    : 0;
+  const rhythmAcc = Math.max(rhythmFor(0), steady);
   const score = Math.min(pitchF1, rhythmAcc);
   const stars = score >= 95 && FP === 0 && restViolations === 0 ? 3 : score >= 80 ? 2 : score >= 60 ? 1 : 0;
   return {
     status: 'ok', scoringVersion: 1, N: expected.length, TP, FP, FN, G, Q, lateOrEarlyCount,
     restViolations, pitchPrecision, pitchRecall, pitchF1, rhythmAcc, score, stars,
-    perfect: G === expected.length && FN === 0 && FP === 0,
+    perfect: G === expected.length && FN === 0 && FP === 0 && spreadChords === 0,
+    ...(spreadChords > 0 ? { spreadChords } : {}),
     meanOffsetMs: offsets.length ? offsets.reduce((sum, value) => sum + value, 0) / offsets.length : null,
     meanAbsoluteOffsetMs: offsets.length ? offsets.reduce((sum, value) => sum + Math.abs(value), 0) / offsets.length : null,
     noteResults, extraInputs: extras,

@@ -28,7 +28,7 @@ import type * as notationApi from './notation.js';
 import * as scoreLibraryStore from './score-library-store.js';
 import type { LibraryRestoreResult } from './score-library-types.js';
 import { AN_MAX_BYTES, AN_MAX_NOTES, AN_MAX_XML_CHARS, CLEF_F, CLEF_G, CLEF_SCALE, NOTE_SYS, PC_FLAT, PC_SHARP, ROOT_NAMES, SOLFEGE_LETTERS, spellSolfege, SC_BASE, SC_PAGE_W, SR_LET, SS_FLAT_ORDER, SS_LETSEMI, SS_SHARP_ORDER, anError, rdPercClef, srPitch, ssAccGlyph, ssFlat, ssKeyAcc, ssMidiOf, ssNatural, ssNotehead, ssSharp, ssStepOf, xmlEsc } from './score-types.js';
-import { ACCOMP_I18N, ACCOMP_PATTERNS, ACCOMP_PROGS, CHORD_FEEL, CIRCLE, COMPOUND, INTERVALS, INV_NAMES, LP, MAJOR, PIECES, RO_IV, ROMAN, SONGS, dispSym, progChordTpl } from './repertoire-data.js';
+import { ACCOMP_I18N, ACCOMP_PATTERNS, ACCOMP_PROGS, CHORD_FEEL, CIRCLE, COMPOUND, INTERVALS, INV_NAMES, LP, MAJOR, PIECES, RO_IV, ROMAN, dispSym, progChordTpl } from './repertoire-data.js';
 import { srBeatPt, srClef, srEvents, srKeySigG, srLedger2, srRest, srStem2, srStemLine, srTimeSigG } from './grand-staff.js';
 
 import '../styles/score-toolbar.css';
@@ -108,7 +108,7 @@ type LocaleStrings = Record<string, Record<string, string>>;
  */
 "use strict";
 let STRINGS: LocaleStrings = {};
-let I18N_MUSIC: MusicTranslations = { intervals: {}, scales: {}, chords: {}, categories: {}, inversions: {}, feels: {}, songs: {} };
+let I18N_MUSIC: MusicTranslations = { intervals: {}, scales: {}, chords: {}, categories: {}, inversions: {}, feels: {} };
 let STEP_LABELS: StepLabels = {};
 let LOCALE_TAGS: Record<string, string> = {};
 let localeRequest = 0;
@@ -232,7 +232,6 @@ function itemLabel(it: TrainingItemLabelSource) { if (it.cat === 'interval')
     return chordDisp(it.ref && 'symbol' in it.ref ? it.ref : undefined); if (it.cat === 'scale')
     return scaleDisp(String(it.name)); if (!it.ref)
     throw new TypeError('itemLabel: item has no reference'); return progDisp(it.ref.name); }
-function songsFor(semi: number, dir: string) { const src = (I18N_MUSIC.songs && I18N_MUSIC.songs[lang]) || SONGS; return (src[semi] || {})[dir] || []; }
 /* V3 pages: strings for Today plan, Learn progress, Songs ear check, Progress, a11y labels */
 /* V5: highlight toggle and contextual coaching (Reading focus · What to notice · Next step). %a %b %c are filled by tf(). */
 /* Bluetooth MIDI, answering by ear on the keys, rhythm lengths & two hands, installed app & screen */
@@ -332,8 +331,8 @@ const { tf, coachList, coachText, coachHTML } = coaching;
 const midiToFreq = midiToFrequency;
 const pc = pitchClass;
 const isFlatKey = theory.isFlatKey;
-const rootName = (p: number) => NOTE_SYS[notation].root[((p % 12) + 12) % 12];
-function pcName(p: number, flat: boolean) { return (flat ? NOTE_SYS[notation].flat : NOTE_SYS[notation].sharp)[((p % 12) + 12) % 12]; }
+const rootName = (p: number) => theory.withAccidentalSigns(NOTE_SYS[notation].root[((p % 12) + 12) % 12]);
+function pcName(p: number, flat: boolean) { return theory.withAccidentalSigns((flat ? NOTE_SYS[notation].flat : NOTE_SYS[notation].sharp)[((p % 12) + 12) % 12]); }
 function noteName(m: number, flat: boolean) { return pcName(pc(m), flat) + (Math.floor(m / 12) - 1); }
 const UNISON_LABEL: Record<string, string> = {
     en: 'Unison',
@@ -1548,7 +1547,6 @@ const practiceShell: PracticeShell = {
     feelDisp,
     chordFormula,
     scaleFormula,
-    songsFor,
     itemLabel,
     rdEsc,
     spelledName: (sys, letter, acc, ascii) => spelledName(sys, letter, acc, ascii),
@@ -1914,7 +1912,7 @@ function fillRoots(sel: HTMLElement, withAll: boolean) {
     NOTE_SYS[notation].root.forEach((n, i) => {
         const o = document.createElement('option');
         o.value = String(i);
-        o.textContent = n;
+        o.textContent = theory.withAccidentalSigns(n);
         sel.appendChild(o);
     });
 }
@@ -2375,7 +2373,6 @@ const __etudeGetters: Record<string, () => unknown> = {
   "showNotationReloadPrompt": () => showNotationReloadPrompt,
   "shuffle": () => shuffle,
   "slashLabel": () => slashLabel,
-  "songsFor": () => songsFor,
   "spellMidi": () => spellMidi,
   "spelledName": () => spelledName,
   "srBeatPt": () => srBeatPt,
@@ -2499,7 +2496,6 @@ const __etudeGetters: Record<string, () => unknown> = {
   "SCALE_DEG": () => SCALE_DEG,
   "SC_BASE": () => SC_BASE,
   "SC_PAGE_W": () => SC_PAGE_W,
-  "SONGS": () => SONGS,
   "SR_LET": () => SR_LET,
   "SS_FLAT_ORDER": () => SS_FLAT_ORDER,
   "SS_LETSEMI": () => SS_LETSEMI,

@@ -155,6 +155,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Ai cântat constant cu întârziere, cam cu %s ms. Dacă notele tale au sunat pe timp, calibrează întârzierea în Setări → Sincronizare.",
       "rdn_res_early": "Ai cântat constant înainte de timp, cam cu %s ms. Dacă notele tale au sunat pe timp, calibrează întârzierea în Setări → Sincronizare.",
+      "rdn_res_spread": "Acorduri cântate desfăcut: %s. Notele au fost corecte; apasă-le împreună pentru punctaj întreg.",
       "rdn_retry": "Din nou",
       "rdn_listen": "Ascultă",
       "rdn_autonext": "Următoarea automat",
@@ -2406,129 +2407,6 @@ const payload: UIPayload = {
         "m6": "melancolic",
         "maj9": "visător",
         "m9": "expresiv"
-      }
-    },
-    "songs": {
-      "ro": {
-        "1": {
-          "asc": [
-            "Jaws / Fălci (temă)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Für Elise"
-          ]
-        },
-        "2": {
-          "asc": [
-            "La mulți ani (Happy Birthday)",
-            "Frate Ioane (Frère Jacques)",
-            "Noapte de pace (Silent Night)"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Trei șoareci orbi",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Imnul SUA"
-          ]
-        },
-        "4": {
-          "asc": [
-            "When the Saints Go Marching In",
-            "Kumbaya",
-            "Dunărea albastră (Strauss)"
-          ],
-          "desc": [
-            "Simfonia a 5-a (Beethoven)",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marșul nupțial din Lohengrin (Wagner)",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "The Simpsons",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(mai rar)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Steluță (Twinkle Twinkle)",
-            "Star Wars",
-            "2001 (Zarathustra)"
-          ],
-          "desc": [
-            "The Flintstones",
-            "Menuet în Sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (temă)",
-            "Black Orpheus",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (introducere)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Clopoței (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (TOS)"
-          ],
-          "desc": [
-            "(mai rar)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(rar)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Singin’ in the Rain"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

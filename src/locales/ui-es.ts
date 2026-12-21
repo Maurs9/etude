@@ -155,6 +155,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Tocaste siempre tarde, unos %s ms. Si tus notas sonaban a tiempo, calibra el retraso en Ajustes → Sincronización.",
       "rdn_res_early": "Tocaste siempre antes de tiempo, unos %s ms. Si tus notas sonaban a tiempo, calibra el retraso en Ajustes → Sincronización.",
+      "rdn_res_spread": "Acordes tocados sueltos: %s. Las notas eran correctas; púlsalas juntas para la puntuación completa.",
       "rdn_retry": "Reintentar",
       "rdn_listen": "Escuchar",
       "rdn_autonext": "Siguiente automático",
@@ -2406,129 +2407,6 @@ const payload: UIPayload = {
         "m6": "evocador, melancólico",
         "maj9": "ensoñador",
         "m9": "expresivo, profundo"
-      }
-    },
-    "songs": {
-      "es": {
-        "1": {
-          "asc": [
-            "Tiburón (tema)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Para Elisa (Für Elise)"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Cumpleaños feliz",
-            "Fray Santiago (Frère Jacques)",
-            "Noche de paz"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Tres ratones ciegos",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Himno de EE. UU. (Star-Spangled Banner)"
-          ]
-        },
-        "4": {
-          "asc": [
-            "When the Saints Go Marching In",
-            "Kumbaya",
-            "El Danubio azul"
-          ],
-          "desc": [
-            "5.ª Sinfonía de Beethoven",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marcha nupcial (Aquí viene la novia)",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "Los Simpson (tema)",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(poco frecuente)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Campanita del lugar (Twinkle Twinkle)",
-            "Star Wars (tema)",
-            "2001 (Zarathustra)"
-          ],
-          "desc": [
-            "Los Picapiedra",
-            "Minueto en sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (tema)",
-            "Orfeo negro",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (introducción)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Navidad, dulce Navidad (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (tema clásico)"
-          ],
-          "desc": [
-            "(poco frecuente)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(muy raro)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Cantando bajo la lluvia (Singin’ in the Rain)"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

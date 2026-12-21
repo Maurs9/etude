@@ -380,7 +380,7 @@ export function createExploreFeature(host: AppHost): FeatureController {
     NOTE_SYS[host.i18n.notation()].root.forEach((n, i) => {
       const o = document.createElement('option');
       o.value = String(i);
-      o.textContent = host.i18n.t('key_major', n);
+      o.textContent = host.i18n.t('key_major', theory.withAccidentalSigns(n));
       sel.appendChild(o);
     });
     for (let p = 0; p < 12; p++) {
