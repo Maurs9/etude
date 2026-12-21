@@ -261,6 +261,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
   const { rdnNormalized, rdnBook, rdnSetBook, rdnToday, rdnSeen, rdnLevelName, rdnKeyName, rdnPattern, rdnCap, rdnStars, rdnShowScreen, rdnWhenSaved, rdnHome, rdnLeaveView, rdnEnsureDaily, rdnChoose, rdnRenderHome, rdnLongCtx, rdnUnitLabel, rdnHomeClick } = read_home;
   /* ---- read-play-engine.ts ---- */
   const read_play_engine = createReadPlayEngine({
+      rdData,
       host,
       shell,
       get audioLockCheck() { return audioLockCheck; },
@@ -463,7 +464,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       return { k: Math.sign(n.midi - p.midi) !== Math.sign(m - p.midi) ? 'dir' : 'dist', n, m };
   }
   function srSlipNote(st: { notes: readonly SrStaffNote[]; }, m: number) { const s = srSlip(st, m); if (!s)
-      return; const E = SR.errs || (SR.errs = {}); E[s.k] = (E[s.k] || 0) + 1; if (s.k === 'key')
+      return; (SR.misread ?? (SR.misread = new Set())).add(s.n.nid); const E = SR.errs || (SR.errs = {}); E[s.k] = (E[s.k] || 0) + 1; if (s.k === 'key')
       SR.slipKey = s; srCoach(); }
   function srTopSlip() { const E = SR.errs || {}; let top: string|null = null; for (const k of ['key', 'oct', 'chord', 'dir', 'dist']) {
       if ((E[k] || 0) >= 2 && (!top || E[k] > E[top]))

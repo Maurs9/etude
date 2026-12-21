@@ -16,6 +16,7 @@ import type { GeneratedPiece } from '../../sight-reading/rules.js';
 import { SightReadingRecorder, srtInputFamily } from '../../sight-reading/recorder.js';
 import { createInstantFeedbackTracker, type InstantFeedbackExpectedNote, type InstantFeedbackTracker } from '../../sight-reading/instant-feedback.js';
 import { srtAcquireAttemptLease, srtLedgerReadStatus, srtLedgerUpdate, srtReadLedger, type SightReadingAttempt, type SightReadingAttemptLease, type SightReadingLedgerOperation, type SightReadingLedgerResult } from '../../sight-reading/ledger.js';
+import { pieceNoteKey, recordPieceReadings } from '../../sight-reading/note-stats.js';
 import { SRT_INITIAL_STATE, srtTransition, type SightReadingState } from '../../sight-reading/flow.js';
 import { type TechniqueKind } from '../../domain/technique.js';
 import { TECHNIQUE_TOPIC } from '../../domain/technique-drill.js';
@@ -25,7 +26,7 @@ import * as theory from '../../domain/theory.js';
 const srKeyName = theory.circleKeyPitchClass;
 import type { SrState, RdnState, RdnWarmState, SrtAttemptCleanup, SrSvgNoteRef, SrSvgCacheEntry, SrtStopReason, SrtLedgerFailureReason, SrtLedgerFailureContext, SrNoteStartEvent, RdKeyInfo, ReadDrillState, RdSightLevel } from './read-model.js';
 
-import type { TranslateFn } from '../../domain/views.js';
+import type { ReadDrillData, TranslateFn } from '../../domain/views.js';
 
 /** Shell state and services createReadPlayEngine reads; values are getters so shell declarations made later resolve on use. */
 export interface ReadPlayEngineDeps {
@@ -38,6 +39,7 @@ export interface ReadPlayEngineDeps {
   readonly kbClear: (state: string) => void;
   readonly kbState: (midi: number, state: string | null, fold: boolean) => void;
   readonly markReadDoneToday: (save?: boolean) => void;
+  readonly rdData: () => ReadDrillData;
   readonly noteName: (midi: number, preferFlat?: boolean) => string;
   readonly panic: () => void;
   readonly pcName: (pc: number, preferFlat?: boolean) => string;
@@ -662,6 +664,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       deps.SR.stepIdx = 0;
       deps.SR.mistakes = 0;
       deps.SR.errs = {};
+      deps.SR.misread = new Set();
       deps.SR.slipKey = null;
       deps.SR.next = null;
       deps.srCoach();
@@ -671,7 +674,17 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       srCount(true);
       byId('rd-go').textContent = deps.t('rd_stop');
   }
+    /** What this run says about reading each written note: it feeds the statistics and the drills' weak spots. */
+    function srRecordNotes(notes: readonly SrStaffNote[], read: (note: SrStaffNote) => boolean) {
+      if (deps.SR.piece?.perc)
+          return;
+      recordPieceReadings(deps.rdData().nt, notes.flatMap((note) => {
+          const key = pieceNoteKey(note);
+          return key ? [{ key, read: read(note) }] : [];
+      }));
+  }
     function srLearnFinish() {
+      srRecordNotes(deps.SR.steps.flatMap((step) => step.notes), (note) => !deps.SR.misread?.has(note.nid));
       deps.SR.next = deps.srNextLearn();
       srStopAll(true);
       const v = byId('rd-verdict');
@@ -1523,6 +1536,12 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
                   : 'bad';
           });
           deps.SR.wrongExtra = evaluated.FP;
+          // Early or late, a matched note was still read right.
+          const heard = new Set(evaluated.noteResults.flatMap((result) => {
+              const nid = result.classification === 'missed' ? undefined : idMap.get(result.expectedId);
+              return nid === undefined ? [] : [nid];
+          }));
+          srRecordNotes(renderedNotes, (note) => heard.has(note.nid));
       }
       const totalN = expected.length;
       const good = evaluated ? evaluated.G : Object.values(deps.SR.results).filter((r) => r === 'good').length;
