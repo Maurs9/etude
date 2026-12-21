@@ -1,5 +1,5 @@
 import { isSubset, randItem, setEq, shuffle } from '../../core/collections.js';
-import { intervalEarOptions, knownEarOptions, reviewIntervalPresentation } from '../../core/ear-options.js';
+import { earDegreeInMinor, intervalEarOptions, knownEarOptions, reviewIntervalPresentation } from '../../core/ear-options.js';
 import { CATS, ITEMS, ITEM_BY_ID, isCatKey, type ChordTrainerItem, type ScaleTrainerItem, type TrainerItem } from '../../core/trainer-items.js';
 import * as theory from '../../domain/theory.js';
 import type { PracticeHintDiagram, PracticeHintNote, PracticeHintStep } from '../../domain/practice-hints.js';
@@ -592,7 +592,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   function playEarInterval(q: TrainerQuestion, semi: number) {
       const style = q.ivStyle ?? 'both';
       if (style === 'key')
-          host.audio.playKeyDegree(earRoot(q), semi, q.dir ?? 'asc'); // the cadence, then the note alone
+          host.audio.playKeyDegree(earRoot(q), semi, q.dir ?? 'asc', q.minorKey ??= earDegreeInMinor(semi, Math.random)); // the cadence, then the note alone
       else
           playIvDir(earRoot(q), semi, q.dir ?? 'asc', style);
   }

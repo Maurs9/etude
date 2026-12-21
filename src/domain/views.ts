@@ -318,7 +318,7 @@ export interface AudioHostFacade {
   playScaleNotes(rootMidi: number, offsets: readonly number[], ascending: boolean): void;
   playProg(rootPc: number, prog: ProgressionTemplate): void;
   /** A I–IV–V–I cadence in the major key of `tonic`, then one note `semitones` above it ('desc': an octave lower). */
-  playKeyDegree(tonic: number, semitones: number, direction: 'asc' | 'desc'): void;
+  playKeyDegree(tonic: number, semitones: number, direction: 'asc' | 'desc', minor?: boolean): void;
   stopPreviews(): void;
 }
 
