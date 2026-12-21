@@ -1728,7 +1728,7 @@ test('finger numbers on the white keys stay clear of the black keys and the note
 });
 
 // ---- .mxl archives built on the fly ----
-// files: { name, data, store?, flags?, size? }. `size` replaces the declared unpacked size: a number, or { zip64: n } to declare it in a
+// files: { name, data, store?, flags?, size?, extra? }. `size` replaces the declared unpacked size: a number, or { zip64: n } to declare it in a
 // ZIP64 extra field. `links` lists indexes into files that get one more central-directory record pointing at the same stored data.
 function zip(files, links = []) {
   const parts = [];
@@ -1746,10 +1746,11 @@ function zip(files, links = []) {
     return rec;
   });
   const central = r => {
-    const extra = Buffer.alloc(typeof r.size === 'number' ? 0 : 12), c = Buffer.alloc(46);
-    if (extra.length) { extra.writeUInt16LE(1, 0); extra.writeUInt16LE(8, 2); extra.writeBigUInt64LE(BigInt(r.size.zip64), 4); }
+    const z64 = typeof r.size === 'number' ? Buffer.alloc(0) : Buffer.alloc(12), c = Buffer.alloc(46);
+    if (z64.length) { z64.writeUInt16LE(1, 0); z64.writeUInt16LE(8, 2); z64.writeBigUInt64LE(BigInt(r.size.zip64), 4); }
+    const extra = r.f.extra ? Buffer.concat([z64, r.f.extra]) : z64;
     c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(20, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(r.f.flags || 0, 8); c.writeUInt16LE(r.method, 10);
-    c.writeUInt16LE(0x21, 14); c.writeUInt32LE(r.crc, 16); c.writeUInt32LE(r.packed, 20); c.writeUInt32LE(extra.length ? 0xffffffff : r.size, 24);
+    c.writeUInt16LE(0x21, 14); c.writeUInt32LE(r.crc, 16); c.writeUInt32LE(r.packed, 20); c.writeUInt32LE(z64.length ? 0xffffffff : r.size, 24);
     c.writeUInt16LE(r.name.length, 28); c.writeUInt16LE(extra.length, 30); c.writeUInt32LE(r.offset, 42);
     return Buffer.concat([c, r.name, extra]);
   };
@@ -1819,11 +1820,21 @@ test.describe('.mxl archives are checked before they are unpacked', () => {
     const page = await app.open({ hash: 'analysis' });
     await spyUnpack(page);
     const container = { name: 'META-INF/container.xml', data: CONTAINER }, utf16 = text => Buffer.from('\ufeff' + text, 'utf16le');
+    const unicodePath = (raw, unicode) => {
+      const path = Buffer.from(unicode), extra = Buffer.alloc(9 + path.length);
+      extra.writeUInt16LE(0x7075, 0); extra.writeUInt16LE(5 + path.length, 2); extra.writeUInt8(1, 4);
+      extra.writeUInt32LE(zlib.crc32(Buffer.from(raw)), 5); path.copy(extra, 9);
+      return extra;
+    };
     const viaJszip = { error: null, isError: false, jszip: 1 };
     expect(await openMxl(page, zip([{ name: 'score.xml', data: score(4) }]))).toMatchObject({ ...viaJszip, notes: 4 });   // no container.xml
     expect(await openMxl(page, zip([container, { name: 'other.musicxml', data: score(8) }]))).toMatchObject({ ...viaJszip, notes: 8 });   // it names a missing entry
     expect(await openMxl(page, zip([container, { name: 'score.xml', data: utf16(score(12).replace('UTF-8', 'UTF-16')) }]))).toMatchObject({ ...viaJszip, notes: 12 });
     expect(await openMxl(page, zip([container, { name: 'score.xml', data: score(4) }, { name: 'score.xml', data: score(16) }]))).toMatchObject({ ...viaJszip, notes: 16 });   // the last one wins
+    expect(await openMxl(page, zip([container, { name: 'score.xml', data: score(4) }, { name: 'legacy.xml', extra: unicodePath('legacy.xml', 'score.xml'), data: score(20) }]))).toMatchObject({ ...viaJszip, notes: 20 });   // 0x7075 Unicode Path overrides the header name
+    const badSize = { error: 'an_err_mxl', isError: true, jszip: 1, counted: 0 };
+    expect(await openMxl(page, mxl(score(4), { size: 10 }))).toMatchObject(badSize);   // declared size smaller than inflated bytes
+    expect(await openMxl(page, mxl(score(8), { size: 4096 }))).toMatchObject(badSize);   // declared size larger than inflated bytes
   });
 
   test('a score read without JSZip is the same text JSZip gives', async ({ app }) => {

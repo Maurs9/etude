@@ -878,9 +878,9 @@ export async function anMxlPreflight(buf: ArrayBuffer, getInflatedSize: (bytes: 
             break;
         const flag = int(p + 8, 2), method = int(p + 10, 2), nl = int(p + 28, 2), xl = int(p + 30, 2), cl = int(p + 32, 2);
         let C = int(p + 20, 4), U = int(p + 24, 4), off = int(p + 42, 4), i = p + 46 + nl, z64: { i: number; end: number } | null = null, renamed = false;
-        const name = u.subarray(zero + p + 46, zero + p + 46 + nl);
         if (flag & 1 || !fits(i, 0))
             throw bad();
+        const name = u.subarray(zero + p + 46, zero + p + 46 + nl);
         const xend = i + xl;
         while (i + 4 < xend) {
             const id = int(i, 2), l = int(i + 2, 2);
