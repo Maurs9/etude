@@ -48,22 +48,24 @@ Specificație, mockup și harta de integrare: [docs/plans/2026-11-13-read-redesi
 - [x] **Practice Redesign — Complete Music Trainer Experience ([2026-11-09-practice-redesign-plan.md](./docs/plans/2026-11-09-practice-redesign-plan.md)):** toate cele 7 faze sunt în `main`: tab-ul Scores, Full-screen Stage, șirul de note și fantoma, Supraviețuire, Contra cronometru și Maraton (`arcade.ts`), polifonie și grand staff în toate armurile, injecția notelor slabe din Setări, cu traduceri în 7 limbi și teste.
 - [x] **Focus pass (ramurile `feat/focus-pass` și `feat/focus-pass-2`, neîmbinate în `main`):** Explore pe un singur ecran (cercul cvintelor lângă portativ), toate lecțiile Learn deschise, Practice cu carduri de subiect. Apoi: Pieces (piesele incluse și fișierele proprii într-un singur player, cu rezultate salvate), 9 piese noi din domeniul public (23 în total), exerciții de citire cu un buton Practice și un meniu Challenge (Test și Note rush comasate, toate nivelurile deschise), statisticile de citire mutate în Progress, cartea de cântece pentru intervale și acompaniamentul mutate în Practice, ecranul Voice (Sing + Transcribe), grila „Or drill one focus” scoasă din Today.
 
+- [x] **Audit general (21 decembrie 2026), de verificat la pian și pe telefon:**
+  - Repertoriu: note, ritm și anacruze corectate în When the Saints, Brahms Lullaby, Chopin op. 28 nr. 7 și nr. 4, după edițiile publice.
+  - Teorie: acordurile și gamele se scriu după tonalitate (G♯m în Mi major, E♯ în Fa♯ major).
+  - Citire: încercările oprite la prima vedere se numără separat, notele citite greșit în piese intră în `reading.nt`, iar „Citește înainte” ascunde măsura curentă la exersare (`prefs.readAhead`).
+  - Practice: confuziile se păstrează 60 de zile (`data.confusions`), arpegiile au toate tonalitățile și răsturnările, iar „Într-o tonalitate” are și cadență minoră. O răsturnare care începe pe o clapă neagră nu primește digitație.
+  - Contoare: sesiunea arată poziția reală și ce rămâne de repetat, recapitularea zilei are contorul ei (`revDay`, `revToday`), iar nivelurile se numesc „Etapele Étude”.
+  - Offline: se instalează întâi engleza și limba folosită, apoi celelalte limbi.
 ### Rămas de făcut (Următorii pași)
-- [ ] **Roadmap, amânate cu bună știință:** notarea ritmului bătut (tap), jurnalul de performanță și un planificator pe abilități, statistici salvate ale confuziilor. Toate adaugă date salvate, deci au nevoie de un pas în `PTT_MIGRATIONS`.
+- [ ] **Roadmap, amânate cu bună știință:** notarea ritmului bătut (tap), jurnalul de performanță și un planificator pe abilități. Toate adaugă date salvate, deci au nevoie de un pas în `PTT_MIGRATIONS`.
 - [ ] **Din auditul de pedagogie (decembrie 2026), amânate cu bună știință:**
-  - Citire: oprirea unei încercări la prima vedere nu salvează niciun scor, deci media nivelului vine doar din încercările terminate. Schimbarea ar număra și opririle din greșeală.
-  - Citire: notele citite greșit în piese nu ajung în harta de note slabe a exercițiilor (`nt`). Ar schimba ce înseamnă statisticile exercițiilor.
-  - Citire: exercițiu de privit înainte (acoperirea măsurii curente în modul de exersare). Preferința `lookAhead` există în jurnal, dar nimic nu o citește.
   - Citire: nivelurile 1–5 țin ambele mâini în poziția de cinci degete a tonicii. Altă poziție cere schimbarea generatorului și regenerarea `book-prints.ts`.
-  - Ureche: confuziile se țin doar în memorie pe durata sesiunii, iar exercițiile din Practice nu ating planificarea. O hartă salvată a confuziilor cere un pas în `PTT_MIGRATIONS`.
-  - Ureche: „Într-o tonalitate” se răspunde doar pe ecran (nu pe clape) și folosește doar cadența majoră.
-  - Teorie: numele acordurilor din progresii și constructorul de game din Learn folosesc tabele fixe de nume (în Mi major, iii apare „A♭m” în loc de „G♯m”; Fa♯ major se termină cu „F” în loc de „E♯”).
+  - Ureche: „Într-o tonalitate” se răspunde doar pe ecran, nu pe clape.
   - Analiză: tonalitățile locale (modulațiile) nu sunt detectate, deci episoadele în Fa și Do major din Für Elise sunt citite față de la minor. O fereastră greșită ar produce cifre romane greșite.
   - Analiză: legătura dintre piesă și exercițiile aplicației (gama și arpegiul tonalității, progresiile recunoscute) lipsește.
   - Analiză: fișierele MIDI arată pozițiile măsurilor, nu numere tipărite (MIDI nu are numere tipărite), iar ornamentele ignoră `<accidental-mark>`.
 - [ ] **Constatări deschise:**
   - Pieces: o rulare cu o singură mână nu salvează nici „best”, nici „learned” (vechiul player salva). Regula „Accept any octave” există în trei copii.
-  - Pieces: notele pieselor noi nu au fost verificate la pian. Oh! Susanna și Aura Lee au doar strofa, Brahms Lullaby are ritmul simplificat, Scarborough Fair a fost lăsată deoparte.
+  - Pieces: notele pieselor noi nu au fost verificate la pian. Oh! Susanna și Aura Lee au doar strofa, Scarborough Fair a fost lăsată deoparte. Gnossienne nr. 1 nu a fost comparată cu o ediție tipărită dincolo de prima măsură.
   - Citire: injecția de puncte slabe schimbă eșantionul notat (îl face mai greu, nu mai ușor). Stelele exercițiilor se dau acum din toată rularea, nu din cea mai bună fereastră de 20 de răspunsuri.
   - Voice: săgețile pe comutatorul de activitate opresc o înregistrare în curs.
   - Explore: țintele de pe inelul interior al cercului au aproximativ 32px la 360px lățime.

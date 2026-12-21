@@ -240,7 +240,7 @@ test.describe('Read player', () => {
     await expect.poll(() => srtState(page)).toBe('countIn');
     await perform(page, ['rh', 'lh'], 150);
     await expect(page.locator('#rdn-result')).toBeVisible();
-    await expect(page.locator('#rdn-r-score')).toHaveText('50%');
+    await expect(page.locator('#rdn-r-score')).toHaveText('85%'); // every note read, only the delay counts against it
     await expect(page.locator('#rdn-r-timing')).toHaveText(fill(en.rdn_res_late, 150));
     await expect(page.locator('#rdn-result [role=status] #rdn-r-timing')).toHaveCount(1);
     // On time: no such line.
@@ -249,6 +249,40 @@ test.describe('Read player', () => {
     await perform(page);
     await expect(page.locator('#rdn-r-score')).toHaveText('100%');
     await expect(page.locator('#rdn-r-timing')).toHaveCount(0);
+  });
+
+  test('Read ahead covers the bar being played in a practice run, never on a first sight', async ({ app, page }) => {
+    await openHome(app, withBook({}, { readAhead: true }));
+    await page.locator('#rdn-book-go').click();
+    await expect(page.locator('#rd-ahead')).toBeChecked();
+    await page.locator('#rd-go').click();
+    await expect.poll(() => srtState(page)).toBe('countIn');
+    await expect.poll(() => srtState(page), { timeout: 15_000 }).toBe('playing');
+    await page.waitForTimeout(500);
+    await expect(page.locator('#rd-staff .rd-cover')).toHaveCount(0);
+    await perform(page);
+    await expect(page.locator('#rdn-result')).toBeVisible();
+    // Seen now, so the same piece is a practice run: the cover starts on bar 1 and moves on to bar 2.
+    await page.locator('#rdn-retry').click();
+    const cover = page.locator('#rd-staff .rd-cover');
+    await expect(cover).toHaveCount(1, { timeout: 15_000 });
+    const x = Number(await cover.getAttribute('x'));
+    await expect.poll(async () => Number(await cover.getAttribute('x')), { timeout: 15_000 }).toBeGreaterThan(x);
+    await page.evaluate(() => window.__etude.srAssessFinish());
+    await expect(cover).toHaveCount(0);
+  });
+
+  test('a first sight stopped while playing is counted beside the average', async ({ app, page }) => {
+    await openHome(app);
+    await expect(page.locator('#rdn-stopped')).toHaveCount(0);
+    await page.locator('#rdn-book-go').click();
+    await page.locator('#rd-go').click();
+    await expect.poll(() => srtState(page)).toBe('countIn');
+    await expect.poll(() => srtState(page), { timeout: 15_000 }).toBe('playing');
+    await page.locator('#rd-go').click();
+    await expect.poll(() => book(page).then((b) => b?.stopped)).toEqual({ 1: 1 });
+    await page.locator('#rdn-back').click();
+    await expect(page.locator('#rdn-stopped')).toHaveText(fill(en.rdn_stopped, 1));
   });
 
   test('Retry, Listen, auto-next with a countdown and Cancel', async ({ app, page }) => {
