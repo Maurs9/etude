@@ -26,6 +26,9 @@
 .tr-empty li{counter-increment:tr-step; display:flex; align-items:center; gap:9px; font-size:14px; line-height:1.4}
 .tr-empty li::before{content:counter(tr-step); flex:none; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; border:1px solid var(--line2); font-weight:700; font-size:13px; color:var(--ink2)}
 
+/* Labels drawn larger on a reduced staff (--ss-label, sightsing-render.ts) move down, clear of the lowest notes. */
+#si-staff .ss-syl{transform:translateY(calc(var(--ss-label, 11px) - 11px))}
+
 @media (max-width:680px){
   #view-sing .section-head{gap:6px 12px}
   .vo-switch{display:grid; width:100%; padding:3px}

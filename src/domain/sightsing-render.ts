@@ -4,6 +4,7 @@ import {
   ssAccGlyph,
   ssFlat,
   ssKeyAcc,
+  ssLabelSize,
   ssMidiOf,
   ssNotehead,
   ssSharp,
@@ -174,8 +175,10 @@ export function ssRender(
         x += 12;
     });
     const W = Math.max(x + 4, 360), k = width > 0 ? Math.max(1, Math.min(SR_SCALE_CAP, width / W)) : 1;
+    // A long line is shrunk to the paper by CSS, so its labels are drawn larger; the notes leave room for 19 units.
+    const label = ssLabelSize(width > 0 ? width / W : 1, 19);
     let staff = '';
     [46, 58, 70, 82, 94].forEach((ly) => staff += `<line class="ss-line" x1="8" y1="${ly}" x2="${W - 6}" y2="${ly}" stroke="#1a1714" stroke-width="1.2"/>`);
     staff += `<line class="ss-line" x1="8" y1="46" x2="8" y2="94" stroke="#1a1714" stroke-width="1.3"/>`;
-    return { svg: `<svg class="ss-svg" viewBox="0 4 ${W} 142" width="${Math.floor(W * k)}" height="${Math.round(142 * k)}" xmlns="http://www.w3.org/2000/svg">${staff}${body}</svg>`, W, noteX, scale: k };
+    return { svg: `<svg class="ss-svg" viewBox="0 4 ${W} 142" width="${Math.floor(W * k)}" height="${Math.round(142 * k)}" style="--ss-label:${label}px" xmlns="http://www.w3.org/2000/svg">${staff}${body}</svg>`, W, noteX, scale: k };
 }

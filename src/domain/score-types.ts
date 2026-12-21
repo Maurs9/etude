@@ -179,3 +179,7 @@ export function rdPercClef(x: number, top: number) { return `<g class="rdx-cclef
 export function notePcName(sys: NotationSystem, pitchClassVal: number, flat: boolean): string {
   return (flat ? NOTE_SYS[sys].flat : NOTE_SYS[sys].sharp)[((pitchClassVal % 12) + 12) % 12];
 }
+/** Drawing-unit size of a label that must stay readable on screen: 11 units, more where the drawing is shown reduced. */
+export function ssLabelSize(scale: number, max: number): number {
+    return scale > 0 ? Math.round(10 * Math.max(11, Math.min(max, 11 / scale))) / 10 : 11;
+}

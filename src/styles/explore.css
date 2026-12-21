@@ -93,6 +93,11 @@
   .ex-play .readout .ro:first-child{grid-column:1 / -1; padding:0 4px}
   .ex-play .readout .ro:nth-child(2){border-left:0; padding-left:4px}
   .cof-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* The circle is the part a phone uses most, so what sits above it stays short: names beside their values, and no
+     explanation or keyboard button that the dock's own handle repeats. */
+  .ex-play .readout{row-gap:4px}
+  .ex-play .readout .ro{display:flex; align-items:baseline; flex-wrap:wrap; gap:0 8px}
+  .ex-staff-hint,#ex-open-kb{display:none}
 }
 @media (max-width:560px){
   .ex-head .lede{font-size:13.5px}

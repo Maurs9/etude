@@ -7,7 +7,7 @@ import {
 import { CIRCLE } from '../../domain/repertoire-data.js';
 import { srClef, srKeySigG } from '../../domain/grand-staff.js';
 import {
-  NOTE_SYS, SS_LETSEMI, ssFlat, ssKeyAcc, ssNatural, ssNotehead, ssSharp, ssStepOf,
+  NOTE_SYS, SS_LETSEMI, ssFlat, ssKeyAcc, ssLabelSize, ssNatural, ssNotehead, ssSharp, ssStepOf,
 } from '../../domain/score-types.js';
 import type {
   AppHost, FeatureController, PreviewSequenceFrame, TestSurfaceRegistry,
@@ -213,6 +213,7 @@ export function createExploreFeature(host: AppHost): FeatureController {
     const room = EX_LEDGERS * 12 + 6;
     const half = W / 2;
     const sig = `${W}|${frame ? frame.zoom.toFixed(4) : 'auto'}|${fifths}|${host.i18n.lang()}`;
+    const labelSize = ssLabelSize(frame ? frame.zoom : 1, 17); // in drawing units, so a phone's small staff keeps readable names
     const label = host.i18n.t('ex_staff_label') + (midis.length ? ': ' + midis.map((m) => exploreMidiText(m, flat, key, spelled)).join(', ') : '');
     wrap.setAttribute('aria-label', label);
 
@@ -228,9 +229,9 @@ export function createExploreFeature(host: AppHost): FeatureController {
         if (fifths) staticBody += `<g class="ex-keysig">${srKeySigG(clef, fifths, x0 + 46, top).svg}</g>`;
         staticBody += `<g class="ex-dyn" data-clef="${clef}"></g></g>`;
       });
-      staticBody += `<text class="ss-syl ex-empty" x="${W / 2}" y="${top + 88}">${host.i18n.t('ex_staff_empty')}</text>`;
+      staticBody += `<text class="ss-syl ex-empty" x="${W / 2}" y="${top + 77 + labelSize}">${host.i18n.t('ex_staff_empty')}</text>`;
       const size = frame
-        ? `width="${(W * frame.zoom).toFixed(2)}" height="${(H * frame.zoom).toFixed(2)}" style="margin:auto"`
+        ? `width="${(W * frame.zoom).toFixed(2)}" height="${(H * frame.zoom).toFixed(2)}" style="margin:auto; --ss-label:${labelSize}px"`
         : `width="${W}" height="${H}" style="width:100%; height:auto; margin:auto"`;
       wrap.innerHTML = `<svg class="ss-svg" role="img" aria-label="${label}" viewBox="0 0 ${W} ${H}" ${size} xmlns="http://www.w3.org/2000/svg">${staticBody}</svg>`;
       const svg = wrap.querySelector('svg');
@@ -295,15 +296,15 @@ export function createExploreFeature(host: AppHost): FeatureController {
         }
         body += `<g class="ss-n" data-midi="${p.m}" data-clef="${clef}"><title>${exploreMidiText(p.m, flat, key, spelled)}</title>${accidental}${ssNotehead(x + lane * 13, y, 4)}</g>`;
       });
-      // Listed far notes shrink rather than spill into the other staff; 7px a character overestimates 11px text.
-      ([['up', '↑', 14], ['down', '↓', H - 6]] as const).forEach(([k, arrow, y]) => {
+      // Listed far notes shrink rather than spill into the other staff; 0.64 of the size a character overestimates the text.
+      ([['up', '↑', Math.max(14, labelSize)], ['down', '↓', H - 6]] as const).forEach(([k, arrow, y]) => {
         if (!far[k].length) return;
         const s = `${arrow} ${far[k].join(' ')}`;
         const max = x1 - x0 - 16;
-        const est = s.length * 7;
+        const est = s.length * labelSize * 0.64;
         const w = Math.min(est, max);
         const cx = Math.min(Math.max(x, x0 + 8 + w / 2), x1 - 8 - w / 2);
-        body += `<text class="ss-syl ex-far" x="${cx}" y="${y}"${est > max ? ` style="font-size:${(11 * max / est).toFixed(1)}px"` : ''}>${s}</text>`;
+        body += `<text class="ss-syl ex-far" x="${cx}" y="${y}"${est > max ? ` style="font-size:${(labelSize * max / est).toFixed(1)}px"` : ''}>${s}</text>`;
       });
       dynHtml[clef] = body;
     });
