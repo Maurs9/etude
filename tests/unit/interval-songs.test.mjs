@@ -13,6 +13,7 @@ describe('interval song openings', () => {
           expect(titles.has(title), title).toBe(false);
           titles.add(title);
           expect(source, title).toMatch(/^https:\/\//);
+          expect(source, title).not.toMatch(/hooktheory\.com/i);
           expect(notes.length, title).toBeGreaterThanOrEqual(5);
           expect(notes.length, title).toBeLessThanOrEqual(8);
           expect(notes[0].slice(0, 2), title).toEqual([0, 0]);

@@ -4,11 +4,12 @@ import { test, expect, todayN } from '../helpers/fixtures.mjs';
 
 // Engraved bars per piece; an upbeat is bar 0 and counts as one.
 const BARS = { w5rh: 4, w5lh: 4, clair: 4, mary: 8, twinkle: 4, hotcross: 8, lightly: 16, rhody: 8, frere: 8, ode: 8, saints: 8, jingle: 8, susanna: 9, auralee: 8, brahms: 9,
-  london: 8, minuet: 8, elise: 7, greensleeves: 9, grace: 8, canon: 13, gymno: 8, prelude: 8 };
-const UPBEAT = ['susanna', 'brahms', 'elise', 'greensleeves', 'grace'];
-const THREE_FOUR = ['brahms', 'minuet', 'elise', 'greensleeves', 'grace', 'gymno'];
+  london: 8, minuet: 8, elise: 7, greensleeves: 9, grace: 8, canon: 13, gymno: 8, prelude: 8,
+  gnossienne: 8, swanlake: 8, melody68: 8, chopin7: 9, sonata545: 8, turkish: 9, chopin4: 9, invention1: 4 };
+const UPBEAT = ['susanna', 'brahms', 'elise', 'greensleeves', 'grace', 'chopin7', 'turkish', 'chopin4'];
+const THREE_FOUR = ['brahms', 'minuet', 'elise', 'greensleeves', 'grace', 'gymno', 'chopin7'];
 // Key signature (fifths) of each piece as engraved.
-const FIFTHS = { auralee: 1, brahms: -1, minuet: 1, canon: 2, gymno: 2 };
+const FIFTHS = { auralee: 1, brahms: -1, minuet: 1, canon: 2, gymno: 2, gnossienne: -4, swanlake: 2, chopin7: 3, chopin4: 1 };
 
 async function openPiece(page, id) {
   await page.evaluate(pieceId => window.__etude.pcOpen(pieceId), id);
