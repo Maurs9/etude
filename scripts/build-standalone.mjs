@@ -17,7 +17,10 @@ try {
   const css = await readFile(join(singleDir, cssMatch[1].replace(/^\.\//, '')), 'utf8');
   let app = await readFile(join(singleDir, moduleMatch[1].replace(/^\.\//, '')), 'utf8');
   const osmd = await readFile(join(singleDir, 'vendor', 'osmd-3.0.0.min.js'), 'utf8');
-  const interLicense = await readFile(join(singleDir, 'licenses', 'inter-OFL.txt'), 'utf8');
+  const licenseFiles = (await readdir(join(singleDir, 'licenses'))).filter(f => f.endsWith('.txt')).sort();
+  const fontLicenses = (await Promise.all(
+    licenseFiles.map(async file => `<!-- ${file}\n${(await readFile(join(singleDir, 'licenses', file), 'utf8')).replaceAll('-->', '--\\>')}-->`),
+  )).join('\n');
   let standaloneCss = css;
   const iconMatch = html.match(/<link rel="apple-touch-icon"[^>]+href="([^"]+)"[^>]*>/);
   if (iconMatch) {
@@ -44,7 +47,7 @@ try {
   html = html
     .replace(cssMatch[0], () => `<style>${standaloneCss}</style>`)
     .replace(moduleMatch[0], () => `<script type="application/x-etude-osmd" id="etude-osmd-source">${safeOsmd}</script><script type="module">${safeApp}</script>`)
-    .replace('</head>', () => `<!-- Inter font license\n${interLicense}-->\n</head>`);
+    .replace('</head>', () => `${fontLicenses}\n</head>`);
   html = injectCsp(html, { extraScripts: [safeOsmd], standalone: true });
   await writeFile(standalone, html);
   console.log(`Built ${standalone} (${(Buffer.byteLength(html) / 1024 / 1024).toFixed(2)} MiB)`);

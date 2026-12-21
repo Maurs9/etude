@@ -86,7 +86,7 @@ test('Pieces shows the import bar in the catalog and the single-file picker in t
   await page.locator('#an-tab-library').click();
   await expect(page.locator('#score-library [type=file]')).toHaveCount(0);
   await page.locator('#an-tab-builtin').click();
-  await expect(page.locator('#pc-list .pc-item')).toHaveCount(23);
+  await expect(page.locator('#pc-list .pc-item')).toHaveCount(31);
   await expect(playerOpen).toBeHidden();
   await expect(page.locator('#an-example')).toHaveCount(0);
   await twinkle.click();

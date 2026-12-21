@@ -317,7 +317,12 @@ test('the installed site opens offline under /etude/, with its manifest and icon
       return [latin.length, extended.length, latin[0] !== extended[0]];
     });
     expect(interSubsets).toEqual([1, 1, true]);
-    expect(await page.evaluate(() => fetch('licenses/inter-OFL.txt').then(r => r.text()))).toContain('SIL Open Font License');
+    for (const lic of ['inter-OFL.txt', 'bodoni-moda-OFL.txt', 'mr-de-haviland-OFL.txt', 'bravura-OFL.txt']) {
+      expect(await page.evaluate(f => fetch(`licenses/${f}`).then(r => r.text()), lic), lic).toContain('SIL Open Font License');
+    }
+    const osmdNotice = await page.evaluate(() => fetch('licenses/osmd-third-party.txt').then(r => r.text()));
+    expect(osmdNotice).toContain('Copyright 2019 PhonicScore');
+    expect(osmdNotice).toContain('Mohit Muthanna Cheppudira');
     await page.locator('#nav [data-view=progress]').click();
     await expect(page.locator('#progStats .s')).toHaveCount(5);
     await page.locator('#nav [data-view=practice]').click();
