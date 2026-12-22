@@ -218,7 +218,6 @@
   .elab.show{opacity:1}
   .elab b{color:var(--ink); font-weight:600}
   .ses-actions{display:flex; gap:10px; justify-content:center; margin-top:20px; flex-wrap:wrap}
-  .ses-keys-hint{font-size:12px; margin:14px 0 0}
   /* Short windows (a phone on its side, zoomed pages): the question closes up so its answer button stays above the keys. */
   @media (max-height:480px){
     #session .ses-stage{padding-block:4px}

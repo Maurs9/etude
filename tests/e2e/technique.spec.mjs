@@ -87,7 +87,7 @@ test.describe('Practice: scales and arpeggios', () => {
     await expect(page.locator('#q-prompt')).toHaveText('B major scale');
     await page.evaluate(() => { window.__etude.handleNoteOn(71, 90, 'test'); window.__etude.handleNoteOff(71, 'test'); });
     await expect(first).toHaveClass(/done/);
-    await page.locator('#settingsBtn').click();
+    await page.locator('#settingsBtn').dispatchEvent('click');
     await page.locator('#set-notation [data-v="german"]').click();
     await expect(page.locator('#q-prompt')).toHaveText('H major scale');
     await page.locator('#set-lang [data-v="ro"]').click();
@@ -138,7 +138,7 @@ test.describe('Practice: scales and arpeggios', () => {
       Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => access });
     });
     const page = await openDrill(app);
-    await page.locator('#midiChip').click();
+    await page.locator('#midiChip').dispatchEvent('click');
     await expect(page.locator('#midiText')).toHaveText('Digital Piano');
     const up = await page.evaluate(() => [...document.querySelectorAll('#tq-drill .tq-cell')].map((cell) => Number(cell.dataset.m)));
     const notes = [...up, ...up.slice(0, -1).reverse()];

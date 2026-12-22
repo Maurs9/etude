@@ -45,6 +45,7 @@ import '../styles/landscape.css';
 import '../styles/reading.css';
 import '../styles/read-home.css';
 import '../styles/practice.css';
+import '../styles/practice-session.css';
 import '../styles/voice.css';
 import '../styles/explore.css';
 import '../styles/pieces.css';

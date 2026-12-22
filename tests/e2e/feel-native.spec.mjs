@@ -19,7 +19,6 @@ test.describe('on a touch screen', () => {
     await expect(page.locator('footer')).not.toContainText('single-file', { useInnerText: true });
     await expect(page.locator('footer')).not.toContainText('Chrome / Edge', { useInnerText: true });
     await expect(page.locator('[data-i18n="set_lede"]')).toBeHidden();
-    expect(await page.locator('[data-i18n="ses_keys_hint"]').evaluate(e => getComputedStyle(e).display)).toBe('none');
     await page.evaluate(() => window.__etude.show('analysis'));
     await expect(page.getByRole('button', { name: 'Choose files' })).toBeVisible();
     await expect(page.locator('#an-drop-t .ctx-touch')).toBeVisible();
@@ -43,13 +42,12 @@ test.describe('on a touch screen', () => {
   });
 });
 
-test('a desktop browser keeps the browser wording and the shortcut hint', async ({ app, page }) => {
+test('a desktop browser keeps the browser wording', async ({ app, page }) => {
   await app.open();
   await expect(page.locator('footer')).toContainText('single-file practice tool', { useInnerText: true });
   await expect(page.locator('footer')).toContainText('best in Chrome / Edge', { useInnerText: true });
   await expect(page.locator('[data-i18n="footer_app"]')).toBeHidden();
   await expect(page.locator('[data-i18n="set_lede_app"]')).toBeHidden();
-  expect(await page.locator('[data-i18n="ses_keys_hint"]').evaluate(e => getComputedStyle(e).display)).not.toBe('none');
   await page.evaluate(() => window.__etude.show('analysis'));
   await expect(page.locator('#an-drop-t .ctx-kbd')).toBeVisible();
   await expect(page.locator('#an-drop-t .ctx-touch')).toBeHidden();

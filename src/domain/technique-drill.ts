@@ -27,6 +27,8 @@ export interface TechniqueHost {
   byId(id: string): HTMLElement;
   /** The setting Accept any octave: a key of the right note name counts in any octave. */
   anyOctave(): boolean;
+  /** Drills move on without the mouse: after a run that was not clean, its first note starts it again. */
+  handsFree(): boolean;
   onComplete?(summary: { clean: boolean; bpm: number | null; kind: TechniqueKind; tonicPc: number }): void;
 }
 
@@ -238,7 +240,13 @@ export function techniquePresent(host: TechniqueHost, keyChoice: string, overrid
 /** A key going down during the drill. */
 export function techniqueInput(host: TechniqueHost, midi: number, timeMs: number): void {
   const s = state;
-  if (!s || s.done) return;
+  if (!s) return;
+  if (s.done) {
+    if (techniqueGrade(s.run).clean || !host.handsFree() || !s.steps[0].notes.some((note) => host.anyOctave() ? (note.midi - midi) % 12 === 0 : note.midi === midi)) return;
+    restart(host, s.spec);
+    techniqueInput(host, midi, timeMs);
+    return;
+  }
   const expected = s.steps[s.run.index];
   const result = techniqueNoteOn(s.run, midi, timeMs, host.anyOctave());
   const live = document.querySelector<HTMLElement>('#tq-drill .tq-live');
@@ -300,6 +308,7 @@ function renderResult(host: TechniqueHost, s: DrillState, grade: ReturnType<type
     }
   }
   if (grade.handSyncMs !== null) lines.push(host.t('tq_res_sync', grade.handSyncMs));
+  if (!grade.clean && host.handsFree()) lines.push(host.t('tq_replay'));
   const elab = host.byId('q-elab');
   elab.innerHTML = lines.map((line) => `<div>${esc(line)}</div>`).join('');
   elab.classList.add('show');

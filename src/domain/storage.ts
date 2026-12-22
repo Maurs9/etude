@@ -29,6 +29,8 @@ export type AppSettings = {
   earKeys: boolean;
   weakSpotInjection: boolean;
   anyOctave: boolean;
+  /** Drills move on by themselves after a right answer. Absent until chosen: then on while a piano is connected. */
+  autoNext?: boolean;
 };
 
 export type PttV3Payload = {
@@ -69,6 +71,7 @@ export function restoreSettings(value: unknown): AppSettings {
     earKeys: settings.earKeys === true,
     weakSpotInjection: settings.weakSpotInjection === true,
     anyOctave: settings.anyOctave === true,
+    ...(typeof settings.autoNext === 'boolean' ? { autoNext: settings.autoNext } : {}),
   };
 }
 

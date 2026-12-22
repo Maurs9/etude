@@ -1,0 +1,34 @@
+/* A running drill or review: the question has the window to itself, and a miss shows the right notes. */
+body:has(#session.on) header{position:static; background:none; backdrop-filter:none; border-bottom:0}
+body:has(#session.on) header > :not([role=status]),
+body:has(#session.on) #modeBar,
+body:has(#session.on) .bottomnav,
+body:has(#session.on) .dock .menu-btn,
+body:has(#session.on) .dock .mobilemenu{display:none}
+body:has(#session.on) main{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+#ses-end::after{content:" (Esc)" / ""}
+@media (pointer:coarse), (max-width:600px){ #ses-end::after{content:none} }
+
+.ans-notes{margin-top:14px; display:flex; flex-direction:column; align-items:center; gap:10px; max-width:100%}
+.ans-notes[hidden]{display:none}
+.ans-names{font-size:clamp(24px,4vw,36px); font-weight:700; line-height:1.15; color:var(--ink); overflow-wrap:anywhere}
+.ans-names small{font-size:.6em; font-weight:600; color:var(--muted)}
+.ans-kb{display:block; width:min(100%, calc(var(--ak-w) * 1.5px)); height:auto}
+.ak-w{fill:#fffdf6; stroke:#8b8373}
+.ak-b{fill:#1d1c1a}
+.ak-w.on,.ak-b.on{fill:#df9f20; stroke:#6d4a05}
+.ans-notes.played .ak-w.on,.ans-notes.played .ak-b.on{fill:#4f9a6b; stroke:#1f4a30}
+/* The big keyboard already lights the same keys. */
+body.kb:not(:has(#dock.is-rail)) .ans-kb{display:none}
+.ans-go{margin:0; font-size:15px; color:var(--ink2)}
+.ans-go[hidden]{display:none}
+.ses-auto{display:inline-flex; align-items:center; gap:8px; margin-top:14px; min-height:24px; font-size:13px; color:var(--muted); cursor:pointer}
+@media (pointer:coarse){ .ses-auto{min-height:44px} }
+/* A phone on its side: the names stand beside the keys, so the answer and Next share the screen. */
+@media (max-height:560px){
+  .ans-notes{margin-top:6px; gap:6px 16px; flex-flow:row wrap; justify-content:center}
+  .ans-names{font-size:24px}
+  .ans-kb{width:auto; height:56px; max-width:100%}
+  .ans-go{flex-basis:100%; font-size:14px}
+  .ses-auto{margin-top:4px}
+}

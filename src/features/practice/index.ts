@@ -13,6 +13,7 @@ import { inputTime } from '../../domain/midi-timing.js';
 import { CONTRAST_LENGTH, ConfusionLog, contrastOrder, differentialIntervalCue, differentialToneCue, feedbackBroken, feedbackChords, feedbackLine, feedbackSchedule, forgetConfusion, rememberConfusion, rememberedConfusion, type ConfusionPair } from '../../domain/feedback.js';
 import { TECHNIQUE_TOPIC, techniqueDrillActive, techniqueInput, techniquePrefer, techniquePresent, techniqueRefresh, techniqueStop, type TechniqueHost } from '../../domain/technique-drill.js';
 import type { AppHost, IntervalDirection, PracticeController, PracticeModePref, PracticeShell, StoredLastDrill, TestSurfaceRegistry } from '../../domain/views.js';
+import { AnswerCheck, answerKeyboardSvg, type AnswerKeys } from './answer-notes.js';
 import { sessionPlace } from './session-model.js';
 import type { IntervalStyle, ChordTier, ScaleTier, MelodyDifficulty, EarKeysPrompt, EarKeysState, TrainerQuestion, TrainerGiven, TrainerSessionTarget, TrainerSessionState, PracticeHintPreview, PracticeMode } from './session-model.js';
 import { createAccompanimentController } from './accompaniment.js';
@@ -109,6 +110,102 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   function sesStopPrompt() { clearTimeout(SES.promptT); SES.promptT = 0; }
   function sesPrompt(q: TrainerQuestion, play: () => void) { sesStopPrompt(); SES.promptT = setTimeout(() => { SES.promptT = 0; if (SES.active && SES.q === q && !SES.answered)
       play(); }, 250); }
+  /* ---------- moving on without the mouse ----------
+     A right answer opens the next question after a moment, once the keys are up. After a miss, playing the right answer does.
+     Any other control of the question stops it, and Next always works. */
+  const AUTO_NEXT_MS = { play: 1200, ear: 2000, technique: 2500, corrected: 500 };
+  let autoNextT: ReturnType<typeof setTimeout> | undefined;
+  let autoNextOnRelease = false;
+  let answerCheck: AnswerCheck | null = null;
+  function autoNextOn() { return host.store.data().settings.autoNext ?? host.input.isMidiLive(); }
+  function autoNextStop() { clearTimeout(autoNextT); autoNextT = undefined; autoNextOnRelease = false; }
+  function autoNextArm(ms: number) {
+      autoNextStop();
+      const q = SES.q;
+      if (!q || !autoNextOn())
+          return;
+      autoNextT = setTimeout(() => {
+          if (!SES.active || SES.q !== q || document.hidden || byId('session').closest('[inert]'))
+              return; // Next is still there
+          if (heldMidis().length) {
+              autoNextOnRelease = true; // a key still down would count in the next question
+              return;
+          }
+          goNext();
+      }, ms);
+  }
+  function autoNextSync() { inputById('ses-autonext').checked = autoNextOn(); }
+  function goNext() {
+      if (!SES.targeted)
+          SES.idx++;
+      nextQuestion();
+  }
+  function answerNotesHide() {
+      answerCheck = null;
+      const box = byId('q-notes');
+      box.hidden = true;
+      box.innerHTML = '';
+      box.classList.remove('played');
+  }
+  /** The keys of the right answer. A progression answers with the chord it stopped at; heard whole, it has none. */
+  function answerKeys(q: TrainerQuestion): AnswerKeys | null {
+      const it = q.it;
+      if (q.ek)
+          return { shape: q.ek.kind === 'iv' ? 'interval' : q.ek.kind === 'ch' ? 'chord' : 'line', midis: q.ek.target };
+      if (it.cat === 'interval') {
+          const root = q.mode === 'ear' ? earRoot(q) : theory.practiceTonicMidi(q.key);
+          return { shape: 'interval', midis: [root, q.mode === 'ear' && q.ivStyle === 'key' && q.dir === 'desc' ? root + it.semi - 12 : root + it.semi] };
+      }
+      if (it.cat === 'chord') {
+          const root = q.mode === 'ear' ? earRoot(q) : theory.practiceTonicMidi(q.key);
+          return { shape: 'chord', midis: it.ref.intervals.map((i) => root + i) };
+      }
+      if (it.cat === 'scale')
+          return { shape: 'line', midis: SCALES[it.name].concat([12]).map((o) => theory.practiceTonicMidi(q.key) + o) };
+      if (q.mode === 'ear')
+          return null;
+      const chord = progMidis(q.key, it.ref)[q.idx];
+      return chord?.length ? { shape: 'chord', midis: chord } : null;
+  }
+  function answerNoteNames(q: TrainerQuestion, keys: AnswerKeys): string[] {
+      const it = q.it, spell = (s: theory.SpelledMidi) => host.i18n.spell(s.li, s.acc);
+      if (q.ek) // as the prompt and the explanation write them
+          return keys.midis.map((m) => host.i18n.pcName(pc(m), ekFlat(q)));
+      if (it.cat === 'chord')
+          return theory.spellChordTones(theory.spellTonic(q.key, itemMinor(it)), it.ref.intervals).map(spell);
+      if (it.cat === 'prog') {
+          const tpl = progChordTpl(it.ref.chords[q.idx][1]);
+          return tpl ? theory.spellChordTones(theory.spellProgressionRoots(q.key, it.ref.chords)[q.idx], tpl.intervals).map(spell) : [];
+      }
+      if (it.cat === 'interval') {
+          const root = theory.spellTonic(q.key), midi = 60 + pc(q.key) + it.semi;
+          const top = theory.spellDiatonicDegree(root, midi, [1, 2, 2, 3, 3, 4, 4, 5, 6, 6, 7, 7, 8][it.semi]);
+          // E𝄫 above D♭ is right on paper, but D is the name on the key.
+          return [spell(root), Math.abs(top.acc) > 1 ? questionNote(q, midi) : spell(top)];
+      }
+      return keys.midis.map((m) => questionNote(q, m));
+  }
+  /** After a miss: the right notes by name and on a small keyboard, and playing them opens the next question. */
+  function answerNotesShow(q: TrainerQuestion) {
+      const keys = answerKeys(q);
+      if (!keys)
+          return;
+      const chordName = q.it.cat === 'prog' ? '<small>' + rdEsc(progressionNames(q.key, q.it.ref.chords)[q.idx]) + ':</small> ' : '';
+      const box = byId('q-notes');
+      box.innerHTML = '<div class="ans-names" translate="no">' + chordName + answerNoteNames(q, keys).map(rdEsc).join('–') + '</div>' + answerKeyboardSvg(keys.midis)
+          + (autoNextOn() ? '<p class="ans-go">' + rdEsc(t('ses_play_right')) + '</p>' : '');
+      box.hidden = false;
+  }
+  /** A key pressed once the question is answered. */
+  function answerInput(midi: number) {
+      if (!answerCheck || !autoNextOn() || autoNextT !== undefined)
+          return;
+      sesStopAnswerReplay();
+      if (!answerCheck.press(midi, heldMidis()))
+          return;
+      byId('q-notes').classList.add('played');
+      autoNextArm(AUTO_NEXT_MS.corrected);
+  }
   function buildQueue() {
       const goal = host.store.data().settings.goal;
       const due = dueItems().slice(0, goal);
@@ -268,6 +365,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       sesStopPrompt();
       sesStopAnswerReplay();
+      autoNextStop();
+      answerNotesHide();
       stopPreviews();
       clearTimeout(evalTimer ?? undefined);
       evalTimer = null;
@@ -331,6 +430,9 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           return;
       }
       byId('q-both').hidden = true;
+      autoNextStop();
+      autoNextSync();
+      answerNotesHide();
       sesStopPrompt();
       ekStop(SES.q);
       kbClearAll();
@@ -401,12 +503,14 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       clearMarks: () => kbClearAll(),
       byId,
       anyOctave: () => !!host.store.data().settings.anyOctave,
+      handsFree: autoNextOn,
       onComplete({ clean, bpm }) {
           const log = host.store.data().practiceLog ?? (host.store.data().practiceLog = {});
           log.techRuns = (log.techRuns || 0) + 1;
           if (clean) log.techClean = (log.techClean || 0) + 1;
           if (bpm && bpm > 0) log.techBestBpm = Math.max(log.techBestBpm || 0, Math.round(bpm));
           saveAll();
+          if (clean) autoNextArm(AUTO_NEXT_MS.technique);
       },
   };
   function melodyConfigForSession(diff: MelodyDifficulty = prMelDiff, lenPref: number | 'auto' = prMelLen, scalePref: string = prMelScale) {
@@ -552,6 +656,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       if (q.verdictText) byId('q-verdict').textContent = q.verdictText();
       if (SES.answered) showElaboration(q);
+      if (q.wasWrong) answerNotesShow(q);
   }
   function presentEar(q: TrainerQuestion) {
       ekStop(q);
@@ -986,6 +1091,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           return;
       }
       const q = SES.q;
+      if (q && SES.answered)
+          answerInput(midi);
       if (!q || SES.answered)
           return;
       if (q.ek) {
@@ -1292,6 +1399,13 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       revealAnswerKeys(q);
       showElaboration(q);
+      if (correct)
+          autoNextArm(q.mode === 'ear' ? AUTO_NEXT_MS.ear : AUTO_NEXT_MS.play);
+      else {
+          const keys = answerKeys(q);
+          answerCheck = keys && new AnswerCheck(keys);
+          answerNotesShow(q);
+      }
       if (!good) {
           sesStopAnswerReplay();
           sesAnswerReplay = setTimeout(() => { if (SES.active && SES.q === q && SES.answered)
@@ -2240,8 +2354,21 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       host.previews.registerStopper(clearMelodyDemoPreview);
       reflectSettings();
     byId('ses-end').addEventListener('click', () => endSession(true));
-    byId('q-next').addEventListener('click', () => { if (!SES.targeted)
-        SES.idx++; nextQuestion(); });
+    byId('q-next').addEventListener('click', goNext);
+    byId('session').addEventListener('click', (e) => { if (!eventClosest(e, '#ses-auto') && eventClosest(e, 'button') && !eventClosest(e, '#q-answers, #q-reveal'))
+        autoNextStop(); });
+    byId('ses-autonext').addEventListener('change', () => {
+        host.store.data().settings.autoNext = inputById('ses-autonext').checked;
+        saveAll();
+        autoNextStop();
+        const q = SES.q;
+        if (!q || !SES.answered)
+            return;
+        if (q.wasWrong)
+            answerNotesShow(q);
+        else
+            autoNextArm(AUTO_NEXT_MS.play);
+    });
     byId('q-reveal').addEventListener('click', () => { const q = SES.q; if (!q || SES.answered)
         return; q.missed = true; revealAnswerKeys(q); if (q.mode === 'ear')
         markEarCorrect(q); resolve(q, false); });
@@ -2373,6 +2500,11 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
 
   function sessionKey(k: string, e: KeyboardEvent): boolean {
       if (!SES.active || !SES.q) return false;
+      if (k === 'escape') {
+          e.preventDefault();
+          endSession(true);
+          return true;
+      }
       if (/^[1-9]$/.test(k) && !SES.answered && SES.q.mode === 'ear') {
           const b = byId('q-answers').children[+k - 1];
           if (b instanceof HTMLElement) {
@@ -2395,6 +2527,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   }
 
   function sessionInput(kind: 'on' | 'off', midi: number): void {
+      if (kind === 'off' && autoNextOnRelease && !heldMidis().length)
+          autoNextArm(150);
       if (kind === 'on')
           sesInput(midi);
       else if (SES.q && SES.q.ek)

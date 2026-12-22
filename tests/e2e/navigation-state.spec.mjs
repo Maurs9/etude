@@ -32,7 +32,8 @@ test.describe('Back during a drill', () => {
 
   test('closes Settings first, then the drill', async ({ app }) => {
     const page = await startTodayDrill(app);
-    await page.locator('#settingsBtn').click();
+    // The drill hides the header; Settings can still open over it.
+    await page.locator('#settingsBtn').dispatchEvent('click');
     await expect(page.locator('#drawer')).toHaveClass(/\bon\b/);
     await page.goBack();
     await expect(page.locator('#drawer')).not.toHaveClass(/\bon\b/);
