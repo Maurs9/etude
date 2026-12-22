@@ -1,11 +1,12 @@
-/* A running drill or review: the question has the window to itself, and a miss shows the right notes. */
-body:has(#session.on) header{position:static; background:none; backdrop-filter:none; border-bottom:0}
-body:has(#session.on) header > :not([role=status]),
-body:has(#session.on) #modeBar,
-body:has(#session.on) .bottomnav,
-body:has(#session.on) .dock .menu-btn,
-body:has(#session.on) .dock .mobilemenu{display:none}
-body:has(#session.on) main{padding-top:calc(12px + env(safe-area-inset-top,0px))}
+/* A running drill or review: the question has the window to itself, and a miss shows the right notes.
+   Classes on the body, not :has(): that made a status text in Pieces restyle a whole engraving (score-restyle.spec.mjs). */
+body.ses-on header{position:static; background:none; backdrop-filter:none; border-bottom:0}
+body.ses-on header > :not([role=status]),
+body.ses-on #modeBar,
+body.ses-on .bottomnav,
+body.ses-on .dock .menu-btn,
+body.ses-on .dock .mobilemenu{display:none}
+body.ses-on main{padding-top:calc(12px + env(safe-area-inset-top,0px))}
 #ses-end::after{content:" (Esc)" / ""}
 @media (pointer:coarse), (max-width:600px){ #ses-end::after{content:none} }
 
@@ -19,7 +20,7 @@ body:has(#session.on) main{padding-top:calc(12px + env(safe-area-inset-top,0px))
 .ak-w.on,.ak-b.on{fill:#df9f20; stroke:#6d4a05}
 .ans-notes.played .ak-w.on,.ans-notes.played .ak-b.on{fill:#4f9a6b; stroke:#1f4a30}
 /* The big keyboard already lights the same keys. */
-body.kb:not(:has(#dock.is-rail)) .ans-kb{display:none}
+body.kb-open .ans-kb{display:none}
 .ans-go{margin:0; font-size:15px; color:var(--ink2)}
 .ans-go[hidden]{display:none}
 .ses-auto{display:inline-flex; align-items:center; gap:8px; margin-top:14px; min-height:24px; font-size:13px; color:var(--muted); cursor:pointer}

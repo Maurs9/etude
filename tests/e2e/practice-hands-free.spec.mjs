@@ -62,6 +62,9 @@ test('without a piano the drill waits for Next, and the choice is kept', async (
   await page.locator('#q-reveal').click();
   await expect(page.locator('.ans-names')).toHaveText('D–F–A♭');
   await expect(page.locator('.ans-go')).toHaveCount(0);
+  await expect(page.locator('.ans-kb')).toBeVisible();
+  await page.locator('#dock-kb-toggle').click(); // the big keyboard lights the same keys
+  await expect(page.locator('.ans-kb')).toBeHidden();
   await page.locator('#ses-autonext').check();
   await expect(page.locator('.ans-go')).toBeVisible();
   expect(await page.evaluate(() => window.__etude.data.settings.autoNext)).toBe(true);

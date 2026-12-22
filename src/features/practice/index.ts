@@ -342,6 +342,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       byId('summary').style.display = 'none';
       ses.style.display = 'block';
       ses.classList.add('on');
+      document.body.classList.add('ses-on');
       // After the caller has finished navigating, so the entry sits on the page the question is on.
       queueMicrotask(() => { if (SES.active) shell.sessionHistory(true); });
       dockSync();
@@ -390,6 +391,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       SES.placement = false;
       byId('session').style.display = 'none';
       byId('session').classList.remove('on');
+      document.body.classList.remove('ses-on');
       dockSync(); // keys a drill opened fold back to the saved choice
       syncMobileStartBars();
       kbClearAll();
