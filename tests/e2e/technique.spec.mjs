@@ -138,6 +138,7 @@ test.describe('Practice: scales and arpeggios', () => {
       Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => access });
     });
     const page = await openDrill(app);
+    await page.evaluate(() => { window.__etude.data.settings.autoNext = false; }); // the result stays up to be read
     await page.locator('#midiChip').dispatchEvent('click');
     await expect(page.locator('#midiText')).toHaveText('Digital Piano');
     const up = await page.evaluate(() => [...document.querySelectorAll('#tq-drill .tq-cell')].map((cell) => Number(cell.dataset.m)));
