@@ -239,7 +239,8 @@ test('placement resumes with the answered questions after leaving Today', async 
   await expect(page.locator('#q-next')).toBeVisible();
 
   const nav = page.locator('#bottomNav');
-  await nav.locator('[data-view="learn"]').click();
+  await expect(nav).toBeHidden(); // the question has the window to itself
+  await page.evaluate(() => window.__etude.show('learn'));
   await expect(page).toHaveURL(/#learn$/);
   await page.goBack();
   const resume = page.getByRole('button', { name: 'Resume placement' });
@@ -248,7 +249,7 @@ test('placement resumes with the answered questions after leaving Today', async 
   await expect(page.locator('#ses-count')).toHaveText('2/12');
   await expect(page.locator('#q-reveal')).toBeVisible();
 
-  await nav.locator('[data-view="analysis"]').click();
+  await page.evaluate(() => window.__etude.show('analysis'));
   await expect(page.locator('#an-catalog')).toBeVisible();
   await nav.locator('[data-view="today"]').click();
   await resume.click();

@@ -134,7 +134,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
       <div class="ses-top">
         <div class="progress"><i id="ses-progress"></i></div>
         <div class="ses-meta"><span class="num" id="ses-count">0/0</span></div>
-        <button class="btn sm ghost" id="ses-end" data-i18n="ses_end">End</button>
+        <button class="btn sm ghost" id="ses-end" aria-keyshortcuts="Escape" data-i18n="ses_end">End</button>
       </div>
       <div class="stage" id="ses-stage">
         <div class="qcat" id="q-cat">Interval</div>
@@ -145,15 +145,16 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
         <div class="ek-prog" id="q-ekprog" aria-hidden="true"></div>
         <div class="answers" id="q-answers" hidden></div>
         <div class="verdict" id="q-verdict" role="status" aria-live="assertive"></div>
+        <div class="ans-notes" id="q-notes" hidden></div>
         <div class="elab" id="q-elab"></div>
         <div class="ses-actions">
-          <button class="btn" id="q-replay" data-i18n="hear_again" hidden>▶ Hear again</button>
+          <button class="btn" id="q-replay" data-i18n="hear_again" data-i18n-title="ses_keys_hint" aria-keyshortcuts="R" hidden>▶ Hear again</button>
           <button class="btn" id="q-both" data-i18n="fb_hear_both" hidden>▶ Hear both</button>
           <button class="btn ghost" id="q-ekreset" data-i18n="ek_reset" hidden>↺ Start over</button>
           <button class="btn ghost" id="q-reveal" data-i18n="show_answer">Show answer</button>
-          <button class="btn primary" id="q-next" data-i18n="next" hidden>Next →</button>
+          <button class="btn primary" id="q-next" data-i18n="next" data-i18n-title="ses_keys_hint" aria-keyshortcuts="N" hidden>Next →</button>
         </div>
-        <p class="sub-lede ctx-kbd ses-keys-hint" data-i18n="ses_keys_hint">Shortcuts: 1–9 pick an answer · R hear again · N next</p>
+        <label class="ses-auto" id="ses-auto"><input type="checkbox" id="ses-autonext"> <span data-i18n="ses_autonext">Move on automatically</span></label>
       </div>
     </div>
 

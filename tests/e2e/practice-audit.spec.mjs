@@ -57,7 +57,7 @@ test('language switches translate the active ear question without changing its a
   const choices = page.locator('#q-answers button');
   const initial = await choices.allTextContents();
   await page.evaluate(() => { window.__practiceQuestion = window.__etude.SES.q; });
-  await page.locator('#settingsBtn').click();
+  await page.locator('#settingsBtn').dispatchEvent('click');
   await page.locator('#set-lang [data-v=de]').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await page.keyboard.press('Escape');
@@ -72,7 +72,7 @@ test('language switches translate the active ear question without changing its a
   await choices.nth(wrong).click();
   const result = await page.locator('#q-verdict').textContent();
   const outcome = await choices.evaluateAll(buttons => buttons.map(button => button.className));
-  await page.locator('#settingsBtn').click();
+  await page.locator('#settingsBtn').dispatchEvent('click');
   await page.locator('#set-lang [data-v=en]').click();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await page.keyboard.press('Escape');

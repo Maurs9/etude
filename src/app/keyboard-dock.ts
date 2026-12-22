@@ -365,6 +365,7 @@ export function createKeyboardDock(deps: KeyboardDockDeps) {
           }
       }
       document.body.classList.toggle('kb', on);
+      document.body.classList.toggle('kb-open', open);
       dock.classList.toggle('is-rail', on && !open);
       const exKbBtn = maybeById('ex-open-kb');
       if (exKbBtn) exKbBtn.hidden = dockShown() || midiLive();

@@ -60,7 +60,7 @@ test.describe('localized text', () => {
     await page.evaluate(() => { window.__etude.ensureFeature?.('practice'); });
     await page.locator('#startBtn').click();
     await expect(page.locator('#session')).toBeVisible();
-    await page.evaluate(() => window.__etude.showSummary(true));
+    await page.evaluate(() => { window.__etude.endSession(false); window.__etude.showSummary(true); });
     await expect(page.locator('#sum-title')).toHaveText(STRINGS.en.sum_place);
     await settingsLanguage(page, 'de');
     await expect(page.locator('#sum-title')).toHaveText(STRINGS.de.sum_place);

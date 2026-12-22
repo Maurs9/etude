@@ -371,6 +371,16 @@ export function spellScaleSteps(tonic: SpelledMidi, offsets: readonly number[]):
   return spelled.every(({ acc }) => Math.abs(acc) <= 2) ? spelled : null;
 }
 
+/** A chord's tones on the letters its formula gives them: D dim is D, F, A♭ and never G♯. */
+export function spellChordTones(root: SpelledMidi, intervals: readonly number[]): SpelledMidi[] {
+  const rootMidi = (root.oct + 1) * 12 + LETTER_PITCH_CLASSES[root.li] + root.acc;
+  const degrees = formatChordFormula(intervals).split(' ');
+  return intervals.map((interval, index) => {
+    const midi = rootMidi + interval, degree = Number(/\d+/.exec(degrees[index])?.[0]);
+    return degree ? limitAccidental(spellDiatonicDegree(root, midi, degree), midi) : spellMidi(midi);
+  });
+}
+
 /** A plain-text note name with music signs: C# becomes C♯ and Bb becomes B♭ (Sib, Si♭). */
 export function withAccidentalSigns(name: string): string {
   return name.replace(/#/g, '♯').replace(/^(.+)b$/, '$1♭');
