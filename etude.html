@@ -297,6 +297,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
           <label class="switch-inline"><input type="checkbox" id="rd-names"> <span data-i18n="rd_names">Note names</span></label>
           <label class="switch-inline"><input type="checkbox" id="rd-any-octave"> <span data-i18n="rd_any_octave">Any octave</span></label>
           <label class="switch-inline" id="rd-instant-wrap"><input type="checkbox" id="rd-instant"> <span data-i18n="rd_instant">Instant feedback</span></label>
+          <label class="switch-inline" id="rd-ahead-wrap"><input type="checkbox" id="rd-ahead"> <span data-i18n="rd_ahead">Read ahead (hide the bar being played)</span></label>
         </div>
         <h2 class="rd-gen-title" id="rd-gen-title"></h2>
         <div id="rd-meta" class="lede" style="font-size:13px; margin-top:8px"></div>
@@ -849,9 +850,10 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
       <div class="stat-row" id="progStats"></div>
       <section class="prog-ms-wrap" id="prog-ms-wrap" aria-labelledby="prog-ms-head">
         <div class="prog-ms-top">
-          <h2 class="prog-ms-h" id="prog-ms-head" data-i18n="prog_ms_head">Studio &amp; ABRSM milestones</h2>
+          <h2 class="prog-ms-h" id="prog-ms-head" data-i18n="prog_ms_head">Étude stages</h2>
           <span class="prog-ms-standing" id="prog-ms-standing"></span>
         </div>
+        <p class="prog-ms-note" data-i18n="prog_ms_note">Étude’s own stages, not exam grades. A reading level counts once 5 or more recent first-sight pieces at that level average 85 or better.</p>
         <div class="prog-milestones" id="progMilestones"></div>
       </section>
       <hr class="rule staff5" />

@@ -25,7 +25,7 @@ test.describe('localized text', () => {
     await expect(page.locator('#set-labels button[data-v="c"]')).toHaveText('Dó');
     expect(await page.evaluate(() => [0, 2, 5, 9, 11].map(pc => window.__etude.rootName(pc)))).toEqual(['Dó', 'Ré', 'Fá', 'Lá', 'Si']);
     await settingsLanguage(page, 'fr');
-    expect(await page.evaluate(() => [0, 2, 3, 5, 9].map(pc => window.__etude.rootName(pc)))).toEqual(['Do', 'Ré', 'Mib', 'Fa', 'La']);
+    expect(await page.evaluate(() => [0, 2, 3, 5, 9].map(pc => window.__etude.rootName(pc)))).toEqual(['Do', 'Ré', 'Mi♭', 'Fa', 'La']);
     await settingsLanguage(page, 'en');
     expect(await page.evaluate(() => [0, 2, 5, 9].map(pc => window.__etude.rootName(pc)))).toEqual(['Do', 'Re', 'Fa', 'La']);
   });

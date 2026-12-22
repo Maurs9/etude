@@ -64,3 +64,46 @@ it('answers a navigation to another published page with that page, not the app',
   expect(await navigate('https://app.test/etude.html?mode=today')).toBe('app');
   expect(await navigate('https://app.test/')).toBe('app');
 });
+
+it('installs with the language in use, keeps one picked early, and fills in the others when asked', async () => {
+  const hash = createHash('sha256').update('ok').digest('hex');
+  const names = ['etude.html', 'assets/ui-en-AAAAAAAA.js', 'assets/ui-ro-BB_BBBB-.js', 'assets/ui-pt-BR-CCCCCCCC.js', 'assets/learn-fr-DDDDDDDD.js', 'assets/learn-ro-EEEEEEEE.js', 'assets/learn-GGGGGGGG.js'];
+  const install = async (language, navigator = {}) => {
+    const listeners = {}, requests = [], caches = new Map();
+    const open = async name => {
+      if (!caches.has(name)) caches.set(name, new Map());
+      const map = caches.get(name);
+      return { match: async url => map.get(String(url))?.clone(), put: async (url, response) => { map.set(String(url), response); } };
+    };
+    if (language) await (await open('etude-active')).put('https://app.test/__etude_language__', new Response(language));
+    runInNewContext(workerSource(names.map(url => ({ url, hash }))), {
+      URL, Request, Response, crypto,
+      self: { navigator, skipWaiting: async () => {}, registration: { scope: 'https://app.test/' }, addEventListener: (name, listener) => { listeners[name] = listener; } },
+      caches: { open, keys: async () => [...caches.keys()], delete: async name => caches.delete(name) },
+      fetch: async request => { requests.push(new URL(request.url).pathname.slice(1)); return new Response('ok'); },
+    });
+    const run = async (name, event = {}) => {
+      const waits = [];
+      listeners[name]({ ...event, waitUntil: promise => waits.push(promise), respondWith: promise => waits.push(promise) });
+      while (waits.length) await waits.shift();
+    };
+    await run('install');
+    return { requests, run };
+  };
+
+  const ro = await install('ro');
+  expect(ro.requests.sort()).toEqual(['assets/learn-GGGGGGGG.js', 'assets/learn-ro-EEEEEEEE.js', 'assets/ui-en-AAAAAAAA.js', 'assets/ui-ro-BB_BBBB-.js', 'etude.html']);
+  ro.requests.length = 0;
+  const pick = { request: { method: 'GET', mode: 'cors', destination: 'script', url: 'https://app.test/assets/ui-pt-BR-CCCCCCCC.js' } };
+  await ro.run('fetch', pick);
+  await ro.run('fetch', pick);
+  expect(ro.requests).toEqual(['assets/ui-pt-BR-CCCCCCCC.js']); // the second time it comes from the cache
+  await ro.run('message', { data: { type: 'etude-fill-languages' } });
+  await ro.run('message', { data: { type: 'etude-fill-languages' } });
+  expect(ro.requests).toEqual(['assets/ui-pt-BR-CCCCCCCC.js', 'assets/learn-fr-DDDDDDDD.js']);
+
+  expect((await install(null)).requests.sort()).toEqual([...names].sort()); // no language known: every file
+  const saver = await install('ro', { connection: { saveData: true } });
+  await saver.run('message', { data: { type: 'etude-fill-languages' } });
+  expect(saver.requests).toHaveLength(5);
+});

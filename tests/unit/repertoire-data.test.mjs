@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACCOMP_I18N, ACCOMP_PATTERNS, ACCOMP_PROGS, CHORD_FEEL, CIRCLE, COMPOUND, INTERVALS, INV_NAMES,
-  LACC_CH, LDUR, LP, MAJOR, PIECES, RO_IV, ROMAN, SONGS, dispSym, progChordTpl,
+  LACC_CH, LDUR, LP, MAJOR, PIECES, RO_IV, ROMAN, dispSym, progChordTpl,
 } from '../../src/domain/repertoire-data.ts';
 import { CHORD_TEMPLATES } from '../../src/domain/theory.ts';
 
@@ -67,16 +67,26 @@ describe('repertoire-data', () => {
     }
   });
 
-  it('maintains valid interval, song-hint, chord-feel, and circle-of-fifths tables', () => {
+  it('opens the pieces the way their scores do', () => {
+    const melody = id => PIECES.find(piece => piece.id === id).rh.map(([note, dur]) => `${note}:${dur}`).join(' ');
+    // "saints" lands on a downbeat after a three-beat upbeat.
+    expect(PIECES.find(piece => piece.id === 'saints').pickup).toBe(3);
+    expect(melody('saints')).toMatch(/^C4:1 E4:1 F4:1 G4:4 R:1 C4:1/);
+    // Brahms, Op. 49 No. 4 in F: bar 7 falls E D C before it rises to E and F.
+    expect(melody('brahms')).toMatch(/G4:0.5 Bb4:0.5 E5:0.5 D5:0.5 C5:1 E5:1 F5:3$/);
+    // Chopin, Op. 28 No. 7: dotted mazurka rhythm, climbing to F sharp and A.
+    expect(melody('chopin7')).toMatch(/^E4:1 C#5:0.75 D5:0.25 B4:1 B4:1 B4:2 F#5:1 D#5:0.75 E5:0.25 A5:1/);
+    expect(PIECES.find(piece => piece.id === 'chopin7').lh[1][0]).toBe('E2');
+    // Chopin, Op. 28 No. 4: B4 to C5, and B flat at the end of bar 4.
+    expect(melody('chopin4')).toMatch(/^B3:0.75 B4:0.25 B4:3 C5:1 B4:3 C5:1 B4:3 C5:1 B4:3 Bb4:1/);
+  });
+
+  it('maintains valid interval, chord-feel, and circle-of-fifths tables', () => {
     expect(INTERVALS.map(i => i.semi)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(new Set(INTERVALS.map(i => i.short)).size).toBe(12);
     for (let semi = 1; semi <= 24; semi++) {
       expect(COMPOUND[semi]).toBeTruthy();
       expect(RO_IV[semi]).toBe(COMPOUND[semi]);
-    }
-    for (let semi = 1; semi <= 12; semi++) {
-      expect(SONGS[semi].asc.length, `SONGS[${semi}].asc`).toBeGreaterThan(0);
-      expect(SONGS[semi].desc.length, `SONGS[${semi}].desc`).toBeGreaterThan(0);
     }
     expect(MAJOR).toEqual([0, 2, 4, 5, 7, 9, 11]);
     expect(ROMAN).toEqual(['I', 'II', 'III', 'IV', 'V', 'VI', 'VII']);

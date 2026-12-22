@@ -10,6 +10,7 @@ import { type CoachTip } from '../../domain/views.js';
 import { inputTime, inputTimeForRelease } from '../../domain/midi-timing.js';
 import { srtReadingKeys } from '../../sight-reading/levels.js';
 import { SRT_BOOK_PIECES } from '../../sight-reading/book.js';
+import { srtDemonstratedLevel } from '../../sight-reading/book-stats.js';
 import { srtBookTally, srtPiecesRead } from '../../sight-reading/progress.js';
 import { SRT_FLASH_MS } from '../../sight-reading/warmup.js';
 import { SightReadingRecorder } from '../../sight-reading/recorder.js';
@@ -230,9 +231,10 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       get t() { return t; },
       get view0() { return view0; },
   });
-  const { rdnOpenScored, rdnHeadText, rdnPlayerHead, rdnNavUi, rdnReadyText, rdnReadySync, rdnHandsHint, rdnBpm, rdnHandsUi, rdnOpen, rdnStep, rdnKey, rdnForgetLevelPiece, rdnDropLevelPiece, rdnChecklist, rdnRestWindows, rdnDrawnIds, rdnRecord, rdnResultHide, rdnResultShow, rdnAutoAfterSave, rdnAutoCancel, rdnRetry } = read_level_player;
+  const { rdnOpenScored, rdnHeadText, rdnPlayerHead, rdnNavUi, rdnReadyText, rdnReadySync, rdnHandsHint, rdnBpm, rdnHandsUi, rdnOpen, rdnStep, rdnKey, rdnForgetLevelPiece, rdnDropLevelPiece, rdnChecklist, rdnRestWindows, rdnDrawnIds, rdnRecord, rdnRecordStopped, rdnResultHide, rdnResultShow, rdnAutoAfterSave, rdnAutoCancel, rdnRetry } = read_level_player;
   /* ---- read-home.ts ---- */
   const read_home = createReadHome({
+      currentStreak,
       host,
       get RD() { return RD; },
       get rdAbort() { return rdAbort; },
@@ -259,6 +261,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
   const { rdnNormalized, rdnBook, rdnSetBook, rdnToday, rdnSeen, rdnLevelName, rdnKeyName, rdnPattern, rdnCap, rdnStars, rdnShowScreen, rdnWhenSaved, rdnHome, rdnLeaveView, rdnEnsureDaily, rdnChoose, rdnRenderHome, rdnLongCtx, rdnUnitLabel, rdnHomeClick } = read_home;
   /* ---- read-play-engine.ts ---- */
   const read_play_engine = createReadPlayEngine({
+      rdData,
       host,
       shell,
       get audioLockCheck() { return audioLockCheck; },
@@ -283,6 +286,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       get rdnHeadText() { return rdnHeadText; },
       get rdnNavUi() { return rdnNavUi; },
       get rdnRecord() { return rdnRecord; },
+      get rdnRecordStopped() { return rdnRecordStopped; },
       get rdnRestWindows() { return rdnRestWindows; },
       get rdnResultHide() { return rdnResultHide; },
       get rdnResultShow() { return rdnResultShow; },
@@ -461,7 +465,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
       return { k: Math.sign(n.midi - p.midi) !== Math.sign(m - p.midi) ? 'dir' : 'dist', n, m };
   }
   function srSlipNote(st: { notes: readonly SrStaffNote[]; }, m: number) { const s = srSlip(st, m); if (!s)
-      return; const E = SR.errs || (SR.errs = {}); E[s.k] = (E[s.k] || 0) + 1; if (s.k === 'key')
+      return; (SR.misread ?? (SR.misread = new Set())).add(s.n.nid); const E = SR.errs || (SR.errs = {}); E[s.k] = (E[s.k] || 0) + 1; if (s.k === 'key')
       SR.slipKey = s; srCoach(); }
   function srTopSlip() { const E = SR.errs || {}; let top: string|null = null; for (const k of ['key', 'oct', 'chord', 'dir', 'dist']) {
       if ((E[k] || 0) >= 2 && (!top || E[k] > E[top]))
@@ -734,6 +738,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
           },
           reading: {
               bookLevel: book.level,
+              demonstratedLevel: srtDemonstratedLevel(book),
               bookDone: tally.done,
               bookTotal: SRT_BOOK_PIECES,
               piecesRead: srtPiecesRead(book),
@@ -1052,6 +1057,10 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
               setOct.checked = checked;
           saveAll();
       });
+      maybeById('rd-ahead')?.addEventListener('change', (e) => {
+          rdData().prefs.readAhead = wiringInput(e).checked;
+          saveAll();
+      });
       maybeById('rd-instant')?.addEventListener('change', (e) => {
           const checked = wiringInput(e).checked;
           rdData().prefs.instantFeedback = checked;
@@ -1131,6 +1140,9 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
     const rdInstant = maybeById('rd-instant');
     if (rdInstant instanceof HTMLInputElement)
       rdInstant.checked = SR.instantFeedback;
+    const rdAhead = maybeById('rd-ahead');
+    if (rdAhead instanceof HTMLInputElement)
+      rdAhead.checked = !!data.reading?.prefs?.readAhead;
   }
 
   function enter(params: Readonly<Record<string, unknown>> | undefined, signal: AbortSignal): void {

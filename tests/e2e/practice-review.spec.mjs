@@ -39,7 +39,7 @@ test.describe('review session: a missed item is asked again', () => {
     }
     await page.locator('#q-next').click();
     expect(await page.evaluate(() => ({ id: window.__etude.SES.q.it.id, retry: window.__etude.SES.q.retry }))).toEqual({ id: start.id, retry: true });
-    await expect(page.locator('#ses-count')).toHaveText(`4/${start.length + 1}`);
+    await expect(page.locator('#ses-count')).toHaveText(`3/${start.length} · repeat`);
 
     // Missed a second time: shown as a miss, but no second review, no credit and no third asking.
     await page.locator('#q-reveal').click();

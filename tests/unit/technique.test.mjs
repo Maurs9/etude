@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ARPEGGIO_TONICS, SCALE_FINGERINGS, techniqueGrade, techniqueKeyAllowed, techniqueNoteOn, techniqueSpecKey,
+  ARPEGGIO_FINGERINGS, SCALE_FINGERINGS, techniqueGrade, techniqueNoteOn, techniqueSpecKey,
   techniqueSpellDegree, techniqueStart, techniqueSteps,
 } from '../../src/domain/technique.ts';
 
@@ -61,12 +61,6 @@ describe('technique exercises', () => {
     const two = techniqueSteps({ kind: 'arpMajor', tonicPc: 7, octaves: 2, hands: 'rh' });
     expect(midis(two, 'rh').slice(0, 7)).toEqual([67, 71, 74, 79, 83, 86, 91]);
     expect(fingers(two, 'rh')).toBe('1231235321321');
-    expect(ARPEGGIO_TONICS.arpMajor).toEqual([0, 2, 4, 5, 7, 9, 11]);
-    expect(ARPEGGIO_TONICS.arpMinor).toEqual([0, 2, 4, 5, 7, 9, 11]);
-    expect(ARPEGGIO_TONICS.arpMajor.every((pc) => techniqueKeyAllowed('arpMajor', pc))).toBe(true);
-    expect(ARPEGGIO_TONICS.arpMinor.every((pc) => techniqueKeyAllowed('arpMinor', pc))).toBe(true);
-    expect(techniqueKeyAllowed('arpMajor', 3)).toBe(false);
-    expect(techniqueKeyAllowed('minor', 3)).toBe(true);
     const dMaj = techniqueSteps({ kind: 'arpMajor', tonicPc: 2, octaves: 1, hands: 'both' });
     expect(fingers(dMaj, 'lh')).toBe('5321235');
     expect(fingers(dMaj, 'rh')).toBe('1235321');
@@ -74,6 +68,36 @@ describe('technique exercises', () => {
     expect(fingers(cMin, 'lh')).toBe('5321321231235');
     const bMin = techniqueSteps({ kind: 'arpMinor', tonicPc: 11, octaves: 1, hands: 'lh' });
     expect(fingers(bMin, 'lh')).toBe('5421245');
+  });
+
+  it('builds arpeggios on black-key tonics, with the thumb on a white key', () => {
+    const db = techniqueSteps({ kind: 'arpMajor', tonicPc: 1, octaves: 2, hands: 'both' });
+    expect(midis(db, 'rh').slice(0, 7)).toEqual([61, 65, 68, 73, 77, 80, 85]);
+    expect(fingers(db, 'rh').slice(0, 7)).toBe('2124124');
+    expect(fingers(db, 'lh').slice(0, 7)).toBe('2142142');
+    const bbMinor = techniqueSteps({ kind: 'arpMinor', tonicPc: 10, octaves: 2, hands: 'both' });
+    expect(fingers(bbMinor, 'rh').slice(0, 7)).toBe('2312312');
+    expect(fingers(bbMinor, 'lh').slice(0, 7)).toBe('3213213');
+    const white = [0, 2, 4, 5, 7, 9, 11];
+    for (const kind of ['arpMajor', 'arpMinor']) for (const hand of ['rh', 'lh']) for (let tonicPc = 0; tonicPc < 12; tonicPc += 1) {
+      const chord = kind === 'arpMajor' ? [0, 4, 7, 12] : [0, 3, 7, 12], pcs = chord.map((offset) => (tonicPc + offset) % 12);
+      const thumb = [...ARPEGGIO_FINGERINGS[kind][hand][tonicPc]].indexOf('1');
+      expect(white.includes(pcs[thumb]) || !pcs.some((pc) => white.includes(pc)), `${kind} ${hand} ${tonicPc}`).toBe(true);
+    }
+  });
+
+  it('builds inversions from the third and the fifth, without fingers where they start on a black key', () => {
+    const first = techniqueSteps({ kind: 'arpMajor', tonicPc: 0, octaves: 2, hands: 'both', inversion: 1 });
+    expect(midis(first, 'rh').slice(0, 7)).toEqual([64, 67, 72, 76, 79, 84, 88]);
+    expect(fingers(first, 'rh').slice(0, 7)).toBe('1241245');
+    expect(fingers(first, 'lh').slice(0, 7)).toBe('5421421');
+    expect(first.slice(0, 3).map((step) => spelled('arpMajor', 0, step.notes[0].degree))).toEqual(['E', 'G', 'C']);
+    const second = techniqueSteps({ kind: 'arpMajor', tonicPc: 0, octaves: 1, hands: 'lh', inversion: 2 });
+    expect(midis(second, 'lh').slice(0, 4)).toEqual([55, 60, 64, 67]);
+    expect(fingers(second, 'lh').slice(0, 4)).toBe('5321');
+    const black = techniqueSteps({ kind: 'arpMajor', tonicPc: 2, octaves: 1, hands: 'rh', inversion: 1 });
+    expect(midis(black, 'rh').slice(0, 4)).toEqual([66, 69, 74, 78]);
+    expect(fingers(black, 'rh')).toBe('0000000');
   });
 
   it('spells degrees on consecutive letters', () => {
@@ -85,6 +109,7 @@ describe('technique exercises', () => {
 
   it('names exercises stably', () => {
     expect(techniqueSpecKey({ kind: 'major', tonicPc: 2, octaves: 2, hands: 'both' })).toBe('major:2:2:both');
+    expect(techniqueSpecKey({ kind: 'arpMajor', tonicPc: 2, octaves: 1, hands: 'rh', inversion: 2 })).toBe('arpMajor:2:1:rh:2');
   });
 });
 

@@ -138,6 +138,7 @@ const payload: UIPayload = {
       "rdn_f_next": "Suivante",
       "rdn_f_staff_aria": "Une mesure à lire",
       "rdn_stat_first": "première lecture, 16 dernières",
+      "rdn_stopped": "Premières lectures arrêtées avant la fin : %s. Elles ne comptent pas dans la moyenne.",
       "rdn_stat_read": "morceaux lus",
       "rdn_suggest": "Le niveau %s vous attend quand vous voulez.",
       "rdn_suggest_down": "Le niveau %s vous conviendra peut-être mieux pour l’instant.",
@@ -155,6 +156,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Vous avez joué constamment en retard, d’environ %s ms. Si vos notes tombaient sur le temps, calibrez le délai dans Paramètres → Latence.",
       "rdn_res_early": "Vous avez joué constamment en avance, d’environ %s ms. Si vos notes tombaient sur le temps, calibrez le délai dans Paramètres → Latence.",
+      "rdn_res_spread": "Accords égrenés : %s. Les notes étaient justes ; jouez-les ensemble pour obtenir tous les points.",
       "rdn_retry": "Réessayer",
       "rdn_listen": "Écouter",
       "rdn_autonext": "Suivant automatique",
@@ -286,6 +288,7 @@ const payload: UIPayload = {
       "rd_names": "Noms des notes",
       "rd_any_octave": "N’importe quelle octave",
       "rd_instant": "Retour immédiat",
+      "rd_ahead": "Lire en avance (masque la mesure jouée)",
       "rd_fb_good": "✓ %s",
       "rd_fb_near": "≈ %s · presque à temps",
       "rd_fb_late": "✗ %s · hors tempo",
@@ -791,21 +794,22 @@ const payload: UIPayload = {
       "an_cad_half": "demi-cadence",
       "prog_report_csv": "Rapport CSV",
       "prog_report_print": "Imprimer / PDF",
-      "prog_ms_head": "Paliers studio & ABRSM",
+      "prog_ms_head": "Étapes Étude",
+      "prog_ms_note": "Étapes propres à Étude, pas des degrés d’examen. Un niveau de lecture compte dès que 5 morceaux récents ou plus à première vue atteignent 85 de moyenne.",
       "prog_ms_standing": "Niveau atteint : %s",
       "prog_ms_none": "Début",
       "prog_ms_prep": "Préparatoire",
-      "prog_ms_g1": "Degré 1",
-      "prog_ms_g2": "Degré 2",
-      "prog_ms_g3": "Degré 3",
-      "prog_ms_g4": "Degré 4",
-      "prog_ms_g5": "Degré 5",
+      "prog_ms_g1": "Étape 1",
+      "prog_ms_g2": "Étape 2",
+      "prog_ms_g3": "Étape 3",
+      "prog_ms_g4": "Étape 4",
+      "prog_ms_g5": "Étape 5",
       "prog_ms_prep_req": "4+ maîtrisés · 2+ morceaux · 1+ leçon",
-      "prog_ms_g1_req": "10+ maîtrisés · Lecture Niv. 2+ · 5+ morceaux · 4+ leçons",
-      "prog_ms_g2_req": "18+ maîtrisés · Lecture Niv. 2+ · 10+ morceaux · 2+ appris · 8+ leçons",
-      "prog_ms_g3_req": "26+ maîtrisés · Lecture Niv. 3+ · 18+ morceaux · 4+ appris · 12+ leçons",
-      "prog_ms_g4_req": "36+ maîtrisés · Lecture Niv. 4+ · 28+ morceaux · 6+ appris · 16+ leçons",
-      "prog_ms_g5_req": "46+ maîtrisés · Lecture Niv. 5+ · 40+ morceaux · 8+ appris · 20+ leçons",
+      "prog_ms_g1_req": "10+ maîtrisés · Lecture Niv. 2+ (85+) · 5+ morceaux · 4+ leçons",
+      "prog_ms_g2_req": "18+ maîtrisés · Lecture Niv. 2+ (85+) · 10+ morceaux · 2+ appris · 8+ leçons",
+      "prog_ms_g3_req": "26+ maîtrisés · Lecture Niv. 3+ (85+) · 18+ morceaux · 4+ appris · 12+ leçons",
+      "prog_ms_g4_req": "36+ maîtrisés · Lecture Niv. 4+ (85+) · 28+ morceaux · 6+ appris · 16+ leçons",
+      "prog_ms_g5_req": "46+ maîtrisés · Lecture Niv. 5+ (85+) · 40+ morceaux · 8+ appris · 20+ leçons",
       "prog_rep_title": "Rapport de travail",
       "prog_rep_date": "Date",
       "prog_rep_period": "%s derniers jours (révisions / jours actifs)",
@@ -1198,8 +1202,8 @@ const payload: UIPayload = {
       "plan_piece": "Jouer un morceau",
       "plan_piece_d": "Jouez un morceau du début à la fin.",
       "plan_review": "Séance de révision",
-      "plan_review_d": "%a sur %b réponses pour votre objectif quotidien",
-      "plan_review_done": "Objectif quotidien atteint — bon travail.",
+      "plan_review_d": "%a réponses de révision sur %b aujourd’hui",
+      "plan_review_done": "Révision du jour terminée. Bravo.",
       "plan_sub": "%a sur %b terminés",
       "plan_title": "Programme du jour",
       "ac_both": "Les deux mains",
@@ -1656,6 +1660,8 @@ const payload: UIPayload = {
       "why_due": "La répétition espacée programme chaque idée juste avant que vous ne l’oubliiez — c’est là que la révision s’ancre le mieux.",
       "why_caught": "Revenez demain et vos révisions vous attendront — l’espacement transforme la pratique en mémoire durable.",
       "ses_end": "Terminer",
+      "ses_repeat": "reprise",
+      "ses_repeats_left": "+%s à reprendre",
       "listen_answer": "écoutez, puis répondez",
       "play_interval": "jouez-le sur les touches",
       "play_chord": "jouez l’accord",
@@ -1680,6 +1686,7 @@ const payload: UIPayload = {
       "fb_notes": "les notes %s",
       "fb_hear_both": "▶ Écouter les deux",
       "cf_offer": "Vous avez confondu %s et %s %s fois pendant cette séance.",
+      "cf_offer_past": "Lors des séances récentes, vous avez confondu %s et %s %s fois.",
       "cf_start": "Exercice de contraste (%s questions)",
       "cf_done": "Exercice de contraste : %s sur %s justes.",
       "just_two": "Ne jouez que les deux notes.",
@@ -1738,6 +1745,7 @@ const payload: UIPayload = {
       "tq_octaves": "Octaves",
       "tq_oct1": "1 octave",
       "tq_oct2": "2 octaves",
+      "tq_inv": "Note de départ",
       "tq_hands": "Mains",
       "tq_h_rh": "Main droite",
       "tq_h_lh": "Main gauche",
@@ -1747,10 +1755,10 @@ const payload: UIPayload = {
       "tq_title_arpMajor": "Arpège de %s majeur",
       "tq_title_arpMinor": "Arpège de %s mineur",
       "tq_how": "Montez puis redescendez sans vous arrêter, à une vitesse que vous pouvez garder régulière. La vitesse ne compte pas : seules comptent les notes justes et régulières.",
-      "tq_arp_keys": "Ici, les arpèges utilisent les accords parfaits des touches blanches : %s majeur et %s mineur.",
       "tq_fing": "Doigté",
       "tq_fing_hidden": "Doigté masqué : vous avez joué cet exercice sans faute.",
       "tq_fing_show": "Afficher le doigté",
+      "tq_fing_free": "Pas de doigté imposé ici : l’arpège commence sur une touche noire, placez donc le pouce sur une touche blanche et gardez les mêmes doigts à chaque octave.",
       "tq_restart": "↺ Recommencer",
       "tq_wrong": "Pas cette touche. Jouez %s.",
       "tq_res_clean": "Sans faute : notes justes, jeu régulier. La prochaine fois, le doigté sera masqué.",
@@ -1761,6 +1769,7 @@ const payload: UIPayload = {
       "tq_even_fair": "assez régulière",
       "tq_even_uneven": "irrégulière",
       "tq_res_gap": "Le rythme flanche surtout sur %s (doigt %s). Travaillez ce passage lentement.",
+      "tq_res_gap_plain": "Le plus grand écart de timing était sur %s. Travaillez ce passage lentement.",
       "tq_res_sync": "Mains ensemble : %s ms d’écart en moyenne.",
       "ex_staff_hint": "Les mêmes notes dans les deux clés — clé de fa à gauche, clé de sol à droite, comme sur le clavier. Les notes trop aiguës ou trop graves pour la portée sont nommées à côté d’une flèche.",
       "ex_staff_empty": "Jouez une note ou un accord pour l’afficher ici.",
@@ -2406,129 +2415,6 @@ const payload: UIPayload = {
         "m6": "nostalgique",
         "maj9": "rêveur",
         "m9": "plein d’âme"
-      }
-    },
-    "songs": {
-      "fr": {
-        "1": {
-          "asc": [
-            "Les Dents de la mer (thème)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Lettre à Élise"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Joyeux Anniversaire",
-            "Frère Jacques",
-            "Douce Nuit"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Trois souris aveugles",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Star-Spangled Banner"
-          ]
-        },
-        "4": {
-          "asc": [
-            "Oh When the Saints",
-            "Kumbaya",
-            "Le Beau Danube bleu"
-          ],
-          "desc": [
-            "5e Symphonie de Beethoven",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marche nuptiale",
-            "Amazing Grace",
-            "Ce n’est qu’un au revoir (Auld Lang Syne)"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "Les Simpson (thème)",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(rare)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Ah ! vous dirai-je, maman",
-            "Star Wars (thème)",
-            "2001, l’Odyssée de l’espace (Zarathoustra)"
-          ],
-          "desc": [
-            "Les Pierrafeu (thème)",
-            "Menuet en sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (thème)",
-            "Orfeu Negro",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (intro)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Vive le vent (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (générique)"
-          ],
-          "desc": [
-            "(rare)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(très rare)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Singin’ in the Rain"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

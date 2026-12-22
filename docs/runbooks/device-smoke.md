@@ -11,7 +11,8 @@ Before you start, open **Settings → Your data → Diagnostics** and tap **Copy
 2. Install it (Chrome menu → **Install app**). Open it from the home screen icon.
 3. Check that Diagnostics shows `Display: installed app`. With a score playing, launch the **Scores** shortcut from the home screen and verify that the catalog opens and playback stops. Repeat while **Voice → Open in Pieces** is still loading a recording and verify that the catalog stays open.
 4. Turn on Airplane mode. Close the app fully and open it again. Check that Today, Learn and a drill all work.
-5. Turn Airplane mode off.
+5. Still in Airplane mode, change the language in Settings and check that the new language loads. The app installs English and the language in use first and the other languages after; with Data Saver on, a language that was never picked is only available online.
+6. Turn Airplane mode off.
 
 ## Storage and backups
 
@@ -116,3 +117,5 @@ Write the date, the Diagnostics text and any step that failed in TODO.md under t
 - Pitch detection now uses an FFT (physical check pending). On a phone and on a desktop with a 96 kHz audio interface, sing a low note near E2 and a high note near E5 in Sing and in Hum to notes, then hum softly and stay silent in a noisy room. Verify that the low and high notes register at the right pitch, soft singing is still followed, and noise and silence show no note. Browser tests compare the detector with the lag-by-lag definition but do not use a microphone.
 - Reconnect a USB piano whose port ID changes and verify that the previous device is selected by name. On a BLE piano, switch devices while connected and check that rapid chords still sound after reconnecting.
 - With Keep screen awake enabled, switch to another app and return, then return to Étude through browser Back. Verify the setting reports the lock again. Disable it and verify it stays off.
+- Connect a piano and open a level piece in Read that you have already played. Turn on **Read ahead**, start a run, and check that the cover moves with the bar being played and does not make the score stutter. On the first sight of a new piece no bar is covered.
+- In Pieces, play When the Saints, Brahms Lullaby and Chopin's preludes Op. 28 No. 7 and No. 4 against a printed edition, and check notes, rhythm and upbeats by ear.

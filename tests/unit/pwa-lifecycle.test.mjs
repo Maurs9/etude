@@ -85,6 +85,7 @@ describe('createPwaLifecycle', () => {
     const envFile = stubBrowser({ location: { protocol: 'file:', href: 'file:///etude.html' } });
     const filePwa = createPwaLifecycle({
       t: (k) => k,
+      lang: () => 'ro',
       saveAll: vi.fn(),
       runtimeErrorName: () => '',
     });
@@ -98,6 +99,7 @@ describe('createPwaLifecycle', () => {
     });
     const killedPwa = createPwaLifecycle({
       t: (k) => k,
+      lang: () => 'ro',
       saveAll: vi.fn(),
       runtimeErrorName: () => '',
     });
@@ -117,6 +119,7 @@ describe('createPwaLifecycle', () => {
     });
     const pwa = createPwaLifecycle({
       t: (k) => k,
+      lang: () => 'ro',
       saveAll,
       runtimeErrorName: (err) => (err instanceof Error ? err.name : ''),
     });
@@ -152,6 +155,7 @@ describe('createPwaLifecycle', () => {
     });
     const pwa = createPwaLifecycle({
       t: (k) => k,
+      lang: () => 'ro',
       saveAll,
       runtimeErrorName: (err) => (err instanceof Error ? err.name : ''),
     });
@@ -188,6 +192,7 @@ describe('createPwaLifecycle', () => {
     });
     const pwa = createPwaLifecycle({
       t: (k) => k,
+      lang: () => 'ro',
       saveAll,
       runtimeErrorName: (err) => (err instanceof Error ? err.name : ''),
     });
@@ -209,5 +214,27 @@ describe('createPwaLifecycle', () => {
     expect(pwa.WAKE.lock).toBe(sentinel);
     expect(env.elements.get('set-wake-status').textContent).toBe('wake_on');
     expect(saveAll).not.toHaveBeenCalled();
+  });
+
+  it('tells the worker the language in use before registering, then asks for the other languages', async () => {
+    const order = [], stored = new Map();
+    const worker = { state: 'activated', postMessage: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() };
+    const register = vi.fn(async () => { order.push('register'); return { active: worker, update: vi.fn() }; });
+    const caches = { open: async (name) => ({ put: async (url, response) => { order.push('put'); stored.set(name + ' ' + url, await response.text()); } }) };
+    vi.stubGlobal('caches', caches);
+    stubBrowser({ window: { caches }, navigator: { serviceWorker: { register } } });
+    let language = 'ro';
+    const pwa = createPwaLifecycle({ t: (k) => k, lang: () => language, saveAll: vi.fn(), runtimeErrorName: () => '' });
+    await pwa.pwaRegister();
+    expect(order).toEqual(['put', 'register']);
+    const key = 'etude-active https://maurs9.github.io/etude/__etude_language__';
+    expect(stored.get(key)).toBe('ro');
+    expect(worker.postMessage).toHaveBeenCalledWith({ type: 'etude-fill-languages' });
+    pwa.pwaUi();
+    language = 'fr';
+    pwa.pwaUi(); // the interface was drawn again in another language
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(stored.get(key)).toBe('fr');
+    expect(order).toEqual(['put', 'register', 'put']);
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect, APP } from '../helpers/fixtures.mjs';
+import { test, expect, APP, allLanguagesKept } from '../helpers/fixtures.mjs';
 
 /**
  * Empirical Challenger Adversarial Test Suite
@@ -153,12 +153,12 @@ test.describe('Adversarial Stress Test: Note Notation & Language Decoupling', ()
 
         if (not === 'letter') {
           expect(checks.root0).toBe('C');
-          expect(checks.pc10Flat).toBe('Bb');
+          expect(checks.pc10Flat).toBe('B♭');
           expect(checks.pc11).toBe('B');
           expect(checks.note71).toBe('B4');
         } else if (not === 'solfege') {
           expect(checks.root0).toBe(loc === 'pt-BR' ? 'Dó' : 'Do');
-          expect(checks.pc10Flat).toBe('Sib');
+          expect(checks.pc10Flat).toBe('Si♭');
           expect(checks.pc11).toBe('Si');
           expect(checks.note71).toBe('Si4');
         } else if (not === 'german') {
@@ -367,8 +367,9 @@ test.describe('Adversarial Stress Test: Network Offline Mode & Zero Network Depe
     await page.goto(APP);
     await page.waitForFunction(() => typeof window.__etude?.show === 'function' && document.querySelector('#keys .key'));
 
-    // The installed app precaches every deferred language and lesson before offline use.
+    // The installed app keeps every deferred language and lesson before offline use.
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+    await allLanguagesKept(page);
 
     // Abort and track any subsequent external requests (excluding optional CDN webfonts)
     const appExternalRequests = [];

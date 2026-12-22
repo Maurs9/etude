@@ -151,6 +151,8 @@ export interface ReadDrillPrefs {
   stage: boolean;
   autoNext?: boolean;
   instantFeedback?: boolean;
+  /** Assessed practice covers the bar being played, so the eyes have to be on the next one. */
+  readAhead?: boolean;
   warmDone?: string;
 }
 
@@ -182,9 +184,14 @@ export type StoredTrainerData = {
   toolDay?: Record<string, number>;
   earDay?: number;
   earToday?: number;
+  /** Review-session answers given on day `revDay`. `todayCount` also counts pieces, drills and warm-ups. */
+  revDay?: number;
+  revToday?: number;
   lastDrill?: StoredLastDrill;
   lastBuiltinPiece?: { id: string; at: number; measure?: string; speed?: number; elapsed?: number };
   practiceLog?: StoredPracticeLog;
+  /** Items taken for one another, by pair (feedback.ts confusionKey): how often, and the last day. */
+  confusions?: Record<string, { n?: number; day?: number }>;
   learnDone?: Record<string, number>;
   learnRev?: Record<string, StoredLessonReview>;
   learnUnlock?: Record<string, number>;
@@ -311,7 +318,7 @@ export interface AudioHostFacade {
   playScaleNotes(rootMidi: number, offsets: readonly number[], ascending: boolean): void;
   playProg(rootPc: number, prog: ProgressionTemplate): void;
   /** A I–IV–V–I cadence in the major key of `tonic`, then one note `semitones` above it ('desc': an octave lower). */
-  playKeyDegree(tonic: number, semitones: number, direction: 'asc' | 'desc'): void;
+  playKeyDegree(tonic: number, semitones: number, direction: 'asc' | 'desc', minor?: boolean): void;
   stopPreviews(): void;
 }
 
@@ -601,7 +608,6 @@ export interface PracticeShell {
   readonly feelDisp: (symbol: string | number) => string;
   readonly chordFormula: (chord: { intervals: readonly number[] }) => string;
   readonly scaleFormula: (offsets: readonly number[]) => string;
-  readonly songsFor: (semitones: number, dir: string) => string[];
   readonly itemLabel: (item: { cat: string; semi?: number; ref?: ChordTemplate | ProgressionTemplate; name?: string }) => string;
   readonly rdEsc: (value: string | number | undefined) => string;
   readonly spelledName: (sys: NotationSystem, letter: number, accidental: number, ascii?: boolean) => string;

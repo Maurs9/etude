@@ -2,8 +2,9 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import {
   SRT_SECURE_SCORE, srtBookId, srtBookStateDefault, srtBookTally, srtChooseLevel, srtDailyId, srtEnsureDaily, srtFocusId, srtFocusTally,
-  SRT_LEVEL_SCORES, srtKeyScores, srtKeyStatus, srtLevelAverage, srtLevelReady, srtLevelSuggestion, srtLevelTooHard, srtNormalizeBookState, srtPiecesRead, srtRecordResult, srtStreak,
+  SRT_LEVEL_SCORES, srtKeyScores, srtKeyStatus, srtLevelAverage, srtLevelReady, srtLevelSuggestion, srtLevelTooHard, srtNormalizeBookState, srtPiecesRead, srtRecordResult, srtRecordStopped,
 } from '../../src/sight-reading/progress.ts';
+import { srtDemonstratedLevel } from '../../src/sight-reading/book-stats.ts';
 import { srtDailyPlan } from '../../src/sight-reading/book.ts';
 
 const DAY = '2026-11-13';
@@ -140,19 +141,25 @@ describe('reading book state', () => {
     expect(srtPiecesRead(state)).toBe(3);
   });
 
-  it('counts the days in a row with a piece read', () => {
+  it('keeps each reading day once, in order', () => {
     let state = srtBookStateDefault();
-    expect(srtStreak(state, DAY)).toBe(0);
-    for (const date of ['2026-11-09', '2026-11-11', '2026-11-12', '2026-11-13']) state = play(state, { date, id: srtBookId(3, Number(date.slice(-2))) });
-    expect(state.days).toEqual(['2026-11-09', '2026-11-11', '2026-11-12', '2026-11-13']);
-    expect(srtStreak(state, DAY)).toBe(3);
-    expect(srtStreak(state, '2026-11-14')).toBe(3);
-    expect(srtStreak(state, '2026-11-15')).toBe(0);
-    expect(srtStreak(play(srtBookStateDefault(), { date: '2026-03-01' }), '2026-03-01')).toBe(1);
-    // Across a month and a year boundary.
-    let turn = srtBookStateDefault();
-    for (const date of ['2026-12-31', '2027-01-01']) turn = play(turn, { date, id: srtBookId(3, Number(date.slice(-2))) });
-    expect(srtStreak(turn, '2027-01-01')).toBe(2);
+    for (const date of ['2026-11-12', '2026-11-09', '2026-11-12', '2026-11-13']) state = play(state, { date, id: srtBookId(3, Number(date.slice(-2))) });
+    expect(state.days).toEqual(['2026-11-09', '2026-11-12', '2026-11-13']);
+  });
+
+  it('keeps stopped first sights by level, apart from the averages', () => {
+    const once = srtRecordStopped(srtBookStateDefault(), 3), twice = srtRecordStopped(once, 3);
+    expect(twice.stopped).toEqual({ 3: 2 });
+    expect(srtLevelAverage(twice, 3)).toBeNull();
+    expect(srtNormalizeBookState(JSON.parse(JSON.stringify(twice)))).toEqual(twice);
+    expect(srtNormalizeBookState({ ...twice, stopped: { 3: -1, 9: 2, x: 4, 2: 'many' } }).stopped).toBeUndefined();
+  });
+
+  it('shows a level only from first-sight scores, never from the level chosen', () => {
+    expect(srtDemonstratedLevel({ ...srtBookStateDefault(), level: 8 })).toBe(0);
+    const recent = { 2: [90, 85, 85, 80, 85], 3: [100, 100, 100, 100], 4: [90, 70, 80, 85, 90, 80] };
+    expect(srtDemonstratedLevel({ ...srtBookStateDefault(), recent })).toBe(2);
+    expect(srtDemonstratedLevel({ ...srtBookStateDefault(), recent: { ...recent, 3: [100, 100, 100, 100, 60] } })).toBe(3);
   });
 
   it('draws the daily set once a day, and again when the level or the pinned key changes', () => {

@@ -61,9 +61,18 @@ test.describe('Practice: scales and arpeggios', () => {
     await expect(page.locator('#tq-drill .tq-strip')).not.toHaveClass(/tq-nofing/);
   });
 
-  test('plays two octaves hands together and offers arpeggios only in white-key triads', async ({ app }) => {
+  test('plays two octaves hands together and offers arpeggios and their inversions in every key', async ({ app }) => {
     const page = await openDrill(app, '3');
-    await expect(page.locator('#tq-drill [data-tq="kind"] button[data-v="arpMajor"]')).toBeDisabled();
+    await expect(page.locator('#tq-drill [data-tq="inversion"]')).toHaveCount(0);
+    await page.locator('#tq-drill [data-tq="kind"] button[data-v="arpMajor"]').click();
+    await expect(page.locator('#q-prompt')).toHaveText('E♭ major arpeggio');
+    await expect(page.locator('#tq-drill .tq-cell span')).toHaveText(['E♭', 'G', 'B♭', 'E♭']);
+    await page.locator('#tq-drill [data-tq="inversion"] button[data-v="1"]').click();
+    await expect(page.locator('#tq-drill .tq-cell span')).toHaveText(['G', 'B♭', 'E♭', 'G']);
+    await expect(page.locator('#tq-drill .tq-f')).toHaveText(['1', '2', '4', '5']);
+    await page.locator('#tq-drill [data-tq="inversion"] button[data-v="2"]').click();
+    await expect(page.locator('#tq-drill .tq-how')).toContainText('No set fingering here');
+    await page.locator('#tq-drill [data-tq="kind"] button[data-v="major"]').click();
     await page.locator('#tq-drill [data-tq="octaves"] button[data-v="2"]').click();
     await page.locator('#tq-drill [data-tq="hands"] button[data-v="both"]').click();
     await expect(page.locator('#q-prompt')).toHaveText('E♭ major scale');

@@ -44,7 +44,6 @@ export interface MusicTranslations {
   categories: Translations<Record<string, string>>;
   inversions: Translations<string[] | Record<number, string>>;
   feels: Translations<Record<string, string>>;
-  songs: Translations<Record<string, Record<string, string[]>>>;
   progressions?: Translations<Record<string, string>>;
 }
 

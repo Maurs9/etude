@@ -196,7 +196,7 @@ test.describe('Today counters', () => {
     await review.focus();
     await page.evaluate(() => {
       const { data, todayN, refreshToday } = window.__etude;
-      Object.assign(data, { todayDay: todayN(), todayCount: 6, lastTool: 'songs' });
+      Object.assign(data, { todayDay: todayN(), todayCount: 6, revDay: todayN(), revToday: 6, lastTool: 'songs' });
       refreshToday();
     });
     await expect(review).toBeFocused();
@@ -205,7 +205,7 @@ test.describe('Today counters', () => {
     await expect(page.locator('#goaldots i.on')).toHaveCount(3);
     await expect(continueButton).toBeHidden();
     await page.evaluate(() => {
-      window.__etude.data.todayCount = window.__etude.data.settings.goal;
+      window.__etude.data.todayCount = window.__etude.data.revToday = window.__etude.data.settings.goal;
       window.__etude.refreshToday();
     });
     await expect(review).toHaveAttribute('data-done', 'true');

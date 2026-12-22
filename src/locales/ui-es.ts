@@ -138,6 +138,7 @@ const payload: UIPayload = {
       "rdn_f_next": "Siguiente",
       "rdn_f_staff_aria": "Un compás para leer",
       "rdn_stat_first": "primera vista, últimas 16",
+      "rdn_stopped": "Primeras lecturas interrumpidas antes del final: %s. No cuentan en la media.",
       "rdn_stat_read": "piezas leídas",
       "rdn_suggest": "El nivel %s te espera cuando quieras.",
       "rdn_suggest_down": "El nivel %s puede irte mejor por ahora.",
@@ -155,6 +156,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Tocaste siempre tarde, unos %s ms. Si tus notas sonaban a tiempo, calibra el retraso en Ajustes → Sincronización.",
       "rdn_res_early": "Tocaste siempre antes de tiempo, unos %s ms. Si tus notas sonaban a tiempo, calibra el retraso en Ajustes → Sincronización.",
+      "rdn_res_spread": "Acordes tocados sueltos: %s. Las notas eran correctas; púlsalas juntas para la puntuación completa.",
       "rdn_retry": "Reintentar",
       "rdn_listen": "Escuchar",
       "rdn_autonext": "Siguiente automático",
@@ -286,6 +288,7 @@ const payload: UIPayload = {
       "rd_names": "Nombres de notas",
       "rd_any_octave": "Cualquier octava",
       "rd_instant": "Respuesta inmediata",
+      "rd_ahead": "Leer por delante (oculta el compás que suena)",
       "rd_fb_good": "✓ %s",
       "rd_fb_near": "≈ %s · casi a tiempo",
       "rd_fb_late": "✗ %s · fuera de tiempo",
@@ -791,21 +794,22 @@ const payload: UIPayload = {
       "an_cad_half": "semicadencia",
       "prog_report_csv": "Informe CSV",
       "prog_report_print": "Imprimir / PDF",
-      "prog_ms_head": "Hitos de estudio y ABRSM",
+      "prog_ms_head": "Etapas de Étude",
+      "prog_ms_note": "Etapas propias de Étude, no grados de examen. Un nivel de lectura cuenta cuando 5 o más piezas recientes a primera vista promedian al menos 85.",
       "prog_ms_standing": "Nivel alcanzado: %s",
       "prog_ms_none": "Inicio",
       "prog_ms_prep": "Preparatorio",
-      "prog_ms_g1": "Grado 1",
-      "prog_ms_g2": "Grado 2",
-      "prog_ms_g3": "Grado 3",
-      "prog_ms_g4": "Grado 4",
-      "prog_ms_g5": "Grado 5",
+      "prog_ms_g1": "Etapa 1",
+      "prog_ms_g2": "Etapa 2",
+      "prog_ms_g3": "Etapa 3",
+      "prog_ms_g4": "Etapa 4",
+      "prog_ms_g5": "Etapa 5",
       "prog_ms_prep_req": "4+ dominados · 2+ piezas · 1+ lección",
-      "prog_ms_g1_req": "10+ dominados · Lectura Nv. 2+ · 5+ piezas · 4+ lecciones",
-      "prog_ms_g2_req": "18+ dominados · Lectura Nv. 2+ · 10+ piezas · 2+ aprendidas · 8+ lecciones",
-      "prog_ms_g3_req": "26+ dominados · Lectura Nv. 3+ · 18+ piezas · 4+ aprendidas · 12+ lecciones",
-      "prog_ms_g4_req": "36+ dominados · Lectura Nv. 4+ · 28+ piezas · 6+ aprendidas · 16+ lecciones",
-      "prog_ms_g5_req": "46+ dominados · Lectura Nv. 5+ · 40+ piezas · 8+ aprendidas · 20+ lecciones",
+      "prog_ms_g1_req": "10+ dominados · Lectura Nv. 2+ (85+) · 5+ piezas · 4+ lecciones",
+      "prog_ms_g2_req": "18+ dominados · Lectura Nv. 2+ (85+) · 10+ piezas · 2+ aprendidas · 8+ lecciones",
+      "prog_ms_g3_req": "26+ dominados · Lectura Nv. 3+ (85+) · 18+ piezas · 4+ aprendidas · 12+ lecciones",
+      "prog_ms_g4_req": "36+ dominados · Lectura Nv. 4+ (85+) · 28+ piezas · 6+ aprendidas · 16+ lecciones",
+      "prog_ms_g5_req": "46+ dominados · Lectura Nv. 5+ (85+) · 40+ piezas · 8+ aprendidas · 20+ lecciones",
       "prog_rep_title": "Informe de práctica",
       "prog_rep_date": "Fecha",
       "prog_rep_period": "Últimos %s días (repasos / días activos)",
@@ -1198,8 +1202,8 @@ const payload: UIPayload = {
       "plan_piece": "Toca una pieza",
       "plan_piece_d": "Toca una pieza de principio a fin.",
       "plan_review": "Sesión de repaso",
-      "plan_review_d": "%a de %b respuestas para tu objetivo diario",
-      "plan_review_done": "Objetivo diario alcanzado: buen trabajo.",
+      "plan_review_d": "%a de %b respuestas de repaso hoy",
+      "plan_review_done": "Repaso de hoy completado. Buen trabajo.",
       "plan_sub": "%a de %b completados",
       "plan_title": "Plan de hoy",
       "ac_both": "Ambas manos",
@@ -1656,6 +1660,8 @@ const payload: UIPayload = {
       "why_due": "La repetición espaciada programa cada idea justo antes de que la olvides: es cuando el repaso se fija mejor.",
       "why_caught": "Vuelve mañana y tendrás tus repasos esperándote: el espaciado transforma la práctica en memoria.",
       "ses_end": "Terminar",
+      "ses_repeat": "repetición",
+      "ses_repeats_left": "+%s por repetir",
       "listen_answer": "escucha y responde",
       "play_interval": "tócalo en el teclado",
       "play_chord": "toca el acorde",
@@ -1680,6 +1686,7 @@ const payload: UIPayload = {
       "fb_notes": "las notas %s",
       "fb_hear_both": "▶ Escuchar ambos",
       "cf_offer": "Confundiste %s y %s %s veces en esta sesión.",
+      "cf_offer_past": "En las últimas sesiones confundiste %s y %s %s veces.",
       "cf_start": "Ejercicio de contraste (%s preguntas)",
       "cf_done": "Ejercicio de contraste: %s de %s correctas.",
       "just_two": "Toca solo las dos notas.",
@@ -1738,6 +1745,7 @@ const payload: UIPayload = {
       "tq_octaves": "Octavas",
       "tq_oct1": "1 octava",
       "tq_oct2": "2 octavas",
+      "tq_inv": "Nota de inicio",
       "tq_hands": "Manos",
       "tq_h_rh": "Mano derecha",
       "tq_h_lh": "Mano izquierda",
@@ -1747,10 +1755,10 @@ const payload: UIPayload = {
       "tq_title_arpMajor": "Arpegio de %s mayor",
       "tq_title_arpMinor": "Arpegio de %s menor",
       "tq_how": "Sube y vuelve a bajar sin parar, a una velocidad que puedas mantener regular. La velocidad no cuenta: cuentan las notas correctas y regulares.",
-      "tq_arp_keys": "Aquí los arpegios usan las tríadas de teclas blancas: %s mayor y %s menor.",
       "tq_fing": "Digitación",
       "tq_fing_hidden": "Digitación oculta: tocaste este ejercicio limpio.",
       "tq_fing_show": "Mostrar digitación",
+      "tq_fing_free": "Sin digitación fija aquí: empieza en una tecla negra, así que pon el pulgar en una tecla blanca y usa los mismos dedos en cada octava.",
       "tq_restart": "↺ Empezar de nuevo",
       "tq_wrong": "Esa tecla no. Toca %s.",
       "tq_res_clean": "Ejecución limpia: notas correctas y toque regular. La próxima vez la digitación estará oculta.",
@@ -1761,6 +1769,7 @@ const payload: UIPayload = {
       "tq_even_fair": "bastante regular",
       "tq_even_uneven": "irregular",
       "tq_res_gap": "El ritmo se desajusta más en %s (dedo %s). Practica ese punto despacio.",
+      "tq_res_gap_plain": "El mayor desajuste de tiempo fue en %s. Practica ese punto despacio.",
       "tq_res_sync": "Manos juntas: %s ms de separación de media.",
       "ex_staff_hint": "Las mismas notas en ambas claves: clave de fa a la izquierda y clave de sol a la derecha, como en el teclado. Las notas demasiado agudas o graves para el pentagrama se indican junto a una flecha.",
       "ex_staff_empty": "Toca una nota o un acorde para verlo aquí.",
@@ -2406,129 +2415,6 @@ const payload: UIPayload = {
         "m6": "evocador, melancólico",
         "maj9": "ensoñador",
         "m9": "expresivo, profundo"
-      }
-    },
-    "songs": {
-      "es": {
-        "1": {
-          "asc": [
-            "Tiburón (tema)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Para Elisa (Für Elise)"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Cumpleaños feliz",
-            "Fray Santiago (Frère Jacques)",
-            "Noche de paz"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Tres ratones ciegos",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Himno de EE. UU. (Star-Spangled Banner)"
-          ]
-        },
-        "4": {
-          "asc": [
-            "When the Saints Go Marching In",
-            "Kumbaya",
-            "El Danubio azul"
-          ],
-          "desc": [
-            "5.ª Sinfonía de Beethoven",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marcha nupcial (Aquí viene la novia)",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "Los Simpson (tema)",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(poco frecuente)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Campanita del lugar (Twinkle Twinkle)",
-            "Star Wars (tema)",
-            "2001 (Zarathustra)"
-          ],
-          "desc": [
-            "Los Picapiedra",
-            "Minueto en sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (tema)",
-            "Orfeo negro",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (introducción)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Navidad, dulce Navidad (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (tema clásico)"
-          ],
-          "desc": [
-            "(poco frecuente)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(muy raro)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Cantando bajo la lluvia (Singin’ in the Rain)"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

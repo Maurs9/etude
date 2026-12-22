@@ -138,6 +138,7 @@ const payload: UIPayload = {
       "rdn_f_next": "Următorul",
       "rdn_f_staff_aria": "O măsură de citit",
       "rdn_stat_first": "prima vedere, ultimele 16",
+      "rdn_stopped": "Citiri la prima vedere oprite înainte de final: %s. Nu intră în medie.",
       "rdn_stat_read": "piese citite",
       "rdn_suggest": "Nivelul %s te așteaptă când ești gata.",
       "rdn_suggest_down": "Nivelul %s ți s-ar potrivi mai bine deocamdată.",
@@ -155,6 +156,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Ai cântat constant cu întârziere, cam cu %s ms. Dacă notele tale au sunat pe timp, calibrează întârzierea în Setări → Sincronizare.",
       "rdn_res_early": "Ai cântat constant înainte de timp, cam cu %s ms. Dacă notele tale au sunat pe timp, calibrează întârzierea în Setări → Sincronizare.",
+      "rdn_res_spread": "Acorduri cântate desfăcut: %s. Notele au fost corecte; apasă-le împreună pentru punctaj întreg.",
       "rdn_retry": "Din nou",
       "rdn_listen": "Ascultă",
       "rdn_autonext": "Următoarea automat",
@@ -340,6 +342,8 @@ const payload: UIPayload = {
       "why_due": "Repetiția spațiată programează fiecare idee chiar înainte s-o uiți — atunci se fixează cel mai bine.",
       "why_caught": "Revino mâine și repetițiile te vor aștepta — pauzele dintre repetiții fixează în memorie ce ai exersat.",
       "ses_end": "Termină",
+      "ses_repeat": "repetare",
+      "ses_repeats_left": "+%s de repetat",
       "listen_answer": "ascultă, apoi răspunde",
       "play_interval": "cântă-l pe clape",
       "play_chord": "cântă acordul",
@@ -364,6 +368,7 @@ const payload: UIPayload = {
       "fb_notes": "notele %s",
       "fb_hear_both": "▶ Ascultă-le pe amândouă",
       "cf_offer": "Ai confundat %s cu %s de %s ori în această sesiune.",
+      "cf_offer_past": "În sesiunile recente ai confundat %s cu %s de %s ori.",
       "cf_start": "Exercițiu de contrast (%s întrebări)",
       "cf_done": "Exercițiu de contrast: %s din %s corecte.",
       "just_two": "Cântă doar cele două note.",
@@ -422,6 +427,7 @@ const payload: UIPayload = {
       "tq_octaves": "Octave",
       "tq_oct1": "1 octavă",
       "tq_oct2": "2 octave",
+      "tq_inv": "Nota de pornire",
       "tq_hands": "Mâini",
       "tq_h_rh": "Mâna dreaptă",
       "tq_h_lh": "Mâna stângă",
@@ -431,10 +437,10 @@ const payload: UIPayload = {
       "tq_title_arpMajor": "Arpegiul %s major",
       "tq_title_arpMinor": "Arpegiul %s minor",
       "tq_how": "Cântă în sus și înapoi în jos fără oprire, într-un tempo pe care îl poți ține egal. Viteza nu contează: contează notele corecte și egale.",
-      "tq_arp_keys": "Arpegiile folosesc aici trisonurile de pe clapele albe: %s major și %s minor.",
       "tq_fing": "Digitație",
       "tq_fing_hidden": "Digitația e ascunsă: ai cântat curat acest exercițiu.",
       "tq_fing_show": "Arată digitația",
+      "tq_fing_free": "Fără digitație fixă aici: începe pe o clapă neagră, deci pune policele pe o clapă albă și păstrează aceleași degete în fiecare octavă.",
       "tq_restart": "↺ Ia de la capăt",
       "tq_wrong": "Nu clapa aceasta. Cântă %s.",
       "tq_res_clean": "Execuție curată: note corecte, cântat egal. Data viitoare digitația e ascunsă.",
@@ -445,6 +451,7 @@ const payload: UIPayload = {
       "tq_even_fair": "destul de egală",
       "tq_even_uneven": "inegală",
       "tq_res_gap": "Cea mai mare ezitare ritmică a fost la %s (digitația recomandată: degetul %s). Exersează lent acel pasaj.",
+      "tq_res_gap_plain": "Cea mai mare abatere de timp a fost la %s. Exersează rar acel loc.",
       "tq_res_sync": "Mâinile împreună: decalaj mediu de %s ms.",
       "ex_staff_hint": "Aceleași note în ambele chei — cheia Fa în stânga, cheia Sol în dreapta, ca pe claviatură. Notele prea înalte sau prea joase pentru un portativ sunt scrise lângă o săgeată.",
       "ex_staff_empty": "Apasă o notă sau un acord pentru a-l vedea aici.",
@@ -1112,6 +1119,7 @@ const payload: UIPayload = {
       "rd_names": "Numele notelor",
       "rd_any_octave": "Orice octavă",
       "rd_instant": "Feedback instant",
+      "rd_ahead": "Citește înainte (ascunde măsura cântată)",
       "rd_fb_good": "✓ %s",
       "rd_fb_near": "≈ %s · aproape la timp",
       "rd_fb_late": "✗ %s · în afara timpului",
@@ -1724,21 +1732,22 @@ const payload: UIPayload = {
       "an_cad_half": "semicadență",
       "prog_report_csv": "Raport CSV",
       "prog_report_print": "Tipărește / PDF",
-      "prog_ms_head": "Repere de studio și ABRSM",
+      "prog_ms_head": "Etapele Étude",
+      "prog_ms_note": "Etape proprii Étude, nu grade de examen. Un nivel de citire contează după cel puțin 5 piese recente la prima vedere cu media de minimum 85.",
       "prog_ms_standing": "Nivel atins: %s",
       "prog_ms_none": "Început",
       "prog_ms_prep": "Pregătitor",
-      "prog_ms_g1": "Gradul 1",
-      "prog_ms_g2": "Gradul 2",
-      "prog_ms_g3": "Gradul 3",
-      "prog_ms_g4": "Gradul 4",
-      "prog_ms_g5": "Gradul 5",
+      "prog_ms_g1": "Etapa 1",
+      "prog_ms_g2": "Etapa 2",
+      "prog_ms_g3": "Etapa 3",
+      "prog_ms_g4": "Etapa 4",
+      "prog_ms_g5": "Etapa 5",
       "prog_ms_prep_req": "4+ stăpânite · 2+ piese · 1+ lecție",
-      "prog_ms_g1_req": "10+ stăpânite · Citire Niv. 2+ · 5+ piese · 4+ lecții",
-      "prog_ms_g2_req": "18+ stăpânite · Citire Niv. 2+ · 10+ piese · 2+ învățate · 8+ lecții",
-      "prog_ms_g3_req": "26+ stăpânite · Citire Niv. 3+ · 18+ piese · 4+ învățate · 12+ lecții",
-      "prog_ms_g4_req": "36+ stăpânite · Citire Niv. 4+ · 28+ piese · 6+ învățate · 16+ lecții",
-      "prog_ms_g5_req": "46+ stăpânite · Citire Niv. 5+ · 40+ piese · 8+ învățate · 20+ lecții",
+      "prog_ms_g1_req": "10+ stăpânite · Citire Niv. 2+ (85+) · 5+ piese · 4+ lecții",
+      "prog_ms_g2_req": "18+ stăpânite · Citire Niv. 2+ (85+) · 10+ piese · 2+ învățate · 8+ lecții",
+      "prog_ms_g3_req": "26+ stăpânite · Citire Niv. 3+ (85+) · 18+ piese · 4+ învățate · 12+ lecții",
+      "prog_ms_g4_req": "36+ stăpânite · Citire Niv. 4+ (85+) · 28+ piese · 6+ învățate · 16+ lecții",
+      "prog_ms_g5_req": "46+ stăpânite · Citire Niv. 5+ (85+) · 40+ piese · 8+ învățate · 20+ lecții",
       "prog_rep_title": "Raport de studiu",
       "prog_rep_date": "Dată",
       "prog_rep_period": "Ultimele %s zile (recapitulări / zile active)",
@@ -1883,8 +1892,8 @@ const payload: UIPayload = {
       "plan_continue": "Continuă: %s →",
       "done_today": "făcut azi",
       "plan_review": "Sesiunea de recapitulare",
-      "plan_review_d": "%a din %b răspunsuri spre obiectivul zilnic",
-      "plan_review_done": "Obiectiv zilnic atins — bravo!",
+      "plan_review_d": "%a din %b răspunsuri de recapitulare azi",
+      "plan_review_done": "Recapitularea de azi e gata. Bravo.",
       "plan_learn": "Citește un capitol",
       "plan_learn_d": "Urmează: %s",
       "plan_learn_all": "Ai citit toate capitolele — revino oricând.",
@@ -2406,129 +2415,6 @@ const payload: UIPayload = {
         "m6": "melancolic",
         "maj9": "visător",
         "m9": "expresiv"
-      }
-    },
-    "songs": {
-      "ro": {
-        "1": {
-          "asc": [
-            "Jaws / Fălci (temă)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Für Elise"
-          ]
-        },
-        "2": {
-          "asc": [
-            "La mulți ani (Happy Birthday)",
-            "Frate Ioane (Frère Jacques)",
-            "Noapte de pace (Silent Night)"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Trei șoareci orbi",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Imnul SUA"
-          ]
-        },
-        "4": {
-          "asc": [
-            "When the Saints Go Marching In",
-            "Kumbaya",
-            "Dunărea albastră (Strauss)"
-          ],
-          "desc": [
-            "Simfonia a 5-a (Beethoven)",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marșul nupțial din Lohengrin (Wagner)",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "The Simpsons",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(mai rar)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Steluță (Twinkle Twinkle)",
-            "Star Wars",
-            "2001 (Zarathustra)"
-          ],
-          "desc": [
-            "The Flintstones",
-            "Menuet în Sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (temă)",
-            "Black Orpheus",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (introducere)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Clopoței (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (TOS)"
-          ],
-          "desc": [
-            "(mai rar)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(rar)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Singin’ in the Rain"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

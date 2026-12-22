@@ -242,6 +242,8 @@ export function createLearnWidgets(deps: LearnWidgetsDeps) {
     s.st.forEach((x) => cum.push(cum[cum.length - 1] + x));
     const tot = cum[cum.length - 1];
     const flat = [5, 10, 3, 8, 1].includes(s.root);
+    const [rootLetter, rootAcc] = LSPF[s.root];
+    const spelled = theory.spellScaleSteps({ li: rootLetter, acc: rootAcc, oct: 4 }, cum);
     const offs = tot === 12 ? cum.slice(0, -1) : cum;
     const nm = tot === 12 ? Object.keys(SCALES).find((k) => SCALES[k].join() === offs.join()) : null;
     el.innerHTML = '<h4>🪜 ' + host.i18n.t('lw_scale') + '</h4><div class="lw-row">' +
@@ -255,7 +257,7 @@ export function createLearnWidgets(deps: LearnWidgetsDeps) {
       '</button><button type="button" class="btn primary sm" data-w="splay">▶ ' + host.i18n.t('lw_play') + '</button></div>' +
       '<div class="lw-steps" aria-label="' + host.i18n.t('lw_steps') + '">' +
       (s.st.length ? s.st.map((x) => '<span class="lw-st s' + x + '">' + host.i18n.stepLabel(x) + '</span>').join('') : '<span class="lw-st">—</span>') + '</div>' +
-      '<div class="lw-notes">' + cum.map((o, i) => '<span class="lw-chip' + (i === 0 || o === 12 ? ' t' : '') + '">' + host.i18n.pcName(s.root + o, flat) + '</span>').join('') + '</div>' +
+      '<div class="lw-notes">' + cum.map((o, i) => '<span class="lw-chip' + (i === 0 || o === 12 ? ' t' : '') + '">' + (spelled ? host.i18n.spell(spelled[i].li, spelled[i].acc) : host.i18n.pcName(s.root + o, flat)) + '</span>').join('') + '</div>' +
       '<p class="lw-out" aria-live="polite">' + host.i18n.t('lw_total', tot) + ' · ' +
       (tot === 12 ? (nm ? host.i18n.t('lw_name', '<b>' + host.i18n.scaleDisp(nm) + '</b>') : host.i18n.t('lw_complete') + ' ' + host.i18n.t('lw_name_none')) : host.i18n.t('lw_name_none')) + '</p>';
   }

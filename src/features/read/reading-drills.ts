@@ -15,6 +15,7 @@ import { srtBookTally, srtPiecesRead, type ReadingBookState } from '../../sight-
 import { srtGenerate } from '../../sight-reading/generator.js';
 import { srtReadLedger, type SightReadingLedgerOperation, type SightReadingLedgerResult } from '../../sight-reading/ledger.js';
 import { SRT_INITIAL_STATE } from '../../sight-reading/flow.js';
+import { recordNoteAnswer } from '../../sight-reading/note-stats.js';
 import { SRT_DRILL_CHECK_N, srtDrillRecordWithRun, srtDrillRunResult, srtDrillStars, srtDrillWindowResult } from '../../sight-reading/drill-check.js';
 import { formatLead, ghostX, pacerLead } from '../../sight-reading/stream.js';
 import { srtNotationSegments } from '../../sight-reading/notation.js';
@@ -254,13 +255,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
     function rdTarget(L: ReadDrillLevel | null) { if (!L)
       throw new Error('Étude: no reading level'); return (RD_TARGET[L.ty] || 3000) + ((L.clef === 'grand' || L.clef === 'mix') ? 800 : 0) + ((L.acc || L.keys) ? 1000 : 0); }
     function rdStat(k: string, ok: boolean, ms: number) {
-      const d = deps.rdData(), s = d.nt[k] || (d.nt[k] = { n: 0, ok: 0, ms: 0, e: 0, t: 0 });
-      s.e = s.n ? s.e * 0.7 + (ok ? 0 : 0.3) : (ok ? 0.1 : 1);
-      s.t = s.n ? Math.round(s.t * 0.7 + ms * 0.3) : ms;
-      s.n++;
-      if (ok)
-          s.ok++;
-      s.ms += ms;
+      recordNoteAnswer(deps.rdData().nt, k, ok, ms);
   }
     function rdWeakness(k: string) {
       const s = deps.rdData().nt[k];
@@ -1626,7 +1621,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
       const c = RD_CLEFC[clef], cols: (ReturnType<typeof rdFromStep> & { hc: string | null; tip: string; })[][] = [], lbl: (string | number)[] = [], cls: string[] = [];
       for (let s = rdStep(rdP(lo)); s <= rdStep(rdP(hi)); s++) {
           const n = rdFromStep(s), a = rdAgg(c, n.li, n.oct), acc = a.n ? Math.round(100 * a.ok / a.n) : null;
-          cols.push([Object.assign(n, { hc: acc == null ? null : `hsl(${Math.round(acc * 1.2)},58%,44%)`, tip: rdName(n, true) + (a.n ? `: ${acc}% · ${rdSecs(a.ms / a.n)} s · ${a.n}×` : ': —') })]);
+          cols.push([Object.assign(n, { hc: acc == null ? null : `hsl(${Math.round(acc * 1.2)},58%,44%)`, tip: rdName(n, true) + (a.n ? `: ${acc}%${a.ms ? ` · ${rdSecs(a.ms / a.n)} s` : ''} · ${a.n}×` : ': —') })]);
           lbl.push(acc == null ? '·' : acc);
           cls.push(acc == null ? 'none' : acc >= 90 ? 'hi' : acc >= 70 ? 'mid' : 'lo');
       }
@@ -1658,7 +1653,7 @@ export function createReadingDrills(deps: ReadingDrillsDeps) {
         <div class="panel rdx-stat-p"><h3>${deps.t('rdx_u_ch')}</h3>${rdBars(['maj', 'min', 'dim', 'aug'].map((q) => ({ l: deps.t('rdx_q_' + q), ...g('ch:' + q) })))}</div>
         <div class="panel rdx-stat-p"><h3>${deps.t('rdx_u_ks')}</h3>${ks.length ? rdBars(ks) : `<p class="rdx-desc">${deps.t('rdx_nodata')}</p>`}</div>
         <div class="panel rdx-stat-p"><h3>${deps.t('rdx_u_rh')}</h3>${rh.length ? rdBars(rh) : `<p class="rdx-desc">${deps.t('rdx_nodata')}</p>`}</div></div>
-      <div class="panel rdx-stat-p"><h3>${deps.t('rdx_weakest')}</h3>${weak.length ? `<div class="rdx-weak">${weak.map(([k, s]) => `<i class="rdx-tag">${deps.rdEsc(rdKeyText(k))} · ${Math.round(100 * s.ok / s.n)}% · ${rdSecs(s.t || 0)}s</i>`).join('')}</div>` : `<p class="rdx-desc">${deps.t('rdx_nodata')}</p>`}
+      <div class="panel rdx-stat-p"><h3>${deps.t('rdx_weakest')}</h3>${weak.length ? `<div class="rdx-weak">${weak.map(([k, s]) => `<i class="rdx-tag">${deps.rdEsc(rdKeyText(k))} · ${Math.round(100 * s.ok / s.n)}%${s.t ? ` · ${rdSecs(s.t)}s` : ''}</i>`).join('')}</div>` : `<p class="rdx-desc">${deps.t('rdx_nodata')}</p>`}
         <div class="row" style="margin-top:14px"><button class="btn ghost sm" id="rdx-reset">${deps.t('rdx_reset')}</button></div></div>`;
   }
     /* ---- tabs, wiring, locale ---- */

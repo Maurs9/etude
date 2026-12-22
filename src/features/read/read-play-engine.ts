@@ -4,7 +4,7 @@ import type { PracticeController } from '../../domain/views.js';
 import { type ReadDrillLevel } from '../../core/reading-curriculum.js';
 import { samePitch } from '../../core/pitch-match.js';
 import { type SrLayout, type SrPiece, type SrRenderResult, type SrScore, type SrStaffNote } from '../../domain/score-types.js';
-import { srBeatPt, srSpellName } from '../../domain/grand-staff.js';
+import { srBarSpan, srBeatPt, srSpellName } from '../../domain/grand-staff.js';
 import { byId, maybeById, inputById, buttonById } from '../../domain/dom.js';
 import { type CoachTip } from '../../domain/views.js';
 import { inputTime, inputTimeForRelease } from '../../domain/midi-timing.js';
@@ -16,6 +16,7 @@ import type { GeneratedPiece } from '../../sight-reading/rules.js';
 import { SightReadingRecorder, srtInputFamily } from '../../sight-reading/recorder.js';
 import { createInstantFeedbackTracker, type InstantFeedbackExpectedNote, type InstantFeedbackTracker } from '../../sight-reading/instant-feedback.js';
 import { srtAcquireAttemptLease, srtLedgerReadStatus, srtLedgerUpdate, srtReadLedger, type SightReadingAttempt, type SightReadingAttemptLease, type SightReadingLedgerOperation, type SightReadingLedgerResult } from '../../sight-reading/ledger.js';
+import { pieceNoteKey, recordPieceReadings } from '../../sight-reading/note-stats.js';
 import { SRT_INITIAL_STATE, srtTransition, type SightReadingState } from '../../sight-reading/flow.js';
 import { type TechniqueKind } from '../../domain/technique.js';
 import { TECHNIQUE_TOPIC } from '../../domain/technique-drill.js';
@@ -25,7 +26,7 @@ import * as theory from '../../domain/theory.js';
 const srKeyName = theory.circleKeyPitchClass;
 import type { SrState, RdnState, RdnWarmState, SrtAttemptCleanup, SrSvgNoteRef, SrSvgCacheEntry, SrtStopReason, SrtLedgerFailureReason, SrtLedgerFailureContext, SrNoteStartEvent, RdKeyInfo, ReadDrillState, RdSightLevel } from './read-model.js';
 
-import type { TranslateFn } from '../../domain/views.js';
+import type { ReadDrillData, TranslateFn } from '../../domain/views.js';
 
 /** Shell state and services createReadPlayEngine reads; values are getters so shell declarations made later resolve on use. */
 export interface ReadPlayEngineDeps {
@@ -38,6 +39,7 @@ export interface ReadPlayEngineDeps {
   readonly kbClear: (state: string) => void;
   readonly kbState: (midi: number, state: string | null, fold: boolean) => void;
   readonly markReadDoneToday: (save?: boolean) => void;
+  readonly rdData: () => ReadDrillData;
   readonly noteName: (midi: number, preferFlat?: boolean) => string;
   readonly panic: () => void;
   readonly pcName: (pc: number, preferFlat?: boolean) => string;
@@ -52,6 +54,7 @@ export interface ReadPlayEngineDeps {
   readonly rdnHandsUi: () => void;
   readonly rdnHeadText: () => { title: string; sub: string; };
   readonly rdnNavUi: () => void;
+  readonly rdnRecordStopped: () => void;
   readonly rdnRecord: (score: number, stars: 0 | 1 | 2 | 3, firstSight: boolean) => void;
   readonly rdnRestWindows: (piece: GeneratedPiece, bpm: number, hand: "rh" | "lh" | "both") => { startMs: number; endMs: number; }[];
   readonly rdnResultHide: () => void;
@@ -438,6 +441,28 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       c.setAttribute('x1', String(x));
       c.setAttribute('x2', String(x));
   }
+    /** Read ahead: covers the bar being played, once, as it begins. A first sight is never covered. */
+  let srCoveredBar = -1;
+  let srCover: SVGRectElement | null = null;
+    function srCoverBar(beat: number) {
+      const svg = srSvg(), piece = deps.SR.piece;
+      if (!svg || !piece || srtEligibleFirstSightActive() || !deps.rdData().prefs.readAhead)
+          return;
+      const span = srBarSpan(deps.SR.beatX, piece, beat), system = deps.SR.render?.systems[span.sy];
+      if (!system || (span.bar === srCoveredBar && srCover?.ownerSVGElement === svg))
+          return;
+      srCoveredBar = span.bar;
+      const cover = srCover?.ownerSVGElement === svg ? srCover : svg.insertBefore(document.createElementNS('http://www.w3.org/2000/svg', 'rect'), svg.querySelector('.ss-playhead'));
+      srCover = cover;
+      const x = span.x0 - 12, y = system.yTop - 24;
+      for (const [name, value] of Object.entries({ class: 'rd-cover', x, y, width: Math.max(0, span.x1 - x), height: system.yBot - y + 24 }))
+          cover.setAttribute(name, String(value));
+  }
+    function srUncover() {
+      srCoveredBar = -1;
+      srCover?.remove();
+      srCover = null;
+  }
     function srTargets() {
       deps.kbClear('target');
       if (!(deps.SR.active && deps.SR.modeSel === 'learn'))
@@ -573,6 +598,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       const svg = srSvg(), c = svg && svg.querySelector('.ss-playhead');
       if (c)
           c.remove();
+      srUncover();
       srFollowSy = -1;
       srListenClearHighlights();
       srGapIdx = 0;
@@ -662,6 +688,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       deps.SR.stepIdx = 0;
       deps.SR.mistakes = 0;
       deps.SR.errs = {};
+      deps.SR.misread = new Set();
       deps.SR.slipKey = null;
       deps.SR.next = null;
       deps.srCoach();
@@ -671,7 +698,17 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       srCount(true);
       byId('rd-go').textContent = deps.t('rd_stop');
   }
+    /** What this run says about reading each written note: it feeds the statistics and the drills' weak spots. */
+    function srRecordNotes(notes: readonly SrStaffNote[], read: (note: SrStaffNote) => boolean) {
+      if (deps.SR.piece?.perc)
+          return;
+      recordPieceReadings(deps.rdData().nt, notes.flatMap((note) => {
+          const key = pieceNoteKey(note);
+          return key ? [{ key, read: read(note) }] : [];
+      }));
+  }
     function srLearnFinish() {
+      srRecordNotes(deps.SR.steps.flatMap((step) => step.notes), (note) => !deps.SR.misread?.has(note.nid));
       deps.SR.next = deps.srNextLearn();
       srStopAll(true);
       const v = byId('rd-verdict');
@@ -710,6 +747,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           deps.srtCountInAttemptId = null;
       }
       if (srtGeneratedSelected() && next.mode === 'firstSight' && (next.name === 'abandoned' || next.name === 'interrupted')) {
+          if (previous.name === 'playing')
+              deps.rdnRecordStopped();
           srtNotice(deps.t('rd_srt_error_already_exposed'));
           const verdict = byId('rd-verdict');
           verdict.className = 'verdict neutral';
@@ -1481,6 +1520,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           srInstantSweep(ts - deps.SR.t0);
       const at = srBeatPt(deps.SR.beatX, Math.max(0, Math.min(bNow, deps.SR.totalBeats)));
       srCursor(at.x, at.sy);
+      if (bNow >= 0 && bNow < deps.SR.totalBeats)
+          srCoverBar(bNow);
       if (bNow >= deps.SR.totalBeats + (0.25 / bs)) {
           srAssessFinish();
           return;
@@ -1509,7 +1550,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           .filter((event) => event.pitches.length === 0)
           .map((event) => ({ startMs: event.onsetTick * 60000 / deps.SR.bpm / 480, endMs: (event.onsetTick + event.durationTick) * 60000 / deps.SR.bpm / 480 })) : [];
       // A level piece allows 120 ms between the notes of one hand's chord; the old path keeps 60. The two hands are judged apart.
-      const evaluated = srtEvaluate(expected, performed, { restWindows, anyOctave: !!deps.SR.anyOctave, ...(lvPiece ? { chordWindowMs: deps.RDN_CHORD_WINDOW_MS } : {}) });
+      const evaluated = srtEvaluate(expected, performed, { restWindows, anyOctave: !!deps.SR.anyOctave, beatMs: 60000 / deps.SR.bpm, ...(lvPiece ? { chordWindowMs: deps.RDN_CHORD_WINDOW_MS } : {}) });
       if (evaluated) {
           const renderedNotes = srHandNotes(deps.SR.notes, srActiveHands());
           // The staves list the right hand first and the expected notes need not: results find their notes by what they are.
@@ -1523,6 +1564,12 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
                   : 'bad';
           });
           deps.SR.wrongExtra = evaluated.FP;
+          // Early or late, a matched note was still read right.
+          const heard = new Set(evaluated.noteResults.flatMap((result) => {
+              const nid = result.classification === 'missed' ? undefined : idMap.get(result.expectedId);
+              return nid === undefined ? [] : [nid];
+          }));
+          srRecordNotes(renderedNotes, (note) => heard.has(note.nid));
       }
       const totalN = expected.length;
       const good = evaluated ? evaluated.G : Object.values(deps.SR.results).filter((r) => r === 'good').length;
@@ -1626,6 +1673,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           ' · ' + deps.t('rd_srt_summary', Math.round(evaluated.pitchF1 ?? 0), evaluated.TP, evaluated.N, evaluated.FP, Math.round(evaluated.rhythmAcc ?? 0), Math.round(evaluated.meanOffsetMs ?? 0));
       if (deps.SR.wrongExtra)
           text += '  ·  ' + deps.t('rd_extra', deps.SR.wrongExtra);
+      if (evaluated.spreadChords)
+          text += '  ·  ' + deps.t('rdn_res_spread', evaluated.spreadChords);
       if (deps.SR.srtState?.name === 'pendingSave')
           text += ' · ' + deps.t('rd_srt_unsaved');
       v.textContent = text;

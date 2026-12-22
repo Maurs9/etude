@@ -36,6 +36,10 @@ const INSTALL_CONCURRENCY = 6;
 const NETWORK_TIMEOUT_MS = 2500;
 const PRECACHE = ${JSON.stringify(manifest)};
 const SCOPE = new URL(self.registration.scope);
+// One file per language. An install waits for English (the fallback) and the language in use, which the page writes to
+// LANGUAGE_URL (pwa-lifecycle.ts); the other languages follow once the app runs (fillLanguages), or when they are picked.
+const LANGUAGE_PACK = /(?:^|\\/)(?:ui|learn)-(en|ro|es|fr|de|it|pt-BR)-[\\w-]{8}\\.js$/;
+const LANGUAGE_URL = new URL('__etude_language__', SCOPE).href;
 function manifestId(entries) {
   let h1 = 0xdeadbeef ^ entries.length;
   let h2 = 0x41c6ce57 ^ entries.length;
@@ -70,6 +74,7 @@ self.addEventListener('install', event => {
   event.waitUntil((async () => {
     try {
       const cache = await caches.open(CACHE_NAME);
+      const required = await requiredEntries();
       let nextIndex = 0;
       let failed = false;
       async function precacheEntry(entry) {
@@ -92,11 +97,11 @@ self.addEventListener('install', event => {
         await putChecked(cache, url, response, entry.hash);
       }
       const workers = Array.from(
-        { length: Math.min(INSTALL_CONCURRENCY, PRECACHE.length) },
+        { length: Math.min(INSTALL_CONCURRENCY, required.length) },
         async () => {
           try {
-            while (!failed && nextIndex < PRECACHE.length) {
-              const entry = PRECACHE[nextIndex++];
+            while (!failed && nextIndex < required.length) {
+              const entry = required[nextIndex++];
               await precacheEntry(entry);
             }
           } catch (error) {
@@ -137,6 +142,10 @@ self.addEventListener('activate', event => {
   })());
 });
 
+self.addEventListener('message', event => {
+  if (event.data?.type === 'etude-fill-languages') event.waitUntil(fillLanguages());
+});
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -151,7 +160,7 @@ self.addEventListener('fetch', event => {
   // previous release can still request a hashed asset that is absent from the
   // current manifest, and the previous cache is intentionally kept for it.
   if (PRECACHE_URLS.has(bare) || request.destination !== '' || bare.startsWith(SCOPE.href)) {
-    event.respondWith(asset(request, bare, PRECACHE_URLS.get(bare)));
+    event.respondWith(asset(event, bare, PRECACHE_URLS.get(bare)));
   }
 });
 
@@ -162,7 +171,7 @@ function timeout(ms) {
 async function navigation(event) {
   const url = new URL(event.request.url);
   const page = url.origin + url.pathname;
-  if (PAGE_URLS.has(page)) return asset(event.request, page, PRECACHE_URLS.get(page));
+  if (PAGE_URLS.has(page)) return asset(event, page, PRECACHE_URLS.get(page));
   const cached = await findActiveCached(SHELL_URL);
   if (cached) return cached;
   try {
@@ -172,10 +181,43 @@ async function navigation(event) {
   return Response.error();
 }
 
-async function asset(request, url, expectedHash) {
+async function asset(event, url, expectedHash) {
   const hit = await findCached(url, expectedHash, false);
   if (hit) return hit;
-  return fetch(request);
+  const response = await fetch(event.request);
+  // A language picked before its turn: keep it, so it also opens offline.
+  if (expectedHash && response.status === 200 && LANGUAGE_PACK.test(url)) {
+    const copy = response.clone();
+    event.waitUntil(caches.open(CACHE_NAME).then(cache => putChecked(cache, url, copy, expectedHash)).catch(() => {}));
+  }
+  return response;
+}
+
+// Without a known language (an older page) every file is required, as before languages were split.
+async function requiredEntries() {
+  const stored = await (await caches.open(META_CACHE)).match(LANGUAGE_URL);
+  const language = stored ? await stored.text() : null;
+  if (!language) return PRECACHE;
+  return PRECACHE.filter(entry => {
+    const pack = LANGUAGE_PACK.exec(entry.url);
+    return !pack || pack[1] === 'en' || pack[1] === language;
+  });
+}
+
+let filling = null;
+function fillLanguages() {
+  if (self.navigator.connection?.saveData) return Promise.resolve();
+  filling ??= (async () => {
+    const cache = await caches.open(CACHE_NAME);
+    for (const entry of PRECACHE.filter(item => LANGUAGE_PACK.test(item.url))) {
+      const url = new URL(entry.url, SCOPE).href;
+      if (await cache.match(url)) continue;
+      const old = await findCached(url, entry.hash, true);
+      if (old) await cache.put(url, old.clone());
+      else await putChecked(cache, url, await fetch(new Request(url, { cache: 'no-cache' })), entry.hash);
+    }
+  })().catch(() => {}).finally(() => { filling = null; }); // offline: the next page load asks again
+  return filling;
 }
 
 async function findCached(url, expectedHash, verify = true) {

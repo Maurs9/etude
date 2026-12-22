@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATS, INTRO_CH, INTRO_IV, INTRO_SC, ITEMS, ITEM_BY_ID, isCatKey } from '../../src/core/trainer-items.ts';
+import { CATS, INTRO_CH, INTRO_IV, INTRO_SC, INTRO_TIERS, ITEMS, ITEM_BY_ID, isCatKey } from '../../src/core/trainer-items.ts';
 import { isSubset, randItem, setEq, shuffle } from '../../src/core/collections.ts';
 
 describe('core trainer items', () => {
@@ -15,6 +15,28 @@ describe('core trainer items', () => {
     expect(isCatKey('chord')).toBe(true);
     expect(isCatKey('melody')).toBe(false);
     expect(Object.keys(CATS)).toEqual(['interval', 'chord', 'scale', 'prog']);
+  });
+});
+
+describe('introduction order', () => {
+  it('places every item in one tier', () => {
+    const order = INTRO_TIERS.flat();
+    expect([...order].sort()).toEqual(ITEMS.map((it) => it.id).sort());
+    expect(ITEMS.map((it) => it.intro).sort((a, b) => a - b)).toEqual(order.map((_, i) => i));
+  });
+
+  it('teaches the major scale and I–IV–V in the first days, before any extended chord', () => {
+    const at = (id) => ITEM_BY_ID[id].intro;
+    expect(at('sc:Major (Ionian)')).toBeLessThan(10);
+    expect(at('pr:I–IV–V')).toBeLessThan(10);
+    for (const chord of ['ch:9', 'ch:11', 'ch:13', 'ch:7♯9']) expect(at(chord)).toBeGreaterThan(at('pr:12-bar blues'));
+  });
+
+  it('introduces the chords of a progression before the progression', () => {
+    for (const it of ITEMS) {
+      if (it.cat !== 'prog') continue;
+      for (const [, symbol] of it.ref.chords) expect(ITEM_BY_ID['ch:' + symbol].intro, `${it.short}: ${symbol}`).toBeLessThan(it.intro);
+    }
   });
 });
 

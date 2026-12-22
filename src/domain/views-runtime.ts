@@ -28,7 +28,7 @@ import type * as notationApi from './notation.js';
 import * as scoreLibraryStore from './score-library-store.js';
 import type { LibraryRestoreResult } from './score-library-types.js';
 import { AN_MAX_BYTES, AN_MAX_NOTES, AN_MAX_XML_CHARS, CLEF_F, CLEF_G, CLEF_SCALE, NOTE_SYS, PC_FLAT, PC_SHARP, ROOT_NAMES, SOLFEGE_LETTERS, spellSolfege, SC_BASE, SC_PAGE_W, SR_LET, SS_FLAT_ORDER, SS_LETSEMI, SS_SHARP_ORDER, anError, rdPercClef, srPitch, ssAccGlyph, ssFlat, ssKeyAcc, ssMidiOf, ssNatural, ssNotehead, ssSharp, ssStepOf, xmlEsc } from './score-types.js';
-import { ACCOMP_I18N, ACCOMP_PATTERNS, ACCOMP_PROGS, CHORD_FEEL, CIRCLE, COMPOUND, INTERVALS, INV_NAMES, LP, MAJOR, PIECES, RO_IV, ROMAN, SONGS, dispSym, progChordTpl } from './repertoire-data.js';
+import { ACCOMP_I18N, ACCOMP_PATTERNS, ACCOMP_PROGS, CHORD_FEEL, CIRCLE, COMPOUND, INTERVALS, INV_NAMES, LP, MAJOR, PIECES, RO_IV, ROMAN, dispSym, progChordTpl } from './repertoire-data.js';
 import { srBeatPt, srClef, srEvents, srKeySigG, srLedger2, srRest, srStem2, srStemLine, srTimeSigG } from './grand-staff.js';
 
 import '../styles/score-toolbar.css';
@@ -108,7 +108,7 @@ type LocaleStrings = Record<string, Record<string, string>>;
  */
 "use strict";
 let STRINGS: LocaleStrings = {};
-let I18N_MUSIC: MusicTranslations = { intervals: {}, scales: {}, chords: {}, categories: {}, inversions: {}, feels: {}, songs: {} };
+let I18N_MUSIC: MusicTranslations = { intervals: {}, scales: {}, chords: {}, categories: {}, inversions: {}, feels: {} };
 let STEP_LABELS: StepLabels = {};
 let LOCALE_TAGS: Record<string, string> = {};
 let localeRequest = 0;
@@ -232,7 +232,6 @@ function itemLabel(it: TrainingItemLabelSource) { if (it.cat === 'interval')
     return chordDisp(it.ref && 'symbol' in it.ref ? it.ref : undefined); if (it.cat === 'scale')
     return scaleDisp(String(it.name)); if (!it.ref)
     throw new TypeError('itemLabel: item has no reference'); return progDisp(it.ref.name); }
-function songsFor(semi: number, dir: string) { const src = (I18N_MUSIC.songs && I18N_MUSIC.songs[lang]) || SONGS; return (src[semi] || {})[dir] || []; }
 /* V3 pages: strings for Today plan, Learn progress, Songs ear check, Progress, a11y labels */
 /* V5: highlight toggle and contextual coaching (Reading focus · What to notice · Next step). %a %b %c are filled by tf(). */
 /* Bluetooth MIDI, answering by ear on the keys, rhythm lengths & two hands, installed app & screen */
@@ -332,8 +331,8 @@ const { tf, coachList, coachText, coachHTML } = coaching;
 const midiToFreq = midiToFrequency;
 const pc = pitchClass;
 const isFlatKey = theory.isFlatKey;
-const rootName = (p: number) => NOTE_SYS[notation].root[((p % 12) + 12) % 12];
-function pcName(p: number, flat: boolean) { return (flat ? NOTE_SYS[notation].flat : NOTE_SYS[notation].sharp)[((p % 12) + 12) % 12]; }
+const rootName = (p: number) => theory.withAccidentalSigns(NOTE_SYS[notation].root[((p % 12) + 12) % 12]);
+function pcName(p: number, flat: boolean) { return theory.withAccidentalSigns((flat ? NOTE_SYS[notation].flat : NOTE_SYS[notation].sharp)[((p % 12) + 12) % 12]); }
 function noteName(m: number, flat: boolean) { return pcName(pc(m), flat) + (Math.floor(m / 12) - 1); }
 const UNISON_LABEL: Record<string, string> = {
     en: 'Unison',
@@ -500,18 +499,20 @@ function playChordMidis(midis: number[], arpeggio: boolean) {
 function playProg(rootPc: number, prog: theory.ProgressionTemplate) { ensureAudio(); stopPreviews(); if (!audioEngine.context)
     return; const t = audioEngine.context.currentTime; prog.chords.forEach((ch, i: number) => { const root = 60 + ((rootPc + ch[0]) % 12), tpl = progChordTpl(ch[1]); if (!tpl)
     return; tpl.intervals.forEach((iv) => previewNote(root + iv, t + i * .9, .8)); }); }
-// A note heard in a key (Practice "In a key"): a I–IV–V–I cadence in the major key of `tonic`, a short rest, then one note
+// A note heard in a key (Practice "In a key"): a I–IV–V–I cadence (i–iv–V–i for `minor`) in the key of `tonic`, a short rest, then one note
 // `semitones` above the tonic ('desc': the same degree an octave lower). Only the cadence is shown on the keys: the note
 // is the question. Voicings are offsets from the tonic, voice-led.
 const KEY_CADENCE: readonly (readonly number[])[] = [[-12, 0, 4, 7], [-7, 0, 5, 9], [-5, -1, 2, 7], [-12, 0, 4, 7]];
-let playKeyDegree = function playKeyDegree(tonic: number, semitones: number, direction: 'asc' | 'desc') {
+const MINOR_KEY_CADENCE: typeof KEY_CADENCE = [[-12, 0, 3, 7], [-7, 0, 5, 8], [-5, -1, 2, 7], [-12, 0, 3, 7]];
+let playKeyDegree = function playKeyDegree(tonic: number, semitones: number, direction: 'asc' | 'desc', minor = false) {
+    const cadence = minor ? MINOR_KEY_CADENCE : KEY_CADENCE;
     ensureAudio(); stopPreviews();
     if (!audioEngine.context) return;
-    const start = audioEngine.context.currentTime, step = 0.42, lastLen = 0.7, last = KEY_CADENCE.length - 1;
+    const start = audioEngine.context.currentTime, step = 0.42, lastLen = 0.7, last = cadence.length - 1;
     const cadenceEnd = last * step + lastLen;
-    notifyPreviewSequence(KEY_CADENCE.map((chord, index) => ({ at: Math.round(index * step * 1000), notes: chord.map((o) => tonic + o) }))
+    notifyPreviewSequence(cadence.map((chord, index) => ({ at: Math.round(index * step * 1000), notes: chord.map((o) => tonic + o) }))
         .concat([{ at: Math.round(cadenceEnd * 1000), notes: [] }]));
-    KEY_CADENCE.forEach((chord, index) => chord.forEach((o) => previewNote(tonic + o, start + index * step, index === last ? lastLen : step - 0.02)));
+    cadence.forEach((chord, index) => chord.forEach((o) => previewNote(tonic + o, start + index * step, index === last ? lastLen : step - 0.02)));
     previewNote(tonic + semitones - (direction === 'desc' ? 12 : 0), start + cadenceEnd + 0.3, 1.2);
 };
 function playScaleNotes(rootMidi: number, offsets: readonly number[], ascending: boolean) {
@@ -786,6 +787,7 @@ const shellControls = createShellControls({
 const { labelSettingsControl, labelSettingsControls, reflectSettingsUI, setWeakSpotInjection, appAlert, appConfirm, overlaysOpen, syncScrim, overlayReturn, setOverlay, trapFocus, openDrawer, openHelp, applyNotation, initControls } = shellControls;
 /* ---------- DEVICES (src/app/devices.ts): Web MIDI, timing calibration, Bluetooth MIDI, installed app and score focus ---------- */
 const devices = createDevices({
+    get lang() { return lang; },
     get audioEngine() { return audioEngine; },
     get audioLockCheck() { return audioLockCheck; },
     get BASE_HIGH() { return BASE_HIGH; },
@@ -915,6 +917,9 @@ function creditReview(correct: boolean) {
     data.totalReviews++;
     if (correct)
         data.totalCorrect++;
+    const today = todayN();
+    data.revToday = (data.revDay === today ? data.revToday || 0 : 0) + 1;
+    data.revDay = today;
     touchDay();
 }
 function markReadDoneToday(save = false) {
@@ -1314,7 +1319,7 @@ const appHost: AppHost = {
         playChordMidis,
         playScaleNotes,
         playProg,
-        playKeyDegree: (tonic, semitones, direction) => playKeyDegree(tonic, semitones, direction),
+        playKeyDegree: (tonic, semitones, direction, minor) => playKeyDegree(tonic, semitones, direction, minor),
         stopPreviews,
     },
     metro: {
@@ -1548,7 +1553,6 @@ const practiceShell: PracticeShell = {
     feelDisp,
     chordFormula,
     scaleFormula,
-    songsFor,
     itemLabel,
     rdEsc,
     spelledName: (sys, letter, acc, ascii) => spelledName(sys, letter, acc, ascii),
@@ -1914,7 +1918,7 @@ function fillRoots(sel: HTMLElement, withAll: boolean) {
     NOTE_SYS[notation].root.forEach((n, i) => {
         const o = document.createElement('option');
         o.value = String(i);
-        o.textContent = n;
+        o.textContent = theory.withAccidentalSigns(n);
         sel.appendChild(o);
     });
 }
@@ -2375,7 +2379,6 @@ const __etudeGetters: Record<string, () => unknown> = {
   "showNotationReloadPrompt": () => showNotationReloadPrompt,
   "shuffle": () => shuffle,
   "slashLabel": () => slashLabel,
-  "songsFor": () => songsFor,
   "spellMidi": () => spellMidi,
   "spelledName": () => spelledName,
   "srBeatPt": () => srBeatPt,
@@ -2499,7 +2502,6 @@ const __etudeGetters: Record<string, () => unknown> = {
   "SCALE_DEG": () => SCALE_DEG,
   "SC_BASE": () => SC_BASE,
   "SC_PAGE_W": () => SC_PAGE_W,
-  "SONGS": () => SONGS,
   "SR_LET": () => SR_LET,
   "SS_FLAT_ORDER": () => SS_FLAT_ORDER,
   "SS_LETSEMI": () => SS_LETSEMI,

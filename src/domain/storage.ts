@@ -121,7 +121,7 @@ export function isImportableBackup(value: unknown): value is PttV3Payload {
   const builtin = data.lastBuiltinPiece;
   return optionalFields(data, [
       'streak', 'bestStreak', 'lastActive', 'todayDay', 'todayCount', 'newToday',
-      'totalReviews', 'totalCorrect', 'earDay', 'earToday', 'learnSel',
+      'totalReviews', 'totalCorrect', 'earDay', 'earToday', 'revDay', 'revToday', 'learnSel',
     ], numbers) &&
     optionalFields(data, ['placed'], entry => typeof entry === 'boolean') &&
     (drill === undefined || (isRecord(drill) && optionalFields(drill, ['c', 'n', 'day'], numbers) &&
@@ -131,6 +131,7 @@ export function isImportableBackup(value: unknown): value is PttV3Payload {
       optionalFields(builtin, ['measure'], entry => typeof entry === 'string') &&
       optionalFields(builtin, ['speed', 'elapsed'], numbers))) &&
     (data.practiceLog === undefined || numericRecord(data.practiceLog, ['techRuns', 'techClean', 'techBestBpm', 'melRuns', 'melCorrect', 'melTotal'])) &&
+    mapOf(data.confusions, row => numericRecord(row, ['n', 'day'])) &&
     mapOf(data.srs, isRecord) &&
     (data.history === undefined || isHistoryMap(data.history)) &&
     mapOf(data.singCleared, entry => typeof entry === 'boolean') &&

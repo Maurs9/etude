@@ -28,6 +28,17 @@ import {
 } from './score-types.js';
 
 /** Where `beat` falls on a drawn score: between the anchors around it, on their system. A beat on a system break starts the next system. */
+/** The part of a system that the bar at `beat` takes, from its first note to its closing barline (drawing units). */
+export function srBarSpan(pts: readonly SrBeatX[], score: { readonly ts: readonly number[]; readonly pickup?: number }, beat: number): { readonly bar: number; readonly x0: number; readonly x1: number; readonly sy: number } {
+    const barBeats = score.ts[0] * 4 / score.ts[1], pickup = score.pickup || 0;
+    const bar = pickup && beat < pickup - 1e-3 ? 0 : Math.floor((beat - pickup) / barBeats + 1e-3) + (pickup ? 1 : 0);
+    const start = pickup ? (bar ? pickup + (bar - 1) * barBeats : 0) : bar * barBeats;
+    const end = pickup && !bar ? pickup : start + barBeats;
+    const from = srBeatPt(pts, start + 2e-3), to = srBeatPt(pts, end - 2e-3), next = srBeatPt(pts, end + 2e-3);
+    // Inside a system the bar's end is the next bar's first note, so the span stops short of that note and its accidental.
+    const last = !pts.length || end >= pts[pts.length - 1].b - 1e-3;
+    return { bar, x0: from.x, x1: next.sy === from.sy && !last ? to.x - 20 : to.x, sy: from.sy };
+}
 export function srBeatPt(pts: readonly SrBeatX[], beat: number): SrBeatX {
     if (!pts.length)
         return { b: beat, x: 10, sy: 0 };

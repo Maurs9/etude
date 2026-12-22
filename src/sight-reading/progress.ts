@@ -72,6 +72,11 @@ export function srtRecordResult(state: ReadingBookState, result: ReadingResult):
   return { ...state, pieces: { ...state.pieces, [result.id]: stat }, recent, daily, days };
 }
 
+/** The state after a first-sight attempt at a level was stopped before its end. */
+export function srtRecordStopped(state: ReadingBookState, level: number): ReadingBookState {
+  return { ...state, stopped: { ...state.stopped, [level]: (state.stopped?.[level] ?? 0) + 1 } };
+}
+
 /** secure: the last scores in the key average 85 or more. started: the key was played. new: it was not. */
 export function srtKeyStatus(state: ReadingBookState, level: number, key: string): 'secure' | 'started' | 'new' {
   const scores = state.recent[`${level}|${key}`] ?? [];
@@ -136,24 +141,6 @@ function tally(state: ReadingBookState, count: number, id: (number: number) => s
 
 export function srtFocusTally(state: ReadingBookState, level: number, key: string): { readonly done: number; readonly next: number | null } {
   return tally(state, SRT_FOCUS_PIECES, (number) => srtFocusId(level, key, number));
-}
-
-function dayBefore(date: string): string {
-  const day = new Date(`${date}T12:00:00Z`);
-  day.setUTCDate(day.getUTCDate() - 1);
-  return day.toISOString().slice(0, 10);
-}
-
-/** The run of days in a row with a piece read, ending today or yesterday. */
-export function srtStreak(state: ReadingBookState, today: string): number {
-  const days = new Set(state.days);
-  let day = days.has(today) ? today : dayBefore(today);
-  let run = 0;
-  while (days.has(day)) {
-    run += 1;
-    day = dayBefore(day);
-  }
-  return run;
 }
 
 /**

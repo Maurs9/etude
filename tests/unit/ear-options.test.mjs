@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INTERVAL_CONFUSIONS, intervalEarOptions, knownEarOptions, reviewIntervalPresentation } from '../../src/core/ear-options.ts';
+import { INTERVAL_CONFUSIONS, earDegreeInMinor, intervalEarOptions, knownEarOptions, reviewIntervalPresentation } from '../../src/core/ear-options.ts';
 
 const ALL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
@@ -133,5 +133,13 @@ describe('review interval presentation by box', () => {
 
   it('stays in range for a random value at the top of the interval', () => {
     expect(['both', 'harmonic', 'key']).toContain(reviewIntervalPresentation(5, () => 0.9999999).style);
+  });
+});
+
+describe('the key a degree question is heard in', () => {
+  it('sets degrees of one mode in that mode and lets the shared ones take either', () => {
+    for (const semi of [3, 8, 10]) expect(earDegreeInMinor(semi, () => 0.99), String(semi)).toBe(true);
+    for (const semi of [4, 9, 11]) expect(earDegreeInMinor(semi, () => 0), String(semi)).toBe(false);
+    for (const semi of [1, 2, 5, 6, 7, 12]) expect([earDegreeInMinor(semi, () => 0), earDegreeInMinor(semi, () => 0.9)], String(semi)).toEqual([true, false]);
   });
 });

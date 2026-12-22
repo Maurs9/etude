@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { limitAccidental, spellDiatonicDegree, anDiatonic, anIntervalName, anKeyRank, analysisFunction, CHORD_TEMPLATES, circleKeyPitchClass, chordDegreeMap, chordInversion, chordPitches, chordToneLabels, formatChordFormula, formatScaleFormula, identifyChord, intervalOctave, keyFifths, keyFromFifths, midiToFrequency, normalizeSemitones, pitchClass, practiceTonicMidi, PROGRESSION_TEMPLATES, readingSpelling, romanFor, samePitchSet, scalePitches, scaleToneLabels, SCALE_DEFINITIONS, scorePitchXml, spellMidi, transposePitchClass } from '../../src/domain/theory.ts';
+import * as theory from '../../src/domain/theory.ts';
 
 describe('pure theory helpers', () => {
   it('preserves the selected tonic in both practice registers', () => {
@@ -111,6 +112,7 @@ describe('pure theory helpers', () => {
     expect(readingSpelling(65, 6)).toMatchObject({ li: 2, acc: 1, oct: 4 });
     expect(readingSpelling(71, -6)).toMatchObject({ li: 0, acc: -1, oct: 5 });
     expect(formatScaleFormula(SCALE_DEFINITIONS.Locrian)).toBe('1 ♭2 ♭3 4 ♭5 ♭6 ♭7');
+    expect(formatScaleFormula(SCALE_DEFINITIONS.Blues)).toBe('1 ♭3 4 ♭5 5 ♭7');
     expect(formatScaleFormula(SCALE_DEFINITIONS['Whole tone'])).toBe('1 2 3 ♯4 ♯5 ♯6');
     expect(formatChordFormula([0, 3, 6, 9])).toBe('1 ♭3 ♭5 𝄫7');
     expect(anIntervalName(0)).toBe('Unison');
@@ -170,5 +172,41 @@ describe('accidental limit', () => {
     expect(limitAccidental(fifth, 68)).toEqual({ li: 4, oct: 4, acc: 1 });
     expect(limitAccidental({ li: 1, oct: 4, acc: -3 }, 59)).toEqual({ li: 0, oct: 4, acc: -1 });
     expect(limitAccidental({ li: 3, oct: 4, acc: 2 }, 67)).toEqual({ li: 3, oct: 4, acc: 2 });
+  });
+});
+
+describe('spelling in a key', () => {
+  const LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'], SIGNS = { '-2': '𝄫', '-1': '♭', 0: '', 1: '♯', 2: '𝄪' };
+  const name = ({ li, acc }) => LETTERS[li] + SIGNS[acc];
+  const roots = (key, progression) => theory.spellProgressionRoots(key, PROGRESSION_TEMPLATES.find((p) => p.name === progression).chords).map(name);
+
+  it('writes each chord root on the letter of its Roman numeral', () => {
+    expect(roots(4, 'Pachelbel’s Canon')).toEqual(['E', 'B', 'C♯', 'G♯', 'A', 'E', 'A', 'B']);
+    expect(roots(6, 'Pachelbel’s Canon').slice(0, 4)).toEqual(['F♯', 'C♯', 'D♯', 'A♯']);
+    expect(roots(1, 'I–IV–V')).toEqual(['D♭', 'G♭', 'A♭']);
+    expect(roots(1, 'i–♭VI–♭VII (epic)')).toEqual(['C♯', 'A', 'B']);
+    expect(roots(0, '12-bar blues')).toEqual(['C', 'F', 'G', 'C']);
+  });
+
+  it('keeps every root at its pitch and within one accidental of the staff, in all keys', () => {
+    for (const { chords } of PROGRESSION_TEMPLATES) for (let key = 0; key < 12; key += 1) {
+      theory.spellProgressionRoots(key, chords).forEach(({ li, acc }, i) => {
+        expect(((([0, 2, 4, 5, 7, 9, 11][li] + acc) % 12) + 12) % 12).toBe((key + chords[i][0]) % 12);
+        expect(Math.abs(acc)).toBeLessThanOrEqual(1);
+      });
+    }
+  });
+
+  it('gives seven-note scales one letter per degree and leaves other complete scales alone', () => {
+    const scale = (tonic, offsets) => theory.spellScaleSteps(tonic, [...offsets, 12])?.map(name).join(' ');
+    expect(scale({ li: 3, acc: 1, oct: 4 }, SCALE_DEFINITIONS['Major (Ionian)'])).toBe('F♯ G♯ A♯ B C♯ D♯ E♯ F♯');
+    expect(scale({ li: 4, acc: 1, oct: 4 }, SCALE_DEFINITIONS['Harmonic minor'])).toBe('G♯ A♯ B C♯ D♯ E F𝄪 G♯');
+    expect(scale({ li: 0, acc: 0, oct: 4 }, SCALE_DEFINITIONS['Major pentatonic'])).toBeUndefined();
+    expect(theory.spellScaleSteps({ li: 3, acc: 0, oct: 4 }, [0, 2, 4, 5]).map(name)).toEqual(['F', 'G', 'A', 'B♭']);
+    expect(theory.spellScaleSteps({ li: 0, acc: 0, oct: 4 }, [0, 3])).toBeNull();
+  });
+
+  it('turns typed accidentals into music signs in every note system', () => {
+    expect(['C#', 'Bb', 'B', 'Sib', 'Solb', 'Do#', 'H'].map(theory.withAccidentalSigns)).toEqual(['C♯', 'B♭', 'B', 'Si♭', 'Sol♭', 'Do♯', 'H']);
   });
 });

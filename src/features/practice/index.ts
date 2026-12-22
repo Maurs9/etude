@@ -1,5 +1,5 @@
 import { isSubset, randItem, setEq, shuffle } from '../../core/collections.js';
-import { intervalEarOptions, knownEarOptions, reviewIntervalPresentation } from '../../core/ear-options.js';
+import { earDegreeInMinor, intervalEarOptions, knownEarOptions, reviewIntervalPresentation } from '../../core/ear-options.js';
 import { CATS, ITEMS, ITEM_BY_ID, isCatKey, type ChordTrainerItem, type ScaleTrainerItem, type TrainerItem } from '../../core/trainer-items.js';
 import * as theory from '../../domain/theory.js';
 import type { PracticeHintDiagram, PracticeHintNote, PracticeHintStep } from '../../domain/practice-hints.js';
@@ -10,9 +10,10 @@ import { INTERVALS, dispSym, progChordTpl } from '../../domain/repertoire-data.j
 import * as router from '../../domain/router.js';
 import { byId, maybeById, inputById, selectById, eventClosest, queryHtml, queryAllHtml } from '../../domain/dom.js';
 import { inputTime } from '../../domain/midi-timing.js';
-import { CONTRAST_LENGTH, ConfusionLog, contrastOrder, differentialIntervalCue, differentialToneCue, feedbackBroken, feedbackChords, feedbackLine, feedbackSchedule, type ConfusionPair } from '../../domain/feedback.js';
+import { CONTRAST_LENGTH, ConfusionLog, contrastOrder, differentialIntervalCue, differentialToneCue, feedbackBroken, feedbackChords, feedbackLine, feedbackSchedule, forgetConfusion, rememberConfusion, rememberedConfusion, type ConfusionPair } from '../../domain/feedback.js';
 import { TECHNIQUE_TOPIC, techniqueDrillActive, techniqueInput, techniquePrefer, techniquePresent, techniqueRefresh, techniqueStop, type TechniqueHost } from '../../domain/technique-drill.js';
 import type { AppHost, IntervalDirection, PracticeController, PracticeModePref, PracticeShell, StoredLastDrill, TestSurfaceRegistry } from '../../domain/views.js';
+import { sessionPlace } from './session-model.js';
 import type { IntervalStyle, ChordTier, ScaleTier, MelodyDifficulty, EarKeysPrompt, EarKeysState, TrainerQuestion, TrainerGiven, TrainerSessionTarget, TrainerSessionState, PracticeHintPreview, PracticeMode } from './session-model.js';
 import { createAccompanimentController } from './accompaniment.js';
 import { createSongBookController } from './song-book.js';
@@ -31,7 +32,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   const {
     view0, todayN, ensureAudio, kbState, kbClear, kbClearAll, buildKeyboard, repaintHeld, reflowKeys, foldToView, viewHigh,
     dockKeyInSight, syncMobileStartBars, refreshToday, playIvDir, rootName, ivName, catLabel, progDisp, feelDisp, chordFormula,
-    scaleFormula, songsFor, itemLabel, rdEsc, spelledName, isFlatKey, identifyChord, chordTargetPcs, inversionOf, boxOf, isDue,
+    scaleFormula, itemLabel, rdEsc, spelledName, isFlatKey, identifyChord, chordTargetPcs, inversionOf, boxOf, isDue,
     isNew, dueItems, newItemsAvail, newQuotaLeft, seedPlacement, reviewItem, creditReview, currentStreak,
   } = shell;
   let evalTimer: number | null = null;
@@ -100,7 +101,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   const PLACEMENT = ['iv:7', 'iv:5', 'iv:4', 'iv:3', 'iv:12', 'ch:maj', 'ch:m', 'ch:maj7', 'ch:7', 'sc:Major (Ionian)', 'sc:Aeolian (Natural minor)', 'pr:I–IV–V'];
   const SES: TrainerSessionState = { active: false, queue: [], idx: 0, correct: 0, total: 0, q: null, answered: false, targeted: null, placement: false, promptT: 0, contrast: null };
   let suspendedPlacement: Pick<TrainerSessionState, 'queue' | 'correct' | 'total'> | null = null;
-  // Which items this session took for which (kept in memory only; a new session, but not its contrast drill, starts it over).
+  // Which items this session took for which (a new session, but not its contrast drill, starts it over). The pairs are also
+  // saved in `data.confusions`, so one that comes back over several sessions is offered too.
   const confusions = new ConfusionLog();
   let sesAnswerReplay: ReturnType<typeof setTimeout> | undefined;
   function sesStopAnswerReplay() { clearTimeout(sesAnswerReplay); sesAnswerReplay = undefined; }
@@ -273,6 +275,14 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       ekUiReset();
       techniqueStop(techniqueHost);
       const contrastRun = SES.contrast;
+      if (contrastRun && SES.total >= contrastRun.order.length && SES.correct >= contrastRun.order.length - 1) { // told apart: stop offering the pair
+          confusions.forget(contrastRun.a, contrastRun.b);
+          const saved = host.store.data().confusions;
+          if (saved) {
+              forgetConfusion(saved, contrastRun.a, contrastRun.b);
+              saveSoon();
+          }
+      }
       SES.contrast = null;
       SES.active = false;
       shell.sessionHistory(false);
@@ -343,8 +353,11 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (!q)
           return;
       SES.q = q;
-      byId('ses-progress').style.width = SES.targeted ? '0%' : (100 * SES.idx / SES.queue.length) + '%';
-      byId('ses-count').textContent = SES.targeted ? ('#' + (SES.total + 1) + (SES.total ? ' · ' + SES.correct + '/' + SES.total + ' ✓' : '')) : ((SES.idx + 1) + '/' + SES.queue.length);
+      const place = SES.targeted ? null : sessionPlace(SES.queue, SES.idx);
+      byId('ses-progress').style.width = place ? (100 * place.done / place.planned) + '%' : '0%';
+      byId('ses-count').textContent = !place
+          ? ('#' + (SES.total + 1) + (SES.total ? ' · ' + SES.correct + '/' + SES.total + ' ✓' : ''))
+          : place.position + '/' + place.planned + (place.repeat ? ' · ' + t('ses_repeat') : place.repeatsLeft ? ' · ' + t('ses_repeats_left', place.repeatsLeft) : '');
       if (SES.contrast) {
           byId('ses-progress').style.width = (100 * SES.total / SES.contrast.order.length) + '%';
           byId('ses-count').textContent = (SES.total + 1) + '/' + SES.contrast.order.length;
@@ -365,6 +378,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   const techniqueHost: TechniqueHost = {
       t: (key, ...args) => t(key, ...args),
       spell: (letter, acc) => spelledName(host.i18n.notation(), letter, acc),
+      invName: (inversion) => host.i18n.invName(inversion),
       mark: (midi, state) => kbState(midi, state, !!host.store.data().settings.anyOctave),
       ensureVisible: (midis) => {
           if (!midis.length || !dockShown()) return;
@@ -453,9 +467,26 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       dockSync(); // each question may answer on the keys or not
   }
+  // Names follow the key a question sits in: a minor chord or scale on this root reads C♯, a major one D♭.
+  function itemMinor(it: TrainerItem) { return it.cat === 'chord' ? theory.hasMinorThird(it.ref.intervals) : it.cat === 'scale' ? theory.hasMinorThird(SCALES[it.name]) : it.cat === 'prog' && theory.progressionIsMinor(it.ref.chords); }
+  function tonicName(key: number, minor: boolean) { const s = theory.spellTonic(key, minor); return host.i18n.spell(s.li, s.acc); }
+  function questionRoot(q: TrainerQuestion) { return tonicName(q.key, itemMinor(q.it)); }
+  function progressionNames(key: number, chords: theory.ProgressionTemplate['chords']) {
+      return theory.spellProgressionRoots(key, chords).map((s, i) => formatChord(host.i18n.spell(s.li, s.acc), dispSym(chords[i][1])));
+  }
+  // A note as the question's scale writes it, or in the question's sharps or flats when it lies outside the scale.
+  function questionNote(q: TrainerQuestion, midi: number) {
+      if (q.it.cat === 'scale') {
+          const offsets = SCALES[q.it.name], spelled = theory.spellScaleSteps(theory.spellTonic(q.key, itemMinor(q.it)), [...offsets, 12]);
+          const at = offsets.indexOf(theory.normalizeSemitones(midi - q.key));
+          if (spelled && at >= 0)
+              return host.i18n.spell(spelled[at].li, spelled[at].acc);
+      }
+      return host.i18n.pcName(pc(midi), ekFlat(q));
+  }
   function earRoot(q: { key: number; }) { return theory.practiceTonicMidi(q.key, 'near-middle-c'); }
   function renderPlayPrompt(q: TrainerQuestion) {
-      const it = q.it, root = rootName(q.key);
+      const it = q.it, root = questionRoot(q);
       const [label, sub] = it.cat === 'interval' ? [ivName(it.semi), t('above') + ' ' + root]
           : it.cat === 'chord' ? [formatChord(root, dispSym(it.short)), chordDisp(it.ref)]
           : it.cat === 'scale' ? [root + ' ' + scaleDisp(it.name), t('ascending')]
@@ -474,7 +505,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       else if (it.cat === 'prog') {
           q.idx = 0;
-          neutral(() => it.ref.chords.map(ch => formatChord(rootName((q.key + ch[0]) % 12), dispSym(ch[1]))).join('  ·  '));
+          neutral(() => progressionNames(q.key, it.ref.chords).join('  ·  '));
           showProgTarget(q);
       }
   }
@@ -561,7 +592,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   function playEarInterval(q: TrainerQuestion, semi: number) {
       const style = q.ivStyle ?? 'both';
       if (style === 'key')
-          host.audio.playKeyDegree(earRoot(q), semi, q.dir ?? 'asc'); // the cadence, then the note alone
+          host.audio.playKeyDegree(earRoot(q), semi, q.dir ?? 'asc', q.minorKey ??= earDegreeInMinor(semi, Math.random)); // the cadence, then the note alone
       else
           playIvDir(earRoot(q), semi, q.dir ?? 'asc', style);
   }
@@ -704,7 +735,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   }
   function renderEarKeysPrompt(q: TrainerQuestion, ek: EarKeysState) {
       const it = q.it;
-      const st = ekName(q, ek.target[0]), sub = ek.kind === 'iv' ? t('ek_sub_start', st) : ek.kind === 'ch' ? t('ek_sub_bass', st, ek.n) : t('ek_sub_mel', rootName(q.key) + ' ' + scaleDisp(it.cat === 'scale' ? it.name : ''), ek.n);
+      const st = ekName(q, ek.target[0]), sub = ek.kind === 'iv' ? t('ek_sub_start', st) : ek.kind === 'ch' ? t('ek_sub_bass', st, ek.n) : t('ek_sub_mel', questionRoot(q) + ' ' + scaleDisp(it.cat === 'scale' ? it.name : ''), ek.n);
       byId('q-prompt').innerHTML = t('ek_p_' + ek.kind) + ' <span class="sub">' + sub + '</span>';
       byId('q-cat').textContent = ek.kind === 'mel' ? t('ek_cat_mel') : catLabel(it.cat);
   }
@@ -884,7 +915,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       const want = tg[i] + ek.off;
       if (m !== want) {
           q.missed = true;
-          q.given = givenNote(ek.seq.slice(-2).map((x) => x.m), m, want);
+          q.given = givenNote(q, ek.seq.slice(-2).map((x) => x.m), m, want);
           ek.tries++;
           if (ek.tries >= EK_TRIES) {
               ek.seq = [];
@@ -1004,7 +1035,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (setEq(hp, target)) {
           const inv = inversionOf(q.key, tpl, Math.min(...heldMidis()));
           if (!host.store.data().settings.allowInv && inv !== 0) {
-              neutral(() => t('root_pos', rootName(q.key)));
+              neutral(() => t('root_pos', questionRoot(q)));
               return;
           }
           heldMidis().forEach((m) => kbState(m, 'good', true));
@@ -1034,7 +1065,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           if (pc(midi) !== q.key) {
               kbState(midi, 'bad', true);
               setTimeout(() => { if (SES.active && SES.q === q) kbClear('bad'); }, 400);
-              neutral(() => t('start_on', rootName(q.key)));
+              neutral(() => t('start_on', questionRoot(q)));
               return;
           }
           q.anchor = midi;
@@ -1055,7 +1086,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           kbState(midi, 'bad', true);
           setTimeout(() => { if (SES.active && SES.q === q) kbClear('bad'); }, 420);
           q.missed = true;
-          q.given = givenNote(q.offs.slice(Math.max(0, q.idx - 2), q.idx).map((o) => (q.anchor ?? 0) + o), midi, want);
+          q.given = givenNote(q, q.offs.slice(Math.max(0, q.idx - 2), q.idx).map((o) => (q.anchor ?? 0) + o), midi, want);
           resolve(q, false);
       }
   }
@@ -1089,8 +1120,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
   }
   /* ---------- error-aware feedback: what was given against what was expected (feedback.ts) ---------- */
-  function noteNames(ms: readonly number[]) { return ms.map((m) => rootName(pc(m))).join('–'); }
-  function chordLabel(rootPc: number, ref: theory.ChordTemplate) { return formatChord(rootName(rootPc), dispSym(ref.symbol)) + ' · ' + chordDisp(ref); }
+  function noteNames(q: TrainerQuestion, ms: readonly number[]) { return ms.map((m) => questionNote(q, m)).join('–'); }
+  function chordLabel(rootPc: number, ref: theory.ChordTemplate) { return formatChord(tonicName(rootPc, theory.hasMinorThird(ref.intervals)), dispSym(ref.symbol)) + ' · ' + chordDisp(ref); }
   // The item id an ear answer stands for, as the item list names them.
   function earOptionId(cat: string, k: number | string) { return (cat === 'interval' ? 'iv:' : cat === 'chord' ? 'ch:' : cat === 'scale' ? 'sc:' : 'pr:') + k; }
   function progMidis(rootPc: number, prog: theory.ProgressionTemplate) { return prog.chords.map((ch) => { const root = 60 + ((rootPc + ch[0]) % 12), tpl = progChordTpl(ch[1]); return tpl ? tpl.intervals.map((iv) => root + iv) : []; }); }
@@ -1125,7 +1156,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (it.cat !== 'interval')
           return null;
       const sign = q.dir === 'desc' ? -1 : 1, semi = hi - lo, rootOk = pc(lo) === q.key || (!!q.ek && pc(lo) === pc(q.ek.target[0]));
-      const given = () => rootOk ? intervalLabel(Math.abs(semi)) : noteNames([lo, hi]) + ' (' + intervalLabel(Math.abs(semi)) + ')';
+      const given = () => rootOk ? intervalLabel(Math.abs(semi)) : noteNames(q, [lo, hi]) + ' (' + intervalLabel(Math.abs(semi)) + ')';
       const expected = () => rootOk ? ivName(it.semi) : ivName(it.semi) + ' ' + t('above') + ' ' + rootName(q.key);
       const pair = rootOk && semi * sign > 0 && ITEM_BY_ID['iv:' + Math.abs(semi)] ? 'iv:' + Math.abs(semi) : undefined;
       return { text: () => t('fb_played', given(), expected()), given: feedbackBroken([lo, hi]), expected: feedbackBroken([from, from + sign * it.semi]), pair };
@@ -1133,9 +1164,9 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   // Keys for a chord question (or chord `chordNo` of a progression), named as a chord when they make one.
   function givenChord(q: TrainerQuestion, ms: readonly number[], expectedMidis: readonly number[], chordNo: number | null): TrainerGiven | null {
       const sorted = [...ms].sort((a, b) => a - b), id = identifyChord(sorted);
-      const given = () => id ? chordLabel(id.rootPc, id.chord) : t('fb_notes', noteNames(sorted));
+      const given = () => id ? chordLabel(id.rootPc, id.chord) : t('fb_notes', noteNames(q, sorted));
       const it = q.it;
-      let expected = () => noteNames(expectedMidis), pair: string | undefined;
+      let expected = () => noteNames(q, expectedMidis), pair: string | undefined;
       if (it.cat === 'chord' && chordNo === null) {
           const tpl = it.ref;
           expected = () => chordLabel(q.key, tpl);
@@ -1145,14 +1176,14 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       else if (it.cat === 'prog' && chordNo !== null) {
           const ch = it.ref.chords[chordNo - 1], tpl = ch ? progChordTpl(ch[1]) : undefined;
           if (ch && tpl)
-              expected = () => chordLabel((q.key + ch[0]) % 12, tpl);
+              expected = () => progressionNames(q.key, it.ref.chords)[chordNo - 1] + ' · ' + chordDisp(tpl);
       }
       const text = () => chordNo === null ? t('fb_played', given(), expected()) : t('fb_chord_n', given(), chordNo, expected());
       return { text, given: feedbackBroken(sorted, 0.16, 1.1), expected: feedbackBroken(expectedMidis, 0.16, 1.1), pair };
   }
   // A wrong note in a line (scale or melody), heard after the notes before it.
-  function givenNote(before: readonly number[], midi: number, want: number): TrainerGiven {
-      return { text: () => t('fb_note', rootName(pc(midi)), rootName(pc(want))), given: feedbackLine([...before, midi]), expected: feedbackLine([...before, want]) };
+  function givenNote(q: TrainerQuestion, before: readonly number[], midi: number, want: number): TrainerGiven {
+      return { text: () => t('fb_note', questionNote(q, midi), questionNote(q, want)), given: feedbackLine([...before, midi]), expected: feedbackLine([...before, want]) };
   }
   function playGivenAndExpected(g: TrainerGiven) {
       ensureAudio();
@@ -1164,7 +1195,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
   function contrastOfferHide() { const box = maybeById('ses-contrast'); if (box)
       box.hidden = true; }
   function contrastOffer(anchor: HTMLElement, finished: { correct: number; total: number } | null) {
-      const pair = confusions.top(), a = pair ? ITEM_BY_ID[pair.expected] : undefined, b = pair ? ITEM_BY_ID[pair.given] : undefined;
+      const recent = confusions.top(), pair = recent ?? rememberedConfusion(host.store.data().confusions ?? {}, todayN()), a = pair ? ITEM_BY_ID[pair.expected] : undefined, b = pair ? ITEM_BY_ID[pair.given] : undefined;
       let box = maybeById('ses-contrast');
       if (!box) {
           box = document.createElement('div');
@@ -1177,7 +1208,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       if (finished && finished.total)
           lines.push(`<span>${rdEsc(t('cf_done', finished.correct, finished.total))}</span>`);
       if (pair && a && b)
-          lines.push(`<span>${rdEsc(t('cf_offer', itemLabel(a), itemLabel(b), pair.count))}</span> <button type="button" class="btn sm primary" id="cf-start">${rdEsc(t('cf_start', CONTRAST_LENGTH))}</button>`);
+          lines.push(`<span>${rdEsc(t(recent ? 'cf_offer' : 'cf_offer_past', itemLabel(a), itemLabel(b), pair.count))}</span> <button type="button" class="btn sm primary" id="cf-start">${rdEsc(t('cf_start', CONTRAST_LENGTH))}</button>`);
       box.innerHTML = lines.join('<br>');
       box.hidden = !lines.length;
       const go = maybeById('cf-start');
@@ -1249,7 +1280,12 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       v.textContent = q.verdictText();
       q.wasWrong = !correct;
       if (!correct && q.given && q.given.pair && !SES.placement && !SES.contrast)
+      {
           confusions.record(q.it.id, q.given.pair);
+          const data = host.store.data();
+          rememberConfusion(data.confusions ?? (data.confusions = {}), q.it.id, q.given.pair, todayN());
+          saveSoon();
+      }
       if (q.ek) {
           ekStop(q);
           byId('q-ekreset').hidden = true;
@@ -1305,22 +1341,30 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           showProgTarget(q, true); // the chord that was missed or revealed
   }
   function semitones(n: number) { return n + ' ' + t(n === 1 ? 'el_semitone_one' : 'el_semitones'); }
+  let intervalSongs: typeof import('../../domain/interval-songs.js') | null = null;
+  async function loadIntervalSongs() {
+      try { intervalSongs ??= await import('../../domain/interval-songs.js'); }
+      catch { /* offline before the chunk was cached: the answer shows without a song */ }
+  }
   function showElaboration(q: TrainerQuestion) {
       const it = q.it, e = byId('q-elab');
       let html = '';
       if (it.cat === 'interval') {
-          const s = songsFor(it.semi, q.dir ?? 'asc');
-          html = '<b>' + ivName(it.semi) + '</b> = ' + semitones(it.semi) + (s.length && !/^\(/.test(s[0]) ? ' · ' + t('el_soundslike') + ' “' + s[0] + '”' : '');
+          const song = intervalSongs?.INTERVAL_SONGS[it.semi]?.[q.dir ?? 'asc'][0];
+          html = '<b>' + ivName(it.semi) + '</b> = ' + semitones(it.semi) + (song && intervalSongs ? ' · ' + t('el_soundslike') + ' “' + rdEsc(intervalSongs.intervalSongTitle(song, host.i18n.lang())) + '”' : '');
+          // The song list is its own chunk: the first interval answer may show before it, then gains its song.
+          if (!intervalSongs)
+              void loadIntervalSongs().then(() => { if (intervalSongs && SES.q === q && SES.answered) showElaboration(q); });
       }
       else if (it.cat === 'chord') {
           const f = feelDisp(it.short);
-          html = '<b>' + formatChord(rootName(q.key), dispSym(it.short)) + '</b> = ' + chordFormula(it.ref) + (f ? ' · ' + f : '');
+          html = '<b>' + formatChord(questionRoot(q), dispSym(it.short)) + '</b> = ' + chordFormula(it.ref) + (f ? ' · ' + f : '');
       }
       else if (it.cat === 'scale') {
           html = '<b>' + scaleDisp(it.name) + '</b> · ' + t('el_degrees') + ' ' + scaleFormula(SCALES[it.name]);
       }
       else if (it.cat === 'prog') {
-          const chain = it.ref.chords.map((ch) => formatChord(rootName((q.key + ch[0]) % 12), dispSym(ch[1]))).join(' · '), rom = it.ref.chords.map((ch) => ch[2]).join(' · ');
+          const chain = progressionNames(q.key, it.ref.chords).join(' · '), rom = it.ref.chords.map((ch) => ch[2]).join(' · ');
           html = '<b>' + rom + '</b> — ' + chain;
       }
       if (q.ek)
@@ -1340,7 +1384,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
               if (cue?.kind === 'tones') {
                   // Each tone is named as a degree of its own chord: ♭5 of a dim chord, ♯5 of aug, 𝄫7 of dim7, 9 of add9.
                   const degs = (intervals: readonly number[], pcs: readonly number[]) => theory.chordToneLabels(intervals, pcs).join(', ') || '—';
-                  diff = t('el_diff_tones', formatChord(rootName(q.key), dispSym(it.short)), degs(it.ref.intervals, cue.onlyExpected), degs(other.ref.intervals, cue.onlyGiven), formatChord(rootName(q.key), dispSym(other.short)));
+                  diff = t('el_diff_tones', formatChord(questionRoot(q), dispSym(it.short)), degs(it.ref.intervals, cue.onlyExpected), degs(other.ref.intervals, cue.onlyGiven), formatChord(questionRoot(q), dispSym(other.short)));
               }
           }
           else if (other && it.cat === 'scale' && other.cat === 'scale') {
@@ -2300,6 +2344,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           stopMetro();
           syncPracticeCatAndMode();
           renderPracticeLast();
+          contrastOffer(byId('pr-last'), null);
       }
   }
 

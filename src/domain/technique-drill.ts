@@ -2,9 +2,9 @@
    touches the review schedule, the daily goal or the streak. What it remembers (which exercises had a clean run, so their
    fingering is hidden) lasts for this visit only. */
 import {
-  ARPEGGIO_TONICS, TECHNIQUE_HANDS, TECHNIQUE_KINDS, techniqueGrade, techniqueKeyAllowed, techniqueNoteOn, techniqueSpecKey,
+  TECHNIQUE_HANDS, TECHNIQUE_INVERSIONS, TECHNIQUE_KINDS, isArpeggio, techniqueGrade, techniqueNoteOn, techniqueSpecKey,
   techniqueSpellDegree, techniqueStart, techniqueSteps, techniqueTonicSpelling,
-  type TechniqueHands, type TechniqueKind, type TechniqueRun, type TechniqueSpec, type TechniqueStep,
+  type TechniqueHands, type TechniqueInversion, type TechniqueKind, type TechniqueRun, type TechniqueSpec, type TechniqueStep,
 } from './technique.js';
 import { escapeHtml as esc } from './score-types.js';
 import '../styles/technique.css';
@@ -17,6 +17,8 @@ export interface TechniqueHost {
   t(key: string, ...args: (string | number)[]): string;
   /** A note name without octave, in the user's note names (C, Do, H …). */
   spell(letter: number, acc: number): string;
+  /** The name of a chord position: root position, 1st inversion, 2nd inversion. */
+  invName(inversion: number): string;
   /** Marks one key on the dock (null clears it). */
   mark(midi: number, state: 'target' | 'good' | 'bad' | null): void;
   /** Ensures the target key(s) of the current step are visible on the dock. */
@@ -39,7 +41,7 @@ interface DrillState {
   keyChoice: string;
 }
 let state: DrillState | null = null;
-let preferred: { kind: TechniqueKind; octaves: 1 | 2; hands: TechniqueHands } = { kind: 'major', octaves: 1, hands: 'rh' };
+let preferred: { kind: TechniqueKind; octaves: 1 | 2; hands: TechniqueHands; inversion: TechniqueInversion } = { kind: 'major', octaves: 1, hands: 'rh', inversion: 0 };
 const cleared = new Set<string>();
 let badTimer = 0;
 
@@ -51,14 +53,9 @@ export function techniqueDrillActive(): boolean { return state !== null; }
 // A Practice key is '0'…'11' or 'all'.
 function fixedKey(keyChoice: string): number | null { return /^\d+$/.test(keyChoice) ? Number(keyChoice) % 12 : null; }
 
-// With a fixed key the exercise uses it (an arpeggio the key cannot use falls back to the major scale). With 'all' a key is
-// drawn, or the current one is kept when it still fits.
-function keyFor(kind: TechniqueKind, keyChoice: string, keep: number | null): { kind: TechniqueKind; tonicPc: number } {
-  const fixed = fixedKey(keyChoice);
-  if (fixed !== null) return techniqueKeyAllowed(kind, fixed) ? { kind, tonicPc: fixed } : { kind: 'major', tonicPc: fixed };
-  if (keep !== null && techniqueKeyAllowed(kind, keep)) return { kind, tonicPc: keep };
-  const pool = kind !== 'arpMajor' && kind !== 'arpMinor' ? Array.from({ length: 12 }, (_, index) => index) : ARPEGGIO_TONICS[kind];
-  return { kind, tonicPc: pool[Math.floor(Math.random() * pool.length)] };
+// With a fixed key the exercise uses it. With 'all' a key is drawn, or the current one is kept.
+function keyFor(keyChoice: string, keep: number | null): number {
+  return fixedKey(keyChoice) ?? keep ?? Math.floor(Math.random() * 12);
 }
 
 function noteLabel(host: TechniqueHost, spec: TechniqueSpec, degree: number, descending = false): string {
@@ -68,28 +65,20 @@ function noteLabel(host: TechniqueHost, spec: TechniqueSpec, degree: number, des
 
 function title(host: TechniqueHost, spec: TechniqueSpec): string {
   const tonic = techniqueTonicSpelling(spec.kind, spec.tonicPc);
-  return host.t('tq_title_' + spec.kind, host.spell(tonic.letter, tonic.acc));
+  const name = host.t('tq_title_' + spec.kind, host.spell(tonic.letter, tonic.acc));
+  return isArpeggio(spec.kind) && spec.inversion ? name + ' · ' + host.invName(spec.inversion) : name;
 }
 
 function fingeringShown(s: DrillState): boolean { return s.peek || !cleared.has(techniqueSpecKey(s.spec)); }
 
-function seg(name: string, label: string, options: readonly { value: string; text: string; on: boolean; disabled?: boolean }[]): string {
+function seg(name: string, label: string, options: readonly { value: string; text: string; on: boolean }[]): string {
   return `<div class="seg tq-seg" role="group" aria-label="${esc(label)}" data-tq="${name}">${options.map((o) =>
-    `<button type="button" data-v="${o.value}" aria-pressed="${o.on}"${o.disabled ? ' disabled' : ''}>${esc(o.text)}</button>`).join('')}</div>`;
-}
-
-function arpeggioKeys(host: TechniqueHost): string {
-  const names = (kind: 'arpMajor' | 'arpMinor') => ARPEGGIO_TONICS[kind].map((pc) => {
-    const tonic = techniqueTonicSpelling(kind, pc);
-    return host.spell(tonic.letter, tonic.acc);
-  }).join(', ');
-  return host.t('tq_arp_keys', names('arpMajor'), names('arpMinor'));
+    `<button type="button" data-v="${o.value}" aria-pressed="${o.on}">${esc(o.text)}</button>`).join('')}</div>`;
 }
 
 function render(host: TechniqueHost): void {
   const s = state;
   if (!s) return;
-  const fixed = fixedKey(s.keyChoice);
   host.byId('q-cat').textContent = host.t('cat_technique');
   host.byId('q-mode').textContent = host.t('tq_mode');
   host.byId('q-prompt').textContent = title(host, s.spec);
@@ -99,15 +88,16 @@ function render(host: TechniqueHost): void {
   const ascending = s.steps.slice(0, (s.steps.length + 1) / 2);
   const cells = ascending.map((step, index) => {
     const rh = step.notes.find((note) => note.hand === 'rh'), lh = step.notes.find((note) => note.hand === 'lh');
-    return `<li class="tq-cell" data-i="${index}" data-m="${step.notes.map((note) => note.midi).join(',')}">${rh ? `<b class="tq-f">${shown ? rh.finger : ''}</b>` : ''}<span>${esc(noteLabel(host, s.spec, step.notes[0].degree))}</span>${lh ? `<b class="tq-f tq-lh">${shown ? lh.finger : ''}</b>` : ''}</li>`;
+    return `<li class="tq-cell" data-i="${index}" data-m="${step.notes.map((note) => note.midi).join(',')}">${rh ? `<b class="tq-f">${shown ? rh.finger || '' : ''}</b>` : ''}<span>${esc(noteLabel(host, s.spec, step.notes[0].degree))}</span>${lh ? `<b class="tq-f tq-lh">${shown ? lh.finger || '' : ''}</b>` : ''}</li>`;
   }).join('');
   box.innerHTML =
     `<div class="tq-opts">` +
-    seg('kind', host.t('tq_kind'), TECHNIQUE_KINDS.map((kind) => ({ value: kind, text: host.t('tq_k_' + kind), on: kind === s.spec.kind, disabled: fixed !== null && !techniqueKeyAllowed(kind, fixed) }))) +
+    seg('kind', host.t('tq_kind'), TECHNIQUE_KINDS.map((kind) => ({ value: kind, text: host.t('tq_k_' + kind), on: kind === s.spec.kind }))) +
+    (isArpeggio(s.spec.kind) ? seg('inversion', host.t('tq_inv'), TECHNIQUE_INVERSIONS.map((n) => ({ value: String(n), text: host.invName(n), on: n === (s.spec.inversion ?? 0) }))) : '') +
     seg('octaves', host.t('tq_octaves'), [1, 2].map((n) => ({ value: String(n), text: host.t('tq_oct' + n), on: n === s.spec.octaves }))) +
     seg('hands', host.t('tq_hands'), TECHNIQUE_HANDS.map((hands) => ({ value: hands, text: host.t('tq_h_' + hands), on: hands === s.spec.hands }))) +
     `</div>` +
-    `<p class="tq-how">${esc(host.t('tq_how'))}${s.spec.kind === 'melodicMinor' ? ' ' + esc(host.t('tq_melodic_desc')) : s.spec.kind === 'arpMajor' || s.spec.kind === 'arpMinor' ? ' ' + esc(arpeggioKeys(host)) : ''}</p>` +
+    `<p class="tq-how">${esc(host.t('tq_how'))}${s.spec.kind === 'melodicMinor' ? ' ' + esc(host.t('tq_melodic_desc')) : ascending[0].notes[0].finger ? '' : ' ' + esc(host.t('tq_fing_free'))}</p>` +
     `<ol class="tq-strip${shown ? '' : ' tq-nofing'}" aria-label="${esc(host.t('tq_fing'))}">${cells}</ol>` +
     `<p class="tq-live" role="status" aria-live="polite">${shown ? '' : esc(host.t('tq_fing_hidden'))}</p>` +
     `<div class="tq-tools"><button type="button" class="btn sm ghost" data-tq-act="restart">${esc(host.t('tq_restart'))}</button>` +
@@ -205,11 +195,12 @@ function onClick(host: TechniqueHost, event: Event): void {
   const group = target.closest('[data-tq]')?.getAttribute('data-tq');
   const value = target.getAttribute('data-v') ?? undefined;
   let spec = s.spec;
-  if (group === 'kind' && isKind(value)) spec = { ...spec, ...keyFor(value, s.keyChoice, spec.tonicPc) };
+  if (group === 'kind' && isKind(value)) spec = { ...spec, kind: value, tonicPc: keyFor(s.keyChoice, spec.tonicPc) };
+  else if (group === 'inversion' && (value === '0' || value === '1' || value === '2')) spec = { ...spec, inversion: value === '0' ? 0 : value === '1' ? 1 : 2 };
   else if (group === 'octaves' && (value === '1' || value === '2')) spec = { ...spec, octaves: value === '1' ? 1 : 2 };
   else if (group === 'hands' && isHands(value)) spec = { ...spec, hands: value };
   else return;
-  preferred = { kind: spec.kind, octaves: spec.octaves, hands: spec.hands };
+  preferred = { kind: spec.kind, octaves: spec.octaves, hands: spec.hands, inversion: spec.inversion ?? 0 };
   restart(host, spec);
 }
 
@@ -221,9 +212,12 @@ export function techniquePrefer(kind: string): void {
 /** Opens the next exercise: the same kind, octaves and hands as last time (or explicit Read warm-up overrides), in the Practice key or, for all keys, a new one. */
 export function techniquePresent(host: TechniqueHost, keyChoice: string, overrideKind?: TechniqueKind, overrideOctaves?: 1 | 2): void {
   const previous = state;
-  const spec: TechniqueSpec = { ...keyFor(overrideKind ?? preferred.kind, keyChoice, null), octaves: overrideOctaves ?? preferred.octaves, hands: preferred.hands };
+  const spec: TechniqueSpec = {
+    kind: overrideKind ?? preferred.kind, tonicPc: keyFor(keyChoice, null), octaves: overrideOctaves ?? preferred.octaves, hands: preferred.hands,
+    inversion: overrideKind === undefined ? preferred.inversion : 0,
+  };
   if (overrideKind !== undefined || overrideOctaves !== undefined)
-    preferred = { kind: spec.kind, octaves: spec.octaves, hands: spec.hands };
+    preferred = { kind: spec.kind, octaves: spec.octaves, hands: spec.hands, inversion: spec.inversion ?? 0 };
   const steps = techniqueSteps(spec);
   state = { spec, steps, run: techniqueStart(steps), done: false, peek: false, runs: previous?.runs ?? 0, clean: previous?.clean ?? 0, keyChoice };
   host.byId('q-verdict').textContent = '';
@@ -299,7 +293,10 @@ function renderResult(host: TechniqueHost, s: DrillState, grade: ReturnType<type
     const step = s.steps[grade.worstStep];
     if (step) {
       const refNote = step.notes[0];
-      lines.push(host.t(grade.worstCrossing ? 'tq_res_cross' : 'tq_res_gap', noteLabel(host, s.spec, refNote.degree, !!refNote.descending), step.notes.map((note) => note.finger).join('/')));
+      const name = noteLabel(host, s.spec, refNote.degree, !!refNote.descending);
+      lines.push(refNote.finger
+        ? host.t(grade.worstCrossing ? 'tq_res_cross' : 'tq_res_gap', name, step.notes.map((note) => note.finger).join('/'))
+        : host.t('tq_res_gap_plain', name));
     }
   }
   if (grade.handSyncMs !== null) lines.push(host.t('tq_res_sync', grade.handSyncMs));

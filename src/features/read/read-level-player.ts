@@ -6,7 +6,7 @@ import { srtTimingTendency } from '../../sight-reading/evaluate.js';
 import { srtLevelFingerprint } from '../../sight-reading/fingerprint.js';
 import { srtLevel, srtReadingKey, type ReadingKey, type ReadingPatternId } from '../../sight-reading/levels.js';
 import { SRT_BOOK_PIECES, SRT_DAILY_PIECES, SRT_FOCUS_PIECES, SRT_UNIT_PIECES, srtBookPiece, srtBookUnits, srtDailyPiece, srtFocusPiece, srtLongPiece, type BookUnit } from '../../sight-reading/book.js';
-import { srtScoredId, srtBookId, srtDailyId, srtFocusId, srtLongId, srtRecordResult, type ReadingBookState } from '../../sight-reading/progress.js';
+import { srtScoredId, srtBookId, srtDailyId, srtFocusId, srtLongId, srtRecordResult, srtRecordStopped, type ReadingBookState } from '../../sight-reading/progress.js';
 import { srtLevelDurationMs, srtLevelScore } from '../../sight-reading/score.js';
 import { srtMelodyRhythm } from '../../sight-reading/patterns.js';
 import type { GeneratedPiece } from '../../sight-reading/rules.js';
@@ -424,6 +424,13 @@ export function createReadLevelPlayer(deps: ReadLevelPlayerDeps) {
       const id = c.kind === 'scored' ? srtScoredId(srtLevelFingerprint(p)) : c.kind === 'book' ? srtBookId(c.level, c.number) : c.kind === 'focus' ? srtFocusId(c.level, c.key, c.number) : c.kind === 'long' ? srtLongId(c.date, c.index) : srtDailyId(c.date, c.slot);
       deps.rdnSetBook(srtRecordResult(deps.rdnBook(), { id, level: p.level, key: p.key.id, score, stars, firstSight, date: deps.rdnToday() }));
   }
+    /** A first sight stopped while playing leaves a trace beside the average, which only holds finished ones. */
+  function rdnRecordStopped() {
+      const p = deps.SR.lvPiece, kind = deps.RDN.ctx?.kind;
+      if (!p || kind === undefined || kind === 'scored' || kind === 'long')
+          return;
+      deps.rdnSetBook(srtRecordStopped(deps.rdnBook(), p.level));
+  }
     /* ---- the result card and auto-next ---- */
   function rdnResultHide() {
       const box = maybeById('rdn-result');
@@ -469,7 +476,8 @@ export function createReadLevelPlayer(deps: ReadLevelPlayerDeps) {
           // What the stars of an assessed attempt mean, and what the next one takes (a Step-by-step run has its own rule).
           (learn ? '' : `<p class="rdn-r-msg">${e(deps.t('rdn_r_s' + stars))}</p>`) +
           `<div class="rdn-res">${cells.map(([v, l]) => `<div><b>${e(v)}</b><span>${e(l)}</span></div>`).join('')}</div>` +
-          (tendency ? `<p class="rdn-r-msg" id="rdn-r-timing">${e(deps.t(tendency.direction === 'late' ? 'rdn_res_late' : 'rdn_res_early', tendency.ms))}</p>` : '') + '</div>' +
+          (tendency ? `<p class="rdn-r-msg" id="rdn-r-timing">${e(deps.t(tendency.direction === 'late' ? 'rdn_res_late' : 'rdn_res_early', tendency.ms))}</p>` : '') +
+          (ev?.spreadChords && !learn ? `<p class="rdn-r-msg" id="rdn-r-spread">${e(deps.t('rdn_res_spread', ev.spreadChords))}</p>` : '') + '</div>' +
           `<div class="rdn-row"><button type="button" class="btn" id="rdn-retry">${e(deps.t('rdn_retry'))}</button>` +
           `<button type="button" class="btn" id="rdn-listen">${e(deps.t('rdn_listen'))}</button>` +
           `<button type="button" class="btn primary" id="rdn-r-next">${e(deps.t('rdn_next_btn'))}</button>` +
@@ -568,6 +576,7 @@ export function createReadLevelPlayer(deps: ReadLevelPlayerDeps) {
     rdnRestWindows,
     rdnDrawnIds,
     rdnRecord,
+    rdnRecordStopped,
     rdnResultHide,
     rdnVerdictShown,
     rdnResultShow,

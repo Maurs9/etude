@@ -121,7 +121,7 @@ describe('sight-reading evaluator', () => {
     expect(srtEvaluate(chord, [
       { id: 'i-a', midi: 60, onMs: 0 },
       { id: 'i-b', midi: 64, onMs: 61 },
-    ])).toMatchObject({ TP: 0, FN: 2, FP: 2 });
+    ])).toMatchObject({ TP: 2, FN: 0, FP: 0, spreadChords: 1, perfect: false });
     expect(srtEvaluate([expected[0]], [{ id: 'boundary-good', midi: 60, onMs: 100 }]).noteResults[0].classification).toBe('good');
     expect(srtEvaluate([expected[1]], [{ id: 'boundary-near', midi: 62, onMs: 580 }]).noteResults[0].classification).toBe('near');
     expect(srtEvaluate([expected[2]], [{ id: 'boundary-late', midi: 64, onMs: 1050 }]).noteResults[0].classification).toBe('lateOrEarly');
@@ -166,25 +166,26 @@ describe('sight-reading evaluator', () => {
     ]);
     expect(lateLeft.extraInputs).toEqual([]);
 
-    // A same-hand chord rolled past the window still fails, as before.
+    // A same-hand chord rolled just past the window keeps its notes and loses a little rhythm credit.
     const rhChord = [note('c', 60, 'rh', 0), note('e', 64, 'rh', 0)];
     expect(srtEvaluate(rhChord, [
       { id: 'i-c', midi: 60, onMs: 0 },
       { id: 'i-e', midi: 64, onMs: 125 },
-    ], { chordWindowMs: 120 })).toMatchObject({ TP: 0, FN: 2, FP: 2 });
+    ], { chordWindowMs: 120 })).toMatchObject({ TP: 2, FN: 0, FP: 0, spreadChords: 1 });
 
-    // With a two-note left-hand chord rolled past the window, only that hand's chord fails.
+    // With a two-note left-hand chord rolled past the window, only that hand's chord is marked down.
     const beat = [note('rh-g', 67, 'rh', 1000), note('lh-c', 48, 'lh', 1000), note('lh-e', 52, 'lh', 1000)];
     const rolledLeft = srtEvaluate(beat, [
       { id: 'rh-g-input', midi: 67, onMs: 1000 },
       { id: 'lh-c-input', midi: 48, onMs: 1000 },
       { id: 'lh-e-input', midi: 52, onMs: 1130 },
     ], { chordWindowMs: 120 });
-    expect(rolledLeft).toMatchObject({ TP: 1, FN: 2, FP: 2 });
+    expect(rolledLeft).toMatchObject({ TP: 3, FN: 0, FP: 0, spreadChords: 1 });
     expect(rolledLeft.noteResults.map((result) => [result.expectedId, result.classification])).toEqual([
-      ['rh-g', 'good'], ['lh-c', 'missed'], ['lh-e', 'missed'],
+      ['rh-g', 'good'], ['lh-c', 'good'], ['lh-e', 'near'],
     ]);
-    expect(rolledLeft.extraInputs.map((input) => input.id)).toEqual(['lh-c-input', 'lh-e-input']);
+    expect(rolledLeft.extraInputs).toEqual([]);
+    expect(rolledLeft.rhythmAcc).toBeCloseTo(100 * (1 + 1.5 * (1 - 10 / 120)) / 3, 6);
   });
 
   it('keeps the other hand\'s input when recovering a chord in any-octave mode', () => {
@@ -196,14 +197,14 @@ describe('sight-reading evaluator', () => {
       { id: 'lh-c-input', midi: 48, onMs: 1130 },
     ], { chordWindowMs: 120, anyOctave: true });
     expect(result.noteResults.find((entry) => entry.expectedId === 'rh-c')?.matchedInputId).toBe('rh-c-input');
-    expect(result).toMatchObject({ TP: 1, FN: 2, FP: 2 });
+    expect(result).toMatchObject({ TP: 3, FN: 0, FP: 0, spreadChords: 1 });
   });
 
   it('points out playing that is consistently late or early once most notes were matched', () => {
     const shifted = (offset, count = expected.length) => expected.slice(0, count).map((note) => ({ id: `i-${note.id}`, midi: note.midi, onMs: note.onMs + offset }));
-    // Every note 150 ms late: half credit for rhythm, no star, and the reason in one line.
+    // Every note 150 ms late: steady, so two stars and never three, with the reason in one line.
     const late = srtEvaluate(expected, shifted(150));
-    expect(late).toMatchObject({ TP: 4, score: 50, stars: 0, meanOffsetMs: 150 });
+    expect(late).toMatchObject({ TP: 4, score: 85, stars: 2, meanOffsetMs: 150 });
     expect(srtTimingTendency(late)).toEqual({ direction: 'late', ms: 150 });
     expect(srtTimingTendency(srtEvaluate(expected, shifted(-124)))).toEqual({ direction: 'early', ms: 120 });
     // Boundaries: the mean offset must be beyond 100 ms, and at least 80 % of the expected notes matched.
@@ -234,7 +235,8 @@ describe('sight-reading evaluator', () => {
       { id: 'next-c-input', midi: 60, onMs: 1110 },
     ];
     const config = { anyOctave: true, chordWindowMs: 120 };
-    expect(srtEvaluate(chord, inputs, config)).toMatchObject({ TP: 1, FN: 3, FP: 4 });
+    // One C short of a chord struck together: the early pair stands, marked as a spread chord.
+    expect(srtEvaluate(chord, inputs, config)).toMatchObject({ TP: 4, FN: 0, FP: 1, spreadChords: 1 });
     const result = srtEvaluate(chord, [...inputs, { id: 'chord-high-input', midi: 84, onMs: 1100 }], config);
     expect(result).toMatchObject({ TP: 4, FN: 0, FP: 2 });
     expect(result.noteResults.map((note) => note.matchedInputId)).toEqual([
@@ -509,7 +511,7 @@ describe('sight-reading expected events', () => {
     expect(expected.at(-1)?.offMs).toBeLessThanOrEqual(16000);
   });
 
-  it('accepts partial chord hits only within the configured chord window', () => {
+  it('takes partial chord hits and marks them down past the configured chord window', () => {
     const triad = [
       { id: 'c', midi: 60, hand: 'rh', onMs: 0, offMs: 250, restBeforeMs: 0, restAfterMs: 0 },
       { id: 'e', midi: 64, hand: 'rh', onMs: 0, offMs: 250, restBeforeMs: 0, restAfterMs: 0 },
@@ -519,8 +521,32 @@ describe('sight-reading expected events', () => {
       { id: 'i-c', midi: 60, onMs: 0 },
       { id: 'i-e', midi: 64, onMs: 95 },
     ];
-    expect(srtEvaluate(triad, inputs, { chordWindowMs: 94 })).toMatchObject({ TP: 0, FN: 3, FP: 2 });
-    expect(srtEvaluate(triad, inputs, { chordWindowMs: 95 })).toMatchObject({ TP: 2, FN: 1, FP: 0 });
+    expect(srtEvaluate(triad, inputs, { chordWindowMs: 94 })).toMatchObject({ TP: 2, FN: 1, FP: 0, spreadChords: 1 });
+    expect(srtEvaluate(triad, inputs, { chordWindowMs: 95 }).spreadChords).toBeUndefined();
+  });
+
+  it('has no cliff at the chord window: credit falls evenly until twice the window', () => {
+    const triad = [60, 64, 67].map((midi, i) => ({ id: `n${i}`, midi, hand: 'rh', onMs: 1000, offMs: 2000, restBeforeMs: 0, restAfterMs: 0 }));
+    const scoreAt = (spread) => srtEvaluate(triad, triad.map((note, i) => ({ id: `i${i}`, midi: note.midi, onMs: 1000 + (i === 2 ? spread : 0) })), { chordWindowMs: 120 }).score;
+    expect(scoreAt(119) - scoreAt(121)).toBeLessThan(1);
+    expect(scoreAt(121)).toBeGreaterThan(scoreAt(170));
+    expect(scoreAt(170)).toBeGreaterThan(scoreAt(230));
+    expect(scoreAt(240)).toBe(0);
+  });
+
+  it('gives a slow beat wider timing limits and never narrows them for a fast one', () => {
+    const line = [60, 62, 64, 65].map((midi, i) => ({ id: `n${i}`, midi, hand: 'rh', onMs: i * 1000, offMs: i * 1000 + 900, restBeforeMs: 0, restAfterMs: 0 }));
+    const late = (ms, beatMs) => srtEvaluate(line, line.map((note, i) => ({ id: `i${i}`, midi: note.midi, onMs: note.onMs + (i % 2 ? ms : 0) })), { beatMs });
+    expect(late(120, 1000)).toMatchObject({ G: 4, stars: 3 });
+    expect(late(120, 500)).toMatchObject({ G: 2, Q: 2 });
+    expect(late(100, 300)).toMatchObject({ G: 4 });
+    expect(late(136, 4000)).toMatchObject({ G: 2, Q: 2 });
+  });
+
+  it('does not reward uneven playing as steady', () => {
+    const line = [60, 62, 64, 65].map((midi, i) => ({ id: `n${i}`, midi, hand: 'rh', onMs: i * 1000, offMs: i * 1000 + 900, restBeforeMs: 0, restAfterMs: 0 }));
+    const offsets = [-200, 200, -200, 200];
+    expect(srtEvaluate(line, line.map((note, i) => ({ id: `i${i}`, midi: note.midi, onMs: note.onMs + offsets[i] })))).toMatchObject({ rhythmAcc: 0, stars: 0 });
   });
 
   it('generates raised harmonic-minor leading tones in P3.c without unspellable accidentals', () => {

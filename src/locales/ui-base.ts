@@ -9,7 +9,6 @@ const payload: UIPayload = {
     "categories": {},
     "inversions": {},
     "feels": {},
-    "songs": {},
     "progressions": {}
   },
   "STEP_LABELS": {

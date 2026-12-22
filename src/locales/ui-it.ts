@@ -138,6 +138,7 @@ const payload: UIPayload = {
       "rdn_f_next": "Avanti",
       "rdn_f_staff_aria": "Una battuta da leggere",
       "rdn_stat_first": "prima vista, ultimi 16",
+      "rdn_stopped": "Prime letture interrotte prima della fine: %s. Non contano nella media.",
       "rdn_stat_read": "brani letti",
       "rdn_suggest": "Il livello %s ti aspetta quando vuoi.",
       "rdn_suggest_down": "Il livello %s potrebbe andarti meglio per ora.",
@@ -155,6 +156,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Hai suonato sempre in ritardo, di circa %s ms. Se le tue note suonavano a tempo, calibra il ritardo in Impostazioni → Sincronizzazione.",
       "rdn_res_early": "Hai suonato sempre in anticipo, di circa %s ms. Se le tue note suonavano a tempo, calibra il ritardo in Impostazioni → Sincronizzazione.",
+      "rdn_res_spread": "Accordi suonati non insieme: %s. Le note erano giuste; premile insieme per il punteggio pieno.",
       "rdn_retry": "Riprova",
       "rdn_listen": "Ascolta",
       "rdn_autonext": "Successivo automatico",
@@ -680,21 +682,22 @@ const payload: UIPayload = {
       "an_cad_half": "semicadenza",
       "prog_report_csv": "Report CSV",
       "prog_report_print": "Stampa / PDF",
-      "prog_ms_head": "Traguardi studio e ABRSM",
+      "prog_ms_head": "Tappe di Étude",
+      "prog_ms_note": "Tappe proprie di Étude, non gradi d’esame. Un livello di lettura conta quando almeno 5 brani recenti a prima vista hanno una media di 85 o più.",
       "prog_ms_standing": "Livello raggiunto: %s",
       "prog_ms_none": "Inizio",
       "prog_ms_prep": "Preparatorio",
-      "prog_ms_g1": "Grado 1",
-      "prog_ms_g2": "Grado 2",
-      "prog_ms_g3": "Grado 3",
-      "prog_ms_g4": "Grado 4",
-      "prog_ms_g5": "Grado 5",
+      "prog_ms_g1": "Tappa 1",
+      "prog_ms_g2": "Tappa 2",
+      "prog_ms_g3": "Tappa 3",
+      "prog_ms_g4": "Tappa 4",
+      "prog_ms_g5": "Tappa 5",
       "prog_ms_prep_req": "4+ padroneggiati · 2+ brani · 1+ lezione",
-      "prog_ms_g1_req": "10+ padroneggiati · Lettura Lv. 2+ · 5+ brani · 4+ lezioni",
-      "prog_ms_g2_req": "18+ padroneggiati · Lettura Lv. 2+ · 10+ brani · 2+ imparati · 8+ lezioni",
-      "prog_ms_g3_req": "26+ padroneggiati · Lettura Lv. 3+ · 18+ brani · 4+ imparati · 12+ lezioni",
-      "prog_ms_g4_req": "36+ padroneggiati · Lettura Lv. 4+ · 28+ brani · 6+ imparati · 16+ lezioni",
-      "prog_ms_g5_req": "46+ padroneggiati · Lettura Lv. 5+ · 40+ brani · 8+ imparati · 20+ lezioni",
+      "prog_ms_g1_req": "10+ padroneggiati · Lettura Lv. 2+ (85+) · 5+ brani · 4+ lezioni",
+      "prog_ms_g2_req": "18+ padroneggiati · Lettura Lv. 2+ (85+) · 10+ brani · 2+ imparati · 8+ lezioni",
+      "prog_ms_g3_req": "26+ padroneggiati · Lettura Lv. 3+ (85+) · 18+ brani · 4+ imparati · 12+ lezioni",
+      "prog_ms_g4_req": "36+ padroneggiati · Lettura Lv. 4+ (85+) · 28+ brani · 6+ imparati · 16+ lezioni",
+      "prog_ms_g5_req": "46+ padroneggiati · Lettura Lv. 5+ (85+) · 40+ brani · 8+ imparati · 20+ lezioni",
       "prog_rep_title": "Resoconto di studio",
       "prog_rep_date": "Data",
       "prog_rep_period": "Ultimi %s giorni (ripassi / giorni attivi)",
@@ -1294,6 +1297,8 @@ const payload: UIPayload = {
       "why_due": "La ripetizione spaziata programma ogni concetto appena prima che tu lo dimentichi — è il momento in cui il ripasso si fissa meglio.",
       "why_caught": "Torna domani per i tuoi prossimi ripassi — la spaziatura trasforma la pratica in memoria solida.",
       "ses_end": "Termina",
+      "ses_repeat": "ripetizione",
+      "ses_repeats_left": "+%s da ripetere",
       "listen_answer": "ascolta, poi rispondi",
       "play_interval": "suonalo sui tasti",
       "play_chord": "suona l'accordo",
@@ -1318,6 +1323,7 @@ const payload: UIPayload = {
       "fb_notes": "le note %s",
       "fb_hear_both": "▶ Ascolta entrambi",
       "cf_offer": "Hai confuso %s e %s %s volte in questa sessione.",
+      "cf_offer_past": "Nelle sessioni recenti hai confuso %s e %s %s volte.",
       "cf_start": "Esercizio di contrasto (%s domande)",
       "cf_done": "Esercizio di contrasto: %s su %s giuste.",
       "just_two": "Suona solo le due note.",
@@ -1376,6 +1382,7 @@ const payload: UIPayload = {
       "tq_octaves": "Ottave",
       "tq_oct1": "1 ottava",
       "tq_oct2": "2 ottave",
+      "tq_inv": "Nota di partenza",
       "tq_hands": "Mani",
       "tq_h_rh": "Mano destra",
       "tq_h_lh": "Mano sinistra",
@@ -1385,10 +1392,10 @@ const payload: UIPayload = {
       "tq_title_arpMajor": "Arpeggio di %s maggiore",
       "tq_title_arpMinor": "Arpeggio di %s minore",
       "tq_how": "Sali e poi riscendi senza fermarti, a una velocità che riesci a tenere regolare. La velocità non conta: contano le note giuste e regolari.",
-      "tq_arp_keys": "Qui gli arpeggi usano le triadi sui tasti bianchi: %s maggiore e %s minore.",
       "tq_fing": "Diteggiatura",
       "tq_fing_hidden": "Diteggiatura nascosta: hai suonato questo esercizio senza errori.",
       "tq_fing_show": "Mostra la diteggiatura",
+      "tq_fing_free": "Nessuna diteggiatura fissa qui: si parte da un tasto nero, quindi metti il pollice su un tasto bianco e usa le stesse dita in ogni ottava.",
       "tq_restart": "↺ Ricomincia",
       "tq_wrong": "Non quel tasto. Suona %s.",
       "tq_res_clean": "Senza errori: note giuste, esecuzione regolare. La prossima volta la diteggiatura sarà nascosta.",
@@ -1399,6 +1406,7 @@ const payload: UIPayload = {
       "tq_even_fair": "abbastanza regolare",
       "tq_even_uneven": "irregolare",
       "tq_res_gap": "Il tempo cede di più su %s (dito %s). Studia quel punto lentamente.",
+      "tq_res_gap_plain": "Lo scarto di tempo maggiore era su %s. Studia quel punto lentamente.",
       "tq_res_sync": "Mani unite: in media a %s ms l'una dall'altra.",
       "ex_staff_hint": "Le stesse note in entrambe le chiavi — basso a sinistra, violino a destra, come sulla tastiera. Le note troppo acute o troppo gravi per il pentagramma sono indicate accanto a una freccia.",
       "ex_staff_empty": "Suona una nota o un accordo per vederlo qui.",
@@ -1943,6 +1951,7 @@ const payload: UIPayload = {
       "rd_names": "Nomi delle note",
       "rd_any_octave": "Qualsiasi ottava",
       "rd_instant": "Feedback immediato",
+      "rd_ahead": "Leggi in anticipo (nasconde la battuta suonata)",
       "rd_fb_good": "✓ %s",
       "rd_fb_near": "≈ %s · quasi a tempo",
       "rd_fb_late": "✗ %s · fuori tempo",
@@ -2052,8 +2061,8 @@ const payload: UIPayload = {
       "plan_continue": "Continua: %s →",
       "done_today": "completati oggi",
       "plan_review": "Sessione di ripasso",
-      "plan_review_d": "%a di %b risposte per il tuo obiettivo giornaliero",
-      "plan_review_done": "Obiettivo giornaliero raggiunto — ottimo lavoro.",
+      "plan_review_d": "%a risposte di ripasso su %b oggi",
+      "plan_review_done": "Ripasso di oggi completato. Ottimo lavoro.",
       "plan_learn": "Leggi un capitolo",
       "plan_learn_d": "Prossimo: %s",
       "plan_learn_all": "Tutti i capitoli letti — rileggili quando vuoi approfondire.",
@@ -2406,129 +2415,6 @@ const payload: UIPayload = {
         "m6": "nostalgico",
         "maj9": "sognante",
         "m9": "espressivo"
-      }
-    },
-    "songs": {
-      "it": {
-        "1": {
-          "asc": [
-            "Lo squalo (tema)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Per Elisa"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Tanti auguri a te",
-            "Fra Martino",
-            "Astro del Ciel"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Tre topolini ciechi",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "This Old Man",
-            "Inno nazionale USA"
-          ]
-        },
-        "4": {
-          "asc": [
-            "Oh When the Saints",
-            "Kumbaya",
-            "Sul bel Danubio blu"
-          ],
-          "desc": [
-            "Quinta Sinfonia di Beethoven",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Marcia nuziale (Wagner)",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Adeste Fideles"
-          ]
-        },
-        "6": {
-          "asc": [
-            "I Simpson (tema)",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(raro)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Stella stellina (Twinkle Twinkle)",
-            "Guerre stellari",
-            "2001 Odissea nello spazio (Zarathustra)"
-          ],
-          "desc": [
-            "I Flintstones",
-            "Minuetto in Sol (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (tema)",
-            "Black Orpheus",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (intro)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Jingle Bells (Dashing Through the Snow)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (tema classico)"
-          ],
-          "desc": [
-            "(raro)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(raro)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Singin’ in the Rain"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

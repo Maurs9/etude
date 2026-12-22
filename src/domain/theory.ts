@@ -198,6 +198,8 @@ export function formatScaleFormula(offsets: readonly number[]): string {
   if (offsets.length === 6 && offsets.every((offset, index) => normalizeSemitones(offset) === index * 2)) {
     return '1 2 3 ♯4 ♯5 ♯6';
   }
+  // The blue note sits between the 4th and the 5th and is taught as the lowered 5th.
+  if (offsets.join() === SCALE_DEFINITIONS.Blues.join()) return '1 ♭3 4 ♭5 5 ♭7';
   return offsets.map((offset, index) => {
     const pc = normalizeSemitones(offset);
     if (offsets.length === 7) {
@@ -325,6 +327,53 @@ export function limitAccidental(spelled: SpelledMidi, midi: number): SpelledMidi
     acc = midi - ((oct + 1) * 12 + LETTER_PITCH_CLASSES[li]);
   }
   return { li, oct, acc };
+}
+
+/** The tonic of a key as its signature writes it: D♭ major but C♯ minor, A♭ major but G♯ minor. */
+export function spellTonic(key: PitchClass, minor = false): SpelledMidi {
+  const root = normalizeSemitones(key);
+  return spellMidi(60 + root, keyFifths(root, minor), minor);
+}
+
+/** A pitch set with a minor third and no major third reads in the minor key of its root. */
+export function hasMinorThird(offsets: readonly number[]): boolean {
+  const pcs = offsets.map(normalizeSemitones);
+  return pcs.includes(3) && !pcs.includes(4);
+}
+
+/** Whether a progression's home chord is minor (a lower-case i). */
+export function progressionIsMinor(chords: ProgressionTemplate['chords']): boolean {
+  return chords.some(([semitones, , roman]) => semitones === 0 && roman.startsWith('i'));
+}
+
+const ROMAN_DEGREES: Readonly<Record<string, number>> = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7 };
+
+/** The chord roots of a progression, each on the letter of its Roman numeral: iii in E major is G♯, never A♭. */
+export function spellProgressionRoots(key: PitchClass, chords: ProgressionTemplate['chords']): SpelledMidi[] {
+  const tonic = spellTonic(key, progressionIsMinor(chords));
+  const tonicMidi = 60 + normalizeSemitones(key);
+  return chords.map(([semitones, , roman]) => {
+    const numeral = /^[♭♯]?(VII|VI|IV|V|III|II|I)/i.exec(roman)?.[1].toUpperCase() ?? 'I';
+    return limitAccidental(spellDiatonicDegree(tonic, tonicMidi + semitones, ROMAN_DEGREES[numeral]), tonicMidi + semitones);
+  });
+}
+
+/**
+ * A scale built up from its tonic, one letter per note: F♯ major ends E♯, F♯. Only seven-note scales take one letter per
+ * step, so other complete scales, and unfinished ones with an augmented second in them, return null.
+ */
+export function spellScaleSteps(tonic: SpelledMidi, offsets: readonly number[]): SpelledMidi[] | null {
+  const complete = offsets[offsets.length - 1] === 12;
+  const stepwise = offsets.every((offset, index) => index === 0 || offset - offsets[index - 1] <= 2);
+  if (complete ? offsets.length !== 8 : offsets.length > 7 || !stepwise) return null;
+  const tonicMidi = (tonic.oct + 1) * 12 + LETTER_PITCH_CLASSES[tonic.li] + tonic.acc;
+  const spelled = offsets.map((offset, index) => spellDiatonicDegree(tonic, tonicMidi + offset, index + 1));
+  return spelled.every(({ acc }) => Math.abs(acc) <= 2) ? spelled : null;
+}
+
+/** A plain-text note name with music signs: C# becomes C♯ and Bb becomes B♭ (Sib, Si♭). */
+export function withAccidentalSigns(name: string): string {
+  return name.replace(/#/g, '♯').replace(/^(.+)b$/, '$1♭');
 }
 
 export function spellMidi(midi: number, fifths = 0, minor = false): SpelledMidi {

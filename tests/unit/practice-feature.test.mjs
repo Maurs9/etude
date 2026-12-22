@@ -82,7 +82,7 @@ function makeShell() {
     kbState: fn(), kbClear: fn(), kbClearAll: fn(), buildKeyboard: fn(), repaintHeld: fn(), reflowKeys: fn(), foldToView: (m) => m,
     viewHigh: () => 96, dockKeyInSight: fn(), syncMobileStartBars: fn(), refreshToday: fn(), playIvDir: fn(), rootName: () => 'C',
     ivName: () => 'P5', catLabel: (c) => c, progDisp: (n) => n, feelDisp: () => '', chordFormula: () => '', scaleFormula: () => '',
-    songsFor: () => [], itemLabel: () => '', rdEsc: (s) => String(s), spelledName: () => 'C', isFlatKey: () => false,
+    itemLabel: () => '', rdEsc: (s) => String(s), spelledName: () => 'C', isFlatKey: () => false,
     identifyChord: () => null, chordTargetPcs: () => [], inversionOf: () => 0, boxOf: () => 0, isDue: () => false, isNew: () => true,
     dueItems: () => [], newItemsAvail: () => [], newQuotaLeft: () => 5, seedPlacement: fn(), reviewItem: fn(), creditReview: fn(),
     currentStreak: () => 0,

@@ -50,3 +50,10 @@ export async function handleAppDialog(page, action = 'accept', { waitHidden = tr
 }
 
 export { expect };
+
+/** Waits until the worker has kept the texts and lessons of all 7 languages (it installs English and the language in use first). */
+export const allLanguagesKept = (page) => expect.poll(() => page.evaluate(async () => {
+  const names = (await caches.keys()).filter(name => name.startsWith('etude-'));
+  const urls = (await Promise.all(names.map(async name => (await (await caches.open(name)).keys()).map(request => request.url)))).flat();
+  return new Set(urls.map(url => /(?:^|\/)((?:ui|learn)-(?:en|ro|es|fr|de|it|pt-BR))-[\w-]{8}\.js$/.exec(url)?.[1]).filter(Boolean)).size;
+}), { timeout: 20_000 }).toBe(14);

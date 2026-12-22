@@ -138,6 +138,7 @@ const payload: UIPayload = {
       "rdn_f_next": "Weiter",
       "rdn_f_staff_aria": "Ein Takt zum Lesen",
       "rdn_stat_first": "vom Blatt, letzte 16",
+      "rdn_stopped": "Vor dem Ende abgebrochene Erstlesungen: %s. Sie zählen nicht zum Durchschnitt.",
       "rdn_stat_read": "Stücke gelesen",
       "rdn_suggest": "Stufe %s wartet, wenn du so weit bist.",
       "rdn_suggest_down": "Stufe %s passt vielleicht im Moment besser zu dir.",
@@ -155,6 +156,7 @@ const payload: UIPayload = {
       "rdn_res_ms": "%s ms",
       "rdn_res_late": "Du hast durchgehend etwa %s ms zu spät gespielt. Wenn deine Töne auf dem Schlag klangen, kalibriere die Verzögerung unter Einstellungen → Timing.",
       "rdn_res_early": "Du hast durchgehend etwa %s ms zu früh gespielt. Wenn deine Töne auf dem Schlag klangen, kalibriere die Verzögerung unter Einstellungen → Timing.",
+      "rdn_res_spread": "Nicht gleichzeitig gespielte Akkorde: %s. Die Töne stimmten; schlage sie zusammen an, um die volle Wertung zu erhalten.",
       "rdn_retry": "Nochmal",
       "rdn_listen": "Anhören",
       "rdn_autonext": "Automatisch weiter",
@@ -279,6 +281,8 @@ const payload: UIPayload = {
       "tool_read_d": "Leseübungen und neue Melodien zum Blattspielen.",
       "tool_sing_d": "Singe eine Melodie vom Blatt oder summe eine und erhalte die Noten.",
       "ses_end": "Beenden",
+      "ses_repeat": "Wiederholung",
+      "ses_repeats_left": "+%s zu wiederholen",
       "ek_aria": "Antworten mit",
       "ek_buttons": "Am Bildschirm wählen",
       "ek_keys": "Auf den Tasten antworten",
@@ -342,6 +346,7 @@ const payload: UIPayload = {
       "rd_names": "Notennamen",
       "rd_any_octave": "Jede Oktave",
       "rd_instant": "Sofort-Feedback",
+      "rd_ahead": "Vorauslesen (gespielten Takt verdecken)",
       "rd_fb_good": "✓ %s",
       "rd_fb_near": "≈ %s · fast im Takt",
       "rd_fb_late": "✗ %s · nicht im Takt",
@@ -586,6 +591,7 @@ const payload: UIPayload = {
       "fb_notes": "die Töne %s",
       "fb_hear_both": "▶ Beide anhören",
       "cf_offer": "Du hast %s und %s in dieser Einheit %s-mal verwechselt.",
+      "cf_offer_past": "In den letzten Einheiten hast du %s und %s %s-mal verwechselt.",
       "cf_start": "Kontrastübung (%s Fragen)",
       "cf_done": "Kontrastübung: %s von %s richtig.",
       "just_two": "Spiele nur die beiden Töne.",
@@ -638,6 +644,7 @@ const payload: UIPayload = {
       "tq_octaves": "Oktaven",
       "tq_oct1": "1 Oktave",
       "tq_oct2": "2 Oktaven",
+      "tq_inv": "Anfangston",
       "tq_hands": "Hände",
       "tq_h_rh": "Rechte Hand",
       "tq_h_lh": "Linke Hand",
@@ -647,10 +654,10 @@ const payload: UIPayload = {
       "tq_title_arpMajor": "%s-Dur-Arpeggio",
       "tq_title_arpMinor": "%s-Moll-Arpeggio",
       "tq_how": "Spiele ohne anzuhalten aufwärts und wieder abwärts, in einem Tempo, das du gleichmäßig halten kannst. Das Tempo zählt nicht: Es zählen richtige und gleichmäßige Töne.",
-      "tq_arp_keys": "Die Arpeggien nutzen hier die Dreiklänge auf weißen Tasten: %s-Dur und %s-Moll.",
       "tq_fing": "Fingersatz",
       "tq_fing_hidden": "Fingersatz ausgeblendet: Du hast diese Übung fehlerfrei gespielt.",
       "tq_fing_show": "Fingersatz zeigen",
+      "tq_fing_free": "Hier gibt es keinen festen Fingersatz: Es beginnt auf einer schwarzen Taste, also setze den Daumen auf eine weiße Taste und nimm in jeder Oktave dieselben Finger.",
       "tq_restart": "↺ Von vorn",
       "tq_wrong": "Nicht diese Taste. Spiele %s.",
       "tq_res_clean": "Fehlerfrei: richtige Töne, gleichmäßig gespielt. Beim nächsten Mal ist der Fingersatz ausgeblendet.",
@@ -661,6 +668,7 @@ const payload: UIPayload = {
       "tq_even_fair": "recht gleichmäßig",
       "tq_even_uneven": "ungleichmäßig",
       "tq_res_gap": "Die größte Timing-Abweichung war bei %s (empfohlener Finger %s). Übe diese Stelle langsam.",
+      "tq_res_gap_plain": "Die größte zeitliche Abweichung war bei %s. Übe diese Stelle langsam.",
       "tq_res_sync": "Beide Hände: im Schnitt %s ms auseinander.",
       "ex_staff_hint": "Dieselben Töne in beiden Schlüsseln – Bass links, Violin rechts, wie auf der Klaviatur. Töne außerhalb des darstellbaren Bereichs stehen neben einem Pfeil.",
       "ex_staff_empty": "Spiele einen Ton oder Akkord, um ihn hier zu sehen.",
@@ -1325,21 +1333,22 @@ const payload: UIPayload = {
       "an_cad_half": "Halbschluss",
       "prog_report_csv": "CSV-Bericht",
       "prog_report_print": "Drucken / PDF",
-      "prog_ms_head": "Studio- & ABRSM-Meilensteine",
+      "prog_ms_head": "Étude-Stufen",
+      "prog_ms_note": "Eigene Stufen von Étude, keine Prüfungsgrade. Eine Lesestufe zählt, sobald mindestens 5 neuere Vom-Blatt-Stücke im Schnitt 85 erreichen.",
       "prog_ms_standing": "Aktueller Stand: %s",
       "prog_ms_none": "Einstieg",
       "prog_ms_prep": "Vorstufe",
-      "prog_ms_g1": "Grad 1",
-      "prog_ms_g2": "Grad 2",
-      "prog_ms_g3": "Grad 3",
-      "prog_ms_g4": "Grad 4",
-      "prog_ms_g5": "Grad 5",
+      "prog_ms_g1": "Stufe 1",
+      "prog_ms_g2": "Stufe 2",
+      "prog_ms_g3": "Stufe 3",
+      "prog_ms_g4": "Stufe 4",
+      "prog_ms_g5": "Stufe 5",
       "prog_ms_prep_req": "4+ beherrscht · 2+ Stücke · 1+ Lektion",
-      "prog_ms_g1_req": "10+ beherrscht · Lesen St. 2+ · 5+ Stücke · 4+ Lektionen",
-      "prog_ms_g2_req": "18+ beherrscht · Lesen St. 2+ · 10+ Stücke · 2+ gelernt · 8+ Lektionen",
-      "prog_ms_g3_req": "26+ beherrscht · Lesen St. 3+ · 18+ Stücke · 4+ gelernt · 12+ Lektionen",
-      "prog_ms_g4_req": "36+ beherrscht · Lesen St. 4+ · 28+ Stücke · 6+ gelernt · 16+ Lektionen",
-      "prog_ms_g5_req": "46+ beherrscht · Lesen St. 5+ · 40+ Stücke · 8+ gelernt · 20+ Lektionen",
+      "prog_ms_g1_req": "10+ beherrscht · Lesen St. 2+ (85+) · 5+ Stücke · 4+ Lektionen",
+      "prog_ms_g2_req": "18+ beherrscht · Lesen St. 2+ (85+) · 10+ Stücke · 2+ gelernt · 8+ Lektionen",
+      "prog_ms_g3_req": "26+ beherrscht · Lesen St. 3+ (85+) · 18+ Stücke · 4+ gelernt · 12+ Lektionen",
+      "prog_ms_g4_req": "36+ beherrscht · Lesen St. 4+ (85+) · 28+ Stücke · 6+ gelernt · 16+ Lektionen",
+      "prog_ms_g5_req": "46+ beherrscht · Lesen St. 5+ (85+) · 40+ Stücke · 8+ gelernt · 20+ Lektionen",
       "prog_rep_title": "Übungsbericht",
       "prog_rep_date": "Datum",
       "prog_rep_period": "Letzte %s Tage (Wiederholungen / aktive Tage)",
@@ -2053,8 +2062,8 @@ const payload: UIPayload = {
       "plan_continue": "Weiter: %s →",
       "done_today": "heute erledigt",
       "plan_review": "Wiederholungssitzung",
-      "plan_review_d": "%a von %b Antworten für dein Tagesziel",
-      "plan_review_done": "Tagesziel erreicht — gut gemacht.",
+      "plan_review_d": "%a von %b Wiederholungsantworten heute",
+      "plan_review_done": "Wiederholung für heute geschafft. Gut gemacht.",
       "plan_learn": "Ein Kapitel lesen",
       "plan_learn_d": "Als Nächstes: %s",
       "plan_learn_all": "Alle Kapitel gelesen — du kannst jederzeit wieder reinschauen.",
@@ -2406,129 +2415,6 @@ const payload: UIPayload = {
         "m6": "wehmütig",
         "maj9": "verträumt",
         "m9": "ausdrucksvoll"
-      }
-    },
-    "songs": {
-      "de": {
-        "1": {
-          "asc": [
-            "Der weiße Hai (Jaws-Thema)",
-            "Isn’t She Lovely"
-          ],
-          "desc": [
-            "Für Elise"
-          ]
-        },
-        "2": {
-          "asc": [
-            "Happy Birthday",
-            "Frère Jacques",
-            "Stille Nacht"
-          ],
-          "desc": [
-            "Mary Had a Little Lamb",
-            "Alle meine Entchen",
-            "Yesterday"
-          ]
-        },
-        "3": {
-          "asc": [
-            "Greensleeves",
-            "Smoke on the Water"
-          ],
-          "desc": [
-            "Hey Jude",
-            "Ein Männlein steht im Walde",
-            "Star-Spangled Banner"
-          ]
-        },
-        "4": {
-          "asc": [
-            "Oh When the Saints",
-            "Kumbaya",
-            "An der schönen blauen Donau"
-          ],
-          "desc": [
-            "Beethovens 5. Sinfonie",
-            "Swing Low, Sweet Chariot"
-          ]
-        },
-        "5": {
-          "asc": [
-            "Brautchor (Treulich geführt)",
-            "Amazing Grace",
-            "Auld Lang Syne"
-          ],
-          "desc": [
-            "Eine kleine Nachtmusik",
-            "Herbei, o ihr Gläub’gen (Adeste Fideles)"
-          ]
-        },
-        "6": {
-          "asc": [
-            "Die Simpsons",
-            "Maria (West Side Story)"
-          ],
-          "desc": [
-            "(selten)"
-          ]
-        },
-        "7": {
-          "asc": [
-            "Morgen kommt der Weihnachtsmann (Twinkle Twinkle)",
-            "Star Wars",
-            "Also sprach Zarathustra"
-          ],
-          "desc": [
-            "Familie Feuerstein (The Flintstones)",
-            "Menuett G-Dur (Petzold)"
-          ]
-        },
-        "8": {
-          "asc": [
-            "Love Story (Thema)",
-            "Black Orpheus",
-            "We’ve Only Just Begun"
-          ],
-          "desc": [
-            "Under the Bridge (Intro)"
-          ]
-        },
-        "9": {
-          "asc": [
-            "My Bonnie Lies Over the Ocean",
-            "Kling, Glöckchen (Jingle Bells)"
-          ],
-          "desc": [
-            "The Music of the Night"
-          ]
-        },
-        "10": {
-          "asc": [
-            "Somewhere (West Side Story)",
-            "Star Trek (Raumschiff Enterprise)"
-          ],
-          "desc": [
-            "(selten)"
-          ]
-        },
-        "11": {
-          "asc": [
-            "Don’t Know Why"
-          ],
-          "desc": [
-            "(sehr selten)"
-          ]
-        },
-        "12": {
-          "asc": [
-            "Over the Rainbow",
-            "Singin’ in the Rain"
-          ],
-          "desc": [
-            "Willow Weep for Me"
-          ]
-        }
       }
     },
     "progressions": {

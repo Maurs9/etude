@@ -128,7 +128,7 @@ test.describe('Song hints in the Practice setup', () => {
 
   test('a saved lastTool of the song book: Continue names it and opens it', async ({ app }) => {
     const tn = todayN();
-    const data = { todayDay: tn, todayCount: 50, learnDone: { x: tn }, toolDay: { read: tn, piece: tn }, earDay: tn, earToday: 5, lastTool: 'songs' };
+    const data = { todayDay: tn, todayCount: 50, revDay: tn, revToday: 50, learnDone: { x: tn }, toolDay: { read: tn, piece: tn }, earDay: tn, earToday: 5, lastTool: 'songs' };
     const page = await app.open({ saved: { v: 3, lang: 'en', data } });
     const cont = page.locator('#plan-continue');
     await expect(cont).toHaveText('Continue: Song hints →');
@@ -518,7 +518,7 @@ test.describe('Focus when a drill ends on Practice', () => {
     await page.locator('#ses-end').click();
     await expect(page.locator('#ses-contrast')).toBeVisible();
     await expect(page.locator('#cf-start')).toBeFocused();
-    // Its contrast drill: when it ends, the offer shows its result and offers it again; focus goes to Start again.
+    // Its contrast drill, all right: when it ends, the offer only reports the result and takes the focus itself.
     await page.locator('#cf-start').click();
     for (let i = 0; i < 6; i++) {
       await expect(page.locator('#q-answers')).toBeVisible();
@@ -526,7 +526,8 @@ test.describe('Focus when a drill ends on Practice', () => {
       await page.locator('#q-next').click();
     }
     await expect(page.locator('#ses-contrast')).toContainText('Contrast drill: 6 of 6 right.');
-    await expect(page.locator('#cf-start')).toBeFocused();
+    await expect(page.locator('#cf-start')).toHaveCount(0);
+    await expect(page.locator('#ses-contrast')).toBeFocused();
   });
 
   test('an offer with only a result takes the focus itself', async ({ app }) => {

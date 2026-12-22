@@ -10,7 +10,7 @@ import { SR_LET, srPitch, ssNotehead } from './score-types.js';
 import type { ChordTemplate, NoteSystem, ProgressionTemplate } from './theory.js';
 import type { ReadDrillData, StoredTrainerData, TranslateFn } from './views.js';
 import {
-  SRT_BOOK_PIECES, srtBookTally, srtNormalizeBookState, srtPiecesRead, type ReadingBookState,
+  SRT_BOOK_PIECES, srtBookTally, srtDemonstratedLevel, srtNormalizeBookState, srtPiecesRead, type ReadingBookState,
 } from '../sight-reading/book-stats.js';
 
 type HeatClef = 'treble' | 'bass' | 'alto' | 'tenor';
@@ -95,6 +95,7 @@ export function collectPracticeReportData(
     },
     reading: {
       bookLevel: book.level,
+      demonstratedLevel: srtDemonstratedLevel(book),
       bookDone: tally.done,
       bookTotal: SRT_BOOK_PIECES,
       piecesRead: srtPiecesRead(book),
@@ -223,7 +224,7 @@ export function renderReadingStatsView(options: RenderReadingStatsOptions): void
         li,
         oct,
         hc: acc == null ? null : `hsl(${Math.round(acc * 1.2)},58%,44%)`,
-        tip: rdName({ li, oct, acc: 0 }, true) + (a.n ? `: ${acc}% · ${rdSecs(a.ms / a.n)} s · ${a.n}×` : ': —'),
+        tip: rdName({ li, oct, acc: 0 }, true) + (a.n ? `: ${acc}%${a.ms ? ` · ${rdSecs(a.ms / a.n)} s` : ''} · ${a.n}×` : ': —'),
       });
       lbl.push(acc == null ? '·' : acc);
       cls.push(acc == null ? 'none' : acc >= 90 ? 'hi' : acc >= 70 ? 'mid' : 'lo');
@@ -253,6 +254,6 @@ export function renderReadingStatsView(options: RenderReadingStatsOptions): void
         <div class="panel rdx-stat-p"><h3>${t('rdx_u_ch')}</h3>${rdBars(['maj', 'min', 'dim', 'aug'].map((q) => ({ l: t('rdx_q_' + q), ...g('ch:' + q) })))}</div>
         <div class="panel rdx-stat-p"><h3>${t('rdx_u_ks')}</h3>${ks.length ? rdBars(ks) : `<p class="rdx-desc">${t('rdx_nodata')}</p>`}</div>
         <div class="panel rdx-stat-p"><h3>${t('rdx_u_rh')}</h3>${rh.length ? rdBars(rh) : `<p class="rdx-desc">${t('rdx_nodata')}</p>`}</div></div>
-      <div class="panel rdx-stat-p"><h3>${t('rdx_weakest')}</h3>${weak.length ? `<div class="rdx-weak">${weak.map(([k, s]) => `<i class="rdx-tag">${rdEsc(rdKeyText(k))} · ${Math.round(100 * s.ok / s.n)}% · ${rdSecs(s.t || 0)}s</i>`).join('')}</div>` : `<p class="rdx-desc">${t('rdx_nodata')}</p>`}
+      <div class="panel rdx-stat-p"><h3>${t('rdx_weakest')}</h3>${weak.length ? `<div class="rdx-weak">${weak.map(([k, s]) => `<i class="rdx-tag">${rdEsc(rdKeyText(k))} · ${Math.round(100 * s.ok / s.n)}%${s.t ? ` · ${rdSecs(s.t)}s` : ''}</i>`).join('')}</div>` : `<p class="rdx-desc">${t('rdx_nodata')}</p>`}
         <div class="row" style="margin-top:14px"><button class="btn ghost sm" id="rdx-reset">${t('rdx_reset')}</button></div></div>`;
 }

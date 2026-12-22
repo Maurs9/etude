@@ -62,3 +62,17 @@ export function reviewIntervalPresentation(box: number, random: () => number, al
   if (style === 'harmonic') return { style, dir: 'asc' };
   return { style, dir: random() < 0.5 ? 'asc' : 'desc' };
 }
+
+/** Degrees (semitones above the tonic) that belong to only one mode: ♭3, ♭6, ♭7 to minor; 3, 6 and 7 to major. */
+const MINOR_DEGREES = [3, 8, 10];
+const MAJOR_DEGREES = [4, 9, 11];
+
+/**
+ * Whether a degree question is set in a minor key. A degree of one mode only is heard in that mode, where it has its
+ * usual pull; the shared degrees (2, 4, 5, 8) and the chromatic ones (♭2, ♯4) take either, so the cadence alone does not
+ * give the answer away.
+ */
+export function earDegreeInMinor(semi: number, random: () => number): boolean {
+  if (MINOR_DEGREES.includes(semi)) return true;
+  return !MAJOR_DEGREES.includes(semi) && random() < 0.5;
+}

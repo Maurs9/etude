@@ -136,6 +136,7 @@ export const STRINGS = {
     "rdn_f_next": "Next",
     "rdn_f_staff_aria": "One bar to read",
     "rdn_stat_first": "first sight, last 16",
+    "rdn_stopped": "First readings stopped before the end: %s. They are not in the average.",
     "rdn_stat_read": "pieces read",
     "rdn_suggest": "Level %s is ready when you are.",
     "rdn_suggest_down": "Level %s may suit you better for now.",
@@ -153,6 +154,7 @@ export const STRINGS = {
     "rdn_res_ms": "%s ms",
     "rdn_res_late": "You played consistently late, by about %s ms. If your notes sounded on the beat, calibrate the delay in Settings → Timing.",
     "rdn_res_early": "You played consistently early, by about %s ms. If your notes sounded on the beat, calibrate the delay in Settings → Timing.",
+    "rdn_res_spread": "Chords spread out: %s. The notes were right; press them together for full credit.",
     "rdn_retry": "Retry",
     "rdn_listen": "Listen",
     "rdn_autonext": "Auto-next",
@@ -338,6 +340,8 @@ export const STRINGS = {
     "why_due": "Spaced repetition schedules each idea just before you’d forget it — that’s when review sticks best.",
     "why_caught": "Come back tomorrow and your reviews will be waiting — spacing is what turns practice into memory.",
     "ses_end": "End",
+    "ses_repeat": "repeat",
+    "ses_repeats_left": "+%s to repeat",
     "listen_answer": "listen, then answer",
     "play_interval": "play it on the keys",
     "play_chord": "play the chord",
@@ -362,6 +366,7 @@ export const STRINGS = {
     "fb_notes": "the notes %s",
     "fb_hear_both": "▶ Hear both",
     "cf_offer": "You mixed up %s and %s %s times this session.",
+    "cf_offer_past": "In recent sessions you mixed up %s and %s %s times.",
     "cf_start": "Contrast drill (%s questions)",
     "cf_done": "Contrast drill: %s of %s right.",
     "just_two": "Play just the two notes.",
@@ -420,6 +425,7 @@ export const STRINGS = {
     "tq_octaves": "Octaves",
     "tq_oct1": "1 octave",
     "tq_oct2": "2 octaves",
+    "tq_inv": "Starting note",
     "tq_hands": "Hands",
     "tq_h_rh": "Right hand",
     "tq_h_lh": "Left hand",
@@ -429,10 +435,10 @@ export const STRINGS = {
     "tq_title_arpMajor": "%s major arpeggio",
     "tq_title_arpMinor": "%s minor arpeggio",
     "tq_how": "Play up and back down without stopping, at a speed you can keep even. Speed does not count: right notes and even notes do.",
-    "tq_arp_keys": "Arpeggios here use the white-key triads: %s major and %s minor.",
     "tq_fing": "Fingering",
     "tq_fing_hidden": "Fingering hidden: you played this one cleanly.",
     "tq_fing_show": "Show fingering",
+    "tq_fing_free": "No set fingering here: it starts on a black key, so put the thumb on a white key and keep the same fingers in each octave.",
     "tq_restart": "↺ Start over",
     "tq_wrong": "Not that key. Play %s.",
     "tq_res_clean": "Clean run: right notes, even playing. The fingering is hidden next time.",
@@ -443,6 +449,7 @@ export const STRINGS = {
     "tq_even_fair": "fairly even",
     "tq_even_uneven": "uneven",
     "tq_res_gap": "The biggest timing slip was at %s (recommended finger %s). Practise that spot slowly.",
+    "tq_res_gap_plain": "The biggest timing slip was at %s. Practise that spot slowly.",
     "tq_res_sync": "Hands together: %s ms apart on average.",
     "ex_staff_hint": "The same notes in both clefs — bass on the left, treble on the right, as on the keyboard. Notes too high or too low for a staff are named beside an arrow.",
     "ex_staff_empty": "Play a note or chord to see it here.",
@@ -1110,6 +1117,7 @@ export const STRINGS = {
     "rd_names": "Note names",
     "rd_any_octave": "Any octave",
     "rd_instant": "Instant feedback",
+    "rd_ahead": "Read ahead (hide the bar being played)",
     "rd_fb_good": "✓ %s",
     "rd_fb_near": "≈ %s · close on time",
     "rd_fb_late": "✗ %s · off beat",
@@ -1722,21 +1730,22 @@ export const STRINGS = {
     "an_cad_half": "half cadence",
     "prog_report_csv": "CSV report",
     "prog_report_print": "Print / PDF",
-    "prog_ms_head": "Studio & ABRSM milestones",
+    "prog_ms_head": "Étude stages",
+    "prog_ms_note": "Étude’s own stages, not exam grades. A reading level counts once 5 or more recent first-sight pieces at that level average 85 or better.",
     "prog_ms_standing": "Standing: %s",
     "prog_ms_none": "Beginning",
     "prog_ms_prep": "Prep / Foundation",
-    "prog_ms_g1": "Grade 1",
-    "prog_ms_g2": "Grade 2",
-    "prog_ms_g3": "Grade 3",
-    "prog_ms_g4": "Grade 4",
-    "prog_ms_g5": "Grade 5",
+    "prog_ms_g1": "Stage 1",
+    "prog_ms_g2": "Stage 2",
+    "prog_ms_g3": "Stage 3",
+    "prog_ms_g4": "Stage 4",
+    "prog_ms_g5": "Stage 5",
     "prog_ms_prep_req": "4+ mastered · 2+ pieces · 1+ lesson",
-    "prog_ms_g1_req": "10+ mastered · Read Lv 2+ · 5+ pieces · 4+ lessons",
-    "prog_ms_g2_req": "18+ mastered · Read Lv 2+ · 10+ pieces · 2+ learned · 8+ lessons",
-    "prog_ms_g3_req": "26+ mastered · Read Lv 3+ · 18+ pieces · 4+ learned · 12+ lessons",
-    "prog_ms_g4_req": "36+ mastered · Read Lv 4+ · 28+ pieces · 6+ learned · 16+ lessons",
-    "prog_ms_g5_req": "46+ mastered · Read Lv 5+ · 40+ pieces · 8+ learned · 20+ lessons",
+    "prog_ms_g1_req": "10+ mastered · Read Lv 2+ (85+) · 5+ pieces · 4+ lessons",
+    "prog_ms_g2_req": "18+ mastered · Read Lv 2+ (85+) · 10+ pieces · 2+ learned · 8+ lessons",
+    "prog_ms_g3_req": "26+ mastered · Read Lv 3+ (85+) · 18+ pieces · 4+ learned · 12+ lessons",
+    "prog_ms_g4_req": "36+ mastered · Read Lv 4+ (85+) · 28+ pieces · 6+ learned · 16+ lessons",
+    "prog_ms_g5_req": "46+ mastered · Read Lv 5+ (85+) · 40+ pieces · 8+ learned · 20+ lessons",
     "prog_rep_title": "Practice report",
     "prog_rep_date": "Date",
     "prog_rep_period": "Last %s days (reviews / active days)",
@@ -1881,8 +1890,8 @@ export const STRINGS = {
     "plan_continue": "Continue: %s →",
     "done_today": "done today",
     "plan_review": "Review session",
-    "plan_review_d": "%a of %b answers toward your daily goal",
-    "plan_review_done": "Daily goal reached — nice work.",
+    "plan_review_d": "%a of %b review answers today",
+    "plan_review_done": "Review done for today. Nice work.",
     "plan_learn": "Read a chapter",
     "plan_learn_d": "Next up: %s",
     "plan_learn_all": "All chapters read — revisit any time.",
@@ -2421,6 +2430,7 @@ export const STRINGS = {
     "rdn_f_next": "Următorul",
     "rdn_f_staff_aria": "O măsură de citit",
     "rdn_stat_first": "prima vedere, ultimele 16",
+    "rdn_stopped": "Citiri la prima vedere oprite înainte de final: %s. Nu intră în medie.",
     "rdn_stat_read": "piese citite",
     "rdn_suggest": "Nivelul %s te așteaptă când ești gata.",
     "rdn_suggest_down": "Nivelul %s ți s-ar potrivi mai bine deocamdată.",
@@ -2438,6 +2448,7 @@ export const STRINGS = {
     "rdn_res_ms": "%s ms",
     "rdn_res_late": "Ai cântat constant cu întârziere, cam cu %s ms. Dacă notele tale au sunat pe timp, calibrează întârzierea în Setări → Sincronizare.",
     "rdn_res_early": "Ai cântat constant înainte de timp, cam cu %s ms. Dacă notele tale au sunat pe timp, calibrează întârzierea în Setări → Sincronizare.",
+    "rdn_res_spread": "Acorduri cântate desfăcut: %s. Notele au fost corecte; apasă-le împreună pentru punctaj întreg.",
     "rdn_retry": "Din nou",
     "rdn_listen": "Ascultă",
     "rdn_autonext": "Următoarea automat",
@@ -2623,6 +2634,8 @@ export const STRINGS = {
     "why_due": "Repetiția spațiată programează fiecare idee chiar înainte s-o uiți — atunci se fixează cel mai bine.",
     "why_caught": "Revino mâine și repetițiile te vor aștepta — pauzele dintre repetiții fixează în memorie ce ai exersat.",
     "ses_end": "Termină",
+    "ses_repeat": "repetare",
+    "ses_repeats_left": "+%s de repetat",
     "listen_answer": "ascultă, apoi răspunde",
     "play_interval": "cântă-l pe clape",
     "play_chord": "cântă acordul",
@@ -2647,6 +2660,7 @@ export const STRINGS = {
     "fb_notes": "notele %s",
     "fb_hear_both": "▶ Ascultă-le pe amândouă",
     "cf_offer": "Ai confundat %s cu %s de %s ori în această sesiune.",
+    "cf_offer_past": "În sesiunile recente ai confundat %s cu %s de %s ori.",
     "cf_start": "Exercițiu de contrast (%s întrebări)",
     "cf_done": "Exercițiu de contrast: %s din %s corecte.",
     "just_two": "Cântă doar cele două note.",
@@ -2705,6 +2719,7 @@ export const STRINGS = {
     "tq_octaves": "Octave",
     "tq_oct1": "1 octavă",
     "tq_oct2": "2 octave",
+    "tq_inv": "Nota de pornire",
     "tq_hands": "Mâini",
     "tq_h_rh": "Mâna dreaptă",
     "tq_h_lh": "Mâna stângă",
@@ -2714,10 +2729,10 @@ export const STRINGS = {
     "tq_title_arpMajor": "Arpegiul %s major",
     "tq_title_arpMinor": "Arpegiul %s minor",
     "tq_how": "Cântă în sus și înapoi în jos fără oprire, într-un tempo pe care îl poți ține egal. Viteza nu contează: contează notele corecte și egale.",
-    "tq_arp_keys": "Arpegiile folosesc aici trisonurile de pe clapele albe: %s major și %s minor.",
     "tq_fing": "Digitație",
     "tq_fing_hidden": "Digitația e ascunsă: ai cântat curat acest exercițiu.",
     "tq_fing_show": "Arată digitația",
+    "tq_fing_free": "Fără digitație fixă aici: începe pe o clapă neagră, deci pune policele pe o clapă albă și păstrează aceleași degete în fiecare octavă.",
     "tq_restart": "↺ Ia de la capăt",
     "tq_wrong": "Nu clapa aceasta. Cântă %s.",
     "tq_res_clean": "Execuție curată: note corecte, cântat egal. Data viitoare digitația e ascunsă.",
@@ -2728,6 +2743,7 @@ export const STRINGS = {
     "tq_even_fair": "destul de egală",
     "tq_even_uneven": "inegală",
     "tq_res_gap": "Cea mai mare ezitare ritmică a fost la %s (digitația recomandată: degetul %s). Exersează lent acel pasaj.",
+    "tq_res_gap_plain": "Cea mai mare abatere de timp a fost la %s. Exersează rar acel loc.",
     "tq_res_sync": "Mâinile împreună: decalaj mediu de %s ms.",
     "ex_staff_hint": "Aceleași note în ambele chei — cheia Fa în stânga, cheia Sol în dreapta, ca pe claviatură. Notele prea înalte sau prea joase pentru un portativ sunt scrise lângă o săgeată.",
     "ex_staff_empty": "Apasă o notă sau un acord pentru a-l vedea aici.",
@@ -3395,6 +3411,7 @@ export const STRINGS = {
     "rd_names": "Numele notelor",
     "rd_any_octave": "Orice octavă",
     "rd_instant": "Feedback instant",
+    "rd_ahead": "Citește înainte (ascunde măsura cântată)",
     "rd_fb_good": "✓ %s",
     "rd_fb_near": "≈ %s · aproape la timp",
     "rd_fb_late": "✗ %s · în afara timpului",
@@ -4007,21 +4024,22 @@ export const STRINGS = {
     "an_cad_half": "semicadență",
     "prog_report_csv": "Raport CSV",
     "prog_report_print": "Tipărește / PDF",
-    "prog_ms_head": "Repere de studio și ABRSM",
+    "prog_ms_head": "Etapele Étude",
+    "prog_ms_note": "Etape proprii Étude, nu grade de examen. Un nivel de citire contează după cel puțin 5 piese recente la prima vedere cu media de minimum 85.",
     "prog_ms_standing": "Nivel atins: %s",
     "prog_ms_none": "Început",
     "prog_ms_prep": "Pregătitor",
-    "prog_ms_g1": "Gradul 1",
-    "prog_ms_g2": "Gradul 2",
-    "prog_ms_g3": "Gradul 3",
-    "prog_ms_g4": "Gradul 4",
-    "prog_ms_g5": "Gradul 5",
+    "prog_ms_g1": "Etapa 1",
+    "prog_ms_g2": "Etapa 2",
+    "prog_ms_g3": "Etapa 3",
+    "prog_ms_g4": "Etapa 4",
+    "prog_ms_g5": "Etapa 5",
     "prog_ms_prep_req": "4+ stăpânite · 2+ piese · 1+ lecție",
-    "prog_ms_g1_req": "10+ stăpânite · Citire Niv. 2+ · 5+ piese · 4+ lecții",
-    "prog_ms_g2_req": "18+ stăpânite · Citire Niv. 2+ · 10+ piese · 2+ învățate · 8+ lecții",
-    "prog_ms_g3_req": "26+ stăpânite · Citire Niv. 3+ · 18+ piese · 4+ învățate · 12+ lecții",
-    "prog_ms_g4_req": "36+ stăpânite · Citire Niv. 4+ · 28+ piese · 6+ învățate · 16+ lecții",
-    "prog_ms_g5_req": "46+ stăpânite · Citire Niv. 5+ · 40+ piese · 8+ învățate · 20+ lecții",
+    "prog_ms_g1_req": "10+ stăpânite · Citire Niv. 2+ (85+) · 5+ piese · 4+ lecții",
+    "prog_ms_g2_req": "18+ stăpânite · Citire Niv. 2+ (85+) · 10+ piese · 2+ învățate · 8+ lecții",
+    "prog_ms_g3_req": "26+ stăpânite · Citire Niv. 3+ (85+) · 18+ piese · 4+ învățate · 12+ lecții",
+    "prog_ms_g4_req": "36+ stăpânite · Citire Niv. 4+ (85+) · 28+ piese · 6+ învățate · 16+ lecții",
+    "prog_ms_g5_req": "46+ stăpânite · Citire Niv. 5+ (85+) · 40+ piese · 8+ învățate · 20+ lecții",
     "prog_rep_title": "Raport de studiu",
     "prog_rep_date": "Dată",
     "prog_rep_period": "Ultimele %s zile (recapitulări / zile active)",
@@ -4166,8 +4184,8 @@ export const STRINGS = {
     "plan_continue": "Continuă: %s →",
     "done_today": "făcut azi",
     "plan_review": "Sesiunea de recapitulare",
-    "plan_review_d": "%a din %b răspunsuri spre obiectivul zilnic",
-    "plan_review_done": "Obiectiv zilnic atins — bravo!",
+    "plan_review_d": "%a din %b răspunsuri de recapitulare azi",
+    "plan_review_done": "Recapitularea de azi e gata. Bravo.",
     "plan_learn": "Citește un capitol",
     "plan_learn_d": "Urmează: %s",
     "plan_learn_all": "Ai citit toate capitolele — revino oricând.",
@@ -4706,6 +4724,7 @@ export const STRINGS = {
     "rdn_f_next": "Siguiente",
     "rdn_f_staff_aria": "Un compás para leer",
     "rdn_stat_first": "primera vista, últimas 16",
+    "rdn_stopped": "Primeras lecturas interrumpidas antes del final: %s. No cuentan en la media.",
     "rdn_stat_read": "piezas leídas",
     "rdn_suggest": "El nivel %s te espera cuando quieras.",
     "rdn_suggest_down": "El nivel %s puede irte mejor por ahora.",
@@ -4723,6 +4742,7 @@ export const STRINGS = {
     "rdn_res_ms": "%s ms",
     "rdn_res_late": "Tocaste siempre tarde, unos %s ms. Si tus notas sonaban a tiempo, calibra el retraso en Ajustes → Sincronización.",
     "rdn_res_early": "Tocaste siempre antes de tiempo, unos %s ms. Si tus notas sonaban a tiempo, calibra el retraso en Ajustes → Sincronización.",
+    "rdn_res_spread": "Acordes tocados sueltos: %s. Las notas eran correctas; púlsalas juntas para la puntuación completa.",
     "rdn_retry": "Reintentar",
     "rdn_listen": "Escuchar",
     "rdn_autonext": "Siguiente automático",
@@ -4854,6 +4874,7 @@ export const STRINGS = {
     "rd_names": "Nombres de notas",
     "rd_any_octave": "Cualquier octava",
     "rd_instant": "Respuesta inmediata",
+    "rd_ahead": "Leer por delante (oculta el compás que suena)",
     "rd_fb_good": "✓ %s",
     "rd_fb_near": "≈ %s · casi a tiempo",
     "rd_fb_late": "✗ %s · fuera de tiempo",
@@ -5359,21 +5380,22 @@ export const STRINGS = {
     "an_cad_half": "semicadencia",
     "prog_report_csv": "Informe CSV",
     "prog_report_print": "Imprimir / PDF",
-    "prog_ms_head": "Hitos de estudio y ABRSM",
+    "prog_ms_head": "Etapas de Étude",
+    "prog_ms_note": "Etapas propias de Étude, no grados de examen. Un nivel de lectura cuenta cuando 5 o más piezas recientes a primera vista promedian al menos 85.",
     "prog_ms_standing": "Nivel alcanzado: %s",
     "prog_ms_none": "Inicio",
     "prog_ms_prep": "Preparatorio",
-    "prog_ms_g1": "Grado 1",
-    "prog_ms_g2": "Grado 2",
-    "prog_ms_g3": "Grado 3",
-    "prog_ms_g4": "Grado 4",
-    "prog_ms_g5": "Grado 5",
+    "prog_ms_g1": "Etapa 1",
+    "prog_ms_g2": "Etapa 2",
+    "prog_ms_g3": "Etapa 3",
+    "prog_ms_g4": "Etapa 4",
+    "prog_ms_g5": "Etapa 5",
     "prog_ms_prep_req": "4+ dominados · 2+ piezas · 1+ lección",
-    "prog_ms_g1_req": "10+ dominados · Lectura Nv. 2+ · 5+ piezas · 4+ lecciones",
-    "prog_ms_g2_req": "18+ dominados · Lectura Nv. 2+ · 10+ piezas · 2+ aprendidas · 8+ lecciones",
-    "prog_ms_g3_req": "26+ dominados · Lectura Nv. 3+ · 18+ piezas · 4+ aprendidas · 12+ lecciones",
-    "prog_ms_g4_req": "36+ dominados · Lectura Nv. 4+ · 28+ piezas · 6+ aprendidas · 16+ lecciones",
-    "prog_ms_g5_req": "46+ dominados · Lectura Nv. 5+ · 40+ piezas · 8+ aprendidas · 20+ lecciones",
+    "prog_ms_g1_req": "10+ dominados · Lectura Nv. 2+ (85+) · 5+ piezas · 4+ lecciones",
+    "prog_ms_g2_req": "18+ dominados · Lectura Nv. 2+ (85+) · 10+ piezas · 2+ aprendidas · 8+ lecciones",
+    "prog_ms_g3_req": "26+ dominados · Lectura Nv. 3+ (85+) · 18+ piezas · 4+ aprendidas · 12+ lecciones",
+    "prog_ms_g4_req": "36+ dominados · Lectura Nv. 4+ (85+) · 28+ piezas · 6+ aprendidas · 16+ lecciones",
+    "prog_ms_g5_req": "46+ dominados · Lectura Nv. 5+ (85+) · 40+ piezas · 8+ aprendidas · 20+ lecciones",
     "prog_rep_title": "Informe de práctica",
     "prog_rep_date": "Fecha",
     "prog_rep_period": "Últimos %s días (repasos / días activos)",
@@ -5766,8 +5788,8 @@ export const STRINGS = {
     "plan_piece": "Toca una pieza",
     "plan_piece_d": "Toca una pieza de principio a fin.",
     "plan_review": "Sesión de repaso",
-    "plan_review_d": "%a de %b respuestas para tu objetivo diario",
-    "plan_review_done": "Objetivo diario alcanzado: buen trabajo.",
+    "plan_review_d": "%a de %b respuestas de repaso hoy",
+    "plan_review_done": "Repaso de hoy completado. Buen trabajo.",
     "plan_sub": "%a de %b completados",
     "plan_title": "Plan de hoy",
     "ac_both": "Ambas manos",
@@ -6224,6 +6246,8 @@ export const STRINGS = {
     "why_due": "La repetición espaciada programa cada idea justo antes de que la olvides: es cuando el repaso se fija mejor.",
     "why_caught": "Vuelve mañana y tendrás tus repasos esperándote: el espaciado transforma la práctica en memoria.",
     "ses_end": "Terminar",
+    "ses_repeat": "repetición",
+    "ses_repeats_left": "+%s por repetir",
     "listen_answer": "escucha y responde",
     "play_interval": "tócalo en el teclado",
     "play_chord": "toca el acorde",
@@ -6248,6 +6272,7 @@ export const STRINGS = {
     "fb_notes": "las notas %s",
     "fb_hear_both": "▶ Escuchar ambos",
     "cf_offer": "Confundiste %s y %s %s veces en esta sesión.",
+    "cf_offer_past": "En las últimas sesiones confundiste %s y %s %s veces.",
     "cf_start": "Ejercicio de contraste (%s preguntas)",
     "cf_done": "Ejercicio de contraste: %s de %s correctas.",
     "just_two": "Toca solo las dos notas.",
@@ -6306,6 +6331,7 @@ export const STRINGS = {
     "tq_octaves": "Octavas",
     "tq_oct1": "1 octava",
     "tq_oct2": "2 octavas",
+    "tq_inv": "Nota de inicio",
     "tq_hands": "Manos",
     "tq_h_rh": "Mano derecha",
     "tq_h_lh": "Mano izquierda",
@@ -6315,10 +6341,10 @@ export const STRINGS = {
     "tq_title_arpMajor": "Arpegio de %s mayor",
     "tq_title_arpMinor": "Arpegio de %s menor",
     "tq_how": "Sube y vuelve a bajar sin parar, a una velocidad que puedas mantener regular. La velocidad no cuenta: cuentan las notas correctas y regulares.",
-    "tq_arp_keys": "Aquí los arpegios usan las tríadas de teclas blancas: %s mayor y %s menor.",
     "tq_fing": "Digitación",
     "tq_fing_hidden": "Digitación oculta: tocaste este ejercicio limpio.",
     "tq_fing_show": "Mostrar digitación",
+    "tq_fing_free": "Sin digitación fija aquí: empieza en una tecla negra, así que pon el pulgar en una tecla blanca y usa los mismos dedos en cada octava.",
     "tq_restart": "↺ Empezar de nuevo",
     "tq_wrong": "Esa tecla no. Toca %s.",
     "tq_res_clean": "Ejecución limpia: notas correctas y toque regular. La próxima vez la digitación estará oculta.",
@@ -6329,6 +6355,7 @@ export const STRINGS = {
     "tq_even_fair": "bastante regular",
     "tq_even_uneven": "irregular",
     "tq_res_gap": "El ritmo se desajusta más en %s (dedo %s). Practica ese punto despacio.",
+    "tq_res_gap_plain": "El mayor desajuste de tiempo fue en %s. Practica ese punto despacio.",
     "tq_res_sync": "Manos juntas: %s ms de separación de media.",
     "ex_staff_hint": "Las mismas notas en ambas claves: clave de fa a la izquierda y clave de sol a la derecha, como en el teclado. Las notas demasiado agudas o graves para el pentagrama se indican junto a una flecha.",
     "ex_staff_empty": "Toca una nota o un acorde para verlo aquí.",
@@ -6991,6 +7018,7 @@ export const STRINGS = {
     "rdn_f_next": "Suivante",
     "rdn_f_staff_aria": "Une mesure à lire",
     "rdn_stat_first": "première lecture, 16 dernières",
+    "rdn_stopped": "Premières lectures arrêtées avant la fin : %s. Elles ne comptent pas dans la moyenne.",
     "rdn_stat_read": "morceaux lus",
     "rdn_suggest": "Le niveau %s vous attend quand vous voulez.",
     "rdn_suggest_down": "Le niveau %s vous conviendra peut-être mieux pour l’instant.",
@@ -7008,6 +7036,7 @@ export const STRINGS = {
     "rdn_res_ms": "%s ms",
     "rdn_res_late": "Vous avez joué constamment en retard, d’environ %s ms. Si vos notes tombaient sur le temps, calibrez le délai dans Paramètres → Latence.",
     "rdn_res_early": "Vous avez joué constamment en avance, d’environ %s ms. Si vos notes tombaient sur le temps, calibrez le délai dans Paramètres → Latence.",
+    "rdn_res_spread": "Accords égrenés : %s. Les notes étaient justes ; jouez-les ensemble pour obtenir tous les points.",
     "rdn_retry": "Réessayer",
     "rdn_listen": "Écouter",
     "rdn_autonext": "Suivant automatique",
@@ -7139,6 +7168,7 @@ export const STRINGS = {
     "rd_names": "Noms des notes",
     "rd_any_octave": "N’importe quelle octave",
     "rd_instant": "Retour immédiat",
+    "rd_ahead": "Lire en avance (masque la mesure jouée)",
     "rd_fb_good": "✓ %s",
     "rd_fb_near": "≈ %s · presque à temps",
     "rd_fb_late": "✗ %s · hors tempo",
@@ -7644,21 +7674,22 @@ export const STRINGS = {
     "an_cad_half": "demi-cadence",
     "prog_report_csv": "Rapport CSV",
     "prog_report_print": "Imprimer / PDF",
-    "prog_ms_head": "Paliers studio & ABRSM",
+    "prog_ms_head": "Étapes Étude",
+    "prog_ms_note": "Étapes propres à Étude, pas des degrés d’examen. Un niveau de lecture compte dès que 5 morceaux récents ou plus à première vue atteignent 85 de moyenne.",
     "prog_ms_standing": "Niveau atteint : %s",
     "prog_ms_none": "Début",
     "prog_ms_prep": "Préparatoire",
-    "prog_ms_g1": "Degré 1",
-    "prog_ms_g2": "Degré 2",
-    "prog_ms_g3": "Degré 3",
-    "prog_ms_g4": "Degré 4",
-    "prog_ms_g5": "Degré 5",
+    "prog_ms_g1": "Étape 1",
+    "prog_ms_g2": "Étape 2",
+    "prog_ms_g3": "Étape 3",
+    "prog_ms_g4": "Étape 4",
+    "prog_ms_g5": "Étape 5",
     "prog_ms_prep_req": "4+ maîtrisés · 2+ morceaux · 1+ leçon",
-    "prog_ms_g1_req": "10+ maîtrisés · Lecture Niv. 2+ · 5+ morceaux · 4+ leçons",
-    "prog_ms_g2_req": "18+ maîtrisés · Lecture Niv. 2+ · 10+ morceaux · 2+ appris · 8+ leçons",
-    "prog_ms_g3_req": "26+ maîtrisés · Lecture Niv. 3+ · 18+ morceaux · 4+ appris · 12+ leçons",
-    "prog_ms_g4_req": "36+ maîtrisés · Lecture Niv. 4+ · 28+ morceaux · 6+ appris · 16+ leçons",
-    "prog_ms_g5_req": "46+ maîtrisés · Lecture Niv. 5+ · 40+ morceaux · 8+ appris · 20+ leçons",
+    "prog_ms_g1_req": "10+ maîtrisés · Lecture Niv. 2+ (85+) · 5+ morceaux · 4+ leçons",
+    "prog_ms_g2_req": "18+ maîtrisés · Lecture Niv. 2+ (85+) · 10+ morceaux · 2+ appris · 8+ leçons",
+    "prog_ms_g3_req": "26+ maîtrisés · Lecture Niv. 3+ (85+) · 18+ morceaux · 4+ appris · 12+ leçons",
+    "prog_ms_g4_req": "36+ maîtrisés · Lecture Niv. 4+ (85+) · 28+ morceaux · 6+ appris · 16+ leçons",
+    "prog_ms_g5_req": "46+ maîtrisés · Lecture Niv. 5+ (85+) · 40+ morceaux · 8+ appris · 20+ leçons",
     "prog_rep_title": "Rapport de travail",
     "prog_rep_date": "Date",
     "prog_rep_period": "%s derniers jours (révisions / jours actifs)",
@@ -8051,8 +8082,8 @@ export const STRINGS = {
     "plan_piece": "Jouer un morceau",
     "plan_piece_d": "Jouez un morceau du début à la fin.",
     "plan_review": "Séance de révision",
-    "plan_review_d": "%a sur %b réponses pour votre objectif quotidien",
-    "plan_review_done": "Objectif quotidien atteint — bon travail.",
+    "plan_review_d": "%a réponses de révision sur %b aujourd’hui",
+    "plan_review_done": "Révision du jour terminée. Bravo.",
     "plan_sub": "%a sur %b terminés",
     "plan_title": "Programme du jour",
     "ac_both": "Les deux mains",
@@ -8509,6 +8540,8 @@ export const STRINGS = {
     "why_due": "La répétition espacée programme chaque idée juste avant que vous ne l’oubliiez — c’est là que la révision s’ancre le mieux.",
     "why_caught": "Revenez demain et vos révisions vous attendront — l’espacement transforme la pratique en mémoire durable.",
     "ses_end": "Terminer",
+    "ses_repeat": "reprise",
+    "ses_repeats_left": "+%s à reprendre",
     "listen_answer": "écoutez, puis répondez",
     "play_interval": "jouez-le sur les touches",
     "play_chord": "jouez l’accord",
@@ -8533,6 +8566,7 @@ export const STRINGS = {
     "fb_notes": "les notes %s",
     "fb_hear_both": "▶ Écouter les deux",
     "cf_offer": "Vous avez confondu %s et %s %s fois pendant cette séance.",
+    "cf_offer_past": "Lors des séances récentes, vous avez confondu %s et %s %s fois.",
     "cf_start": "Exercice de contraste (%s questions)",
     "cf_done": "Exercice de contraste : %s sur %s justes.",
     "just_two": "Ne jouez que les deux notes.",
@@ -8591,6 +8625,7 @@ export const STRINGS = {
     "tq_octaves": "Octaves",
     "tq_oct1": "1 octave",
     "tq_oct2": "2 octaves",
+    "tq_inv": "Note de départ",
     "tq_hands": "Mains",
     "tq_h_rh": "Main droite",
     "tq_h_lh": "Main gauche",
@@ -8600,10 +8635,10 @@ export const STRINGS = {
     "tq_title_arpMajor": "Arpège de %s majeur",
     "tq_title_arpMinor": "Arpège de %s mineur",
     "tq_how": "Montez puis redescendez sans vous arrêter, à une vitesse que vous pouvez garder régulière. La vitesse ne compte pas : seules comptent les notes justes et régulières.",
-    "tq_arp_keys": "Ici, les arpèges utilisent les accords parfaits des touches blanches : %s majeur et %s mineur.",
     "tq_fing": "Doigté",
     "tq_fing_hidden": "Doigté masqué : vous avez joué cet exercice sans faute.",
     "tq_fing_show": "Afficher le doigté",
+    "tq_fing_free": "Pas de doigté imposé ici : l’arpège commence sur une touche noire, placez donc le pouce sur une touche blanche et gardez les mêmes doigts à chaque octave.",
     "tq_restart": "↺ Recommencer",
     "tq_wrong": "Pas cette touche. Jouez %s.",
     "tq_res_clean": "Sans faute : notes justes, jeu régulier. La prochaine fois, le doigté sera masqué.",
@@ -8614,6 +8649,7 @@ export const STRINGS = {
     "tq_even_fair": "assez régulière",
     "tq_even_uneven": "irrégulière",
     "tq_res_gap": "Le rythme flanche surtout sur %s (doigt %s). Travaillez ce passage lentement.",
+    "tq_res_gap_plain": "Le plus grand écart de timing était sur %s. Travaillez ce passage lentement.",
     "tq_res_sync": "Mains ensemble : %s ms d’écart en moyenne.",
     "ex_staff_hint": "Les mêmes notes dans les deux clés — clé de fa à gauche, clé de sol à droite, comme sur le clavier. Les notes trop aiguës ou trop graves pour la portée sont nommées à côté d’une flèche.",
     "ex_staff_empty": "Jouez une note ou un accord pour l’afficher ici.",
@@ -9276,6 +9312,7 @@ export const STRINGS = {
     "rdn_f_next": "Weiter",
     "rdn_f_staff_aria": "Ein Takt zum Lesen",
     "rdn_stat_first": "vom Blatt, letzte 16",
+    "rdn_stopped": "Vor dem Ende abgebrochene Erstlesungen: %s. Sie zählen nicht zum Durchschnitt.",
     "rdn_stat_read": "Stücke gelesen",
     "rdn_suggest": "Stufe %s wartet, wenn du so weit bist.",
     "rdn_suggest_down": "Stufe %s passt vielleicht im Moment besser zu dir.",
@@ -9293,6 +9330,7 @@ export const STRINGS = {
     "rdn_res_ms": "%s ms",
     "rdn_res_late": "Du hast durchgehend etwa %s ms zu spät gespielt. Wenn deine Töne auf dem Schlag klangen, kalibriere die Verzögerung unter Einstellungen → Timing.",
     "rdn_res_early": "Du hast durchgehend etwa %s ms zu früh gespielt. Wenn deine Töne auf dem Schlag klangen, kalibriere die Verzögerung unter Einstellungen → Timing.",
+    "rdn_res_spread": "Nicht gleichzeitig gespielte Akkorde: %s. Die Töne stimmten; schlage sie zusammen an, um die volle Wertung zu erhalten.",
     "rdn_retry": "Nochmal",
     "rdn_listen": "Anhören",
     "rdn_autonext": "Automatisch weiter",
@@ -9417,6 +9455,8 @@ export const STRINGS = {
     "tool_read_d": "Leseübungen und neue Melodien zum Blattspielen.",
     "tool_sing_d": "Singe eine Melodie vom Blatt oder summe eine und erhalte die Noten.",
     "ses_end": "Beenden",
+    "ses_repeat": "Wiederholung",
+    "ses_repeats_left": "+%s zu wiederholen",
     "ek_aria": "Antworten mit",
     "ek_buttons": "Am Bildschirm wählen",
     "ek_keys": "Auf den Tasten antworten",
@@ -9480,6 +9520,7 @@ export const STRINGS = {
     "rd_names": "Notennamen",
     "rd_any_octave": "Jede Oktave",
     "rd_instant": "Sofort-Feedback",
+    "rd_ahead": "Vorauslesen (gespielten Takt verdecken)",
     "rd_fb_good": "✓ %s",
     "rd_fb_near": "≈ %s · fast im Takt",
     "rd_fb_late": "✗ %s · nicht im Takt",
@@ -9724,6 +9765,7 @@ export const STRINGS = {
     "fb_notes": "die Töne %s",
     "fb_hear_both": "▶ Beide anhören",
     "cf_offer": "Du hast %s und %s in dieser Einheit %s-mal verwechselt.",
+    "cf_offer_past": "In den letzten Einheiten hast du %s und %s %s-mal verwechselt.",
     "cf_start": "Kontrastübung (%s Fragen)",
     "cf_done": "Kontrastübung: %s von %s richtig.",
     "just_two": "Spiele nur die beiden Töne.",
@@ -9776,6 +9818,7 @@ export const STRINGS = {
     "tq_octaves": "Oktaven",
     "tq_oct1": "1 Oktave",
     "tq_oct2": "2 Oktaven",
+    "tq_inv": "Anfangston",
     "tq_hands": "Hände",
     "tq_h_rh": "Rechte Hand",
     "tq_h_lh": "Linke Hand",
@@ -9785,10 +9828,10 @@ export const STRINGS = {
     "tq_title_arpMajor": "%s-Dur-Arpeggio",
     "tq_title_arpMinor": "%s-Moll-Arpeggio",
     "tq_how": "Spiele ohne anzuhalten aufwärts und wieder abwärts, in einem Tempo, das du gleichmäßig halten kannst. Das Tempo zählt nicht: Es zählen richtige und gleichmäßige Töne.",
-    "tq_arp_keys": "Die Arpeggien nutzen hier die Dreiklänge auf weißen Tasten: %s-Dur und %s-Moll.",
     "tq_fing": "Fingersatz",
     "tq_fing_hidden": "Fingersatz ausgeblendet: Du hast diese Übung fehlerfrei gespielt.",
     "tq_fing_show": "Fingersatz zeigen",
+    "tq_fing_free": "Hier gibt es keinen festen Fingersatz: Es beginnt auf einer schwarzen Taste, also setze den Daumen auf eine weiße Taste und nimm in jeder Oktave dieselben Finger.",
     "tq_restart": "↺ Von vorn",
     "tq_wrong": "Nicht diese Taste. Spiele %s.",
     "tq_res_clean": "Fehlerfrei: richtige Töne, gleichmäßig gespielt. Beim nächsten Mal ist der Fingersatz ausgeblendet.",
@@ -9799,6 +9842,7 @@ export const STRINGS = {
     "tq_even_fair": "recht gleichmäßig",
     "tq_even_uneven": "ungleichmäßig",
     "tq_res_gap": "Die größte Timing-Abweichung war bei %s (empfohlener Finger %s). Übe diese Stelle langsam.",
+    "tq_res_gap_plain": "Die größte zeitliche Abweichung war bei %s. Übe diese Stelle langsam.",
     "tq_res_sync": "Beide Hände: im Schnitt %s ms auseinander.",
     "ex_staff_hint": "Dieselben Töne in beiden Schlüsseln – Bass links, Violin rechts, wie auf der Klaviatur. Töne außerhalb des darstellbaren Bereichs stehen neben einem Pfeil.",
     "ex_staff_empty": "Spiele einen Ton oder Akkord, um ihn hier zu sehen.",
@@ -10463,21 +10507,22 @@ export const STRINGS = {
     "an_cad_half": "Halbschluss",
     "prog_report_csv": "CSV-Bericht",
     "prog_report_print": "Drucken / PDF",
-    "prog_ms_head": "Studio- & ABRSM-Meilensteine",
+    "prog_ms_head": "Étude-Stufen",
+    "prog_ms_note": "Eigene Stufen von Étude, keine Prüfungsgrade. Eine Lesestufe zählt, sobald mindestens 5 neuere Vom-Blatt-Stücke im Schnitt 85 erreichen.",
     "prog_ms_standing": "Aktueller Stand: %s",
     "prog_ms_none": "Einstieg",
     "prog_ms_prep": "Vorstufe",
-    "prog_ms_g1": "Grad 1",
-    "prog_ms_g2": "Grad 2",
-    "prog_ms_g3": "Grad 3",
-    "prog_ms_g4": "Grad 4",
-    "prog_ms_g5": "Grad 5",
+    "prog_ms_g1": "Stufe 1",
+    "prog_ms_g2": "Stufe 2",
+    "prog_ms_g3": "Stufe 3",
+    "prog_ms_g4": "Stufe 4",
+    "prog_ms_g5": "Stufe 5",
     "prog_ms_prep_req": "4+ beherrscht · 2+ Stücke · 1+ Lektion",
-    "prog_ms_g1_req": "10+ beherrscht · Lesen St. 2+ · 5+ Stücke · 4+ Lektionen",
-    "prog_ms_g2_req": "18+ beherrscht · Lesen St. 2+ · 10+ Stücke · 2+ gelernt · 8+ Lektionen",
-    "prog_ms_g3_req": "26+ beherrscht · Lesen St. 3+ · 18+ Stücke · 4+ gelernt · 12+ Lektionen",
-    "prog_ms_g4_req": "36+ beherrscht · Lesen St. 4+ · 28+ Stücke · 6+ gelernt · 16+ Lektionen",
-    "prog_ms_g5_req": "46+ beherrscht · Lesen St. 5+ · 40+ Stücke · 8+ gelernt · 20+ Lektionen",
+    "prog_ms_g1_req": "10+ beherrscht · Lesen St. 2+ (85+) · 5+ Stücke · 4+ Lektionen",
+    "prog_ms_g2_req": "18+ beherrscht · Lesen St. 2+ (85+) · 10+ Stücke · 2+ gelernt · 8+ Lektionen",
+    "prog_ms_g3_req": "26+ beherrscht · Lesen St. 3+ (85+) · 18+ Stücke · 4+ gelernt · 12+ Lektionen",
+    "prog_ms_g4_req": "36+ beherrscht · Lesen St. 4+ (85+) · 28+ Stücke · 6+ gelernt · 16+ Lektionen",
+    "prog_ms_g5_req": "46+ beherrscht · Lesen St. 5+ (85+) · 40+ Stücke · 8+ gelernt · 20+ Lektionen",
     "prog_rep_title": "Übungsbericht",
     "prog_rep_date": "Datum",
     "prog_rep_period": "Letzte %s Tage (Wiederholungen / aktive Tage)",
@@ -11191,8 +11236,8 @@ export const STRINGS = {
     "plan_continue": "Weiter: %s →",
     "done_today": "heute erledigt",
     "plan_review": "Wiederholungssitzung",
-    "plan_review_d": "%a von %b Antworten für dein Tagesziel",
-    "plan_review_done": "Tagesziel erreicht — gut gemacht.",
+    "plan_review_d": "%a von %b Wiederholungsantworten heute",
+    "plan_review_done": "Wiederholung für heute geschafft. Gut gemacht.",
     "plan_learn": "Ein Kapitel lesen",
     "plan_learn_d": "Als Nächstes: %s",
     "plan_learn_all": "Alle Kapitel gelesen — du kannst jederzeit wieder reinschauen.",
@@ -11561,6 +11606,7 @@ export const STRINGS = {
     "rdn_f_next": "Avanti",
     "rdn_f_staff_aria": "Una battuta da leggere",
     "rdn_stat_first": "prima vista, ultimi 16",
+    "rdn_stopped": "Prime letture interrotte prima della fine: %s. Non contano nella media.",
     "rdn_stat_read": "brani letti",
     "rdn_suggest": "Il livello %s ti aspetta quando vuoi.",
     "rdn_suggest_down": "Il livello %s potrebbe andarti meglio per ora.",
@@ -11578,6 +11624,7 @@ export const STRINGS = {
     "rdn_res_ms": "%s ms",
     "rdn_res_late": "Hai suonato sempre in ritardo, di circa %s ms. Se le tue note suonavano a tempo, calibra il ritardo in Impostazioni → Sincronizzazione.",
     "rdn_res_early": "Hai suonato sempre in anticipo, di circa %s ms. Se le tue note suonavano a tempo, calibra il ritardo in Impostazioni → Sincronizzazione.",
+    "rdn_res_spread": "Accordi suonati non insieme: %s. Le note erano giuste; premile insieme per il punteggio pieno.",
     "rdn_retry": "Riprova",
     "rdn_listen": "Ascolta",
     "rdn_autonext": "Successivo automatico",
@@ -12103,21 +12150,22 @@ export const STRINGS = {
     "an_cad_half": "semicadenza",
     "prog_report_csv": "Report CSV",
     "prog_report_print": "Stampa / PDF",
-    "prog_ms_head": "Traguardi studio e ABRSM",
+    "prog_ms_head": "Tappe di Étude",
+    "prog_ms_note": "Tappe proprie di Étude, non gradi d’esame. Un livello di lettura conta quando almeno 5 brani recenti a prima vista hanno una media di 85 o più.",
     "prog_ms_standing": "Livello raggiunto: %s",
     "prog_ms_none": "Inizio",
     "prog_ms_prep": "Preparatorio",
-    "prog_ms_g1": "Grado 1",
-    "prog_ms_g2": "Grado 2",
-    "prog_ms_g3": "Grado 3",
-    "prog_ms_g4": "Grado 4",
-    "prog_ms_g5": "Grado 5",
+    "prog_ms_g1": "Tappa 1",
+    "prog_ms_g2": "Tappa 2",
+    "prog_ms_g3": "Tappa 3",
+    "prog_ms_g4": "Tappa 4",
+    "prog_ms_g5": "Tappa 5",
     "prog_ms_prep_req": "4+ padroneggiati · 2+ brani · 1+ lezione",
-    "prog_ms_g1_req": "10+ padroneggiati · Lettura Lv. 2+ · 5+ brani · 4+ lezioni",
-    "prog_ms_g2_req": "18+ padroneggiati · Lettura Lv. 2+ · 10+ brani · 2+ imparati · 8+ lezioni",
-    "prog_ms_g3_req": "26+ padroneggiati · Lettura Lv. 3+ · 18+ brani · 4+ imparati · 12+ lezioni",
-    "prog_ms_g4_req": "36+ padroneggiati · Lettura Lv. 4+ · 28+ brani · 6+ imparati · 16+ lezioni",
-    "prog_ms_g5_req": "46+ padroneggiati · Lettura Lv. 5+ · 40+ brani · 8+ imparati · 20+ lezioni",
+    "prog_ms_g1_req": "10+ padroneggiati · Lettura Lv. 2+ (85+) · 5+ brani · 4+ lezioni",
+    "prog_ms_g2_req": "18+ padroneggiati · Lettura Lv. 2+ (85+) · 10+ brani · 2+ imparati · 8+ lezioni",
+    "prog_ms_g3_req": "26+ padroneggiati · Lettura Lv. 3+ (85+) · 18+ brani · 4+ imparati · 12+ lezioni",
+    "prog_ms_g4_req": "36+ padroneggiati · Lettura Lv. 4+ (85+) · 28+ brani · 6+ imparati · 16+ lezioni",
+    "prog_ms_g5_req": "46+ padroneggiati · Lettura Lv. 5+ (85+) · 40+ brani · 8+ imparati · 20+ lezioni",
     "prog_rep_title": "Resoconto di studio",
     "prog_rep_date": "Data",
     "prog_rep_period": "Ultimi %s giorni (ripassi / giorni attivi)",
@@ -12717,6 +12765,8 @@ export const STRINGS = {
     "why_due": "La ripetizione spaziata programma ogni concetto appena prima che tu lo dimentichi — è il momento in cui il ripasso si fissa meglio.",
     "why_caught": "Torna domani per i tuoi prossimi ripassi — la spaziatura trasforma la pratica in memoria solida.",
     "ses_end": "Termina",
+    "ses_repeat": "ripetizione",
+    "ses_repeats_left": "+%s da ripetere",
     "listen_answer": "ascolta, poi rispondi",
     "play_interval": "suonalo sui tasti",
     "play_chord": "suona l'accordo",
@@ -12741,6 +12791,7 @@ export const STRINGS = {
     "fb_notes": "le note %s",
     "fb_hear_both": "▶ Ascolta entrambi",
     "cf_offer": "Hai confuso %s e %s %s volte in questa sessione.",
+    "cf_offer_past": "Nelle sessioni recenti hai confuso %s e %s %s volte.",
     "cf_start": "Esercizio di contrasto (%s domande)",
     "cf_done": "Esercizio di contrasto: %s su %s giuste.",
     "just_two": "Suona solo le due note.",
@@ -12799,6 +12850,7 @@ export const STRINGS = {
     "tq_octaves": "Ottave",
     "tq_oct1": "1 ottava",
     "tq_oct2": "2 ottave",
+    "tq_inv": "Nota di partenza",
     "tq_hands": "Mani",
     "tq_h_rh": "Mano destra",
     "tq_h_lh": "Mano sinistra",
@@ -12808,10 +12860,10 @@ export const STRINGS = {
     "tq_title_arpMajor": "Arpeggio di %s maggiore",
     "tq_title_arpMinor": "Arpeggio di %s minore",
     "tq_how": "Sali e poi riscendi senza fermarti, a una velocità che riesci a tenere regolare. La velocità non conta: contano le note giuste e regolari.",
-    "tq_arp_keys": "Qui gli arpeggi usano le triadi sui tasti bianchi: %s maggiore e %s minore.",
     "tq_fing": "Diteggiatura",
     "tq_fing_hidden": "Diteggiatura nascosta: hai suonato questo esercizio senza errori.",
     "tq_fing_show": "Mostra la diteggiatura",
+    "tq_fing_free": "Nessuna diteggiatura fissa qui: si parte da un tasto nero, quindi metti il pollice su un tasto bianco e usa le stesse dita in ogni ottava.",
     "tq_restart": "↺ Ricomincia",
     "tq_wrong": "Non quel tasto. Suona %s.",
     "tq_res_clean": "Senza errori: note giuste, esecuzione regolare. La prossima volta la diteggiatura sarà nascosta.",
@@ -12822,6 +12874,7 @@ export const STRINGS = {
     "tq_even_fair": "abbastanza regolare",
     "tq_even_uneven": "irregolare",
     "tq_res_gap": "Il tempo cede di più su %s (dito %s). Studia quel punto lentamente.",
+    "tq_res_gap_plain": "Lo scarto di tempo maggiore era su %s. Studia quel punto lentamente.",
     "tq_res_sync": "Mani unite: in media a %s ms l'una dall'altra.",
     "ex_staff_hint": "Le stesse note in entrambe le chiavi — basso a sinistra, violino a destra, come sulla tastiera. Le note troppo acute o troppo gravi per il pentagramma sono indicate accanto a una freccia.",
     "ex_staff_empty": "Suona una nota o un accordo per vederlo qui.",
@@ -13366,6 +13419,7 @@ export const STRINGS = {
     "rd_names": "Nomi delle note",
     "rd_any_octave": "Qualsiasi ottava",
     "rd_instant": "Feedback immediato",
+    "rd_ahead": "Leggi in anticipo (nasconde la battuta suonata)",
     "rd_fb_good": "✓ %s",
     "rd_fb_near": "≈ %s · quasi a tempo",
     "rd_fb_late": "✗ %s · fuori tempo",
@@ -13475,8 +13529,8 @@ export const STRINGS = {
     "plan_continue": "Continua: %s →",
     "done_today": "completati oggi",
     "plan_review": "Sessione di ripasso",
-    "plan_review_d": "%a di %b risposte per il tuo obiettivo giornaliero",
-    "plan_review_done": "Obiettivo giornaliero raggiunto — ottimo lavoro.",
+    "plan_review_d": "%a risposte di ripasso su %b oggi",
+    "plan_review_done": "Ripasso di oggi completato. Ottimo lavoro.",
     "plan_learn": "Leggi un capitolo",
     "plan_learn_d": "Prossimo: %s",
     "plan_learn_all": "Tutti i capitoli letti — rileggili quando vuoi approfondire.",
@@ -13846,6 +13900,7 @@ export const STRINGS = {
     "rdn_f_next": "Próximo",
     "rdn_f_staff_aria": "Um compasso para ler",
     "rdn_stat_first": "primeira leitura, últimas 16",
+    "rdn_stopped": "Primeiras leituras interrompidas antes do fim: %s. Não entram na média.",
     "rdn_stat_read": "peças lidas",
     "rdn_suggest": "O nível %s está pronto quando você quiser.",
     "rdn_suggest_down": "O nível %s pode ser melhor para você por enquanto.",
@@ -13863,6 +13918,7 @@ export const STRINGS = {
     "rdn_res_ms": "%s ms",
     "rdn_res_late": "Você tocou sempre atrasado, cerca de %s ms. Se as suas notas soaram no tempo, calibre o atraso em Configurações → Sincronização.",
     "rdn_res_early": "Você tocou sempre adiantado, cerca de %s ms. Se as suas notas soaram no tempo, calibre o atraso em Configurações → Sincronização.",
+    "rdn_res_spread": "Acordes tocados separados: %s. As notas estavam certas; toque-as juntas para receber a pontuação completa.",
     "rdn_retry": "Tentar de novo",
     "rdn_listen": "Ouvir",
     "rdn_autonext": "Próxima automática",
@@ -13994,6 +14050,7 @@ export const STRINGS = {
     "rd_names": "Nomes das notas",
     "rd_any_octave": "Qualquer oitava",
     "rd_instant": "Feedback imediato",
+    "rd_ahead": "Ler adiante (oculta o compasso tocado)",
     "rd_fb_good": "✓ %s",
     "rd_fb_near": "≈ %s · quase no tempo",
     "rd_fb_late": "✗ %s · fora do tempo",
@@ -14499,21 +14556,22 @@ export const STRINGS = {
     "an_cad_half": "meia cadência",
     "prog_report_csv": "Relatório CSV",
     "prog_report_print": "Imprimir / PDF",
-    "prog_ms_head": "Marcos de estúdio e ABRSM",
+    "prog_ms_head": "Etapas do Étude",
+    "prog_ms_note": "Etapas próprias do Étude, não graus de exame. Um nível de leitura conta quando 5 ou mais peças recentes à primeira vista têm média de pelo menos 85.",
     "prog_ms_standing": "Nível alcançado: %s",
     "prog_ms_none": "Início",
     "prog_ms_prep": "Preparatório",
-    "prog_ms_g1": "Grau 1",
-    "prog_ms_g2": "Grau 2",
-    "prog_ms_g3": "Grau 3",
-    "prog_ms_g4": "Grau 4",
-    "prog_ms_g5": "Grau 5",
+    "prog_ms_g1": "Etapa 1",
+    "prog_ms_g2": "Etapa 2",
+    "prog_ms_g3": "Etapa 3",
+    "prog_ms_g4": "Etapa 4",
+    "prog_ms_g5": "Etapa 5",
     "prog_ms_prep_req": "4+ dominados · 2+ peças · 1+ lição",
-    "prog_ms_g1_req": "10+ dominados · Leitura Nv. 2+ · 5+ peças · 4+ lições",
-    "prog_ms_g2_req": "18+ dominados · Leitura Nv. 2+ · 10+ peças · 2+ aprendidas · 8+ lições",
-    "prog_ms_g3_req": "26+ dominados · Leitura Nv. 3+ · 18+ peças · 4+ aprendidas · 12+ lições",
-    "prog_ms_g4_req": "36+ dominados · Leitura Nv. 4+ · 28+ peças · 6+ aprendidas · 16+ lições",
-    "prog_ms_g5_req": "46+ dominados · Leitura Nv. 5+ · 40+ peças · 8+ aprendidas · 20+ lições",
+    "prog_ms_g1_req": "10+ dominados · Leitura Nv. 2+ (85+) · 5+ peças · 4+ lições",
+    "prog_ms_g2_req": "18+ dominados · Leitura Nv. 2+ (85+) · 10+ peças · 2+ aprendidas · 8+ lições",
+    "prog_ms_g3_req": "26+ dominados · Leitura Nv. 3+ (85+) · 18+ peças · 4+ aprendidas · 12+ lições",
+    "prog_ms_g4_req": "36+ dominados · Leitura Nv. 4+ (85+) · 28+ peças · 6+ aprendidas · 16+ lições",
+    "prog_ms_g5_req": "46+ dominados · Leitura Nv. 5+ (85+) · 40+ peças · 8+ aprendidas · 20+ lições",
     "prog_rep_title": "Relatório de estudo",
     "prog_rep_date": "Data",
     "prog_rep_period": "Últimos %s dias (revisões / dias ativos)",
@@ -14906,8 +14964,8 @@ export const STRINGS = {
     "plan_piece": "Tocar uma peça",
     "plan_piece_d": "Toque uma peça do início ao fim.",
     "plan_review": "Sessão de revisão",
-    "plan_review_d": "%a de %b respostas para sua meta diária",
-    "plan_review_done": "Meta diária alcançada — ótimo trabalho.",
+    "plan_review_d": "%a de %b respostas de revisão hoje",
+    "plan_review_done": "Revisão de hoje concluída. Bom trabalho.",
     "plan_sub": "%a de %b concluídos",
     "plan_title": "Plano de hoje",
     "ac_both": "Ambas as mãos",
@@ -15364,6 +15422,8 @@ export const STRINGS = {
     "why_due": "A repetição espaçada programa cada ideia pouco antes de você esquecê-la — é quando a revisão é mais eficaz.",
     "why_caught": "Volte amanhã e suas revisões estarão esperando — o espaçamento transforma prática em memória.",
     "ses_end": "Encerrar",
+    "ses_repeat": "repetição",
+    "ses_repeats_left": "+%s para repetir",
     "listen_answer": "ouça e depois responda",
     "play_interval": "toque no teclado",
     "play_chord": "toque o acorde",
@@ -15388,6 +15448,7 @@ export const STRINGS = {
     "fb_notes": "as notas %s",
     "fb_hear_both": "▶ Ouvir os dois",
     "cf_offer": "Você confundiu %s e %s %s vezes nesta sessão.",
+    "cf_offer_past": "Nas sessões recentes você confundiu %s e %s %s vezes.",
     "cf_start": "Exercício de contraste (%s perguntas)",
     "cf_done": "Exercício de contraste: %s de %s certas.",
     "just_two": "Toque apenas as duas notas.",
@@ -15446,6 +15507,7 @@ export const STRINGS = {
     "tq_octaves": "Oitavas",
     "tq_oct1": "1 oitava",
     "tq_oct2": "2 oitavas",
+    "tq_inv": "Nota inicial",
     "tq_hands": "Mãos",
     "tq_h_rh": "Mão direita",
     "tq_h_lh": "Mão esquerda",
@@ -15455,10 +15517,10 @@ export const STRINGS = {
     "tq_title_arpMajor": "Arpejo de %s maior",
     "tq_title_arpMinor": "Arpejo de %s menor",
     "tq_how": "Suba e desça sem parar, numa velocidade que você consiga manter regular. A velocidade não conta: contam as notas certas e regulares.",
-    "tq_arp_keys": "Aqui os arpejos usam as tríades das teclas brancas: %s maior e %s menor.",
     "tq_fing": "Dedilhado",
     "tq_fing_hidden": "Dedilhado oculto: você tocou este exercício sem erros.",
     "tq_fing_show": "Mostrar dedilhado",
+    "tq_fing_free": "Sem dedilhado fixo aqui: começa numa tecla preta, então ponha o polegar numa tecla branca e use os mesmos dedos em cada oitava.",
     "tq_restart": "↺ Recomeçar",
     "tq_wrong": "Essa tecla não. Toque %s.",
     "tq_res_clean": "Sem erros: notas certas, toque regular. Da próxima vez o dedilhado fica oculto.",
@@ -15469,6 +15531,7 @@ export const STRINGS = {
     "tq_even_fair": "bem regular",
     "tq_even_uneven": "irregular",
     "tq_res_gap": "A maior irregularidade de tempo ocorreu em %s (dedo recomendado: %s). Estude esse trecho devagar.",
+    "tq_res_gap_plain": "O maior desvio de tempo foi em %s. Pratique esse ponto devagar.",
     "tq_res_sync": "Mãos juntas: %s ms de distância em média.",
     "ex_staff_hint": "As mesmas notas em ambas as claves — clave de fá à esquerda, clave de sol à direita, como no teclado. Notas muito agudas ou muito graves para o pentagrama são indicadas ao lado de uma seta.",
     "ex_staff_empty": "Toque uma nota ou acorde para vê-lo aqui.",
@@ -16651,734 +16714,6 @@ export const I18N_MUSIC = {
       "m6": "nostálgico, agridoce",
       "maj9": "sonhador",
       "m9": "expressivo, profundo"
-    }
-  },
-  "songs": {
-    "ro": {
-      "1": {
-        "asc": [
-          "Jaws / Fălci (temă)",
-          "Isn’t She Lovely"
-        ],
-        "desc": [
-          "Für Elise"
-        ]
-      },
-      "2": {
-        "asc": [
-          "La mulți ani (Happy Birthday)",
-          "Frate Ioane (Frère Jacques)",
-          "Noapte de pace (Silent Night)"
-        ],
-        "desc": [
-          "Mary Had a Little Lamb",
-          "Trei șoareci orbi",
-          "Yesterday"
-        ]
-      },
-      "3": {
-        "asc": [
-          "Greensleeves",
-          "Smoke on the Water"
-        ],
-        "desc": [
-          "Hey Jude",
-          "This Old Man",
-          "Imnul SUA"
-        ]
-      },
-      "4": {
-        "asc": [
-          "When the Saints Go Marching In",
-          "Kumbaya",
-          "Dunărea albastră (Strauss)"
-        ],
-        "desc": [
-          "Simfonia a 5-a (Beethoven)",
-          "Swing Low, Sweet Chariot"
-        ]
-      },
-      "5": {
-        "asc": [
-          "Marșul nupțial din Lohengrin (Wagner)",
-          "Amazing Grace",
-          "Auld Lang Syne"
-        ],
-        "desc": [
-          "Eine kleine Nachtmusik",
-          "Adeste Fideles"
-        ]
-      },
-      "6": {
-        "asc": [
-          "The Simpsons",
-          "Maria (West Side Story)"
-        ],
-        "desc": [
-          "(mai rar)"
-        ]
-      },
-      "7": {
-        "asc": [
-          "Steluță (Twinkle Twinkle)",
-          "Star Wars",
-          "2001 (Zarathustra)"
-        ],
-        "desc": [
-          "The Flintstones",
-          "Menuet în Sol (Petzold)"
-        ]
-      },
-      "8": {
-        "asc": [
-          "Love Story (temă)",
-          "Black Orpheus",
-          "We’ve Only Just Begun"
-        ],
-        "desc": [
-          "Under the Bridge (introducere)"
-        ]
-      },
-      "9": {
-        "asc": [
-          "My Bonnie Lies Over the Ocean",
-          "Clopoței (Jingle Bells)"
-        ],
-        "desc": [
-          "The Music of the Night"
-        ]
-      },
-      "10": {
-        "asc": [
-          "Somewhere (West Side Story)",
-          "Star Trek (TOS)"
-        ],
-        "desc": [
-          "(mai rar)"
-        ]
-      },
-      "11": {
-        "asc": [
-          "Don’t Know Why"
-        ],
-        "desc": [
-          "(rar)"
-        ]
-      },
-      "12": {
-        "asc": [
-          "Over the Rainbow",
-          "Singin’ in the Rain"
-        ],
-        "desc": [
-          "Willow Weep for Me"
-        ]
-      }
-    },
-    "es": {
-      "1": {
-        "asc": [
-          "Tiburón (tema)",
-          "Isn’t She Lovely"
-        ],
-        "desc": [
-          "Para Elisa (Für Elise)"
-        ]
-      },
-      "2": {
-        "asc": [
-          "Cumpleaños feliz",
-          "Fray Santiago (Frère Jacques)",
-          "Noche de paz"
-        ],
-        "desc": [
-          "Mary Had a Little Lamb",
-          "Tres ratones ciegos",
-          "Yesterday"
-        ]
-      },
-      "3": {
-        "asc": [
-          "Greensleeves",
-          "Smoke on the Water"
-        ],
-        "desc": [
-          "Hey Jude",
-          "This Old Man",
-          "Himno de EE. UU. (Star-Spangled Banner)"
-        ]
-      },
-      "4": {
-        "asc": [
-          "When the Saints Go Marching In",
-          "Kumbaya",
-          "El Danubio azul"
-        ],
-        "desc": [
-          "5.ª Sinfonía de Beethoven",
-          "Swing Low, Sweet Chariot"
-        ]
-      },
-      "5": {
-        "asc": [
-          "Marcha nupcial (Aquí viene la novia)",
-          "Amazing Grace",
-          "Auld Lang Syne"
-        ],
-        "desc": [
-          "Eine kleine Nachtmusik",
-          "Adeste Fideles"
-        ]
-      },
-      "6": {
-        "asc": [
-          "Los Simpson (tema)",
-          "Maria (West Side Story)"
-        ],
-        "desc": [
-          "(poco frecuente)"
-        ]
-      },
-      "7": {
-        "asc": [
-          "Campanita del lugar (Twinkle Twinkle)",
-          "Star Wars (tema)",
-          "2001 (Zarathustra)"
-        ],
-        "desc": [
-          "Los Picapiedra",
-          "Minueto en sol (Petzold)"
-        ]
-      },
-      "8": {
-        "asc": [
-          "Love Story (tema)",
-          "Orfeo negro",
-          "We’ve Only Just Begun"
-        ],
-        "desc": [
-          "Under the Bridge (introducción)"
-        ]
-      },
-      "9": {
-        "asc": [
-          "My Bonnie Lies Over the Ocean",
-          "Navidad, dulce Navidad (Jingle Bells)"
-        ],
-        "desc": [
-          "The Music of the Night"
-        ]
-      },
-      "10": {
-        "asc": [
-          "Somewhere (West Side Story)",
-          "Star Trek (tema clásico)"
-        ],
-        "desc": [
-          "(poco frecuente)"
-        ]
-      },
-      "11": {
-        "asc": [
-          "Don’t Know Why"
-        ],
-        "desc": [
-          "(muy raro)"
-        ]
-      },
-      "12": {
-        "asc": [
-          "Over the Rainbow",
-          "Cantando bajo la lluvia (Singin’ in the Rain)"
-        ],
-        "desc": [
-          "Willow Weep for Me"
-        ]
-      }
-    },
-    "fr": {
-      "1": {
-        "asc": [
-          "Les Dents de la mer (thème)",
-          "Isn’t She Lovely"
-        ],
-        "desc": [
-          "Lettre à Élise"
-        ]
-      },
-      "2": {
-        "asc": [
-          "Joyeux Anniversaire",
-          "Frère Jacques",
-          "Douce Nuit"
-        ],
-        "desc": [
-          "Mary Had a Little Lamb",
-          "Trois souris aveugles",
-          "Yesterday"
-        ]
-      },
-      "3": {
-        "asc": [
-          "Greensleeves",
-          "Smoke on the Water"
-        ],
-        "desc": [
-          "Hey Jude",
-          "This Old Man",
-          "Star-Spangled Banner"
-        ]
-      },
-      "4": {
-        "asc": [
-          "Oh When the Saints",
-          "Kumbaya",
-          "Le Beau Danube bleu"
-        ],
-        "desc": [
-          "5e Symphonie de Beethoven",
-          "Swing Low, Sweet Chariot"
-        ]
-      },
-      "5": {
-        "asc": [
-          "Marche nuptiale",
-          "Amazing Grace",
-          "Ce n’est qu’un au revoir (Auld Lang Syne)"
-        ],
-        "desc": [
-          "Eine kleine Nachtmusik",
-          "Adeste Fideles"
-        ]
-      },
-      "6": {
-        "asc": [
-          "Les Simpson (thème)",
-          "Maria (West Side Story)"
-        ],
-        "desc": [
-          "(rare)"
-        ]
-      },
-      "7": {
-        "asc": [
-          "Ah ! vous dirai-je, maman",
-          "Star Wars (thème)",
-          "2001, l’Odyssée de l’espace (Zarathoustra)"
-        ],
-        "desc": [
-          "Les Pierrafeu (thème)",
-          "Menuet en sol (Petzold)"
-        ]
-      },
-      "8": {
-        "asc": [
-          "Love Story (thème)",
-          "Orfeu Negro",
-          "We’ve Only Just Begun"
-        ],
-        "desc": [
-          "Under the Bridge (intro)"
-        ]
-      },
-      "9": {
-        "asc": [
-          "My Bonnie Lies Over the Ocean",
-          "Vive le vent (Jingle Bells)"
-        ],
-        "desc": [
-          "The Music of the Night"
-        ]
-      },
-      "10": {
-        "asc": [
-          "Somewhere (West Side Story)",
-          "Star Trek (générique)"
-        ],
-        "desc": [
-          "(rare)"
-        ]
-      },
-      "11": {
-        "asc": [
-          "Don’t Know Why"
-        ],
-        "desc": [
-          "(très rare)"
-        ]
-      },
-      "12": {
-        "asc": [
-          "Over the Rainbow",
-          "Singin’ in the Rain"
-        ],
-        "desc": [
-          "Willow Weep for Me"
-        ]
-      }
-    },
-    "de": {
-      "1": {
-        "asc": [
-          "Der weiße Hai (Jaws-Thema)",
-          "Isn’t She Lovely"
-        ],
-        "desc": [
-          "Für Elise"
-        ]
-      },
-      "2": {
-        "asc": [
-          "Happy Birthday",
-          "Frère Jacques",
-          "Stille Nacht"
-        ],
-        "desc": [
-          "Mary Had a Little Lamb",
-          "Alle meine Entchen",
-          "Yesterday"
-        ]
-      },
-      "3": {
-        "asc": [
-          "Greensleeves",
-          "Smoke on the Water"
-        ],
-        "desc": [
-          "Hey Jude",
-          "Ein Männlein steht im Walde",
-          "Star-Spangled Banner"
-        ]
-      },
-      "4": {
-        "asc": [
-          "Oh When the Saints",
-          "Kumbaya",
-          "An der schönen blauen Donau"
-        ],
-        "desc": [
-          "Beethovens 5. Sinfonie",
-          "Swing Low, Sweet Chariot"
-        ]
-      },
-      "5": {
-        "asc": [
-          "Brautchor (Treulich geführt)",
-          "Amazing Grace",
-          "Auld Lang Syne"
-        ],
-        "desc": [
-          "Eine kleine Nachtmusik",
-          "Herbei, o ihr Gläub’gen (Adeste Fideles)"
-        ]
-      },
-      "6": {
-        "asc": [
-          "Die Simpsons",
-          "Maria (West Side Story)"
-        ],
-        "desc": [
-          "(selten)"
-        ]
-      },
-      "7": {
-        "asc": [
-          "Morgen kommt der Weihnachtsmann (Twinkle Twinkle)",
-          "Star Wars",
-          "Also sprach Zarathustra"
-        ],
-        "desc": [
-          "Familie Feuerstein (The Flintstones)",
-          "Menuett G-Dur (Petzold)"
-        ]
-      },
-      "8": {
-        "asc": [
-          "Love Story (Thema)",
-          "Black Orpheus",
-          "We’ve Only Just Begun"
-        ],
-        "desc": [
-          "Under the Bridge (Intro)"
-        ]
-      },
-      "9": {
-        "asc": [
-          "My Bonnie Lies Over the Ocean",
-          "Kling, Glöckchen (Jingle Bells)"
-        ],
-        "desc": [
-          "The Music of the Night"
-        ]
-      },
-      "10": {
-        "asc": [
-          "Somewhere (West Side Story)",
-          "Star Trek (Raumschiff Enterprise)"
-        ],
-        "desc": [
-          "(selten)"
-        ]
-      },
-      "11": {
-        "asc": [
-          "Don’t Know Why"
-        ],
-        "desc": [
-          "(sehr selten)"
-        ]
-      },
-      "12": {
-        "asc": [
-          "Over the Rainbow",
-          "Singin’ in the Rain"
-        ],
-        "desc": [
-          "Willow Weep for Me"
-        ]
-      }
-    },
-    "it": {
-      "1": {
-        "asc": [
-          "Lo squalo (tema)",
-          "Isn’t She Lovely"
-        ],
-        "desc": [
-          "Per Elisa"
-        ]
-      },
-      "2": {
-        "asc": [
-          "Tanti auguri a te",
-          "Fra Martino",
-          "Astro del Ciel"
-        ],
-        "desc": [
-          "Mary Had a Little Lamb",
-          "Tre topolini ciechi",
-          "Yesterday"
-        ]
-      },
-      "3": {
-        "asc": [
-          "Greensleeves",
-          "Smoke on the Water"
-        ],
-        "desc": [
-          "Hey Jude",
-          "This Old Man",
-          "Inno nazionale USA"
-        ]
-      },
-      "4": {
-        "asc": [
-          "Oh When the Saints",
-          "Kumbaya",
-          "Sul bel Danubio blu"
-        ],
-        "desc": [
-          "Quinta Sinfonia di Beethoven",
-          "Swing Low, Sweet Chariot"
-        ]
-      },
-      "5": {
-        "asc": [
-          "Marcia nuziale (Wagner)",
-          "Amazing Grace",
-          "Auld Lang Syne"
-        ],
-        "desc": [
-          "Eine kleine Nachtmusik",
-          "Adeste Fideles"
-        ]
-      },
-      "6": {
-        "asc": [
-          "I Simpson (tema)",
-          "Maria (West Side Story)"
-        ],
-        "desc": [
-          "(raro)"
-        ]
-      },
-      "7": {
-        "asc": [
-          "Stella stellina (Twinkle Twinkle)",
-          "Guerre stellari",
-          "2001 Odissea nello spazio (Zarathustra)"
-        ],
-        "desc": [
-          "I Flintstones",
-          "Minuetto in Sol (Petzold)"
-        ]
-      },
-      "8": {
-        "asc": [
-          "Love Story (tema)",
-          "Black Orpheus",
-          "We’ve Only Just Begun"
-        ],
-        "desc": [
-          "Under the Bridge (intro)"
-        ]
-      },
-      "9": {
-        "asc": [
-          "My Bonnie Lies Over the Ocean",
-          "Jingle Bells (Dashing Through the Snow)"
-        ],
-        "desc": [
-          "The Music of the Night"
-        ]
-      },
-      "10": {
-        "asc": [
-          "Somewhere (West Side Story)",
-          "Star Trek (tema classico)"
-        ],
-        "desc": [
-          "(raro)"
-        ]
-      },
-      "11": {
-        "asc": [
-          "Don’t Know Why"
-        ],
-        "desc": [
-          "(raro)"
-        ]
-      },
-      "12": {
-        "asc": [
-          "Over the Rainbow",
-          "Singin’ in the Rain"
-        ],
-        "desc": [
-          "Willow Weep for Me"
-        ]
-      }
-    },
-    "pt-BR": {
-      "1": {
-        "asc": [
-          "Tubarão (tema)",
-          "Isn’t She Lovely"
-        ],
-        "desc": [
-          "Para Elisa"
-        ]
-      },
-      "2": {
-        "asc": [
-          "Parabéns a Você",
-          "Frère Jacques",
-          "Noite Feliz"
-        ],
-        "desc": [
-          "Mary Had a Little Lamb",
-          "Três Ratos Cegos",
-          "Yesterday"
-        ]
-      },
-      "3": {
-        "asc": [
-          "Greensleeves",
-          "Smoke on the Water"
-        ],
-        "desc": [
-          "Hey Jude",
-          "This Old Man",
-          "Hino dos EUA"
-        ]
-      },
-      "4": {
-        "asc": [
-          "Oh When the Saints",
-          "Kumbaya",
-          "Danúbio Azul"
-        ],
-        "desc": [
-          "5ª Sinfonia de Beethoven",
-          "Swing Low, Sweet Chariot"
-        ]
-      },
-      "5": {
-        "asc": [
-          "Marcha Nupcial",
-          "Amazing Grace",
-          "Auld Lang Syne"
-        ],
-        "desc": [
-          "Eine kleine Nachtmusik",
-          "Adeste Fideles"
-        ]
-      },
-      "6": {
-        "asc": [
-          "Os Simpsons (tema)",
-          "Maria (West Side Story)"
-        ],
-        "desc": [
-          "(incomum)"
-        ]
-      },
-      "7": {
-        "asc": [
-          "Brilha, Brilha, Estrelinha",
-          "Star Wars (tema)",
-          "2001: Uma Odisseia no Espaço"
-        ],
-        "desc": [
-          "Os Flintstones",
-          "Minueto em Sol (Petzold)"
-        ]
-      },
-      "8": {
-        "asc": [
-          "Love Story (tema)",
-          "Orfeu Negro (Manhã de Carnaval)",
-          "We’ve Only Just Begun"
-        ],
-        "desc": [
-          "Under the Bridge (intro)"
-        ]
-      },
-      "9": {
-        "asc": [
-          "My Bonnie Lies Over the Ocean",
-          "Bate o Sino (Jingle Bells)"
-        ],
-        "desc": [
-          "The Music of the Night"
-        ]
-      },
-      "10": {
-        "asc": [
-          "Somewhere (West Side Story)",
-          "Star Trek (tema clássico)"
-        ],
-        "desc": [
-          "(incomum)"
-        ]
-      },
-      "11": {
-        "asc": [
-          "Don’t Know Why"
-        ],
-        "desc": [
-          "(raro)"
-        ]
-      },
-      "12": {
-        "asc": [
-          "Over the Rainbow",
-          "Cantando na Chuva (Singin’ in the Rain)"
-        ],
-        "desc": [
-          "Willow Weep for Me"
-        ]
-      }
     }
   },
   "progressions": {

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, todayN } from '../helpers/fixtures.mjs';
 
-test.describe('Wave 3B: quiz why pedagogy, Read key warm-up, Studio & ABRSM milestones', () => {
+test.describe('Wave 3B: quiz why pedagogy, Read key warm-up, Étude stages', () => {
   test('Learn quiz shows pedagogical why explanations for multiple-choice and keyboard questions across EN and RO', async ({ app, page }) => {
     await app.open({ hash: 'learn', dock: true });
 
@@ -117,7 +117,7 @@ test.describe('Wave 3B: quiz why pedagogy, Read key warm-up, Studio & ABRSM mile
     await expect(page.locator('#q-prompt')).toContainText('A natural minor');
   });
 
-  test('Progress renders Studio & ABRSM Grade 1-5 milestones, updates standing, and exports Standing in CSV', async ({ app, page }) => {
+  test('Progress renders Étude stages 1-5, updates standing, and exports Standing in CSV', async ({ app, page }) => {
     await app.open();
     const tn = todayN();
 
@@ -130,7 +130,7 @@ test.describe('Wave 3B: quiz why pedagogy, Read key warm-up, Studio & ABRSM mile
     await expect(page.locator('#progMilestones .prog-ms[data-ms="prep"]')).toHaveClass(/\bnext\b/);
     await expect(page.locator('#progMilestones .prog-ms[data-ms="prep"]')).not.toHaveClass(/\bdone\b/);
 
-    // Seed Grade 2 criteria: 19 mastered, reading Lv 2 with 10 pieces read, 2 learned repertoire pieces, 8 lessons.
+    // Seed Stage 2 criteria: 19 mastered, reading Lv 2 with 10 pieces read, 2 learned repertoire pieces, 8 lessons.
     await page.evaluate(async (today) => {
       const api = window.__etude;
       api.data.totalReviews = 48;
@@ -150,13 +150,13 @@ test.describe('Wave 3B: quiz why pedagogy, Read key warm-up, Studio & ABRSM mile
         lv: {},
         book: {
           v: 2,
-          level: 2,
+          level: 4, // picking a level is not evidence; the first-sight scores below are
           focusKey: null,
           pieces: Object.fromEntries(Array.from({ length: 10 }, (_, i) => [
             `lv1-${String(i + 1).padStart(2, '0')}`,
             { best: 90, stars: 3, tries: 1, first: 90 },
           ])),
-          recent: {},
+          recent: { 2: [90, 88, 86, 91, 87] },
           daily: null,
           days: [],
         },
@@ -165,8 +165,8 @@ test.describe('Wave 3B: quiz why pedagogy, Read key warm-up, Studio & ABRSM mile
       await api.show('progress');
     }, tn);
 
-    await expect(page.locator('#prog-ms-standing')).toContainText('Grade 2');
-    await expect(page.locator('#prog-print-head')).toContainText('Grade 2');
+    await expect(page.locator('#prog-ms-standing')).toContainText('Stage 2');
+    await expect(page.locator('#prog-print-head')).toContainText('Stage 2');
     for (const id of ['prep', 'g1', 'g2']) {
       await expect(page.locator(`#progMilestones .prog-ms[data-ms="${id}"]`)).toHaveClass(/\bdone\b/);
     }
@@ -178,6 +178,6 @@ test.describe('Wave 3B: quiz why pedagogy, Read key warm-up, Studio & ABRSM mile
     ]);
     const csv = readFileSync(await download.path(), 'utf8');
     expect(csv.startsWith('\uFEFF')).toBe(true);
-    expect(csv).toContain('Studio & ABRSM milestones,Grade 2');
+    expect(csv).toContain('Étude stages,Stage 2');
   });
 });

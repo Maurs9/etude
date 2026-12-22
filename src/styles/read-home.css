@@ -66,7 +66,7 @@
 .rdn-slot{grid-template-columns:minmax(0,1fr)}
 /* Narrow phones: a smaller role that breaks only between words or at the string's own soft hyphen ("Heraus-forderung"),
    never inside a word. Below 350px five slots cannot hold "provocare" or "forderung" at all: three to a row there. */
-@media (max-width:380px){
+@media (max-width:411.98px){
   .rdn-slots{gap:6px}
   .rdn-slot{padding:4px 1px}
   .rdn-slot small{font-size:10px; hyphens:manual; overflow-wrap:normal}

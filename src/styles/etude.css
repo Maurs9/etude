@@ -561,6 +561,7 @@
   #rd-staff:empty{padding-top:0; padding-bottom:0; border-color:transparent; background:transparent; box-shadow:none}
   .ss-brace{fill:none; stroke:var(--staffink); stroke-width:2.4; stroke-linecap:round}
   .ss-svg{display:block}
+  .rd-cover{fill:#ece5d6}
   .ss-line{stroke:var(--staffink); stroke-opacity:.62}
   .ss-glyph{fill:var(--staffink)}
   /* The markings of a level piece (dynamics, finger numbers, staccato, accents, slurs, hairpins). */
@@ -607,7 +608,7 @@
     opacity:.36;
   }
   .ss-extra-symbol text{fill:var(--staffink); font-family:var(--sans); font-size:14px; font-weight:900}
-  .ss-syl{fill:var(--muted); font-size:11px; font-weight:700; text-anchor:middle}
+  .ss-syl{fill:var(--muted); font-size:var(--ss-label, 11px); font-weight:700; text-anchor:middle}
   .ss-wrap.nosolf .ss-syl{display:none}
   .ss-trail{fill:none; stroke:var(--gold); stroke-width:2; stroke-opacity:.75; stroke-linecap:round; stroke-linejoin:round}
   .ss-playhead{stroke:var(--gold); stroke-width:2}
@@ -1391,6 +1392,7 @@
   .prog-ms-top{display:flex; gap:10px; align-items:baseline; justify-content:space-between; flex-wrap:wrap; margin-bottom:10px}
   .prog-ms-h{font:700 12px var(--sans); letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin:0}
   .prog-ms-standing{font:600 13px var(--sans); color:var(--ink)}
+  .prog-ms-note{font:500 12px/1.45 var(--sans); color:var(--ink2); margin:0 0 10px}
   .prog-milestones{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
   .prog-ms{padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:var(--paper2); display:flex; flex-direction:column; gap:3px}
   .prog-ms-head{display:flex; align-items:center; justify-content:space-between; gap:6px; font:600 13px var(--sans); color:var(--ink2)}
