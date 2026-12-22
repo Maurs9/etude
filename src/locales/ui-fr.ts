@@ -1763,6 +1763,7 @@ const payload: UIPayload = {
       "tq_fing_show": "Afficher le doigté",
       "tq_fing_free": "Pas de doigté imposé ici : l’arpège commence sur une touche noire, placez donc le pouce sur une touche blanche et gardez les mêmes doigts à chaque octave.",
       "tq_restart": "↺ Recommencer",
+      "tq_options": "Options",
       "tq_wrong": "Pas cette touche. Jouez %s.",
       "tq_res_clean": "Sans faute : notes justes, jeu régulier. La prochaine fois, le doigté sera masqué.",
       "tq_res_again": "Exercice terminé. Recommencez pour un passage sans faute : aucune fausse touche et des notes régulières.",

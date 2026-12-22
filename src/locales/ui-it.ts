@@ -1400,6 +1400,7 @@ const payload: UIPayload = {
       "tq_fing_show": "Mostra la diteggiatura",
       "tq_fing_free": "Nessuna diteggiatura fissa qui: si parte da un tasto nero, quindi metti il pollice su un tasto bianco e usa le stesse dita in ogni ottava.",
       "tq_restart": "↺ Ricomincia",
+      "tq_options": "Opzioni",
       "tq_wrong": "Non quel tasto. Suona %s.",
       "tq_res_clean": "Senza errori: note giuste, esecuzione regolare. La prossima volta la diteggiatura sarà nascosta.",
       "tq_res_again": "Esecuzione finita. Riprova per un'esecuzione senza errori: nessun tasto sbagliato e note regolari.",

@@ -103,6 +103,7 @@ test.describe('Wave 3A: studio report, Analysis links, minor technique & differe
     await page.locator('#pr-start').click();
     await expect(page.locator('#tq-drill')).toBeVisible();
 
+    await page.locator('#tq-drill [data-tq-act="options"]').click();
     await page.locator('#tq-drill [data-tq="kind"] button[data-v="melodicMinor"]').click();
     await expect(page.locator('#q-prompt')).toHaveText('A melodic minor scale');
     await expect(page.locator('#tq-drill .tq-how')).toContainText('natural minor');
