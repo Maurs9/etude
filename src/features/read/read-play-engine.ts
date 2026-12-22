@@ -331,9 +331,17 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
   const srPageNatural = new WeakMap<SrScore, { width: number; names: boolean; H: number }>();
     function srPageLayout(piece: SrPiece, lay: SrLayout | undefined): SrLayout | undefined {
       const wrap = maybeById('rd-staff');
-      // Manual expansion uses readable systems and vertical scrolling instead of shrinking the whole piece to its height.
-      if (lay && shell.scoreFocus.owner === 'read')
+      // The expanded player shows the whole piece at once when it stays easy to read (SR_PAGE_MIN); a longer one keeps
+      // readable systems and scrolls.
+      if (lay && shell.scoreFocus.owner === 'read') {
+          if (lay.maxHeight) {
+              const whole: SrLayout = { ...lay, cap: SR_PAGE_MAX, floor: SR_PAGE_MIN, justify: true };
+              const r = deps.srRender(piece, whole, true);
+              if (r.H * r.scale <= lay.maxHeight + 1 && r.W * r.scale <= lay.width + 1)
+                  return whole;
+          }
           return { width: lay.width, minBars: 1, cap: SR_PAGE_MAX, floor: .5, justify: true };
+      }
       if (!lay || lay.maxHeight || piece.engrave !== 2 || !deps.SR.lvPiece || !srtGeneratedSelected() || !wrap)
           return lay;
       // The height the paper may take: the window, less what is above the paper, the play controls, and the live dock below it.

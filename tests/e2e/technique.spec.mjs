@@ -64,6 +64,7 @@ test.describe('Practice: scales and arpeggios', () => {
   test('plays two octaves hands together and offers arpeggios and their inversions in every key', async ({ app }) => {
     const page = await openDrill(app, '3');
     await expect(page.locator('#tq-drill [data-tq="inversion"]')).toHaveCount(0);
+    await page.locator('#tq-drill [data-tq-act="options"]').click();
     await page.locator('#tq-drill [data-tq="kind"] button[data-v="arpMajor"]').click();
     await expect(page.locator('#q-prompt')).toHaveText('E♭ major arpeggio');
     await expect(page.locator('#tq-drill .tq-cell span')).toHaveText(['E♭', 'G', 'B♭', 'E♭']);
@@ -118,6 +119,7 @@ test.describe('Practice: scales and arpeggios', () => {
     await expect(page.locator('#octInd')).toHaveText('C3–C5');
     await page.locator('#oct-up').click();
     await expect(page.locator('#octInd')).toHaveText('C4–C6');
+    await page.locator('#tq-drill [data-tq-act="options"]').click();
     await page.locator('#tq-drill [data-tq="hands"] button[data-v="lh"]').click();
     await expect(page.locator('#tq-drill [data-tq="hands"] button[data-v="lh"]')).toHaveAttribute('aria-pressed', 'true');
     const targetKey = page.locator('#keys .key[data-midi="59"][data-s="target"]');

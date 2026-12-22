@@ -1760,6 +1760,7 @@ const payload: UIPayload = {
       "tq_fing_show": "Mostrar dedilhado",
       "tq_fing_free": "Sem dedilhado fixo aqui: começa numa tecla preta, então ponha o polegar numa tecla branca e use os mesmos dedos em cada oitava.",
       "tq_restart": "↺ Recomeçar",
+      "tq_options": "Opções",
       "tq_wrong": "Essa tecla não. Toque %s.",
       "tq_res_clean": "Sem erros: notas certas, toque regular. Da próxima vez o dedilhado fica oculto.",
       "tq_res_again": "Exercício concluído. Toque de novo para uma execução sem erros: nenhuma tecla errada e notas regulares.",

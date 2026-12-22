@@ -1760,6 +1760,7 @@ const payload: UIPayload = {
       "tq_fing_show": "Mostrar digitación",
       "tq_fing_free": "Sin digitación fija aquí: empieza en una tecla negra, así que pon el pulgar en una tecla blanca y usa los mismos dedos en cada octava.",
       "tq_restart": "↺ Empezar de nuevo",
+      "tq_options": "Opciones",
       "tq_wrong": "Esa tecla no. Toca %s.",
       "tq_res_clean": "Ejecución limpia: notas correctas y toque regular. La próxima vez la digitación estará oculta.",
       "tq_res_again": "Ejecución terminada. Repítela para una ejecución limpia: sin teclas equivocadas y con notas regulares.",

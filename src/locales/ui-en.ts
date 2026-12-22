@@ -442,6 +442,7 @@ const payload: UIPayload = {
       "tq_fing_show": "Show fingering",
       "tq_fing_free": "No set fingering here: it starts on a black key, so put the thumb on a white key and keep the same fingers in each octave.",
       "tq_restart": "↺ Start over",
+      "tq_options": "Options",
       "tq_wrong": "Not that key. Play %s.",
       "tq_res_clean": "Clean run: right notes, even playing. The fingering is hidden next time.",
       "tq_res_again": "Run complete. Go again for a clean run: no wrong keys and even notes.",

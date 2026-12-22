@@ -659,6 +659,7 @@ const payload: UIPayload = {
       "tq_fing_show": "Fingersatz zeigen",
       "tq_fing_free": "Hier gibt es keinen festen Fingersatz: Es beginnt auf einer schwarzen Taste, also setze den Daumen auf eine weiße Taste und nimm in jeder Oktave dieselben Finger.",
       "tq_restart": "↺ Von vorn",
+      "tq_options": "Optionen",
       "tq_wrong": "Nicht diese Taste. Spiele %s.",
       "tq_res_clean": "Fehlerfrei: richtige Töne, gleichmäßig gespielt. Beim nächsten Mal ist der Fingersatz ausgeblendet.",
       "tq_res_again": "Durchgang beendet. Spiele noch einmal für einen fehlerfreien Durchgang: keine falschen Tasten und gleichmäßige Töne.",

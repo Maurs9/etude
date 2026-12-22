@@ -44,6 +44,8 @@ let state: DrillState | null = null;
 let preferred: { kind: TechniqueKind; octaves: 1 | 2; hands: TechniqueHands; inversion: TechniqueInversion } = { kind: 'major', octaves: 1, hands: 'rh', inversion: 0 };
 const cleared = new Set<string>();
 let badTimer = 0;
+/** The exercise choices are unfolded. They stay so from one choice to the next, and fold when playing starts. */
+let optionsOpen = false;
 
 const isKind = (value: string | undefined): value is TechniqueKind => TECHNIQUE_KINDS.some((kind) => kind === value);
 const isHands = (value: string | undefined): value is TechniqueHands => TECHNIQUE_HANDS.some((hands) => hands === value);
@@ -90,20 +92,30 @@ function render(host: TechniqueHost): void {
     const rh = step.notes.find((note) => note.hand === 'rh'), lh = step.notes.find((note) => note.hand === 'lh');
     return `<li class="tq-cell" data-i="${index}" data-m="${step.notes.map((note) => note.midi).join(',')}">${rh ? `<b class="tq-f">${shown ? rh.finger || '' : ''}</b>` : ''}<span>${esc(noteLabel(host, s.spec, step.notes[0].degree))}</span>${lh ? `<b class="tq-f tq-lh">${shown ? lh.finger || '' : ''}</b>` : ''}</li>`;
   }).join('');
+  const choice = [host.t('tq_oct' + s.spec.octaves), host.t('tq_h_' + s.spec.hands)].join(' · ');
+  const note = s.spec.kind === 'melodicMinor' ? host.t('tq_melodic_desc') : ascending[0].notes[0].finger ? '' : host.t('tq_fing_free');
+  // Notes and fingers first: they are read while playing. The choices are made before it, so they fold away.
   box.innerHTML =
-    `<div class="tq-opts">` +
+    `<ol class="tq-strip${shown ? '' : ' tq-nofing'}" style="--n:${ascending.length};--m:${Math.min(8, ascending.length)}" aria-label="${esc(host.t('tq_fing'))}">${cells}</ol>` +
+    `<p class="tq-live" role="status" aria-live="polite">${shown ? '' : esc(host.t('tq_fing_hidden'))}</p>` +
+    (note ? `<p class="tq-how">${esc(note)}</p>` : '') +
+    `<div class="tq-tools"><button type="button" class="btn sm ghost" data-tq-act="restart">${esc(host.t('tq_restart'))}</button>` +
+    (cleared.has(techniqueSpecKey(s.spec)) ? `<button type="button" class="btn sm ghost" data-tq-act="peek" aria-pressed="${s.peek}">${esc(host.t('tq_fing_show'))}</button>` : '') +
+    `<button type="button" class="btn sm ghost" data-tq-act="options" aria-expanded="${optionsOpen}" aria-controls="tq-opts">${esc(host.t('tq_options'))}: ${esc(choice)}</button></div>` +
+    `<div class="tq-opts" id="tq-opts"${optionsOpen ? '' : ' hidden'}>` +
     seg('kind', host.t('tq_kind'), TECHNIQUE_KINDS.map((kind) => ({ value: kind, text: host.t('tq_k_' + kind), on: kind === s.spec.kind }))) +
     (isArpeggio(s.spec.kind) ? seg('inversion', host.t('tq_inv'), TECHNIQUE_INVERSIONS.map((n) => ({ value: String(n), text: host.invName(n), on: n === (s.spec.inversion ?? 0) }))) : '') +
     seg('octaves', host.t('tq_octaves'), [1, 2].map((n) => ({ value: String(n), text: host.t('tq_oct' + n), on: n === s.spec.octaves }))) +
     seg('hands', host.t('tq_hands'), TECHNIQUE_HANDS.map((hands) => ({ value: hands, text: host.t('tq_h_' + hands), on: hands === s.spec.hands }))) +
-    `</div>` +
-    `<p class="tq-how">${esc(host.t('tq_how'))}${s.spec.kind === 'melodicMinor' ? ' ' + esc(host.t('tq_melodic_desc')) : ascending[0].notes[0].finger ? '' : ' ' + esc(host.t('tq_fing_free'))}</p>` +
-    `<ol class="tq-strip${shown ? '' : ' tq-nofing'}" aria-label="${esc(host.t('tq_fing'))}">${cells}</ol>` +
-    `<p class="tq-live" role="status" aria-live="polite">${shown ? '' : esc(host.t('tq_fing_hidden'))}</p>` +
-    `<div class="tq-tools"><button type="button" class="btn sm ghost" data-tq-act="restart">${esc(host.t('tq_restart'))}</button>` +
-    (cleared.has(techniqueSpecKey(s.spec)) ? `<button type="button" class="btn sm ghost" data-tq-act="peek" aria-pressed="${s.peek}">${esc(host.t('tq_fing_show'))}</button>` : '') +
-    `</div>`;
+    `<p class="tq-about">${esc(host.t('tq_how'))}</p></div>`;
   paintProgress(host);
+}
+
+function showOptions(open: boolean): void {
+  optionsOpen = open;
+  const box = document.getElementById('tq-drill');
+  box?.querySelector('.tq-opts')?.toggleAttribute('hidden', !open);
+  box?.querySelector('[data-tq-act="options"]')?.setAttribute('aria-expanded', String(open));
 }
 
 // The drill's own block sits right under the prompt; other sessions never see it.
@@ -187,6 +199,10 @@ function onClick(host: TechniqueHost, event: Event): void {
     restart(host, s.spec);
     return;
   }
+  if (act === 'options') {
+    showOptions(!optionsOpen);
+    return;
+  }
   if (act === 'peek') {
     s.peek = !s.peek;
     render(host);
@@ -202,6 +218,7 @@ function onClick(host: TechniqueHost, event: Event): void {
   else return;
   preferred = { kind: spec.kind, octaves: spec.octaves, hands: spec.hands, inversion: spec.inversion ?? 0 };
   restart(host, spec);
+  document.querySelector<HTMLElement>(`#tq-drill [data-tq="${group}"] [data-v="${value}"]`)?.focus({ preventScroll: true });
 }
 
 /** Sets the scale the next exercise opens with (a link from another screen). */
@@ -242,6 +259,7 @@ export function techniqueInput(host: TechniqueHost, midi: number, timeMs: number
   const expected = s.steps[s.run.index];
   const result = techniqueNoteOn(s.run, midi, timeMs, host.anyOctave());
   const live = document.querySelector<HTMLElement>('#tq-drill .tq-live');
+  if (optionsOpen) showOptions(false);
   if (result === 'wrong') {
     host.mark(midi, 'bad');
     window.clearTimeout(badTimer);
@@ -310,6 +328,7 @@ function renderResult(host: TechniqueHost, s: DrillState, grade: ReturnType<type
 export function techniqueStop(host: TechniqueHost): void {
   if (!state) return;
   state = null;
+  optionsOpen = false;
   window.clearTimeout(badTimer);
   const box = document.getElementById('tq-drill');
   if (box) {

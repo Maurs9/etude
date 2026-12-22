@@ -442,6 +442,7 @@ const payload: UIPayload = {
       "tq_fing_show": "Arată digitația",
       "tq_fing_free": "Fără digitație fixă aici: începe pe o clapă neagră, deci pune policele pe o clapă albă și păstrează aceleași degete în fiecare octavă.",
       "tq_restart": "↺ Ia de la capăt",
+      "tq_options": "Opțiuni",
       "tq_wrong": "Nu clapa aceasta. Cântă %s.",
       "tq_res_clean": "Execuție curată: note corecte, cântat egal. Data viitoare digitația e ascunsă.",
       "tq_res_again": "Execuție terminată. Mai încearcă o dată pentru o execuție curată: fără clape greșite și cu note egale.",
