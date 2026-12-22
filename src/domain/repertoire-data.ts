@@ -76,7 +76,7 @@ export const PIECES: SrPiece[] = [
             ['D4', 1], ['G4', 1], ['F#4', 1], ['G4', 1], ['A4', 1], ['E4', 1], ['A4', 2], ['G4', 1], ['F#4', 1], ['E4', 1], ['F#4', 1], ['G4', 4]],
         lh: [['G2', 1], ['D3', 1], ['B2', 1], ['D3', 1], ['A2', 1], ['E3', 1], ['G3', 1], ['E3', 1], ['D3', 1], ['A3', 1], ['F#3', 1], ['A3', 1], ['G2', 1], ['D3', 1], ['B2', 1], ['D3', 1],
             ['G2', 1], ['D3', 1], ['B2', 1], ['D3', 1], ['A2', 1], ['E3', 1], ['G3', 1], ['E3', 1], ['D3', 1], ['A3', 1], ['C4', 1], ['A3', 1], ['G2', 1], ['D3', 1], ['G3', 2]] },
-    // The first eight bars, with the dotted rhythms of bars 3 and 7 in even quarters.
+    // The first eight bars, transposed from E♭ to F major over a broken-chord left hand.
     { id: 'brahms', t: { en: 'Lullaby, Op. 49 No. 4 (opening)', ro: 'Cântec de leagăn, op. 49 nr. 4 (început)' }, comp: 'Brahms', level: 2, keyN: -1, ts: [3, 4], bpm: 72, pickup: 1,
         rh: [['A4', 0.5], ['A4', 0.5],
             ['C5', 1.5], ['A4', 0.5], ['A4', 1], ['C5', 1], ['R', 1], ['A4', 0.5], ['C5', 0.5],
