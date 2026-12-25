@@ -53,8 +53,13 @@ const NEAR_MS = 180;
 /** On time is up to 15 % of a slow beat, never past 135 ms. */
 const GOOD_BEAT_SHARE = 0.15;
 const GOOD_MAX_MS = 135;
-/** The best rhythm score for playing that is steady but consistently late or early. */
-export const SRT_STEADY_MAX = 85;
+/** The best rhythm score for playing that is steady but consistently late or early: just under the 85 that opens the next level. */
+export const SRT_STEADY_MAX = 84;
+/** The rhythm score left at the longest delay that is still recognised as one steady offset. */
+const STEADY_MIN = 40;
+/** The longest such delay. Past it, or past 60 % of a beat, notes a beat apart could be taken for one another. */
+const STEADY_SHIFT_MAX_MS = 500;
+const STEADY_SHIFT_BEAT_SHARE = 0.6;
 /** Fewer expected notes than this say nothing about steadiness. */
 const STEADY_MIN_NOTES = 4;
 
@@ -238,10 +243,17 @@ function effectiveChordWindowMs(configuredWindowMs: number | undefined): number 
   return Math.min(250, windowMs);
 }
 
-function timingLimits(beatMs: number | undefined): { readonly good: number; readonly near: number } {
+export function timingLimits(beatMs: number | undefined): { readonly good: number; readonly near: number } {
   if (beatMs === undefined || !Number.isFinite(beatMs)) return { good: GOOD_MS, near: NEAR_MS };
   const good = Math.min(GOOD_MAX_MS, Math.max(GOOD_MS, beatMs * GOOD_BEAT_SHARE));
   return { good, near: good * NEAR_MS / GOOD_MS };
+}
+
+/** The rhythm score a steady offset can still reach: the usual limit inside the matching window, then less with the delay. */
+function steadyLimit(offsetMs: number, windowMs: number): number {
+  const beyond = Math.abs(offsetMs) - windowMs;
+  if (beyond <= 0) return SRT_STEADY_MAX;
+  return Math.max(STEADY_MIN, SRT_STEADY_MAX - (SRT_STEADY_MAX - STEADY_MIN) * beyond / Math.max(1, STEADY_SHIFT_MAX_MS - windowMs));
 }
 
 function median(values: readonly number[]): number {
@@ -249,11 +261,58 @@ function median(values: readonly number[]): number {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
+/**
+ * The one offset most notes share when they fall outside the matching window (an uncalibrated wireless delay, say), or
+ * null. Each played note votes for its distance to every expected note of its pitch; the fullest 80 ms span wins.
+ */
+function steadyShift(
+  expected: readonly SightReadingExpected[],
+  performed: readonly SightReadingPerformed[],
+  maxShiftMs: number,
+  anyOctave: boolean,
+): number | null {
+  const votes: { readonly error: number; readonly id: string }[] = [];
+  for (const input of performed) for (const note of expected) {
+    const error = input.onMs - note.onMs;
+    if (Math.abs(error) <= maxShiftMs && samePitchOf(input.midi, note.midi, anyOctave)) votes.push({ error, id: note.id });
+  }
+  votes.sort((a, b) => a.error - b.error);
+  let best: number[] = [], bestNotes = 0;
+  for (let from = 0, to = 0; from < votes.length; from += 1) {
+    while (to < votes.length && votes[to].error - votes[from].error <= 80) to += 1;
+    const span = votes.slice(from, to), notes = new Set(span.map((vote) => vote.id)).size;
+    const errors = span.map((vote) => vote.error);
+    if (notes > bestNotes || (notes === bestNotes && Math.abs(median(errors)) < Math.abs(median(best)))) {
+      best = errors;
+      bestNotes = notes;
+    }
+  }
+  return bestNotes >= SRT_TENDENCY_MIN_MATCHED * expected.length ? median(best) : null;
+}
+
 export function srtEvaluate(
   expected: readonly SightReadingExpected[],
   performed: readonly SightReadingPerformed[],
   config: SightReadingEvaluateConfig = {},
 ): SightReadingEvaluation {
+  const plain = evaluateShifted(expected, performed, config, 0);
+  const beatMs = config.beatMs;
+  if (beatMs === undefined || !Number.isFinite(beatMs) || expected.length < STEADY_MIN_NOTES || plain.TP >= SRT_TENDENCY_MIN_MATCHED * expected.length)
+    return plain;
+  // Most notes went unmatched. When they are the right notes, all late (or early) by the same amount, say that instead.
+  const shift = steadyShift(expected, performed, Math.min(STEADY_SHIFT_MAX_MS, beatMs * STEADY_SHIFT_BEAT_SHARE), !!config.anyOctave);
+  if (shift === null) return plain;
+  const shifted = evaluateShifted(expected, performed, config, shift);
+  return shifted.TP >= SRT_TENDENCY_MIN_MATCHED * expected.length ? shifted : plain;
+}
+
+function evaluateShifted(
+  expected: readonly SightReadingExpected[],
+  played: readonly SightReadingPerformed[],
+  config: SightReadingEvaluateConfig,
+  shiftMs: number,
+): SightReadingEvaluation {
+  const performed = shiftMs === 0 ? played : played.map((input) => ({ ...input, onMs: input.onMs - shiftMs }));
   const baseWindow = effectiveWindowMs(config.windowMs);
   const chordWindow = effectiveChordWindowMs(config.chordWindowMs);
   if (expected.length === 0) return emptyResult();
@@ -323,8 +382,8 @@ export function srtEvaluate(
   const noteResults = expected.map((note) => {
     const pair = matchedExpected.get(note.id);
     if (!pair) return { expectedId: note.id, classification: 'missed' as const, matchedInputId: null, errorMs: null };
-    const classification = classify(pair.error);
-    return { expectedId: note.id, classification, matchedInputId: pair.input.id, errorMs: pair.error };
+    const errorMs = pair.error + shiftMs;
+    return { expectedId: note.id, classification: classify(errorMs), matchedInputId: pair.input.id, errorMs };
   });
   const extras = performed.filter((input) => !claimedOnsets.has(input.id));
   const TP = pairs.length;
@@ -333,7 +392,7 @@ export function srtEvaluate(
   const G = noteResults.filter((note) => note.classification === 'good').length;
   const Q = noteResults.filter((note) => note.classification === 'near').length;
   const lateOrEarlyCount = noteResults.filter((note) => note.classification === 'lateOrEarly').length;
-  const offsets = pairs.map((pair) => pair.error);
+  const offsets = pairs.map((pair) => pair.error + shiftMs);
   const restViolations = extras.filter((input) =>
     (config.restWindows ?? []).some((rest) =>
       input.onMs > rest.startMs &&
@@ -346,13 +405,13 @@ export function srtEvaluate(
   const pitchF1 = 100 * (2 * TP) / (2 * TP + FP + FN);
   // The share of the rhythm kept when every onset is judged `shift` ms away from where it was written.
   const rhythmFor = (shift: number) => 100 * pairs.reduce((sum, pair) => {
-    const classification = classify(pair.error - shift);
+    const classification = classify(pair.error + shiftMs - shift);
     const credit = classification === 'good' ? 1 : classification === 'near' ? 0.5 : 0;
     return sum + credit * (spreadCredit.get(pair.expected.id) ?? 1);
   }, 0) / expected.length;
   // Steady playing that sits behind or ahead of the beat keeps most of its rhythm score, but never the third star.
   const steady = expected.length >= STEADY_MIN_NOTES && TP >= SRT_TENDENCY_MIN_MATCHED * expected.length
-    ? Math.min(SRT_STEADY_MAX, rhythmFor(median(offsets)))
+    ? Math.min(steadyLimit(median(offsets), baseWindow), rhythmFor(median(offsets)))
     : 0;
   const rhythmAcc = Math.max(rhythmFor(0), steady);
   const score = Math.min(pitchF1, rhythmAcc);
@@ -364,7 +423,7 @@ export function srtEvaluate(
     ...(spreadChords > 0 ? { spreadChords } : {}),
     meanOffsetMs: offsets.length ? offsets.reduce((sum, value) => sum + value, 0) / offsets.length : null,
     meanAbsoluteOffsetMs: offsets.length ? offsets.reduce((sum, value) => sum + Math.abs(value), 0) / offsets.length : null,
-    noteResults, extraInputs: extras,
+    noteResults, extraInputs: shiftMs === 0 ? extras : extras.map((input) => ({ ...input, onMs: input.onMs + shiftMs })),
   };
 }
 

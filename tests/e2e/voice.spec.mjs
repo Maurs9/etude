@@ -231,11 +231,10 @@ test.describe('Voice screen', () => {
       window.__etude.trxRender();
     });
     await expect(page.locator('#tr-actions')).toBeVisible();
-    await expect(page.locator('#tr-out .tr-note .nm')).toHaveText(['C4', 'D4']);   // Snap to key (C major) pulls C# to C
+    await expect(page.locator('#tr-out .tr-note .nm')).toHaveText([/C♯|C#|D♭|Db/, 'D4']);   // what was sung; Snap to key is off until asked for
     await expect(page.locator('#tr-out .tr-note .dl')).toHaveText(['1/4', '1/4.']);
-    await page.locator('#tr-snap').uncheck();
-    await expect(page.locator('#tr-out .tr-note .nm').first()).toHaveText(/C♯|C#|D♭|Db/);
     await page.locator('#tr-snap').check();
+    await expect(page.locator('#tr-out .tr-note .nm')).toHaveText(['C4', 'D4']);   // C major pulls C# to C
     // Key and Scale: D major keeps C# and D.
     await expect(page.locator('#tr-skey option')).toHaveCount(12);
     expect(await page.locator('#tr-sscale option').count()).toBeGreaterThanOrEqual(10);

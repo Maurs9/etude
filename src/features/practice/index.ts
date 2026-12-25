@@ -147,6 +147,12 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       box.innerHTML = '';
       box.classList.remove('played');
   }
+  /** The other note of an interval question: the one heard, which "In a key" plays below the tonic when it goes down (an
+      octave down keeps its two different keys). */
+  function intervalOther(q: TrainerQuestion, root: number, semi: number) {
+      const below = q.mode === 'ear' && q.ivStyle === 'key' && q.dir === 'desc';
+      return below ? root - ((12 - semi) || 12) : root + semi;
+  }
   /** The keys of the right answer. A progression answers with the chord it stopped at; heard whole, it has none. */
   function answerKeys(q: TrainerQuestion): AnswerKeys | null {
       const it = q.it;
@@ -154,7 +160,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           return { shape: q.ek.kind === 'iv' ? 'interval' : q.ek.kind === 'ch' ? 'chord' : 'line', midis: q.ek.target };
       if (it.cat === 'interval') {
           const root = q.mode === 'ear' ? earRoot(q) : theory.practiceTonicMidi(q.key);
-          return { shape: 'interval', midis: [root, q.mode === 'ear' && q.ivStyle === 'key' && q.dir === 'desc' ? root + it.semi - 12 : root + it.semi] };
+          return { shape: 'interval', midis: [root, intervalOther(q, root, it.semi)] };
       }
       if (it.cat === 'chord') {
           const root = q.mode === 'ear' ? earRoot(q) : theory.practiceTonicMidi(q.key);
@@ -1103,8 +1109,10 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       if (q.mode !== 'play')
           return;
-      if (q.it.cat === 'interval')
+      if (q.it.cat === 'interval') {
+          intervalTap(q, midi);
           scheduleEval(() => gradeInterval(q), 200);
+      }
       else if (q.it.cat === 'chord')
           scheduleEval(() => gradeChord(q), 300);
       else if (q.it.cat === 'scale')
@@ -1112,12 +1120,31 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       else if (q.it.cat === 'prog')
           scheduleEval(() => gradeProgChord(q), 220);
   }
+  // An interval may be played one note after the other: a mouse has one pointer. The root comes first and starts it over.
+  let intervalTaps: { q: TrainerQuestion; midis: number[] } | null = null;
+  function intervalTap(q: TrainerQuestion, midi: number) {
+      const root = intervalTaps?.q === q ? intervalTaps.midis[0] : undefined;
+      const other = root !== undefined && midi !== root && (pc(midi) !== q.key || (q.it.cat === 'interval' && q.it.semi === 12));
+      intervalTaps = { q, midis: root !== undefined && other ? [root, midi] : [midi] };
+  }
   function gradeInterval(q: TrainerQuestion) {
       if (!SES.active || SES.answered || SES.q !== q || q.it.cat !== 'interval')
           return;
-      const ms = heldMidis().sort((a, b) => a - b);
-      if (ms.length < 2)
-          return;
+      let ms = heldMidis().sort((a, b) => a - b);
+      if (ms.length < 2) {
+          const taps = intervalTaps?.q === q ? intervalTaps.midis : [];
+          if (taps.length === 1) {
+              if (pc(taps[0]) === q.key)
+                  neutral(() => t('ek_progress', 1, 2));
+              else {
+                  intervalTaps = null;
+                  neutral(() => t('start_on', questionRoot(q)));
+              }
+          }
+          if (taps.length < 2)
+              return;
+          ms = [...taps].sort((a, b) => a - b);
+      }
       if (ms.length > 2) {
           neutral(() => t('just_two'));
           return;
@@ -1377,11 +1404,11 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           const praise = randItem(['correct1', 'correct2', 'correct3', 'correct4']);
           q.verdictText = () => t(praise);
       }
-      else if (correct && q.ek) {
+      else if (correct) { // right after a miss: counts as a lapse
           v.className = 'verdict neutral';
-          const tries = q.ek.tries + 1;
-          q.verdictText = () => t('ek_retry_ok', tries);
-      } // reproduced after a miss: counts as a lapse
+          const tries = q.ek ? q.ek.tries + 1 : 0;
+          q.verdictText = () => tries ? t('ek_retry_ok', tries) : t('right_after_miss');
+      }
       else {
           v.className = 'verdict bad';
           q.verdictText = q.given?.text ?? (() => t('notquite'));
@@ -1442,8 +1469,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       }
       if (it.cat === 'interval') {
           const r = q.mode === 'ear' ? earRoot(q) : theory.practiceTonicMidi(q.key);
-          const top = q.mode === 'ear' && q.ivStyle === 'key' && q.dir === 'desc' ? r + it.semi - 12 : r + it.semi; // the note heard
-          [r, top].forEach((m) => kbState(m, 'target', true));
+          [r, intervalOther(q, r, it.semi)].forEach((m) => kbState(m, 'target', true));
       }
       else if (it.cat === 'chord') {
           const r = q.mode === 'ear' ? earRoot(q) : theory.practiceTonicMidi(q.key);
@@ -2285,6 +2311,8 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       byId('sum-acc').textContent = acc + '%';
       byId('sum-rev').textContent = String(SES.total);
       byId('sum-streak').textContent = String(currentStreak());
+      byId('sum-pedal').hidden = !host.input.isMidiLive();
+      byId('sum-again').focus({ preventScroll: true });
       const r = byId('sum-ring');
       const C = 2 * Math.PI * 52;
       r.innerHTML = '<circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9"/><circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + (C * (1 - acc / 100)) + '" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" dy=".35em" font-family="var(--script)" font-weight="400" font-size="38" fill="var(--ink)">' + acc + '%</text>';
@@ -2537,6 +2565,12 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
           ekOff(SES.q, midi);
   }
 
+  // The pedal starts another session from the summary, so the hands stay at the piano. A note would be too easy to touch.
+  function pedalInput(down: boolean): void {
+      if (down && !SES.active && view0() === 'today' && byId('summary').style.display === 'block' && !byId('summary').closest('[inert]'))
+          byId('sum-again').click();
+  }
+
   function onStorageSync(): void {
       if (view0() === 'practice' && !SES.active) renderPracticeSetup();
   }
@@ -2652,6 +2686,7 @@ export function createPracticeFeature(host: AppHost, shell: PracticeShell): Prac
       endSession,
       sessionKey,
       sessionInput,
+      pedalInput,
       sessionNeedsKeys: (v) => { const q = SES.q; return SES.active && v === sesHome() && !!q && (q.mode !== 'ear' || ekWanted(q)); },
       alongWanted: (v) => prAlongWanted(v),
       hintKeys: () => practiceHintPreview ? practiceHintPreview.keys : null,

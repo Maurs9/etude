@@ -55,6 +55,13 @@ Specificație, mockup și harta de integrare: [docs/plans/2026-11-13-read-redesi
   - Practice: confuziile se păstrează 60 de zile (`data.confusions`), arpegiile au toate tonalitățile și răsturnările, iar „Într-o tonalitate” are și cadență minoră. O răsturnare care începe pe o clapă neagră nu primește digitație.
   - Contoare: sesiunea arată poziția reală și ce rămâne de repetat, recapitularea zilei are contorul ei (`revDay`, `revToday`), iar nivelurile se numesc „Etapele Étude”.
   - Offline: se instalează întâi engleza și limba folosită, apoi celelalte limbi.
+- [x] **Al doilea review (25 decembrie 2026), de verificat la pian, pe telefon și cu vocea:**
+  - Practice: intervalele se pot cânta notă după notă, tastele funcționează după un clic pe o casetă, iar pedala pornește altă sesiune din rezumat.
+  - Citire: portativele ambelor mâini se văd pe telefonul ținut orizontal, iar o întârziere constantă de până la 500 ms e recunoscută (scor maxim 84, sub pragul de promovare de 85).
+  - Piese: apogiaturile și ornamentele cântate nu mai sunt greșeli. La importul MIDI apar triolete, iar barele de măsură urmează doar schimbările reale.
+  - Voice: vibrato-ul se judecă după centrul lui (`voice-steady.ts`), iar înălțimea se citește din sunetul cel mai nou.
+  - Repertoriu: Melodia lui Schumann (op. 68 nr. 1) și mâna stângă din K. 545 urmează edițiile publice.
+  - Texte: `[de]` în textele românești pune „de” după numerele de la 20 în sus (`romanian-count.ts`). La prima pornire, denumirile notelor urmează limba.
 ### Rămas de făcut (Următorii pași)
 - [ ] **Roadmap, amânate cu bună știință:** notarea ritmului bătut (tap), jurnalul de performanță și un planificator pe abilități. Toate adaugă date salvate, deci au nevoie de un pas în `PTT_MIGRATIONS`.
 - [ ] **Din auditul de pedagogie (decembrie 2026), amânate cu bună știință:**

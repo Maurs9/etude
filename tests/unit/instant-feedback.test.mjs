@@ -16,6 +16,13 @@ describe('instant feedback tracker for Sight-Reading Assessment', () => {
     expect(tracker.processInput(65, 3100)).toMatchObject({ matched: true, nid: 4, status: 'good' });
   });
 
+  it('uses the wider limits of a slow beat, like the final result', () => {
+    const at = (beatMs) => createInstantFeedbackTracker([{ nid: 1, midi: 60, onMs: 1000 }], { beatMs }).processInput(60, 1120).status;
+    expect(at(1000)).toBe('good');
+    expect(at(500)).toBe('near');
+    expect(at(undefined)).toBe('near');
+  });
+
   it('reports wrong pitch with nearby expected midis without consuming expected note', () => {
     const tracker = createInstantFeedbackTracker([
       { nid: 10, midi: 64, onMs: 500 },

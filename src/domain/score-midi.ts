@@ -1,4 +1,5 @@
 import { scorePitchXml } from './theory.js';
+import { placeNote, tripletBeats, type TripletBeats } from './score-triplets.js';
 import {
   anError,
   xmlEsc,
@@ -16,14 +17,23 @@ export type ScoreMidiTime = Extract<AnMidiMeta, { type: 'time' }>;
 export type ScoreMidiChange = ScoreMidiTime | { type: 'key'; beat: number; fifths: number; minor: boolean; };
 export interface ScoreEngraveGroup { staff: number; start: number; end: number; notes: (ScoreMidiNote & { staff: number; })[]; }
 export interface ScoreEngraveVoice { groups: ScoreEngraveGroup[]; staff: number; secondary: boolean; stem: string; }
-export interface ScoreEngraveEvent { group: ScoreEngraveGroup | null; pos: number; d: number; type: string; dot: number; from: boolean; to: boolean; beam?: string; }
-export interface ScoreFromMidiResult { xml: string; midiGrid: number; measures: ScoreMeasure[]; tempos: { beat: number; bpm: number }[]; tempoFromFile: boolean; }
+export interface ScoreEngraveEvent { group: ScoreEngraveGroup | null; pos: number; d: number; type: string; dot: number; from: boolean; to: boolean; beam?: string; tuplet?: { beat: number; parts: 3 | 6; }; }
+export interface ScoreFromMidiResult { xml: string; midiGrid: number; measures: ScoreMeasure[]; tempos: { beat: number; bpm: number }[]; tempoFromFile: boolean; /** Where each note of the input was written, in beats, in the input's order. */ placed: { start: number; end: number; }[]; }
 export function scoreMidiToXml(parsed: { meta: AnMidiMeta[]; notes: ScoreMidiNote[]; }, title: string, opt: { grid: number; keys: { beat: number; fifths: number; minor: boolean; }[]; composer?: string; pickup?: number; }, partLabel: string): ScoreFromMidiResult {
     const isTime = (e: AnMidiMeta): e is ScoreMidiTime => e.type === 'time';
     const grid = opt.grid || 4, events = parsed.meta || [], timeEvents = events.filter(isTime);
     let div = grid;
     while (timeEvents.some((e) => (4 * div) % e.den) && div < grid * 64)
         div *= 2;
+    // Beats that divide in three. A barline inside a beat (an upbeat of half a beat, say) leaves no whole beats to read.
+    const wholeBeats = timeEvents.every((e) => Number.isInteger(e.beat)) && Number.isInteger(opt.pickup || 0);
+    const byTime = [...timeEvents].sort((a, b) => a.beat - b.beat);
+    const quarterBeat = (beat: number) => { let den = 4; for (const e of byTime) { if (e.beat > beat) break; den = e.den; } return den === 4 || den === 2; };
+    const staffOf = (n: ScoreMidiNote) => n.hand === 'lh' ? 2 : 1;
+    const triplets = new Map<number, TripletBeats>([1, 2].map((staff) => [staff, wholeBeats
+        ? tripletBeats(parsed.notes.filter((n) => staffOf(n) === staff).map((n) => n.start), grid, quarterBeat) : new Map()]));
+    if ([...triplets.values()].some((beats) => beats.size))
+        div *= 3;
     const k = div / grid;
     const outMeasures: ScoreMeasure[] = [];
     const tempos = events.filter((e): e is Extract<AnMidiMeta, { type: 'tempo' }> => e.type === 'tempo').map((e) => ({ beat: e.beat, bpm: e.bpm }));
@@ -31,7 +41,8 @@ export function scoreMidiToXml(parsed: { meta: AnMidiMeta[]; notes: ScoreMidiNot
     const rawTempos = tempos.sort((a, b) => a.beat - b.beat);
     if (!rawTempos.length || rawTempos[0].beat > 0)
         rawTempos.unshift({ beat: 0, bpm: 120 });
-    const notes = parsed.notes.map((n) => { const s = Math.round(n.start * grid) * k; return { ...n, start: s, end: Math.max(s + k, Math.round(n.end * grid) * k), staff: n.hand === 'lh' ? 2 : 1 }; }).sort((a, b) => a.start - b.start || a.midi - b.midi);
+    const placed = parsed.notes.map((n) => placeNote(n, grid, triplets.get(staffOf(n)) ?? new Map()));
+    const notes = parsed.notes.map((n, i) => ({ ...n, start: Math.round(placed[i].start * div), end: Math.round(placed[i].end * div), staff: staffOf(n) })).sort((a, b) => a.start - b.start || a.midi - b.midi);
     const end = Math.max(...notes.map((n) => n.end));
     if (end > 200000)
         throw anError('long');
@@ -77,10 +88,16 @@ export function scoreMidiToXml(parsed: { meta: AnMidiMeta[]; notes: ScoreMidiNot
     }
     const VALUE_TABLE: [number, string, number][] = [[4, 'whole', 0], [3, 'half', 1], [2, 'half', 0], [1.5, 'quarter', 1], [1, 'quarter', 0], [0.75, 'eighth', 1], [0.5, 'eighth', 0], [0.375, '16th', 1], [0.25, '16th', 0], [0.1875, '32nd', 1], [0.125, '32nd', 0], [0.0625, '64th', 0], [0.03125, '128th', 0], [0.015625, '256th', 0]];
     const VALUES = VALUE_TABLE.map(([q, type, dot]): [number, string, number] => [q * div, type, dot]).filter(([d]) => Number.isInteger(d) && d >= 1);
-    const meters: ScoreMidiChange[] = events.filter(isTime).map((e) => ({ ...e }));
+    // Written values inside a triplet beat, longest first: a quarter there lasts two thirds of a beat.
+    const TRIPLET_VALUES: [number, string, number][] = [[div * 2 / 3, 'quarter', 0], [div / 2, 'eighth', 1], [div / 3, 'eighth', 0], [div / 6, '16th', 0]];
+    // A meter repeated as it was changes nothing; a change of key waits for the next barline. Neither may cut a bar short.
+    const meters: ScoreMidiChange[] = byTime.filter((e, i) => { const before = byTime[i - 1] ?? { num: 4, den: 4 }; return e.num !== before.num || e.den !== before.den; }).map((e) => ({ ...e }));
     const changes = meters.concat((opt.keys || []).map((e): ScoreMidiChange => ({ type: 'key', beat: e.beat, fifths: e.fifths, minor: !!e.minor })))
         .map((e) => ({ ...e, pos: Math.round(e.beat * div) })).sort((a, b) => a.pos - b.pos);
     const upbeat = opt.pickup && opt.pickup > 0 ? Math.round(opt.pickup * div) : 0;
+    // A recorded rubato writes a tempo every few notes. All of them are played; the page shows a mark a bar at most, when the pace has clearly changed.
+    const manyTempos = rawTempos.length > Math.max(4, end / div / 8);
+    let shownBpm: number | null = null;
     let at = 0, number = 1, xml = '', fifths = 0, minor = false, num = 4, den = 4, ci = 0;
     while (at < end) {
         const beat = at / div;
@@ -99,7 +116,7 @@ export function scoreMidiToXml(parsed: { meta: AnMidiMeta[]; notes: ScoreMidiNot
             }
         }
         const bar = upbeat && number === 1 ? Math.min(upbeat, num * 4 * div / den) : num * 4 * div / den;
-        const next = changes[ci], length = Math.min(bar, next ? next.pos - at : Infinity), label = upbeat ? number - 1 : number;
+        const next = changes.slice(ci).find((e) => e.type === 'time'), length = Math.min(bar, next ? next.pos - at : Infinity), label = upbeat ? number - 1 : number;
         if (length <= 0 || !Number.isInteger(length))
             throw anError('meter');
         const stop = at + length;
@@ -107,8 +124,17 @@ export function scoreMidiToXml(parsed: { meta: AnMidiMeta[]; notes: ScoreMidiNot
         xml += '<measure number="' + label + '"' + (upbeat && number === 1 ? ' implicit="yes"' : '') + '>';
         if (number === 1 || keyChanged || timeChanged)
             xml += '<attributes>' + (number === 1 ? '<divisions>' + div + '</divisions>' : '') + (keyChanged ? '<key><fifths>' + fifths + '</fifths><mode>' + (minor ? 'minor' : 'major') + '</mode></key>' : '') + (timeChanged ? '<time><beats>' + num + '</beats><beat-type>' + den + '</beat-type></time>' : '') + (number === 1 ? (single ? (used[0] === 2 ? '<clef><sign>F</sign><line>4</line></clef>' : '<clef><sign>G</sign><line>2</line></clef>') : '<staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef>') : '') + '</attributes>';
-        for (const t of rawTempos.filter((e) => e.beat >= beat - 1e-9 && e.beat < stop / div))
-            xml += '<direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>' + Math.round(t.bpm) + '</per-minute></metronome></direction-type><offset>' + Math.round((t.beat - beat) * div) + '</offset><sound tempo="' + (Math.round(t.bpm * 100) / 100) + '"/></direction>';
+        const barTempos = rawTempos.filter((e) => e.beat >= beat - 1e-9 && e.beat < stop / div);
+        barTempos.forEach((t, i) => {
+            const offset = '<offset>' + Math.round((t.beat - beat) * div) + '</offset>', tempo = Math.round(t.bpm * 100) / 100;
+            const shown = !manyTempos || shownBpm === null || (i === barTempos.length - 1 && Math.abs(t.bpm - shownBpm) >= 0.08 * shownBpm);
+            if (shown) {
+                shownBpm = t.bpm;
+                xml += '<direction><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>' + Math.round(t.bpm) + '</per-minute></metronome></direction-type>' + offset + '<sound tempo="' + tempo + '"/></direction>';
+            }
+            else
+                xml += '<sound tempo="' + tempo + '">' + offset + '</sound>';
+        });
         const beamLen = den === 8 && num % 3 === 0 ? 1.5 * div : den === 2 ? 2 * div : div; // beam per beat: a dotted quarter in compound meters, a half in x/2
         globalVoices.forEach((voice, vi) => {
             if (vi)
@@ -124,17 +150,42 @@ export function scoreMidiToXml(parsed: { meta: AnMidiMeta[]; notes: ScoreMidiNot
                 left -= d;
                 offset += d;
             } };
+            const staffTriplets: TripletBeats = triplets.get(voice.staff) ?? new Map();
+            // The part of a triplet beat a note or rest takes. One that fills the beat is written as usual.
+            const emitTriplet = (group: ScoreEngraveGroup | null, start: number, finish: number, beat: number, parts: 3 | 6) => { let pos = start; while (pos < finish) {
+                const value = TRIPLET_VALUES.find((v) => v[0] <= finish - pos);
+                if (!value)
+                    throw anError('meter');
+                const [d, type, dot] = value;
+                evs.push({ group, pos, d, type, dot, from: !!group && pos > group.start, to: !!group && pos + d < group.end, tuplet: { beat, parts } });
+                pos += d;
+            } };
+            const emitSpan = (group: ScoreEngraveGroup | null, start: number, finish: number) => {
+                let from = start;
+                for (let pos = start; pos < finish;) {
+                    const index = Math.floor(pos / div), parts = staffTriplets.get(index), beatEnd = Math.min(finish, (index + 1) * div);
+                    if (parts && beatEnd - pos < div) {
+                        if (pos > from)
+                            emit(group, from, pos - from);
+                        emitTriplet(group, pos, beatEnd, index, parts);
+                        from = beatEnd;
+                    }
+                    pos = beatEnd;
+                }
+                if (finish > from)
+                    emit(group, from, finish - from);
+            };
             for (const group of voice.groups.filter((g) => g.start < stop && g.end > at)) {
                 const start = Math.max(at, group.start), finish = Math.min(stop, group.end);
                 if (start > cursor)
-                    emit(null, cursor, start - cursor);
-                emit(group, start, finish - start);
+                    emitSpan(null, cursor, start);
+                emitSpan(group, start, finish);
                 cursor = finish;
             }
             if (cursor < stop)
-                emit(null, cursor, stop - cursor);
+                emitSpan(null, cursor, stop);
             scoreBeams(evs, at, beamLen);
-            evs.forEach(({ group, d, type, dot, from, to, beam }) => { const chord = group ? group.notes : [null]; chord.forEach((n, index) => { xml += '<note' + (!group && voice.secondary ? ' print-object="no" print-spacing="yes"' : '') + '>' + (index ? '<chord/>' : '') + (n ? scorePitch(n.midi, fifths, minor) : '<rest/>') + '<duration>' + d + '</duration>' + (from ? '<tie type="stop"/>' : '') + (to ? '<tie type="start"/>' : '') + '<voice>' + (vi + 1) + '</voice><type>' + type + '</type>' + (dot ? '<dot/>' : '') + (n && voice.stem ? '<stem>' + voice.stem + '</stem>' : '') + '<staff>' + (single ? 1 : voice.staff) + '</staff>' + (beam && !index ? '<beam number="1">' + beam + '</beam>' : '') + (from || to ? '<notations>' + (from ? '<tied type="stop"/>' : '') + (to ? '<tied type="start"/>' : '') + '</notations>' : '') + '</note>'; }); });
+            evs.forEach(({ group, d, type, dot, from, to, beam, tuplet }, ei) => { const edge = (other: ScoreEngraveEvent | undefined) => !!tuplet && other?.tuplet?.beat !== tuplet.beat, tupletStart = edge(evs[ei - 1]), tupletStop = edge(evs[ei + 1]); const chord = group ? group.notes : [null]; chord.forEach((n, index) => { xml += '<note' + (!group && voice.secondary ? ' print-object="no" print-spacing="yes"' : '') + '>' + (index ? '<chord/>' : '') + (n ? scorePitch(n.midi, fifths, minor) : '<rest/>') + '<duration>' + d + '</duration>' + (from ? '<tie type="stop"/>' : '') + (to ? '<tie type="start"/>' : '') + '<voice>' + (vi + 1) + '</voice><type>' + type + '</type>' + (dot ? '<dot/>' : '') + (tuplet ? '<time-modification><actual-notes>' + tuplet.parts + '</actual-notes><normal-notes>' + (tuplet.parts === 6 ? 4 : 2) + '</normal-notes></time-modification>' : '') + (n && voice.stem ? '<stem>' + voice.stem + '</stem>' : '') + '<staff>' + (single ? 1 : voice.staff) + '</staff>' + (beam && !index ? '<beam number="1">' + beam + '</beam>' : '') + (from || to || (!index && (tupletStart || tupletStop)) ? '<notations>' + (from ? '<tied type="stop"/>' : '') + (to ? '<tied type="start"/>' : '') + (!index && tupletStart ? '<tuplet type="start"/>' : '') + (!index && tupletStop ? '<tuplet type="stop"/>' : '') + '</notations>' : '') + '</note>'; }); });
         });
         xml += (stop >= end ? '<barline location="right"><bar-style>light-heavy</bar-style></barline>' : '') + '</measure>';
         at = stop;
@@ -143,7 +194,7 @@ export function scoreMidiToXml(parsed: { meta: AnMidiMeta[]; notes: ScoreMidiNot
             throw anError('long');
     }
     const xmlOut = '<?xml version="1.0"?><score-partwise version="3.1">' + (title ? '<work><work-title>' + xmlEsc(title) + '</work-title></work>' : '') + (opt.composer ? '<identification><creator type="composer">' + xmlEsc(opt.composer) + '</creator></identification>' : '') + '<part-list><score-part id="P1"><part-name>' + xmlEsc(partLabel) + '</part-name></score-part></part-list><part id="P1">' + xml + '</part></score-partwise>';
-    return { xml: xmlOut, midiGrid: grid, measures: outMeasures, tempos: rawTempos, tempoFromFile };
+    return { xml: xmlOut, midiGrid: grid, measures: outMeasures, tempos: rawTempos, tempoFromFile, placed };
 }
 // Beam runs of eighths and shorter inside one beat group of the bar; rests and longer values break a run.
 export function scoreBeams(evs: ScoreEngraveEvent[], at: number, len: number) {

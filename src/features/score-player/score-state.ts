@@ -1,5 +1,6 @@
 import * as theory from '../../domain/theory.js';
 import type { TimedSustain } from '../../domain/practice-scoring.js';
+import type { DecoratedNote } from '../../domain/practice-ornaments.js';
 import type { MeasureMistakeGroup, PracticeMistakeEvent } from '../../domain/practice-mistakes.js';
 import type * as notationApi from '../../domain/notation.js';
 import { type AnHand, type AnHandAssignment, type AnNote, type AnParsedMidi, type AnParsedNote, type AnSource, type ScoreMeasure, type ScoreTempoMark } from '../../domain/score-types.js';
@@ -80,7 +81,7 @@ export interface ScoreCursorStyleState { w: string; h: string; transform: string
 export interface ScoreState {
     xml: string; engine: notationApi.ScoreRenderer | null; version: number; playGen: number; timers: ReturnType<typeof setTimeout>[]; playing: boolean; sel: boolean; loop: ScoreLoopState | null;
     tempos: { beat: number; bpm: number; }[]; tempoList: { beat: number; bpm: number; }[]; tempoTimes?: number[]; tempoTimesFor?: readonly { beat: number; bpm: number; }[] | null;
-    tempoFromFile: boolean; tempoMarks: ScoreTempoMark[]; measures: ScoreMeasure[]; midiGrid: number; lit: Set<number>;
+    tempoFromFile: boolean; tempoMarks: ScoreTempoMark[]; measures: ScoreMeasure[]; midiGrid: number; midiPlaces?: WeakMap<object, { start: number; end: number; }>; lit: Set<number>;
     heads: Map<number, SVGElement[]>; headSpell?: WeakMap<SVGElement, { letter: number; alter: number }>; followRaf: number; zoom: number; look: 'paper' | 'night'; layout: notationApi.ScoreLayoutMode; stale: boolean; layoutWidth: number;
     geo: ScoreGeometry | null; mrange: { anchor: number; a: number; b: number; sig: string; } | null; resume: { sel: boolean; run: PracticeCarry | null; loop: 'ab' | 'selection' | null; } | null; paused: boolean; cursorEl: HTMLDivElement | null;
     followSys: number; followCheckedAt: number; panAt: number; hl: boolean; run?: PracticeRun | null; syms?: ScoreSym[]; fixedWidth?: boolean; fit?: { key: string; step: number; on: boolean; } | null;
@@ -145,6 +146,7 @@ export interface PracticeSustain { expected: TimedSustain[]; played: TimedSustai
 // A running practice: its clock segments, scheduling cursors (ni notes, bi beats, mi my next note), the judgements and the tick timer.
 // origin: where a run resumed after a pause first started (its from is where it resumed).
 export interface PracticeRun extends PracticeStartOptions {
+    decorated?: DecoratedNote[];
     sustain?: PracticeSustain;
     completed?: Set<number>;
     route?: { a: number; b: number }[];

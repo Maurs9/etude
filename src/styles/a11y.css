@@ -13,7 +13,7 @@
   #an-disp-pop > *,#an-tools-pop > *{flex-shrink:0}
 }
 /* The floating Analysis button sat on top of an open menu. */
-body:has(#an-disp-pop:not([hidden]),#an-tools-pop:not([hidden])) #an-fab{visibility:hidden}
+body.an-pop-open #an-fab{visibility:hidden}
 
 /* More contrast: rules, boundaries and secondary text take the stronger ink. */
 @media (prefers-contrast:more){

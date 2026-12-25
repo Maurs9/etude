@@ -57,8 +57,14 @@ export function createFullscreenStage(deps: FullscreenStageDeps) {
       else
           end.setAttribute('aria-keyshortcuts', 'Escape');
       const on = stageWanted();
-      if (on === shell.stage.on)
+      // While a piece is played, a phone on its side folds the controls into one line (score-fullscreen.css).
+      const live = on && deps.SR.active && !deps.RD.on, liveChanged = document.body.classList.contains('rd-live') !== live;
+      document.body.classList.toggle('rd-live', live);
+      if (on === shell.stage.on) {
+          if (liveChanged)
+              stageRefit();
           return;
+      }
       shell.stage.on = on;
       shell.stage.kb = null;
       if (on) {

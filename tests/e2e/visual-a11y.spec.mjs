@@ -232,6 +232,7 @@ test('Dark score selection and count-in keep contrast on both Paper and Night sh
   const measure = look => page.evaluate(look => {
     const roll = document.getElementById('an-roll');
     roll.dataset.look = look;
+    document.body.dataset.scoreLook = look; // the app sets both (scoreShowLook)
     const sheetBg = look === 'paper' ? '#fffefa' : '#1d1a17';
     const marquee = document.createElement('div');
     marquee.className = 'an-marquee';

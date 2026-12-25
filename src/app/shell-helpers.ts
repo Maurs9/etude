@@ -1,6 +1,7 @@
 import { SOLFEGE_LETTERS, escapeHtml } from '../domain/score-types.js';
 import type { createCoaching } from './coaching.js';
 import { LESSONS } from '../locales/catalog.js';
+import { romanianDe } from '../locales/romanian-count.js';
 import type { LessonMetadata as Lesson, Localised } from '../locales/content-types.js';
 import { learnData as coreLearnData, learnDueDays as coreLearnDueDays, learnDueList as coreLearnDueList, learnGap as coreLearnGap, learnUnitDone as coreLearnUnitDone, learnUnitOf as coreLearnUnitOf } from '../core/learn-progress.js';
 import { type ReadDrillLevel } from '../core/reading-curriculum.js';
@@ -103,7 +104,7 @@ export function createShellHelpers(deps: ShellHelpersDeps) {
       const own = L === 'en' || L === 'ro' ? deps.STRINGS[L] : undefined, base = deps.STRINGS[deps.lang] || deps.STRINGS.en; let v = (own && own[k] != null) ? own[k] : base ? base[k] : undefined; if (v == null)
       return k; if (a != null)
       v = v.replace('%s', () => String(a)).replace('%a', () => String(a)); if (b != null)
-      v = v.replace('%b', () => String(b)); return v; }
+      v = v.replace('%b', () => String(b)); return romanianDe(v); }
   /* keys, spelling */
   const KEY_MAJ_FIFTHS = { 0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 1: -5, 8: -4, 3: -3, 10: -2, 5: -1 }, LETTER_PC = [0, 2, 4, 5, 7, 9, 11];
   const LETTERS = { letter: ['C', 'D', 'E', 'F', 'G', 'A', 'B'], solfege: SOLFEGE_LETTERS, german: ['C', 'D', 'E', 'F', 'G', 'A', 'H'] };

@@ -31,6 +31,7 @@ import { AN_SMUFL_NOTES, anAssignHands, anParse, anXmlTidy, bindScoreGestures, b
 import { createAnState, createPanelSide, createPracticeState, createScoreState, AN_POPS, AN_PROFILE, anClock, anKeyInfo, anLibraryMetadata, anMeasureIndex, anPieceToParsed, anSegIndexAt, anSignedSemi, isPracChoice, isPracFlag, PRAC_FLAGS, PRAC_KEY, pracEveryNote, pracRaw, pracSegAt, SC_FIT, SCORE_BASE_MARGINS, SCORE_LOOK, scoreToUser, scoreVisibleEntries, type AnAnalysisModel, type AnCatalogTab, type AnExamplePiece, type AnListContext, type AnPanelFocus, type AnPanelSide, type AnPanelSpanRow, type AnScreen, type AnSelectionFocus, type AnSpanBeatFacts, type AnSpanChordFacts, type AnSpanNctFacts, type AnSpanNoteFacts, type AnState, type PracticeBarrier, type PracticeBeat, type PracticeCarry, type PracticeCountIn, type PracticeRun, type PracticeSaved, type PracticeSegment, type PracticeStartOptions, type PracticeState, type PracticeTimedNote, type ScoreCrossLink, type ScoreCursorPos, type ScoreEngravingRules, type ScoreLoopState, type ScoreMeasureRange, type ScoreState } from './score-state.js';
 import { createFallState, FALL_BLACK, FALL_COL, FALL_FONT, FALL_NUDGE, FALL_PAL, FALL_SEC, FALL_SEL, FALL_YOU, fallDrawBlackKey, fallKeyPath, fallKeys, fallPalette, fallRR, type FallGeo, type FallHandColours, type FallKeyRect, type FallPalette, type FallState } from './score-falling.js';
 import { samePitch } from '../../core/pitch-match.js';
+import { decorationDistance, decorationMidis } from '../../domain/practice-ornaments.js';
 import { readScoreDirectories, scoreFileDrop } from '../../infra/score-file-drop.js';
 
 const pc = theory.pitchClass, spellMidi = theory.spellMidi, keyFromFifths = theory.keyFromFifths, keyFifths = theory.keyFifths;
@@ -733,7 +734,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           event.returnValue = '';
       });
   }
-  function anKeyName(k: theory.KeySignature) { const f = k.fifths != null ? k.fifths : keyFifths(k.root, k.minor), s = spellMidi(60 + k.root, f, k.minor); return spelledName(host.i18n.notation(), s.li, s.acc, true) + ' ' + t(k.minor ? 'an_minor' : 'an_major'); }
+  function anKeyName(k: theory.KeySignature) { const f = k.fifths != null ? k.fifths : keyFifths(k.root, k.minor), s = spellMidi(60 + k.root, f, k.minor); return spelledName(host.i18n.notation(), s.li, s.acc, true) + (host.i18n.lang() === 'de' ? '-' : ' ') + t(k.minor ? 'an_minor' : 'an_major'); }
   // Key-aware spelling: diatonic notes follow the signature, minor keys raise 6/7 on their own letters, other notes take the key's accidental direction.
   function anKeyAt(beat: number) { const ks = AN.keyMap; if (!ks.length)
       return { root: 0, minor: false, fifths: 0 }; let k = ks[0]; for (const x of ks)
@@ -901,6 +902,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       SCORE.measures = [];
       const res = scoreMidiToXml(parsed, title, opt, t('sc_part'));
       SCORE.midiGrid = res.midiGrid;
+      SCORE.midiPlaces = new WeakMap(parsed.notes.map((n, i) => [n, res.placed[i]]));
       SCORE.measures = res.measures;
       // The generated score prints its tempo marks in quarter notes, so the readout does too.
       SCORE.tempoMarks = [{ beat: 0, unit: 'quarter', dots: 0 }];
@@ -1381,7 +1383,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           layoutWidth: entry.width, stale: false, cursorStyle: null, markGeo: null, followSys: -1, panAt: -Infinity,
       });
       box.dataset.layout = entry.layout;
-      box.dataset.look = entry.look;
+      scoreShowLook(box, entry.look);
       if (entry.pedalUnresolved === undefined) delete box.dataset.pedalUnresolved;
       else box.dataset.pedalUnresolved = entry.pedalUnresolved;
       box.classList.remove('is-loading', 'is-empty');
@@ -1641,7 +1643,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           scoreNamesSig = null;
           scoreDrawnFor = drawnFor;
           box.classList.remove('is-loading', 'is-empty');
-          box.dataset.look = look;
+          scoreShowLook(box, look);
           if (data.pedalUnresolved === null) delete box.dataset.pedalUnresolved;
           else box.dataset.pedalUnresolved = data.pedalUnresolved;
           box.hidden = false;
@@ -1827,7 +1829,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           box.classList.remove('is-loading', 'is-empty');
           scoreEmptySync();
           box.setAttribute('aria-busy', 'false');
-          box.dataset.look = SCORE.look;
+          scoreShowLook(box, SCORE.look);
           box.hidden = FALL.mode !== 'score';
           scorePaint();
           return SCORE.pedalsOk ?? true;
@@ -1880,7 +1882,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           });
           scoreBindGen++;
           box.classList.remove('is-loading', 'is-empty');
-          box.dataset.look = SCORE.look;
+          scoreShowLook(box, SCORE.look);
           box.hidden = FALL.mode !== 'score';
           scoreEmptySync();
           if (sheet) sheet.inert = false;
@@ -2063,10 +2065,15 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
    // counts bindings: each new layout has new noteheads
   // How each bound notehead is spelled on the page (the file's own spelling for MusicXML), for the Note names layer.
   type ScoreBindings = { heads: ScoreState['heads']; headSpell: NonNullable<ScoreState['headSpell']> };
+  /** Where a note begins on the page: a MIDI note is written on the grid, or on a triplet. */
+  function scoreWrittenStart(n: { start: number }) {
+      const grid = SCORE.midiGrid || 0;
+      return grid ? SCORE.midiPlaces?.get(n)?.start ?? Math.round(n.start * grid) / grid : n.start;
+  }
   function* scoreBind(engine: notationApi.ScoreRenderer, batch: boolean): Generator<void, ScoreBindings> {
       const heads = new Map<number, SVGElement[]>();
       const headSpell = new WeakMap<SVGElement, { letter: number; alter: number }>();
-      const grid = SCORE.midiGrid || 0, startOf = (n: AnNote) => grid ? Math.round(n.start * grid) / grid : n.start, endOf = (n: AnNote) => grid ? Math.max(startOf(n) + 1 / grid, Math.round(n.end * grid) / grid) : n.end;
+      const grid = SCORE.midiGrid || 0, startOf = scoreWrittenStart, endOf = (n: AnNote) => grid ? SCORE.midiPlaces?.get(n)?.end ?? Math.max(startOf(n) + 1 / grid, Math.round(n.end * grid) / grid) : n.end;
       const byMidi = new Map<number, number[]>(), maxDurByMidi = new Map<number, number>(), keyCache = new Map<number, ReturnType<typeof anKeyAt>>();
       AN.notes.forEach((n, i) => {
           let list = byMidi.get(n.midi);
@@ -2751,7 +2758,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (!g || !g.measures[anchor] || !g.measures[mi] || !ma)
           return;
       const a = Math.min(anchor, mi), b = Math.max(anchor, mi), lo = ma.b0, hi = (mb || ma).b1;
-      const grid = SCORE.midiGrid || 0, q = (n: { start: number }) => grid ? Math.round(n.start * grid) / grid : n.start, idx: number[] = [];
+      const q = scoreWrittenStart, idx: number[] = [];
       AN.notes.forEach((n, i) => { const s = q(n); if (s >= lo - 1e-6 && s < hi - 1e-6)
           idx.push(i); });
       AN.selected = new Set(idx);
@@ -3041,15 +3048,16 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
   // Every pitch the notes can sound: each note, its grace notes and, for an ornament, the neighbours it may use.
   function pracSoundMidis(notes: readonly PracticeTimedNote[]) {
       return [...new Set(notes.flatMap((d) => {
-          const list = [d.n.midi, ...(d.n.graces || []).map((g) => g.midi)];
-          if (d.n.ornament) {
-              for (const offset of [-2, -1, 1, 2]) {
-                  const neighbor = d.n.midi + offset;
-                  if (neighbor >= 21 && neighbor <= 108) list.push(neighbor);
-              }
-          }
-          return list;
+          return [d.n.midi, ...decorationMidis(pracDecorated(d))];
       }))];
+  }
+  function pracDecorated(d: PracticeTimedNote) {
+      return { midi: d.n.midi, start: d.start, finish: d.finish, graces: (d.n.graces || []).map((g) => g.midi), ornament: !!d.n.ornament };
+  }
+  // A grace note or an ornament's step is written in the score, so playing it is not a mistake; leaving it out is not one either.
+  function pracDecoration(R: PracticeRun, m: number, time: number, factor: number) {
+      R.decorated ??= R.mine.filter((d) => d.n.ornament || d.n.graces?.length).map(pracDecorated);
+      return R.decorated.length ? decorationDistance(R.decorated, m, time, factor, !!host.store.data().settings.anyOctave) : null;
   }
 
   // The recordings of the next seconds of notes stay decoded while a score plays: the piano bank trims itself to a memory
@@ -3462,6 +3470,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       for (const x of active) {
           if (x.start < d.start - 1e-6 || !pracMine(x.n)) allowed.add(x.n.midi);
       }
+      for (const m of pracSoundMidis(group)) allowed.add(m); // a grace key still down does not hold the chord back
       PRAC.bar = { allowed, attacks: new Map(), attempts: 0, rolled, t: d.start, need: new Set(group.map((x) => x.n.midi)), got: new Set(), group, seg: s, since: 0 };
   }
   function pracRelease(R: PracticeRun, B: PracticeBarrier, now: number) {
@@ -3594,6 +3603,9 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
               }
               else {
                   if (waiting) {
+                      // The score stands still at the bar line of the wait, though the clock may be a slow frame ahead of it.
+                      if (pracDecoration(R, m, B && B.seg === s ? Math.min(t, B.t) : t, s.f) !== null)
+                          return;
                       pracRecordMistake(R, 'extra', t, m);
                       pracJudge(R, null, 'wrong', m);
                       return;
@@ -3610,9 +3622,11 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
                           d.start === best.start && d.n.midi === m)
                           best = d;
                   }
-                  if (best)
+                  // Nearer to a written grace note than to a note still to come: it is that grace note.
+                  const decoration = pracDecoration(R, m, time, s.f);
+                  if (best && (decoration === null || Math.abs(best.start - time) <= decoration))
                       pracJudge(R, best, Math.abs(best.start - time) < .09 * s.f ? 'perfect' : 'good');
-                  else {
+                  else if (decoration === null) {
                       const unmatchedKind = classifyUnmatchedKeyPress(
                           m,
                           time,
@@ -4172,7 +4186,12 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
       if (SCORE.engine)
           scoreLayout();
   }
-  function scoreSetLook(v: string) { SCORE.look = v === 'night' ? 'night' : 'paper'; byId('an-roll').dataset.look = SCORE.look; anUpdateControls(); if (SCORE.engine)
+  /** The sheet's look, also on the body for what is drawn over the sheet: a body:has() there restyled whole scores. */
+  function scoreShowLook(box: HTMLElement, look: 'paper' | 'night') {
+      box.dataset.look = look;
+      document.body.dataset.scoreLook = look;
+  }
+  function scoreSetLook(v: string) { SCORE.look = v === 'night' ? 'night' : 'paper'; scoreShowLook(byId('an-roll'), SCORE.look); anUpdateControls(); if (SCORE.engine)
       scoreLayout(); saveAll(); }
   // "Highlight sounding notes": off by default, so the notes stay black while the blue line plays through them.
   function scoreSetHl(on: boolean) { SCORE.hl = !!on; SCORE.heads.forEach((l) => l.forEach(scorePaintEl)); anUpdateControls(); saveAll(); }
@@ -4795,7 +4814,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           return [];
       if (f.kind === 'sel')
           return [...AN.selected].sort((a, b) => a - b).map((i) => AN.notes[i]).filter(Boolean);
-      const grid = SCORE.midiGrid || 0, q = (n: { start: number }) => grid ? Math.round(n.start * grid) / grid : n.start;
+      const q = scoreWrittenStart;
       return AN.notes.filter((n) => { const s = q(n); return s >= f.lo - 1e-6 && s < f.hi - 1e-6; });
   }
   // Listen, Loop and Practice play exactly what the coral band shows: whole bars (or the selected notes), which become the selection.
@@ -6935,6 +6954,7 @@ export function createScorePlayerFeature(host: AppHost, shell: ScorePlayerShell)
           anReconOpen(false);
       }
       p.hidden = !open;
+      document.body.classList.toggle('an-pop-open', !byId('an-disp-pop').hidden || !byId('an-tools-pop').hidden);
       b.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open && id !== 'an-keys-pop') {
           const host = p.offsetParent || p.parentElement || p, hr = host.getBoundingClientRect(), br = b.getBoundingClientRect(), w = p.offsetWidth;

@@ -7,7 +7,7 @@ import {
   srtLedgerExport,
   srtReadLedger,
 } from '../../src/sight-reading/ledger.ts';
-import { SightReadingRecorder, srtInputFamily } from '../../src/sight-reading/recorder.ts';
+import { SightReadingRecorder, srtInputFamily, srtRecordable } from '../../src/sight-reading/recorder.ts';
 
 function storageWith(value) {
   const values = new Map([[SRT_LEDGER_KEY, JSON.stringify(value)]]);
@@ -51,6 +51,9 @@ function validAttempt(overrides = {}) {
 }
 
 describe('Sight-Reading iteration 7 mixed-input contracts', () => {
+  it('leaves out notes played during the count-in or long after the end', () => {
+    expect([-1200, -251, -250, 0, 4000, 4250, 4251].map((ms) => srtRecordable(ms, 4000))).toEqual([false, false, true, true, true, true, false]);
+  });
   it('classifies the four supported source families', () => {
     expect(srtInputFamily('midi')).toBe('midi');
     expect(srtInputFamily('ble')).toBe('ble');

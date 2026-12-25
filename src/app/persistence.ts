@@ -15,6 +15,11 @@ import type { NotationSystem } from '../domain/score-types.js';
 import type { InterfaceLanguage } from '../types/architecture.js';
 import type { FeatureController, PracticeController, ReadController, ScoreLayoutPref, StoredTrainerData, UiPrefsSnapshot } from '../domain/views.js';
 
+/** The note names taught where a language is spoken, for a first run: do re mi, the German H and B, or letters. */
+export function firstNotation(language: InterfaceLanguage): NotationSystem {
+  return language === 'en' ? 'letter' : language === 'de' ? 'german' : 'solfege';
+}
+
 type LocaleStrings = Record<string, Record<string, string>>;
 type ThemeChoice = 'auto' | 'light' | 'dark';
 
@@ -847,7 +852,7 @@ export function createPersistence(deps: PersistenceDeps) {
               const language = primary === 'pt' ? 'pt-BR' : primary;
               if (!syncIsLang(language)) continue;
               deps.lang = language;
-              if (language === 'ro' && !v2Notation) deps.notation = 'solfege';
+              if (!v2Notation) deps.notation = firstNotation(language);
               break;
           }
           syncInitial();

@@ -1,4 +1,5 @@
 import { samePitch } from '../core/pitch-match.js';
+import { timingLimits } from './evaluate.js';
 export type InstantFeedbackGrade = 'good' | 'near' | 'bad';
 
 export interface InstantFeedbackExpectedNote {
@@ -10,6 +11,8 @@ export interface InstantFeedbackExpectedNote {
 export interface InstantFeedbackConfig {
   readonly windowMs?: number;
   readonly anyOctave?: boolean;
+  /** Length of a beat, for the same timing limits as the final result. */
+  readonly beatMs?: number;
 }
 
 export type InstantFeedbackInputResult =
@@ -56,6 +59,7 @@ export function createInstantFeedbackTracker(
 ): InstantFeedbackTracker {
   const windowMs = Math.min(250, Math.max(0, config.windowMs ?? 250));
   const anyOctave = !!config.anyOctave;
+  const limits = timingLimits(config.beatMs);
   const sorted = [...expected].sort((a, b) => a.onMs - b.onMs || a.nid - b.nid);
   const windows = new Map<number, number>(
     sorted.map((note) => [note.nid, noteWindow(note, sorted, windowMs, anyOctave)]),
@@ -78,7 +82,7 @@ export function createInstantFeedbackTracker(
       }
       if (best) {
         resolved.add(best.nid);
-        const status: InstantFeedbackGrade = bestAbs <= 100 ? 'good' : bestAbs <= 180 ? 'near' : 'bad';
+        const status: InstantFeedbackGrade = bestAbs <= limits.good ? 'good' : bestAbs <= limits.near ? 'near' : 'bad';
         return {
           matched: true,
           nid: best.nid,

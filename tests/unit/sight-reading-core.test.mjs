@@ -204,7 +204,7 @@ describe('sight-reading evaluator', () => {
     const shifted = (offset, count = expected.length) => expected.slice(0, count).map((note) => ({ id: `i-${note.id}`, midi: note.midi, onMs: note.onMs + offset }));
     // Every note 150 ms late: steady, so two stars and never three, with the reason in one line.
     const late = srtEvaluate(expected, shifted(150));
-    expect(late).toMatchObject({ TP: 4, score: 85, stars: 2, meanOffsetMs: 150 });
+    expect(late).toMatchObject({ TP: 4, score: 84, stars: 2, meanOffsetMs: 150 });
     expect(srtTimingTendency(late)).toEqual({ direction: 'late', ms: 150 });
     expect(srtTimingTendency(srtEvaluate(expected, shifted(-124)))).toEqual({ direction: 'early', ms: 120 });
     // Boundaries: the mean offset must be beyond 100 ms, and at least 80 % of the expected notes matched.
@@ -541,6 +541,23 @@ describe('sight-reading expected events', () => {
     expect(late(120, 500)).toMatchObject({ G: 2, Q: 2 });
     expect(late(100, 300)).toMatchObject({ G: 4 });
     expect(late(136, 4000)).toMatchObject({ G: 2, Q: 2 });
+  });
+
+  it('recognises the right notes behind a constant delay, and scores them lower the longer it is', () => {
+    const line = [60, 62, 64, 65, 67, 65, 64, 62].map((midi, i) => ({ id: `n${i}`, midi, hand: 'rh', onMs: i * 1000, offMs: i * 1000 + 900, restBeforeMs: 0, restAfterMs: 0 }));
+    const late = (ms, beatMs = 1000) => srtEvaluate(line, line.map((note, i) => ({ id: `i${i}`, midi: note.midi, onMs: note.onMs + ms })), { beatMs });
+    const scores = [240, 260, 300, 400, 500].map((ms) => late(ms).score);
+    expect(late(260)).toMatchObject({ TP: 8, FP: 0, meanOffsetMs: 260 });
+    expect(late(-300)).toMatchObject({ TP: 8, meanOffsetMs: -300 });
+    for (let i = 1; i < scores.length; i++) {
+      expect(scores[i]).toBeLessThanOrEqual(scores[i - 1]);
+      expect(scores[i - 1] - scores[i]).toBeLessThan(25);
+    }
+    expect(scores[0]).toBeLessThan(85); // 85 opens the next level
+    // Past 60 % of a beat it is no longer clear which note was meant.
+    expect(late(400, 600).TP).toBeLessThan(8);
+    // Wrong notes are not forgiven by looking for a delay.
+    expect(srtEvaluate(line, line.map((note, i) => ({ id: `i${i}`, midi: note.midi + 1, onMs: note.onMs + 300 })), { beatMs: 1000 }).TP).toBeLessThan(4);
   });
 
   it('does not reward uneven playing as steady', () => {

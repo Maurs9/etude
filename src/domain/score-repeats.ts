@@ -22,7 +22,16 @@ export function endingPasses(value: string): number[] {
 /** Written bar indices in performance order. Bounds protect against malformed or excessive repeat instructions. */
 export function repeatOrder(bars: readonly RepeatBar[]): number[] {
   const stack: number[] = [], starts = new Map<number, number>();
-  bars.forEach((b, i) => { if (b.forward) stack.push(i); if (b.backward) starts.set(i, stack.pop() ?? 0); });
+  // A repeat sign with no start goes back to the end of the repeat before it (past that one's later endings), or to the beginning.
+  let sectionStart = 0;
+  bars.forEach((b, i) => {
+    if (b.forward) stack.push(i);
+    if (!b.backward) return;
+    const laterEnding = !!b.ending?.length && !b.ending.includes(1);
+    starts.set(i, stack.pop() ?? (laterEnding ? 0 : Math.min(i, sectionStart)));
+    sectionStart = i + 1;
+    while (bars[sectionStart]?.ending?.length && !bars[sectionStart].ending?.includes(1)) sectionStart += 1;
+  });
   const passes = new Map<number, number>(), out: number[] = [];
   const endingOwners = new Map<number, number>();
   let priorRepeat: number | undefined;
