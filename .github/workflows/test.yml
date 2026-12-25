@@ -78,10 +78,14 @@ jobs:
           cache: npm
       - run: npm ci
       # A download that hangs is stopped and tried once more, instead of using up the job's time (run 51076372220).
+      # The system packages run under a root `timeout`: one without root leaves apt-get running, and its lock fails the second try.
       - name: Install Chromium
-        timeout-minutes: 9
+        timeout-minutes: 17
         run: |
-          timeout 240 npx playwright install --with-deps --only-shell chromium || timeout 240 npx playwright install --with-deps --only-shell chromium
+          deps() { sudo env "PATH=$PATH" timeout -k 10 360 node_modules/.bin/playwright install-deps chromium; }
+          browser() { timeout -k 10 120 node_modules/.bin/playwright install --only-shell chromium; }
+          deps || { sleep 5; deps; }
+          browser || browser
       - run: npx playwright test --shard=${{ matrix.shard }}/3
       # Failure traces, and the score-layout results for platforms without a golden baseline yet (see tests/golden.spec.mjs).
       # A failed upload doesn't stop a green run from publishing the site.
@@ -111,10 +115,14 @@ jobs:
           cache: npm
       - run: npm ci
       # A download that hangs is stopped and tried once more, instead of using up the job's time (run 51076372220).
+      # The system packages run under a root `timeout`: one without root leaves apt-get running, and its lock fails the second try.
       - name: Install Chromium
-        timeout-minutes: 9
+        timeout-minutes: 17
         run: |
-          timeout 240 npx playwright install --with-deps --only-shell chromium || timeout 240 npx playwright install --with-deps --only-shell chromium
+          deps() { sudo env "PATH=$PATH" timeout -k 10 360 node_modules/.bin/playwright install-deps chromium; }
+          browser() { timeout -k 10 120 node_modules/.bin/playwright install --only-shell chromium; }
+          deps || { sleep 5; deps; }
+          browser || browser
       # tests/e2e/standalone.spec.mjs opens dist/etude-standalone.html over file://. The dev server does not build it.
       - run: npm run build:standalone -- --test-surface
       - name: Run and verify the IndexedDB score-library suite

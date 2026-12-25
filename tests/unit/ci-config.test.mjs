@@ -40,8 +40,11 @@ describe('CI workflow', () => {
 
   it('stops a browser download that hangs, tries it once more, and leaves the job time for the tests', () => {
     for (const name of ['e2e-build', 'e2e-dev']) {
-      expect(job(name)).toMatch(/name: Install Chromium\n {8}timeout-minutes: 9\n/);
-      expect(job(name).match(/timeout 240 npx playwright install --with-deps --only-shell chromium/g)).toHaveLength(2);
+      expect(job(name)).toMatch(/name: Install Chromium\n {8}timeout-minutes: 17\n/);
+      // apt-get runs as root: only a root timeout can stop it and free its lock for the second try.
+      expect(job(name)).toContain('sudo env "PATH=$PATH" timeout -k 10 360 node_modules/.bin/playwright install-deps chromium;');
+      expect(job(name)).toContain('timeout -k 10 120 node_modules/.bin/playwright install --only-shell chromium;');
+      expect(job(name)).toContain('deps || { sleep 5; deps; }\n          browser || browser\n');
       expect(job(name)).toMatch(/^ {4}timeout-minutes: 25$/m);
     }
   });
