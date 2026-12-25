@@ -7,6 +7,7 @@ import {
   type SightSingExercise, type SightSingLabelMode, type SightSingNote, type SightSingRender,
 } from '../../domain/sightsing-render.js';
 import { detectVoicePitch as trxAutoCorrelate } from '../../domain/voice-pitch.js';
+import { centsFrom, onPitchShare, pitchCentre } from '../../domain/voice-steady.js';
 import type { AppHost } from '../../domain/views.js';
 import { livePitch, measureStaffPaper, micClose, micOpen, staffPaperChanged } from './voice-mic.js';
 
@@ -540,9 +541,11 @@ export function createSightSingController(
     }
   }
 
+  const centre = pitchCentre();
   function ssNoteLoop(ts: number): void {
     if (!sing.active || sing.mode !== 'note') return;
     if (ts < sing.muteUntil) {
+      centre.clear();
       sing.holdT = 0;
       sing.wrongT = 0;
       sing.raf = requestAnimationFrame(ssNoteLoop);
@@ -556,7 +559,8 @@ export function createSightSingController(
       const lv = byId('si-live');
       if (p) {
         livePitch(host, lv, p.midi, p.cents);
-        if (pc(p.midi) === tgt && Math.abs(p.cents) < ON_PITCH_CENTS) {
+        const heard = centre.push(ts, p.midi + p.cents / 100);
+        if (tgt >= 0 && Math.abs(centsFrom(tgt, heard)) < ON_PITCH_CENTS) {
           if (!sing.holdT) sing.holdT = ts;
           else if (ts - sing.holdT >= 320) ssNoteCorrect();
           sing.wrongT = 0;
@@ -565,12 +569,14 @@ export function createSightSingController(
           if (!sing.wrongT) sing.wrongT = ts;
           else if (ts - sing.wrongT > 700) {
             sing.wrongT = 0;
-            ssHintBump(p.midi, p.cents);
+            const near = Math.round(heard);
+            ssHintBump(near, Math.round((heard - near) * 100));
           }
         }
       } else {
         lv.classList.remove('rec');
         lv.textContent = '—';
+        centre.clear();
         sing.holdT = 0;
         sing.wrongT = 0;
       }
@@ -617,8 +623,7 @@ export function createSightSingController(
       const e = (n.tBeat + n.dur) * beatSec;
       const tpc = pc(n.midi);
       const win = sing.samples.filter((x) => x.t >= s - 0.05 && x.t <= e);
-      const onp = win.filter((x) => x.pc === tpc && Math.abs(x.cents) < ON_PITCH_CENTS);
-      const frac = win.length ? onp.length / win.length : 0;
+      const frac = onPitchShare(win.map((x) => ({ t: x.t, cents: centsFrom(tpc, x.pc + x.cents / 100) })), ON_PITCH_CENTS);
       let verdict = frac > 0.55 ? 'good' : frac > 0.18 ? 'near' : 'bad';
       if (sing.keyEvents.some((k) => pc(k.midi) === tpc && k.t >= s - 0.18 && k.t <= e + 0.05) && verdict !== 'good') {
         verdict = 'good';
@@ -689,7 +694,9 @@ export function createSightSingController(
       const ci = compound ? beats / 3 : beats;
       sing.countInMs = ci * beatSec * 1000;
       sing.phraseStartPN = performance.now() + 150;
-      sing.phraseSingPN = sing.phraseStartPN + sing.countInMs;
+      // The clicks are heard after the sound output's own delay (long on Bluetooth), and the voice follows what is heard.
+      const heardLateMs = audible && context ? Math.min(0.4, context.outputLatency || context.baseLatency || 0) * 1000 : 0;
+      sing.phraseSingPN = sing.phraseStartPN + sing.countInMs + heardLateMs;
       if (audible && context) {
         const t0 = context.currentTime + Math.max(0, (sing.phraseStartPN - performance.now()) / 1000);
         for (let b = 0; b < ci; b++) host.audio.scheduleClick(t0 + b * beatSec, b === 0, true);

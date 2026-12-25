@@ -3,6 +3,7 @@ import { byId, downloadBlob, inputById, maybeById, selectById } from '../../doma
 import { renderGrandStaff } from '../../domain/grand-staff.js';
 import { PC_FLAT, PC_SHARP, type SrScore, type SrToken } from '../../domain/score-types.js';
 import { detectVoicePitch as trxAutoCorrelate } from '../../domain/voice-pitch.js';
+import { noteSplitter, quantizeLine } from '../../domain/voice-steady.js';
 import type { AppHost } from '../../domain/views.js';
 import { livePitch, measureStaffPaper, micClose, micOpen } from './voice-mic.js';
 
@@ -185,15 +186,11 @@ export function createTranscribeController(
     const quant = inputById('tr-quant').checked;
     const step = 4 / (+(selectById('tr-gridSel').value || 8)); // step in beats
     const base = trx.notes[0].start;
-    trx.display = trx.notes.map((n) => {
-      let sb = (n.start - base) / beatSec;
-      let db = n.dur / beatSec;
-      if (quant) {
-        sb = Math.round(sb / step) * step;
-        db = Math.max(step, Math.round(db / step) * step);
-      }
-      return { midi: trxSnap(n.midi), sb, db, label: quant ? trxDurLabel(db) : '' };
-    });
+    const sung = trx.notes.map((n) => ({ start: (n.start - base) / beatSec, length: n.dur / beatSec }));
+    const placed = quant ? quantizeLine(sung, step) : sung;
+    trx.display = trx.notes.map((n, i) => ({
+      midi: trxSnap(n.midi), sb: placed[i].start, db: placed[i].length, label: quant ? trxDurLabel(placed[i].length) : '',
+    }));
     const maxDb = Math.max(...trx.display.map((n) => n.db));
     trx.display.forEach((n) => {
       const w = Math.max(16, Math.round(120 * n.db / maxDb));
@@ -249,6 +246,7 @@ export function createTranscribeController(
     trxRender();
   }
 
+  const split = noteSplitter();
   function trxLoop(ts: number = performance.now()): void {
     if (!trx.on) return;
     const ctx = host.audio.context();
@@ -270,7 +268,10 @@ export function createTranscribeController(
         if (trx.curMidi != null && now - trx.lastVoice > 0.12) {
           // The note ended at the last voiced frame; the 0.12 s wait is only there to ride out short dropouts.
           trxCloseNote(trx.lastVoice);
+        }
+        if (now - trx.lastVoice > 0.12) {
           trx.ring = [];
+          split.clear();
         }
         if (now - trx.lastVoice > 0.15) byId('tr-live').textContent = '—';
       } else {
@@ -282,15 +283,11 @@ export function createTranscribeController(
         const sm = trxMedian();
         const cents = Math.round(1200 * Math.log2(f / midiToFreq(sm)));
         livePitch(host, byId('tr-live'), sm, cents);
-        if (trx.ring.length >= 3) {
-          if (trx.curMidi == null) {
-            trx.curMidi = sm;
-            trx.curStart = now;
-          } else if (sm !== trx.curMidi) {
-            trxCloseNote(now);
-            trx.curMidi = sm;
-            trx.curStart = now;
-          }
+        const { note, ended } = split.push(now, Math.max(36, Math.min(88, 69 + 12 * Math.log2(f / 440))));
+        if (ended) trxCloseNote(ended.end);
+        if (note) {
+          trx.curMidi = note.midi;
+          trx.curStart = note.start;
         }
       }
     }
@@ -370,6 +367,7 @@ export function createTranscribeController(
     trx.display = null;
     trx.curMidi = null;
     trx.ring = [];
+    split.clear();
     trx.lastVoice = host.audio.context()?.currentTime ?? 0;
     byId('tr-rec').classList.add('rec-on');
     byId('tr-rec').textContent = host.i18n.t('tr_stop');
