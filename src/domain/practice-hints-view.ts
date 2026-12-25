@@ -192,9 +192,9 @@ export function renderPracticeHintCards(box: HTMLElement, topic: PracticeHintsTo
 
   const buildScaleCard = (name: string) => {
     const hint = SCALE_HINTS.find(item => item.name === name) ?? SCALE_HINTS[0];
-    const title = `${rootName(tonic)} · ${scaleName(hint.name)}`;
     const id = `scale:${hint.name}`;
     const rhTones = scaleHintTones(hint.name, tonic, 'rh');
+    const title = `${spell(rhTones[0].li, rhTones[0].acc)} · ${scaleName(hint.name)}`; // named as its notes are spelled
     const lhTones = scaleHintTones(hint.name, tonic, 'lh');
     const names = rhTones.map(tone => spell(tone.li, tone.acc)).join(' · ');
     const keyboard = createHintKeyboard(rhTones[0].midi, rhTones.map(tone => tone.midi));
