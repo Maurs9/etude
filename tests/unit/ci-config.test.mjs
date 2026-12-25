@@ -35,7 +35,24 @@ describe('CI workflow', () => {
     const names = [...block(workflow, 'jobs').matchAll(/^ {2}([\w-]+):$/gm)].map((m) => m[1]);
     expect(names).toEqual(['checks', 'e2e-build', 'e2e-dev', 'deploy']);
     for (const name of names) expect(job(name)).toMatch(/^ {4}runs-on: ubuntu-24\.04$/m);
-    for (const name of names) expect(job(name)).toMatch(/^ {4}timeout-minutes: (\d|1[0-5])$/m);
+    for (const name of names) expect(job(name)).toMatch(/^ {4}timeout-minutes: (\d|1[0-5]|25)$/m);
+  });
+
+  it('stops a browser download that hangs, tries it once more, and leaves the job time for the tests', () => {
+    for (const name of ['e2e-build', 'e2e-dev']) {
+      expect(job(name)).toMatch(/name: Install Chromium\n {8}timeout-minutes: 9\n/);
+      expect(job(name).match(/timeout 240 npx playwright install --with-deps --only-shell chromium/g)).toHaveLength(2);
+      expect(job(name)).toMatch(/^ {4}timeout-minutes: 25$/m);
+    }
+  });
+
+  it('builds the Android app with the Bubblewrap version of the committed lockfile', () => {
+    const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+    const release = read('.github/workflows/android-release.yml');
+    expect(release).toContain('npm ci --prefix tools/bubblewrap\n');
+    expect(release).not.toMatch(/npm (install|i) /);
+    const { dependencies } = JSON.parse(read('tools/bubblewrap/package.json'));
+    expect(JSON.parse(read('tools/bubblewrap/package-lock.json')).packages['node_modules/@bubblewrap/cli'].version).toBe(dependencies['@bubblewrap/cli']);
   });
 
   it('runs the static checks and unit tests once, in the checks job', () => {

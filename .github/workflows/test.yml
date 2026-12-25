@@ -65,7 +65,7 @@ jobs:
   e2e-build:
     runs-on: ubuntu-24.04
     # About 5 minutes per shard on a normal runner.
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -77,7 +77,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      # A download that hangs is stopped and tried once more, instead of using up the job's time (run 51076372220).
+      - name: Install Chromium
+        timeout-minutes: 9
+        run: |
+          timeout 240 npx playwright install --with-deps --only-shell chromium || timeout 240 npx playwright install --with-deps --only-shell chromium
       - run: npx playwright test --shard=${{ matrix.shard }}/3
       # Failure traces, and the score-layout results for platforms without a golden baseline yet (see tests/golden.spec.mjs).
       # A failed upload doesn't stop a green run from publishing the site.
@@ -94,7 +98,7 @@ jobs:
   e2e-dev:
     runs-on: ubuntu-24.04
     # About 6 minutes per shard on a normal runner.
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -106,7 +110,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      # A download that hangs is stopped and tried once more, instead of using up the job's time (run 51076372220).
+      - name: Install Chromium
+        timeout-minutes: 9
+        run: |
+          timeout 240 npx playwright install --with-deps --only-shell chromium || timeout 240 npx playwright install --with-deps --only-shell chromium
       # tests/e2e/standalone.spec.mjs opens dist/etude-standalone.html over file://. The dev server does not build it.
       - run: npm run build:standalone -- --test-surface
       - name: Run and verify the IndexedDB score-library suite
