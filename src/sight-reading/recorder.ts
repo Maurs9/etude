@@ -25,6 +25,12 @@ export function srtInputFamily(source: SightReadingInputSource): SightReadingInp
   return null;
 }
 
+/** How far before the start and past the end a note still belongs to the attempt. */
+const EDGE_MS = 250;
+export function srtRecordable(timestampMs: number, durationMs: number): boolean {
+  return timestampMs >= -EDGE_MS && timestampMs <= durationMs + EDGE_MS;
+}
+
 export class SightReadingRecorder {
   readonly inputs: SightReadingRecordedInput[] = [];
   private readonly held = new Map<number, SightReadingRecordedInput>();
@@ -40,7 +46,7 @@ export class SightReadingRecorder {
   }
 
   public trackSource(source: SightReadingInputSource, timestampMs: number): void {
-    if (timestampMs < -250 || timestampMs > this.durationMs + 250 || EXCLUDED_SOURCES.includes(source)) return;
+    if (!srtRecordable(timestampMs, this.durationMs) || EXCLUDED_SOURCES.includes(source)) return;
     const family = srtInputFamily(source);
     if (family) this.families.add(family);
   }
@@ -58,11 +64,11 @@ export class SightReadingRecorder {
     if (kind === 'on') {
       this.trackSource(source, timestampMs);
       if (this.held.has(midi) || this.ignored.has(midi)) return;
-      if (timestampMs < -250) {
+      if (timestampMs < -EDGE_MS) {
         this.ignored.add(midi);
         return;
       }
-      if (timestampMs > this.durationMs + 250) return;
+      if (timestampMs > this.durationMs + EDGE_MS) return;
       const input: SightReadingRecordedInput = {
         id: `input-${this.nextId++}`, midi, onMs: timestampMs, offMs: null, source, releaseKind: null,
       };

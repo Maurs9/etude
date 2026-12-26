@@ -173,6 +173,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
         <button class="btn primary" id="sum-again" data-i18n="again">Another session</button>
         <button class="btn ghost" id="sum-done" data-i18n="donefor">Done for now</button>
       </div>
+      <p class="hint" id="sum-pedal" data-i18n="sum_pedal" hidden>Press the pedal to start another session.</p>
     </div>
   </section>
 
@@ -734,7 +735,7 @@ if(location.protocol!=='file:'){ const l=document.createElement('link'); l.rel='
             <button class="btn primary" id="tr-rec" data-i18n="tr_rec">● Record</button>
             <div id="tr-live" class="tr-live" aria-live="polite">—</div>
             <span style="margin-left:auto"></span>
-            <label class="switch-inline"><input type="checkbox" id="tr-snap" checked> <span data-i18n="tr_snap">Snap to key</span></label>
+            <label class="switch-inline"><input type="checkbox" id="tr-snap"> <span data-i18n="tr_snap">Snap to key</span></label>
             <label class="field"><span data-i18n="tr_key">Key</span> <select id="tr-skey"></select></label>
             <label class="field"><span data-i18n="tr_scale">Scale</span> <select id="tr-sscale"></select></label>
           </div>

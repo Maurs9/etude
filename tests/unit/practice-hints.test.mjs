@@ -151,6 +151,9 @@ describe('Practice hint catalog', () => {
         expect(tones.every(tone => Math.abs(tone.acc) <= 2)).toBe(true);
       }
     }
+    // C♯ and D♭ melodic minor need as many accidentals; the minor key is C♯.
+    expect(scaleHintTones('Melodic minor', 1)[0]).toMatchObject({ li: 0, acc: 1 });
+    expect(scaleHintTones('Major (Ionian)', 1)[0]).toMatchObject({ li: 1, acc: -1 });
     const harmonic = scaleHintTones('Harmonic minor', 2);
     expect(harmonic[6]).toMatchObject({ li: 0, acc: 1, midi: 73 });
     const locrianCs = scaleHintTones('Locrian', 1);

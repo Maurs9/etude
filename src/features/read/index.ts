@@ -1050,7 +1050,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
           SR.anyOctave = checked;
           if (SR.active && SR.modeSel === 'assess' && SR.instantFeedback) {
               const nowMs = performance.now() - SR.t0;
-              read_play_engine.srInstantTracker = createInstantFeedbackTracker(srInstantNotes().filter((n) => SR.results[n.nid] === undefined && n.onMs >= nowMs - 250), { anyOctave: checked });
+              read_play_engine.srInstantTracker = createInstantFeedbackTracker(srInstantNotes().filter((n) => SR.results[n.nid] === undefined && n.onMs >= nowMs - 250), { anyOctave: checked, beatMs: 60000 / SR.bpm });
           }
           const setOct = maybeById('set-any-octave');
           if (setOct instanceof HTMLInputElement)
@@ -1068,7 +1068,7 @@ export function createReadFeature(host: AppHost, shell: ReadShell): ReadControll
           if (SR.active && SR.modeSel === 'assess') {
               if (checked) {
                   const nowMs = performance.now() - SR.t0;
-                  read_play_engine.srInstantTracker = createInstantFeedbackTracker(srInstantNotes().filter((n) => SR.results[n.nid] === undefined && n.onMs >= nowMs - 250), { anyOctave: SR.anyOctave });
+                  read_play_engine.srInstantTracker = createInstantFeedbackTracker(srInstantNotes().filter((n) => SR.results[n.nid] === undefined && n.onMs >= nowMs - 250), { anyOctave: SR.anyOctave, beatMs: 60000 / SR.bpm });
               }
               else {
                   srInstantReset();

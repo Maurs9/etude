@@ -240,7 +240,7 @@ test.describe('Read player', () => {
     await expect.poll(() => srtState(page)).toBe('countIn');
     await perform(page, ['rh', 'lh'], 150);
     await expect(page.locator('#rdn-result')).toBeVisible();
-    await expect(page.locator('#rdn-r-score')).toHaveText('85%'); // every note read, only the delay counts against it
+    await expect(page.locator('#rdn-r-score')).toHaveText('84%'); // every note read, only the delay counts against it: just under the 85 that promotes
     await expect(page.locator('#rdn-r-timing')).toHaveText(fill(en.rdn_res_late, 150));
     await expect(page.locator('#rdn-result [role=status] #rdn-r-timing')).toHaveCount(1);
     // On time: no such line.

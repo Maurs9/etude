@@ -49,7 +49,10 @@ jobs:
           java-version: '17'
 
       - name: Install Bubblewrap CLI
-        run: npm install -g @bubblewrap/cli@1.27.0
+        # From a committed lockfile, so a new version of one of its packages cannot change or break a signed release.
+        run: |
+          npm ci --prefix tools/bubblewrap
+          echo "$GITHUB_WORKSPACE/tools/bubblewrap/node_modules/.bin" >> "$GITHUB_PATH"
 
       - name: Configure Bubblewrap paths
         run: |

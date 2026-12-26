@@ -13,7 +13,7 @@ import { srtEvaluate, type SightReadingPerformed } from '../../sight-reading/eva
 import { srtBuildExpected, srtPairDrawn, type SightReadingExpected } from '../../sight-reading/model.js';
 import { srtLevelClicks, srtLevelDurationMs, srtLevelExpected } from '../../sight-reading/score.js';
 import type { GeneratedPiece } from '../../sight-reading/rules.js';
-import { SightReadingRecorder, srtInputFamily } from '../../sight-reading/recorder.js';
+import { SightReadingRecorder, srtInputFamily, srtRecordable } from '../../sight-reading/recorder.js';
 import { createInstantFeedbackTracker, type InstantFeedbackExpectedNote, type InstantFeedbackTracker } from '../../sight-reading/instant-feedback.js';
 import { srtAcquireAttemptLease, srtLedgerReadStatus, srtLedgerUpdate, srtReadLedger, type SightReadingAttempt, type SightReadingAttemptLease, type SightReadingLedgerOperation, type SightReadingLedgerResult } from '../../sight-reading/ledger.js';
 import { pieceNoteKey, recordPieceReadings } from '../../sight-reading/note-stats.js';
@@ -339,6 +339,10 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
               const r = deps.srRender(piece, whole, true);
               if (r.H * r.scale <= lay.maxHeight + 1 && r.W * r.scale <= lay.width + 1)
                   return whole;
+              // Short paper (a phone on its side) still shows one system whole: the player cannot scroll while playing.
+              const system = Math.max(...r.systems.map((s) => s.yBot - s.yTop)) + 40;
+              const cap = Math.min(SR_PAGE_MAX, Math.max(.5, lay.maxHeight / system));
+              return { width: lay.width, minBars: 1, cap, floor: Math.min(.5, cap), justify: true };
           }
           return { width: lay.width, minBars: 1, cap: SR_PAGE_MAX, floor: .5, justify: true };
       }
@@ -516,7 +520,8 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       }, 350));
   }
     function srInstantHandleNote(midi: number, onMs: number) {
-      if (!srInstantTracker)
+      // Notes the recorder leaves out (in the count-in, or well past the end) are not judged live either.
+      if (!srInstantTracker || !srtRecordable(onMs, deps.SR.totalBeats * 60000 / deps.SR.bpm))
           return;
       const res = srInstantTracker.processInput(midi, onMs);
       const v = maybeById('rd-verdict');
@@ -1423,7 +1428,7 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       deps.SR.instantFeedback = !!host.store.data().reading?.prefs?.instantFeedback;
       srInstantReset();
       if (deps.SR.instantFeedback)
-          srInstantTracker = createInstantFeedbackTracker(srInstantNotes(), { anyOctave: deps.SR.anyOctave });
+          srInstantTracker = createInstantFeedbackTracker(srInstantNotes(), { anyOctave: deps.SR.anyOctave, beatMs: 60000 / deps.SR.bpm });
       deps.srtRecorder = new SightReadingRecorder({ durationMs: lvPiece ? srtLevelDurationMs(lvPiece, deps.SR.bpm) : deps.SR.totalBeats * bs * 1000 });
       // The note that started the attempt, and what was played while the first sight was being claimed, belong to it.
       if (noteStart)
@@ -1471,6 +1476,9 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
   let srNoteArmAt = 0;
     const SR_NOTE_START_MS = 1500;
     function srNoteStartHold(ms = 600) { srNoteArmAt = performance.now() + ms; }
+    /** After Stop the hands may play on: only a note after this much silence starts the next attempt. */
+  const SR_STOP_QUIET_MS = 1500;
+  let srAwaitQuiet = false;
     /** True when a piano key may start the attempt: a level piece is waiting in Assessment and a MIDI or Bluetooth piano plays. */
   function srNoteStartArmed(source: string) {
       const family = srtInputFamily(source);
@@ -1494,6 +1502,12 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
       if (srNoteStart) {
           srNoteStart.events.push({ kind, midi, source, releaseKind, perf });
           return true;
+      }
+      if (kind === 'on' && srAwaitQuiet) {
+          if (now < srNoteArmAt)
+              srNoteStartHold(SR_STOP_QUIET_MS);
+          else
+              srAwaitQuiet = false;
       }
       if (kind !== 'on' || !srNoteStartArmed(source))
           return false;
@@ -1816,7 +1830,10 @@ export function createReadPlayEngine(deps: ReadPlayEngineDeps) {
           return;
       if (deps.SR.active) {
           srStopAll();
-          byId('rd-verdict').textContent = '';
+          srAwaitQuiet = true;
+          srNoteStartHold(SR_STOP_QUIET_MS);
+          if (deps.SR.srtState?.name !== 'interrupted') // a stopped first sight says so in the verdict
+              byId('rd-verdict').textContent = '';
           return;
       }
       if (shell.scoreFocus.owner !== 'read') shell.scoreFocus.readOverride = null;

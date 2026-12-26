@@ -42,3 +42,9 @@ it('does not go round again from a last ending that has a backward repeat but no
     { forward: true }, { ending: [1], backward: 2 }, { ending: [2], backward: 2 }, {},
   ))).toEqual([0, 1, 0, 2, 3]);
 });
+
+it('goes back to the end of the previous repeat when a repeat sign has no start', () => {
+  expect(repeatOrder(bars({ backward: 2 }, { backward: 2 }))).toEqual([0, 0, 1, 1]);
+  expect(repeatOrder(bars({ backward: 2 }, {}, { backward: 2 }))).toEqual([0, 0, 1, 2, 1, 2]);
+  expect(repeatOrder(bars({}, { ending: [1], backward: 2 }, { ending: [2] }, {}, { backward: 2 }))).toEqual([0, 1, 0, 2, 3, 4, 3, 4]);
+});

@@ -73,6 +73,7 @@ export function createDevices(deps: DevicesDeps) {
       onModulation: (depth) => deps.audioEngine.setModulation(depth),
       onSustainChange: (dn) => {
           if (deps.view0() === 'analysis' && !calListening() && !deps.overlaysOpen()) deps.scorePlayer?.sustainInput(dn);
+          if (!calListening() && !deps.overlaysOpen()) deps.practice?.pedalInput(dn);
       },
       silenceNote: (midi) => deps.audioEngine.silenceNote(midi),
       getPedalDown: () => deps.pedalDown,
@@ -331,7 +332,8 @@ export function createDevices(deps: DevicesDeps) {
       catch (_) { }
   }
   function releaseTypingKeys() { typingDown.forEach((m, k) => deps.handleNoteOff(m, 'typing:' + k)); typingDown.clear(); }
-  function inField() { const a = document.activeElement; return a && (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || (a instanceof HTMLElement && a.isContentEditable)); }
+  // A checkbox or a radio button takes no text, so the shortcuts and the typed notes keep working after a click on one.
+  function inField() { const a = document.activeElement; return a && !(a instanceof HTMLInputElement && /^(checkbox|radio)$/.test(a.type)) && (/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) || (a instanceof HTMLElement && a.isContentEditable)); }
   document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Meta' || e.key === 'Control' || e.key === 'Alt') {
           releaseTypingKeys();

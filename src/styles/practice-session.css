@@ -24,6 +24,11 @@ body.kb-open .ans-kb{display:none}
 .ans-go{margin:0; font-size:15px; color:var(--ink2)}
 .ans-go[hidden]{display:none}
 .ses-auto{display:inline-flex; align-items:center; gap:8px; margin-top:14px; min-height:24px; font-size:13px; color:var(--muted); cursor:pointer}
+/* A phone: the answers in even columns instead of one or two to a row, so Hear again stays on the screen. */
+@media (max-width:600px){
+  .answers:not([hidden]){display:grid; grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr)); width:100%; gap:8px}
+  .answers .chip{min-width:0; min-height:44px; padding:6px 8px; line-height:1.2; text-align:center; overflow-wrap:anywhere}
+}
 @media (pointer:coarse){ .ses-auto{min-height:44px} }
 /* A phone on its side: the names stand beside the keys, so the answer and Next share the screen. */
 @media (max-height:560px){

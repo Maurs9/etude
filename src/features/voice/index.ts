@@ -52,6 +52,7 @@ export function createVoiceFeature(host: AppHost): FeatureController {
     });
     byId('vo-sing').hidden = voice.act !== 'sing';
     byId('vo-hum').hidden = voice.act !== 'hum';
+    document.documentElement.dataset.voice = voice.act; // for the room under the fixed Listen & sing button (voice.css)
   }
 
   function renderVoice(): void {

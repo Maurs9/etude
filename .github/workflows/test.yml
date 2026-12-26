@@ -65,7 +65,7 @@ jobs:
   e2e-build:
     runs-on: ubuntu-24.04
     # About 5 minutes per shard on a normal runner.
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -77,7 +77,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      # A download that hangs is stopped and tried once more, instead of using up the job's time (run 51076372220).
+      # The system packages run under a root `timeout`: one without root leaves apt-get running, and its lock fails the second try.
+      - name: Install Chromium
+        timeout-minutes: 17
+        run: |
+          deps() { sudo env "PATH=$PATH" timeout -k 10 360 node_modules/.bin/playwright install-deps chromium; }
+          browser() { timeout -k 10 120 node_modules/.bin/playwright install --only-shell chromium; }
+          deps || { sleep 5; deps; }
+          browser || browser
       - run: npx playwright test --shard=${{ matrix.shard }}/3
       # Failure traces, and the score-layout results for platforms without a golden baseline yet (see tests/golden.spec.mjs).
       # A failed upload doesn't stop a green run from publishing the site.
@@ -94,7 +102,7 @@ jobs:
   e2e-dev:
     runs-on: ubuntu-24.04
     # About 6 minutes per shard on a normal runner.
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -106,7 +114,15 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps --only-shell chromium
+      # A download that hangs is stopped and tried once more, instead of using up the job's time (run 51076372220).
+      # The system packages run under a root `timeout`: one without root leaves apt-get running, and its lock fails the second try.
+      - name: Install Chromium
+        timeout-minutes: 17
+        run: |
+          deps() { sudo env "PATH=$PATH" timeout -k 10 360 node_modules/.bin/playwright install-deps chromium; }
+          browser() { timeout -k 10 120 node_modules/.bin/playwright install --only-shell chromium; }
+          deps || { sleep 5; deps; }
+          browser || browser
       # tests/e2e/standalone.spec.mjs opens dist/etude-standalone.html over file://. The dev server does not build it.
       - run: npm run build:standalone -- --test-surface
       - name: Run and verify the IndexedDB score-library suite

@@ -1,4 +1,5 @@
 import type { CoachTip, TranslateFn } from '../domain/views.js';
+import { romanianDe } from '../locales/romanian-count.js';
 
 /*
  * Cross-surface coaching: one short tip per surface, chosen from what is on screen and how the last attempt went. Read & play
@@ -32,7 +33,7 @@ export function createCoaching(deps: CoachingDeps): Coaching {
   function tf(k: string, ...a: unknown[]): string {
     let s = deps.t(k);
     ['%a', '%b', '%c'].forEach((p, i) => { if (a[i] != null) s = s.split(p).join(String(a[i])); });
-    return s;
+    return romanianDe(s);
   }
 
   function coachList(xs: string[]): string {

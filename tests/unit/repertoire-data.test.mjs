@@ -27,6 +27,20 @@ describe('repertoire-data', () => {
     expect(() => LP('invalid')).toThrow(/bad staff token/);
   });
 
+  it('never gives both hands the same key at the same time in the warm-ups', () => {
+    const spans = (line) => { let t = 0; return line.flatMap(([note, dur]) => { const from = t; t += dur; return note === 'R' ? [] : [note].flat().map((n) => ({ n, from, to: t })); }); };
+    for (const piece of PIECES.filter(p => p.id.startsWith('w5'))) {
+      const lh = spans(piece.lh);
+      for (const a of spans(piece.rh)) expect(lh.filter(b => b.n === a.n && b.from < a.to && a.from < b.to), piece.id).toEqual([]);
+    }
+  });
+
+  it("follows the printed opening of Schumann's Melody", () => {
+    const { rh, lh } = PIECES.find(p => p.id === 'melody68');
+    expect(rh.slice(0, 10).map(([n, d]) => [n, d])).toEqual(LP('E5q D5q C5q B4q A4e C5e B4e D5e C5q G4q'));
+    expect(lh.slice(0, 8)).toEqual(LP('C4e G4e F4e G4e E4e G4e C4e E4e'));
+  });
+
   it('keeps every built-in piece structurally valid with matched RH/LH durations', () => {
     expect(PIECES.length).toBeGreaterThanOrEqual(20);
     const ids = new Set();

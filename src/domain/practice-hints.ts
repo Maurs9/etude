@@ -469,7 +469,9 @@ export function scaleHintTones(name: string, tonic: number, hand?: TechniqueHand
 
   let bestNotes: SpelledMidi[] | null = null;
   let bestScore: readonly [number, number, number] | null = null;
-  for (const tonicSpell of tonicSpellingsForScale(root, fifths)) {
+  // Two spellings can be equally simple: a scale with a minor third then takes the tonic of the minor key (C♯, not D♭).
+  const minorThird = offsets.includes(3) && !offsets.includes(4);
+  for (const tonicSpell of tonicSpellingsForScale(root, minorThird ? keyFifths(tonic, true) : fifths)) {
     for (const pattern of candidates) {
       const notes = [...offsets, 12].map((offset, index) => {
         const midi = root + offset;

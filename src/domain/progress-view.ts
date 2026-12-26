@@ -1,4 +1,5 @@
 import { byId } from './dom.js';
+import { romanianDe } from '../locales/romanian-count.js';
 import type { StudioMilestoneSummary } from './progress-report.js';
 import type { StoredSrsEntry } from './storage.js';
 export { buildPracticeReport, formatPracticeReportCsv } from './progress-report.js';
@@ -187,10 +188,10 @@ export function renderProgress<Item extends ProgressItem>(options: ProgressOptio
     const studioHost = document.getElementById('progStudio');
     if (studioHost && studioSummary) {
         studioHost.innerHTML = '';
-        const fill = (s: string, ...vals: Array<string | number>) => vals.reduce<string>((out, v, idx) => {
+        const fill = (s: string, ...vals: Array<string | number>) => romanianDe(vals.reduce<string>((out, v, idx) => {
             const m = ['%a', '%b', '%c'][idx];
             return out.replace(m && out.includes(m) ? m : '%s', String(v));
-        }, s);
+        }, s));
         const cards: Array<{ kind: 'tech' | 'melody' | 'sing'; title: string; detail: string }> = [
             {
                 kind: 'tech',

@@ -11,7 +11,6 @@ import type { AppHost } from '../../domain/views.js';
 
 const SCALES = theory.SCALE_DEFINITIONS;
 const CHORDS = theory.CHORD_TEMPLATES;
-const CHORD_DEG = theory.CHORD_DEGREE_LABELS;
 
 export const LTEMPO: [number, string][] = [
   [60, 'Largo'],
@@ -309,7 +308,7 @@ export function createLearnWidgets(deps: LearnWidgetsDeps) {
       lSel('inv', Array.from({ length: D.tones.length }, (_, i) => [i, host.i18n.t('lw_inv' + i)]), D.inv, host.i18n.t('lw_inv')) +
       lSel('bass', [[-1, host.i18n.t('lw_none')]].concat(LSPF.map((x, i) => [i, lSp(x[0], x[1])])), s.bass, host.i18n.t('lw_bass')) + '</div>' +
       '<dl class="lw-dl"><div><dt>' + host.i18n.t('lw_symbol') + '</dt><dd><b>' + D.symbol + '</b></dd></div><div><dt>' +
-      host.i18n.t('lw_formula') + '</dt><dd>' + D.c.intervals.map((i) => CHORD_DEG[i] || i).join(' – ') + '</dd></div>' +
+      host.i18n.t('lw_formula') + '</dt><dd>' + theory.formatChordFormula(D.c.intervals).split(' ').join(' – ') + '</dd></div>' +
       '<div><dt>' + host.i18n.t('lw_notes') + '</dt><dd>' + D.tones.map((x) => lSp(x.li, x.acc)).join(' – ') + '</dd></div></dl>' +
       lStaffSmall({ rh: [[D.tones.map((x) => lPitch(x.li, x.acc, x.midi)), 4]], lh: [[lPitch(D.bass.li, D.bass.acc, D.bass.midi), 4]] }, D.symbol) +
       '<div class="lw-row"><button type="button" class="btn primary sm" data-w="cplay">▶ ' + host.i18n.t('lw_play') + '</button></div>';

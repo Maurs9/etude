@@ -1,0 +1,8 @@
+{
+  "name": "etude-bubblewrap",
+  "private": true,
+  "description": "The Bubblewrap CLI that builds the Android app, installed with npm ci so that every release uses the same packages.",
+  "dependencies": {
+    "@bubblewrap/cli": "1.27.0"
+  }
+}

@@ -182,6 +182,13 @@ function differences(samples: Float32Array, mean: number, windowLength: number, 
 export function detectVoicePitch(samples: Float32Array, sampleRate: number): number {
   if (!(sampleRate > 0) || !Number.isFinite(sampleRate) || samples.length < 32) return -1;
 
+  const minLag = Math.max(2, Math.floor(sampleRate / MAX_FREQUENCY));
+  const maxLag = Math.min(Math.floor(samples.length / 2) - 1, Math.ceil(sampleRate / MIN_FREQUENCY));
+  const windowLength = Math.min(samples.length - maxLag - 2, Math.max(512, maxLag));
+  if (maxLag <= minLag + 1 || windowLength < 16) return -1;
+  // The microphone buffer ends with the newest sound; reading its start showed a pitch up to 85 ms old.
+  samples = samples.subarray(samples.length - (maxLag + windowLength + 2));
+
   let mean = 0;
   for (let i = 0; i < samples.length; i++) mean += samples[i];
   mean /= samples.length;
@@ -192,11 +199,6 @@ export function detectVoicePitch(samples: Float32Array, sampleRate: number): num
     energy += centered * centered;
   }
   if (Math.sqrt(energy / samples.length) < 0.012) return -1;
-
-  const minLag = Math.max(2, Math.floor(sampleRate / MAX_FREQUENCY));
-  const maxLag = Math.min(Math.floor(samples.length / 2) - 1, Math.ceil(sampleRate / MIN_FREQUENCY));
-  const windowLength = Math.min(samples.length - maxLag - 2, Math.max(512, maxLag));
-  if (maxLag <= minLag + 1 || windowLength < 16) return -1;
 
   if (yinBuffer.length < maxLag + 2) yinBuffer = new Float32Array(maxLag + 2);
   differences(samples, mean, windowLength, maxLag);

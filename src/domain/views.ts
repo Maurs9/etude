@@ -639,6 +639,8 @@ export interface PracticeController extends FeatureController {
   /** Session keyboard shortcuts (digits answer, R replays, N advances); true when the key was used. */
   sessionKey(key: string, event: KeyboardEvent): boolean;
   sessionInput(kind: 'on' | 'off', midi: number): void;
+  /** The sustain pedal: on a session's summary it starts the next session. */
+  pedalInput(down: boolean): void;
   /** True while the open session question is answered on the keys and needs them shown. */
   sessionNeedsKeys(view: string): boolean;
   alongWanted(view: string): boolean;

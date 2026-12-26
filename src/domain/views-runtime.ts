@@ -1,6 +1,7 @@
 import { loadUI, loadLearn } from '../locales/loader.js';
 import { installLibraryCopy, libraryText } from '../locales/library-runtime.js';
 import { LESSONS } from '../locales/catalog.js';
+import { romanianDe } from '../locales/romanian-count.js';
 import { learnLessonsDoneCount } from '../core/learn-progress.js';
 import type { UIPayload } from '../locales/payload-types.js';
 import type { MusicTranslations, StepLabels } from '../locales/content-types.js';
@@ -10,6 +11,7 @@ import {
   srsBox, srsDueItems, srsEntryOf, srsIsDue, srsIsNew, srsMasteredCount, srsNewItems, srsNewQuotaLeft,
   srsReview, srsSeedPlacement,
 } from '../core/srs.js';
+import { streakAfter } from '../core/streak.js';
 import { isSubset, randItem, setEq, shuffle } from '../core/collections.js';
 import { CATS, INTRO_CH, INTRO_IV, INTRO_SC, ITEMS, ITEM_BY_ID, isCatKey } from '../core/trainer-items.js';
 import * as safety from './data-safety.js';
@@ -189,7 +191,7 @@ function t(k: string, ...args: Array<string | number | null | undefined>): strin
     v = v.replace('%b', () => String(args[1])); for (let i = 0; i < args.length; i++) {
     if (args[i] != null)
         v = v.replace('%s', () => String(args[i]));
-} return v; }
+} return romanianDe(v); }
 /* ============================================================================
    ÉTUDE — V3.  Reuses the verified V2 theory/audio/MIDI engine; adds a
    spaced-repetition learning core and an editorial UI.
@@ -514,7 +516,7 @@ let playKeyDegree = function playKeyDegree(tonic: number, semitones: number, dir
     notifyPreviewSequence(cadence.map((chord, index) => ({ at: Math.round(index * step * 1000), notes: chord.map((o) => tonic + o) }))
         .concat([{ at: Math.round(cadenceEnd * 1000), notes: [] }]));
     cadence.forEach((chord, index) => chord.forEach((o) => previewNote(tonic + o, start + index * step, index === last ? lastLen : step - 0.02)));
-    previewNote(tonic + semitones - (direction === 'desc' ? 12 : 0), start + cadenceEnd + 0.3, 1.2);
+    previewNote(direction === 'desc' ? tonic - ((12 - semitones) || 12) : tonic + semitones, start + cadenceEnd + 0.3, 1.2);
 };
 function playScaleNotes(rootMidi: number, offsets: readonly number[], ascending: boolean) {
     ensureAudio(); stopPreviews();
@@ -932,14 +934,12 @@ function markReadDoneToday(save = false) {
 function touchDay() {
     const t = todayN();
     if (data.todayDay !== t) {
-        if (data.lastActive === t - 1)
-            data.streak++;
-        else
-            data.streak = 1;
+        const next = streakAfter(data.streak || 0, data.lastActive || 0, t);
+        data.streak = next.streak;
         data.todayDay = t;
         data.todayCount = 0;
         data.newToday = 0;
-        data.lastActive = t;
+        data.lastActive = next.lastActive;
     }
     data.todayCount++;
     data.bestStreak = Math.max(data.bestStreak || 0, data.streak || 0);
@@ -1062,6 +1062,7 @@ function renderModeNav() {
 function markActiveView(v: string) {
     document.querySelectorAll('.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + v));
     document.body.dataset.view = v;
+    document.documentElement.dataset.view = v;
 }
 // The tab title names the screen, in the interface language, so the browser's tab list and a screen reader say where
 // you are. The static title in etude.html stays for crawlers and the first paint.

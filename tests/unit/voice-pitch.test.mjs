@@ -54,15 +54,16 @@ describe('YIN voice pitch detector', () => {
 // The detector computes the YIN difference with an FFT. This is the same YIN written out lag by lag, as the
 // detector did before, so every sample rate the change touches is checked against the direct definition.
 function directYin(samples, sampleRate) {
+  const minLag = Math.max(2, Math.floor(sampleRate / 1300));
+  const maxLag = Math.min(Math.floor(samples.length / 2) - 1, Math.ceil(sampleRate / 70));
+  const windowLength = Math.min(samples.length - maxLag - 2, Math.max(512, maxLag));
+  samples = samples.slice(-(maxLag + windowLength + 2)); // the newest sound in the buffer
   let mean = 0;
   for (const v of samples) mean += v;
   mean /= samples.length;
   let energy = 0;
   for (const v of samples) energy += (v - mean) ** 2;
   if (Math.sqrt(energy / samples.length) < 0.012) return -1;
-  const minLag = Math.max(2, Math.floor(sampleRate / 1300));
-  const maxLag = Math.min(Math.floor(samples.length / 2) - 1, Math.ceil(sampleRate / 70));
-  const windowLength = Math.min(samples.length - maxLag - 2, Math.max(512, maxLag));
   const yin = new Float64Array(maxLag + 2);
   yin[0] = 1;
   let runningSum = 0;
