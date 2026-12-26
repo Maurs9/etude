@@ -56,6 +56,11 @@ describe('hum to notes', () => {
     expect(step[1][1]).toBeCloseTo(0.6, 1);
     expect(hum([...vibrato(60, 0, 0.13), ...vibrato(64, 0, 0.13, 0.13), ...vibrato(67, 0, 0.13, 0.26)]).map((n) => n[0])).toEqual([60, 64, 67]);
   });
+  it('still splits a pitch change after a frame stall longer than the vibrato window', () => {
+    const notes = hum([...vibrato(60, 0, 0.2, 0), ...vibrato(64, 0, 0.2, 0.8)]);
+    expect(notes.map((n) => n[0])).toEqual([60, 64]);
+    expect(notes[1][1]).toBeCloseTo(0.8, 2);
+  });
   it('gives every note its own place on the grid', () => {
     const line = quantizeLine([{ start: 0, length: 0.3 }, { start: 0.2, length: 0.3 }, { start: 0.6, length: 1.4 }, { start: 1.6, length: 0.5 }], 0.5);
     expect(line.map((n) => n.start)).toEqual([0, 0.5, 1, 1.5]);

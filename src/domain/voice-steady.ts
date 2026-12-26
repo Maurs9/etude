@@ -72,7 +72,8 @@ export function noteSplitter(): {
         if (held.length >= 3) note = { midi: Math.round(mean(held)), start: held[0].t };
         return { note };
       }
-      const centre = mean(held.filter((r) => t - r.t <= SWING_MS / 500)), off = midi - centre;
+      const recent = held.filter((r) => t - r.t <= SWING_MS / 500);
+      const centre = mean(recent.length ? recent : held), off = midi - centre;
       if (Math.abs(off) > LEAVE) {
         if (away.length && Math.sign(off) !== Math.sign(away[0].midi - centre)) {
           held.push(...away);
