@@ -635,6 +635,44 @@ it('resets graph-dependent state after AudioContext closes, bypasses reverb when
   }
 });
 
+it('applies a mod wheel moved before the sound starts, and again to a new audio context', () => {
+  const param = value => ({ value, setTargetAtTime: vi.fn() });
+  const oscillators = [];
+  vi.stubGlobal('AudioContext', class {
+    constructor() {
+      const node = extra => ({ ...extra, connect: vi.fn(target => target), disconnect: vi.fn() });
+      Object.assign(this, { state: 'running', currentTime: 0, sampleRate: 48000, destination: {} });
+      this.resume = async () => {};
+      this.addEventListener = vi.fn();
+      this.createGain = () => node({ gain: param(1) });
+      this.createConvolver = () => node({ buffer: null });
+      this.createBiquadFilter = () => node({ frequency: param(0), Q: param(0) });
+      this.createDynamicsCompressor = () => node({ threshold: param(0), knee: param(0), ratio: param(0), attack: param(0), release: param(0) });
+      this.createOscillator = () => { const o = node({ frequency: param(0), start: vi.fn() }); oscillators.push(o); return o; };
+    }
+  });
+  try {
+    const engine = new AudioEngine({ pianoKeys: [], pianoUrls: {}, warmRange: [60, 60] });
+    engine.reverbWet = 0;
+    engine.setModulation(20);
+    const first = engine.ensureAudio();
+    expect(engine.lfoGain.gain.setTargetAtTime).toHaveBeenLastCalledWith(20, 0, expect.any(Number));
+    expect(oscillators[0].start).toHaveBeenCalledTimes(1);
+
+    first.state = 'closed';
+    engine.ensureAudio();
+    expect(engine.lfoGain.gain.setTargetAtTime).toHaveBeenLastCalledWith(20, 0, expect.any(Number));
+    expect(oscillators[1].start).toHaveBeenCalledTimes(1);
+
+    engine.setModulation(0);
+    engine.context.state = 'closed';
+    engine.ensureAudio();
+    expect(oscillators[2].start).not.toHaveBeenCalled();   // a wheel at rest needs no vibrato
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('stops counting a held sampled voice once its recording has finished', () => {
   const engine = new AudioEngine({ pianoKeys: [], pianoUrls: {}, warmRange: [60, 60] });
   const sources = [];

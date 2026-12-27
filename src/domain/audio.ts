@@ -394,6 +394,7 @@ export class AudioEngine {
   lfoGain: GainNode | null = null;
   private lfo: OscillatorNode | null = null;
   private lfoStarted = false;
+  private modulationDepth = 0;
   reverbNode: ConvolverNode | null = null;
   private reverbPreparing: ConvolverNode | null = null;
   reverbGain: GainNode | null = null;
@@ -488,6 +489,8 @@ export class AudioEngine {
     this.lfoGain = context.createGain();
     this.lfoGain.gain.value = 0;
     this.lfoStarted = false;
+    // A wheel moved before the first sound, or before the last context closed, still counts, like the pitch bend.
+    if (this.modulationDepth > 0) this.setModulation(this.modulationDepth);
     void context.resume().catch(() => undefined);
     return context;
   }
@@ -1108,6 +1111,7 @@ export class AudioEngine {
   }
 
   setModulation(depth: number, timeConstant = 0.03): void {
+    this.modulationDepth = depth;
     if (this.lfo && this.lfoGain && !this.lfoStarted && depth > 0) {
       this.lfo.connect(this.lfoGain);
       this.lfo.start();
