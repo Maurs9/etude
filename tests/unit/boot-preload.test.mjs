@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BOOT_PRELOAD_ID, bootPreloadInputs, bootPreloadMap, injectBootPreload, parseFeatureModules } from '../../scripts/boot-preload.mjs';
 import { injectCsp } from '../../scripts/build.mjs';
 
-const ROOT = new URL('../../', import.meta.url).pathname.replace(/\/$/, '');
+// A URL's pathname is not a file path on Windows (/C:/...); the module ids use forward slashes on every system.
+const ROOT = fileURLToPath(new URL('../../', import.meta.url)).replaceAll('\\', '/').replace(/\/$/, '');
 const chunk = (fileName, facadeModuleId, imports = [], isEntry = false) => ({ fileName, facadeModuleId, imports, isEntry });
 const CHUNKS = [
   chunk('assets/etude-a.js', '/r/etude.html', ['assets/app-core-b.js', 'assets/runtime-c.js'], true),
