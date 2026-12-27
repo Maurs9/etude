@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centsFrom, noteSplitter, onPitchShare, pitchCentre, quantizeLine } from '../../src/domain/voice-steady.ts';
+import { centsFrom, noteSplitter, onPitchShare, phraseNoteVerdict, pitchCentre, quantizeLine } from '../../src/domain/voice-steady.ts';
 import { detectVoicePitch } from '../../src/domain/voice-pitch.ts';
 
 const FRAME = 0.034;
@@ -38,6 +38,15 @@ describe('sung pitch', () => {
     expect(onPitchShare(cents(0), 42)).toBeGreaterThan(0.75);
     expect(onPitchShare(cents(100), 42)).toBeLessThan(0.18);
     expect(onPitchShare([], 42)).toBe(0);
+  });
+  it('counts the silence inside a phrase note, so a short blip on pitch is not a sung note', () => {
+    const note = (sung, cents = 0) => Array.from({ length: 60 }, (_, i) => ({ t: i * FRAME, cents: i < sung ? cents : null }));
+    expect(phraseNoteVerdict(note(60), 42)).toBe('good');
+    expect(phraseNoteVerdict(note(30), 42)).toBe('good');      // a breath, or a late start
+    expect(phraseNoteVerdict(note(3), 42)).toBe('near');
+    expect(phraseNoteVerdict(note(60, 100), 42)).toBe('bad');
+    expect(phraseNoteVerdict(note(0), 42)).toBe('bad');
+    expect(phraseNoteVerdict([], 42)).toBe('bad');
   });
   it('reads the newest sound in the microphone buffer', () => {
     const buf = Float32Array.from({ length: 4096 }, (_, i) => 0.4 * Math.sin(2 * Math.PI * (i < 2600 ? 220 : 330) * i / 48000));

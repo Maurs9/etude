@@ -44,6 +44,17 @@ export function onPitchShare(readings: readonly { t: number; cents: number }[], 
   return good.length / readings.length;
 }
 
+/** The part of a phrase note that has to be sung: the rest leaves room for a breath, a late start or a short note. */
+const MIN_SUNG = 0.3;
+
+/** Grades one note of a sung phrase. `cents` is null for a reading without a voice, so a blip on pitch is only near. */
+export function phraseNoteVerdict(readings: readonly { t: number; cents: number | null }[], limit: number): 'good' | 'near' | 'bad' {
+  const sung = readings.flatMap(({ t, cents }) => cents === null ? [] : [{ t, cents }]);
+  const share = onPitchShare(sung, limit);
+  if (share > 0.55 && sung.length >= readings.length * MIN_SUNG) return 'good';
+  return share > 0.18 ? 'near' : 'bad';
+}
+
 /** Another note starts when the voice leaves the note by more than this, in semitones, for `STEP_S` seconds. */
 const LEAVE = 0.7;
 const STEP_S = 0.15;
