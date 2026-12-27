@@ -31,6 +31,34 @@ for (const { cents, verdict } of [{ cents: 30, verdict: 'good' }, { cents: 47, v
   });
 }
 
+test('phrase mode does not call a note good for a short blip on its pitch', async ({ app, page }) => {
+  await page.addInitScript(() => {
+    if (!navigator.mediaDevices) return;
+    navigator.mediaDevices.getUserMedia = async () => {
+      const ac = new AudioContext(), osc = ac.createOscillator(), gain = ac.createGain(), dst = ac.createMediaStreamDestination();
+      osc.frequency.value = 440 * 2 ** ((window.__etude.sing.flat[0].midi - 69) / 12);
+      gain.gain.value = 0;
+      osc.connect(gain).connect(dst);
+      osc.start();
+      const blip = () => {
+        const late = performance.now() - window.__etude.sing.phraseSingPN;
+        gain.gain.value = late >= 100 && late < 200 ? 1 : 0;
+        requestAnimationFrame(blip);
+      };
+      blip();
+      return dst.stream;
+    };
+  });
+  await app.open({ hash: 'sing' });
+  await page.locator('#si-mode button[data-v="phrase"]').click();
+  await page.locator('#si-bpm').fill('50');
+  await page.locator('#si-go').click();
+  await expect.poll(() => page.evaluate(() => !window.__etude.sing.active && window.__etude.sing.results.length > 0), { timeout: 50000 }).toBe(true);
+  const { heard, first } = await page.evaluate(() => ({ heard: window.__etude.sing.samples.filter(s => s.cents !== null).length, first: window.__etude.sing.results[0] }));
+  expect(heard).toBeGreaterThan(0);
+  expect(first).toBe('near');
+});
+
 test.describe('Voice screen', () => {
   test('the switch is a tab list that shows one activity at a time, by click and by keyboard', async ({ app }) => {
     const page = await app.open({ hash: 'sing' });

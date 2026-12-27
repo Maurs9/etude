@@ -7,7 +7,7 @@ import {
   type SightSingExercise, type SightSingLabelMode, type SightSingNote, type SightSingRender,
 } from '../../domain/sightsing-render.js';
 import { detectVoicePitch as trxAutoCorrelate } from '../../domain/voice-pitch.js';
-import { centsFrom, onPitchShare, pitchCentre } from '../../domain/voice-steady.js';
+import { centsFrom, phraseNoteVerdict, pitchCentre } from '../../domain/voice-steady.js';
 import type { AppHost } from '../../domain/views.js';
 import { livePitch, measureStaffPaper, micClose, micOpen, staffPaperChanged } from './voice-mic.js';
 
@@ -35,7 +35,8 @@ export interface SightSingState {
   ring: number[];
   stable: number;
   hint: number;
-  samples: { t: number; pc: number; cents: number }[];
+  /** One entry per microphone reading of a phrase; `cents` is null when no voice was heard. */
+  samples: { t: number; pc: number; cents: number | null }[];
   keyEvents: { t: number; midi: number }[];
   hlTimers: number[];
   playRaf: number;
@@ -623,8 +624,7 @@ export function createSightSingController(
       const e = (n.tBeat + n.dur) * beatSec;
       const tpc = pc(n.midi);
       const win = sing.samples.filter((x) => x.t >= s - 0.05 && x.t <= e);
-      const frac = onPitchShare(win.map((x) => ({ t: x.t, cents: centsFrom(tpc, x.pc + x.cents / 100) })), ON_PITCH_CENTS);
-      let verdict = frac > 0.55 ? 'good' : frac > 0.18 ? 'near' : 'bad';
+      let verdict = phraseNoteVerdict(win.map((x) => ({ t: x.t, cents: x.cents === null ? null : centsFrom(tpc, x.pc + x.cents / 100) })), ON_PITCH_CENTS);
       if (sing.keyEvents.some((k) => pc(k.midi) === tpc && k.t >= s - 0.18 && k.t <= e + 0.05) && verdict !== 'good') {
         verdict = 'good';
       }
@@ -658,7 +658,7 @@ export function createSightSingController(
       if (ts - sing.lastPitchTs >= 33) {
         sing.lastPitchTs = ts;
         const p = ssReadPitch();
-        if (p) sing.samples.push({ t: tt, pc: pc(p.midi), cents: p.cents });
+        sing.samples.push(p ? { t: tt, pc: pc(p.midi), cents: p.cents } : { t: tt, pc: -1, cents: null });
         const lv = byId('si-live');
         if (p) livePitch(host, lv, p.midi);
         else {
